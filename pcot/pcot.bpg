@@ -1,0 +1,29 @@
+#------------------------------------------------------------------------------
+VERSION = BWS.01
+#------------------------------------------------------------------------------
+!ifndef ROOT
+ROOT = $(MAKEDIR)\..
+!endif
+#------------------------------------------------------------------------------
+MAKE = $(ROOT)\bin\make.exe -$(MAKEFLAGS) -f$**
+DCC = $(ROOT)\bin\dcc32.exe $**
+BRCC = $(ROOT)\bin\brcc32.exe $**
+#------------------------------------------------------------------------------
+PROJECTS = pcots.exe pcotsc.exe pcotc.exe build.bat
+#------------------------------------------------------------------------------
+default: $(PROJECTS)
+#------------------------------------------------------------------------------
+
+pcots.exe: Server\pcots.dpr
+  $(DCC)
+
+pcotsc.exe: Server\CommandLineServer\pcotsc.dpr
+  $(DCC)
+
+pcotc.exe: Client\pcotc.dpr
+  $(DCC)
+
+build.bat: Installer\Windows\build.bat
+  call $**
+
+

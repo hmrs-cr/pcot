@@ -1,0 +1,17 @@
+Diseño y programación principal:
+	Hector Mauricio Rodriguez Segura <ranametal at users.sourceforge.net>
+
+Beta tester:
+	Greivin Rodriguez Lobo <grlpower at gmail.com>
+
+Componentes:
+	FreeCLX: Borland Software Corporation - http://freeclx.sourceforge.net/
+	Internet Direct (Indy): Chad Z. Hower (Kudzu) and the Indy Pit Crew - http://www.indyproject.org/
+	TDbf: Pascal Ganaye, Micha Nelissen - http://tdbf.sourceforge.net/
+	TPNGImage (solo para Windows): Gustavo Huffenbacher Daud - http://pngdelphi.sourceforge.net/
+	TMonthCalendar: Justin Levene <jplevene at netscape.net>
+	execshieldfix.pas: Simon Kissel - http://crosskylix.untergrund.net/
+	LinuxFormManager.pas: Graeme K Chandler - http://www.gajits.com/kylix.asp
+
+Herramientas:
+	NSIS (Instalador para Windows): Nullsoft - http://nsis.sourceforge.net/

@@ -1,0 +1,28 @@
+v0.6 (30-05-2005)
+	* Se cambió TClientDataSet por TDbf (http://tdbf.sf.net/) esto para evitar depender de
+	   bibliotecas propietarias de Borland (libmidas.so, midas.dll).
+	* Se completó el porte del servidor con interfase gráfica a Linux (gracias a FreeCLX
+	   http://freeclx.sf.net/)
+	* La captura de la pantalla del cliente (screenshoots) ahora se transfieren en formato PNG
+	   en lugar de JPG.
+	* Se completó el sistema de traducción de la interfase gráfica. (actualmente solo disponible
+	   en español).
+	* Nuevos comandos y su correspondiente implementación en el cliente y el servidor:
+		"GETVERSION": Obtiene la versión del cliente (si es ejecutado por el servidor)
+		y el servidor (si es ejecutado por el cliente)
+		"SHOWTIMER: HIDE", "SHOWTIMER: SHOW": Para mostrar/ocultar la ventana
+		del reloj en el cliente.
+		"GETOSINFO": Obtiene información sobre el sistema operativo del cliente.
+
+v0.5 (19-05-2005)
+	* Se reescribió por completo la parte del servidor separando lo que es la interfase gráfica 
+  	   de la funcionalidad del servidor. 
+	* Se rediseño la interfase gráfica del servidor. Ahora es mas atractiva y mas intuitiva.
+	* Ahora también se registra el tiempo y la cantidad de dinero recaudado por uso de cada
+	   cliente, permitiendo imprimir reportes (en formato HTML)  individuales (cada cliente 
+	   por separado) o globales (reporte de todos los clientes).
+	* Nuevo servidor con interfase de linea de comandos. (se escribió para probar la
+	    funcionalidad del servidor en Linux pero también funciona en Windows).
+	* Se completó el porte del cliente a Linux.
+	* Se actualizó a Indy 10.
+

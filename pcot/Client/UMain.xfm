@@ -1,0 +1,152 @@
+object ClientMainForm: TClientMainForm
+  HelpType = htContext
+  Left = 210
+  Top = 284
+  Cursor = -1
+  Action = AboutCmd
+  AutoScroll = False
+  BorderStyle = fbsNone
+  Caption = '*'
+  ClientHeight = 445
+  ClientWidth = 762
+  Color = clBlack
+  Font.Color = clText
+  Font.Height = 11
+  Font.Name = 'MS Sans Serif'
+  Font.Pitch = fpVariable
+  Font.Style = []
+  Font.Weight = 40
+  ParentFont = False
+  Position = poDefault
+  OnMouseDown = ImageMouseDown
+  PixelsPerInch = 96
+  TextHeight = 18
+  TextWidth = 5
+  object Image: TImage
+    Left = 0
+    Top = 0
+    Width = 762
+    Height = 445
+    Cursor = -1
+    Align = alClient
+    Center = True
+    Transparent = True
+    OnMouseDown = ImageMouseDown
+  end
+  object Label1: TLabel
+    Left = 128
+    Top = 405
+    Width = 234
+    Height = 15
+    Cursor = -1
+    Alignment = taCenter
+    Caption = ' (c)2004-2005 HM Software - Costa Rica '
+    Font.Color = clSilver
+    Font.Height = 13
+    Font.Name = 'adobe-helvetica'
+    Font.Pitch = fpVariable
+    Font.Style = []
+    Font.Weight = 40
+    Masked = True
+    ParentFont = False
+    Transparent = True
+    OnMouseDown = ImageMouseDown
+  end
+  object PasswordEdt: TEdit
+    Left = 336
+    Top = 11
+    Width = 129
+    Height = 26
+    TabOrder = 0
+    Visible = False
+    OnKeyDown = PasswordEdtKeyDown
+  end
+  object PopupMenu: TPopupMenu
+    Left = 8
+    Top = 8
+    object ShowTimerItem1: TMenuItem
+      Action = ShowTimerCmd
+    end
+    object N2: TMenuItem
+      Action = HideTimerCmd
+    end
+    object N5: TMenuItem
+      Caption = '-'
+      Visible = False
+    end
+    object Configuracin1: TMenuItem
+      Action = ConfigureCmd
+      Caption = '*'
+    end
+    object N1: TMenuItem
+      Caption = '-'
+    end
+    object N4: TMenuItem
+      Action = AboutCmd
+    end
+    object N3: TMenuItem
+      Caption = '-'
+    end
+    object ExitItem: TMenuItem
+      Action = ExitCmd
+    end
+  end
+  object RexecServer: TIdRexecServer
+    Bindings = <
+      item
+        IP = '127.0.0.1'
+        Port = 1512
+      end>
+    OnCommand = RexecServerCommand
+    Left = 40
+    Top = 8
+  end
+  object Rexec: TIdRexec
+    Host = '127.0.0.1'
+    Left = 72
+    Top = 8
+  end
+  object Timer1: TTimer
+    Enabled = False
+    OnTimer = Timer1Timer
+    Left = 104
+    Top = 8
+  end
+  object PasswordTimer: TTimer
+    Enabled = False
+    OnTimer = PasswordTimerTimer
+    Left = 136
+    Top = 8
+  end
+  object ActionList: TActionList
+    Left = 168
+    Top = 8
+    object ShowTimerCmd: TAction
+      Caption = '*'
+      Visible = False
+      OnExecute = ShowTimerCmdExecute
+    end
+    object ExitCmd: TAction
+      Caption = '*'
+      OnExecute = ExitCmdExecute
+    end
+    object HideTimerCmd: TAction
+      Caption = '*'
+      OnExecute = HideTimerCmdExecute
+    end
+    object AboutCmd: TAction
+      Caption = '*'
+      OnExecute = AboutCmdExecute
+    end
+    object UnLockScreenCmd: TAction
+      Caption = 'UnLockScreenCmd'
+      ShortCut = 49237
+      OnExecute = UnLockScreenCmdExecute
+    end
+    object ConfigureCmd: TAction
+      Caption = 'ConfigureCmd'
+      Visible = False
+      OnExecute = ConfigureCmdExecute
+    end
+  end
+end

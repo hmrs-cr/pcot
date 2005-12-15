@@ -1,0 +1,180 @@
+object ConfigForm: TConfigForm
+  Left = 182
+  Top = 116
+  Width = 457
+  Height = 361
+  VertScrollBar.Range = 354
+  HorzScrollBar.Range = 449
+  ActiveControl = TreeView
+  BorderStyle = fbsDialog
+  Caption = 'Configurac'#237'on'
+  Color = clButton
+  Font.Color = clText
+  Font.Height = 11
+  Font.Name = 'MS Sans Serif'
+  Font.Pitch = fpVariable
+  Font.Style = []
+  Font.Weight = 40
+  ParentFont = False
+  Position = poScreenCenter
+  OnCreate = FormCreate
+  PixelsPerInch = 96
+  TextHeight = 13
+  TextWidth = 6
+  object PaintBox: TPaintBox
+    Left = 136
+    Top = 8
+    Width = 313
+    Height = 23
+    OnPaint = PaintBoxPaint
+  end
+  object Label9: TLabel
+    Left = 144
+    Top = 12
+    Width = 7
+    Height = 16
+    Caption = '*'
+    Font.Color = clButton
+    Font.Height = 13
+    Font.Name = 'MS Sans Serif'
+    Font.Pitch = fpVariable
+    Font.Style = [fsBold]
+    Masked = True
+    ParentFont = False
+    Transparent = True
+  end
+  object TreeView: TTreeView
+    Left = 8
+    Top = 8
+    Height = 310
+    Columns = <>
+    Indent = 19
+    ReadOnly = True
+    TabOrder = 0
+    OnChange = TreeViewChange
+  end
+  object AceptarBtn: TButton
+    Left = 288
+    Top = 329
+    Width = 75
+    Height = 25
+    Caption = 'Aceptar'
+    Default = True
+    TabOrder = 1
+    OnClick = AceptarBtnClick
+  end
+  object CancelarBtn: TButton
+    Left = 374
+    Top = 329
+    Width = 75
+    Height = 25
+    Cancel = True
+    Caption = 'Cancelar'
+    ModalResult = 2
+    TabOrder = 2
+  end
+  object Panel2: TPanel
+    Left = 136
+    Top = 31
+    Width = 313
+    Height = 289
+    BevelOuter = bvLowered
+    TabOrder = 3
+    object PageControl1: TPageControl
+      Left = 1
+      Top = 1
+      Width = 311
+      Height = 287
+      ActivePage = TabSheet1
+      Align = alClient
+      MultiLine = True
+      Style = tsButtons
+      TabOrder = 0
+      object TabSheet2: TTabSheet
+        Caption = 'Cambiar clave'
+        ImageIndex = 1
+        TabVisible = False
+        object Label3: TLabel
+          Left = 8
+          Top = 24
+          Width = 62
+          Height = 13
+          Caption = '&Clave actual:'
+          FocusControl = ClaveActualEdit
+        end
+        object Label4: TLabel
+          Left = 8
+          Top = 56
+          Width = 64
+          Height = 13
+          Caption = '&Nueva clave:'
+          FocusControl = NuevaClaveEdit
+        end
+        object Label5: TLabel
+          Left = 8
+          Top = 88
+          Width = 109
+          Height = 13
+          Caption = 'C&onfirmar nueva clave:'
+          FocusControl = ConfirNuevaClaveEdit
+        end
+        object ClaveActualEdit: TEdit
+          Left = 128
+          Top = 24
+          Width = 169
+          Height = 21
+          TabOrder = 0
+        end
+        object NuevaClaveEdit: TEdit
+          Left = 128
+          Top = 56
+          Width = 169
+          Height = 21
+          TabOrder = 1
+        end
+        object ConfirNuevaClaveEdit: TEdit
+          Left = 128
+          Top = 88
+          Width = 169
+          Height = 21
+          TabOrder = 2
+        end
+      end
+      object TabSheet1: TTabSheet
+        Caption = 'Servidor'
+        TabVisible = False
+        object Label1: TLabel
+          Left = 8
+          Top = 16
+          Width = 105
+          Height = 13
+          Caption = '&Direcci'#243'n del servidor:'
+          FocusControl = ServerHostEdit
+        end
+        object Label2: TLabel
+          Left = 8
+          Top = 48
+          Width = 34
+          Height = 13
+          Caption = '&Puerto:'
+          FocusControl = ServerPortEdit
+        end
+        object ServerHostEdit: TEdit
+          Left = 128
+          Top = 16
+          Width = 145
+          Height = 21
+          TabOrder = 0
+        end
+        object ServerPortEdit: TEdit
+          Left = 128
+          Top = 48
+          Width = 49
+          Height = 21
+          TabOrder = 1
+          Text = '0'
+        end
+      end
+    end
+  end
+end
