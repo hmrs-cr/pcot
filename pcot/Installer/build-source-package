@@ -1,0 +1,34 @@
+#!/bin/bash
+
+#
+#   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
+#   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+#   ranametal at users dot sourceforge dot net
+#
+#   [LICENSE HERE]
+#
+#  Constructor del programa instalador (Package builder) (Linux)
+#
+#
+
+# { $Id: build,v 1.4 2005/05/30 20:00:46 hm Exp $ }
+
+
+# Actualmente no uso el servicion CVS de SourceForge.net pero si uso uno local.
+
+. ./Linux/config
+
+TEMPDIR=/tmp
+CVSROOT=/mnt/windows/cvsroot/
+
+export CVSROOT
+
+CURDIR=`pwd`
+ARCHIVENAME=pcot-$VER_MAY.$VER_MIN.$VER_REV-src
+
+cd $TEMPDIR
+cvs -f checkout -P -d $ARCHIVENAME pcot2
+
+tar cjf $ARCHIVENAME.tar.bz2 --exclude CVS --exclude '.*' $ARCHIVENAME
+mv $ARCHIVENAME.tar.bz2 $CURDIR
+rm -rf $ARCHIVENAME

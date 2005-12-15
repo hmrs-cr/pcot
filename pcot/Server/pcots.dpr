@@ -1,0 +1,72 @@
+program pcots;
+(*******************************************************************************
+ *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
+ *
+ *******************************************************************************
+ *   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+ *   ranametal at users dot sourceforge dot net
+ *
+ *   This software is provided 'as-is', without any express or implied warranty.
+ *   In no event will the authors be held liable for any damages arising from the
+ *   use of this software.
+ *
+ *   Permission is granted to anyone to use this software for any purpose,
+ *   including commercial applications, and to alter it and redistribute it
+ *   freely, subject to the following restrictions:
+ *
+ *   1. The origin of this software must not be misrepresented; you must not claim
+ *      that you wrote the original software. If you use this software in a product,
+ *      an acknowledgment in the product documentation would be appreciated but
+ *      is not required.
+ *
+ *   2. Altered source versions must be plainly marked as such, and must not be
+ *      misrepresented as being the original software.
+ *
+ *  3. This notice may not be removed or altered from any source distribution.
+ *
+ ********************************************************************************
+ *)
+
+{ $Id: pcots.dpr,v 1.12 2005/05/29 13:56:16 hm Exp $ }
+
+{$I config.inc}
+
+uses
+{$IFDEF MSWINDOWS}
+  XPTheme,
+{$ENDIF}
+{$IFDEF LINUX}
+  execshieldfix,
+{$ENDIF}
+  ExceptionHandler,
+{$IFDEF PCOT_USE_CLX}
+  QForms,
+{$ELSE}  
+  Forms,
+{$ENDIF}
+{$IFDEF LINUX}
+  LinuxFormManager,
+{$ENDIF}  
+  ServerMain in 'ServerMain.pas' {ServerMainForm},
+  ClientObject in 'ClientObject.pas',
+  ULimit in 'ULimit.pas' {LimitFrm},
+  UCobrarForm in 'UCobrarForm.pas' {CobrarForm},
+  PrintDBGrid in 'PrintDBGrid.pas',
+  UEnviarMsgForm in 'UEnviarMsgForm.pas' {EnviarMsgForm},
+  UFullScreenSSForm in 'UFullScreenSSForm.pas' {FullScreenSSForm},
+  UReporteGlobalForm in 'UReporteGlobalForm.pas' {ReporteGlobalForm},
+  UConfigForm in 'UConfigForm.pas' {ConfigForm},
+  Threads in 'Threads.pas',
+  ServerUtils in 'ServerUtils.pas',
+  EditTarifaFrm in 'EditTarifaFrm.pas' {EditTarifaForm};
+
+{$R *.res}
+
+begin
+  if CanNotRun then
+    Exit;
+  Application.Initialize;
+  Application.CreateForm(TServerMainForm, ServerMainForm);
+  Application.CreateForm(TEditTarifaForm, EditTarifaForm);
+  Application.Run;
+end.

@@ -1,0 +1,225 @@
+object CobrarForm: TCobrarForm
+  Left = 157
+  Top = 42
+  Width = 330
+  Height = 245
+  VertScrollBar.Range = 233
+  HorzScrollBar.Range = 323
+  ActiveControl = PagaConEdit
+  BorderStyle = fbsDialog
+  Caption = 'Cobrar a %s'
+  Color = clButton
+  Font.Color = clText
+  Font.Height = 13
+  Font.Name = 'adobe-helvetica'
+  Font.Pitch = fpVariable
+  Font.Style = []
+  Font.Weight = 0
+  ParentFont = False
+  Position = poMainFormCenter
+  Scaled = False
+  OnCreate = FormCreate
+  PixelsPerInch = 96
+  object OkBtn: TButton
+    Left = 160
+    Top = 208
+    Width = 75
+    Height = 25
+    Caption = 'Aceptar'
+    Default = True
+    TabOrder = 2
+    OnClick = OkBtnClick
+  end
+  object CancelBtn: TButton
+    Left = 248
+    Top = 208
+    Width = 75
+    Height = 25
+    Cancel = True
+    Caption = 'Cancelar'
+    ModalResult = 2
+    TabOrder = 3
+  end
+  object CobrarGroupBox: TNewGroupBox
+    Left = 8
+    Top = 12
+    Width = 313
+    Height = 181
+    Caption = 'Cobrar'
+    TabOrder = 0
+    object TaxPerHourLbl: TLabel
+      Left = 8
+      Top = 24
+      Width = 84
+      Height = 16
+      Caption = 'Costo por hora:'
+      Font.Color = clText
+      Font.Height = 13
+      Font.Name = 'adobe-helvetica'
+      Font.Pitch = fpVariable
+      Font.Style = []
+      Font.Weight = 0
+      ParentFont = False
+    end
+    object MontoHoraLbl: TLabel
+      Tag = -666
+      Left = 112
+      Top = 24
+      Width = 7
+      Height = 16
+      Caption = '*'
+      Font.Color = clMaroon
+      Font.Height = 13
+      Font.Name = 'adobe-helvetica'
+      Font.Pitch = fpVariable
+      Font.Style = []
+      Font.Weight = 0
+      ParentFont = False
+    end
+    object UsageLbl: TLabel
+      Left = 8
+      Top = 52
+      Width = 87
+      Height = 16
+      Caption = 'Tiempo de uso: '
+      Font.Color = clText
+      Font.Height = 13
+      Font.Name = 'adobe-helvetica'
+      Font.Pitch = fpVariable
+      Font.Style = []
+      Font.Weight = 0
+      ParentFont = False
+    end
+    object TiempoUsoLbl: TLabel
+      Tag = -666
+      Left = 112
+      Top = 52
+      Width = 7
+      Height = 16
+      Caption = '*'
+      Font.Color = clMaroon
+      Font.Height = 13
+      Font.Name = 'adobe-helvetica'
+      Font.Pitch = fpVariable
+      Font.Style = []
+      Font.Weight = 0
+      ParentFont = False
+    end
+    object TotalToPayLbl: TLabel
+      Left = 8
+      Top = 80
+      Width = 74
+      Height = 16
+      Caption = 'Total a pagar:'
+      Font.Color = clText
+      Font.Height = 13
+      Font.Name = 'adobe-helvetica'
+      Font.Pitch = fpVariable
+      Font.Style = []
+      Font.Weight = 0
+      ParentFont = False
+    end
+    object CurrencyStrLbl: TLabel
+      Tag = -666
+      Left = 112
+      Top = 80
+      Width = 7
+      Height = 16
+      Caption = '*'
+      Font.Color = clText
+      Font.Height = 13
+      Font.Name = 'adobe-helvetica'
+      Font.Pitch = fpVariable
+      Font.Style = []
+      Font.Weight = 0
+      ParentFont = False
+    end
+    object PayWith: TLabel
+      Left = 8
+      Top = 112
+      Width = 56
+      Height = 16
+      Caption = 'Paga  con:'
+      Font.Color = clText
+      Font.Height = 13
+      Font.Name = 'adobe-helvetica'
+      Font.Pitch = fpVariable
+      Font.Style = []
+      Font.Weight = 0
+      ParentFont = False
+    end
+    object CurrencyStrLbl2: TLabel
+      Tag = -666
+      Left = 112
+      Top = 112
+      Width = 7
+      Height = 16
+      Caption = '*'
+      Font.Color = clText
+      Font.Height = 13
+      Font.Name = 'adobe-helvetica'
+      Font.Pitch = fpVariable
+      Font.Style = []
+      Font.Weight = 0
+      ParentFont = False
+    end
+    object ChangeLbl: TLabel
+      Left = 8
+      Top = 148
+      Width = 44
+      Height = 16
+      Caption = 'Cambio:'
+      Font.Color = clText
+      Font.Height = 13
+      Font.Name = 'adobe-helvetica'
+      Font.Pitch = fpVariable
+      Font.Style = []
+      Font.Weight = 0
+      ParentFont = False
+    end
+    object CambioLbl: TLabel
+      Tag = -666
+      Left = 112
+      Top = 148
+      Width = 7
+      Height = 16
+      Caption = '*'
+      Font.Color = clMaroon
+      Font.Height = 13
+      Font.Name = 'adobe-helvetica'
+      Font.Pitch = fpVariable
+      Font.Style = []
+      Font.Weight = 0
+      ParentFont = False
+    end
+    object TotalPagarEdit: TEdit
+      Tag = -666
+      Left = 128
+      Top = 80
+      Width = 121
+      Height = 24
+      TabOrder = 0
+      OnChange = CalcularCambio
+      OnKeyPress = TotalPagarEditKeyPress
+    end
+    object PagaConEdit: TEdit
+      Tag = -666
+      Left = 128
+      Top = 112
+      Width = 121
+      Height = 24
+      TabOrder = 1
+      OnChange = CalcularCambio
+      OnKeyPress = TotalPagarEditKeyPress
+    end
+  end
+  object StopWithoutCash: TButton
+    Left = 32
+    Top = 208
+    Width = 115
+    Height = 25
+    Caption = 'Detener sin cobrar'
+    ModalResult = 3
+    TabOrder = 1
+  end
+end

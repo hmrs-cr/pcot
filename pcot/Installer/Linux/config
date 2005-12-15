@@ -1,0 +1,5 @@
+# Configuración para los scripts de instalación
+
+VER_MAY="0"
+VER_MIN="6"
+VER_REV="0"

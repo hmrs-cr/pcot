@@ -1,0 +1,700 @@
+unit ClientObject;
+(*******************************************************************************
+ *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
+ *
+ *******************************************************************************
+ *   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+ *   ranametal at users dot sourceforge dot net
+ *
+ *   This software is provided 'as-is', without any express or implied warranty.
+ *   In no event will the authors be held liable for any damages arising from the
+ *   use of this software.
+ *
+ *   Permission is granted to anyone to use this software for any purpose,
+ *   including commercial applications, and to alter it and redistribute it
+ *   freely, subject to the following restrictions:
+ *
+ *   1. The origin of this software must not be misrepresented; you must not claim
+ *      that you wrote the original software. If you use this software in a product,
+ *      an acknowledgment in the product documentation would be appreciated but
+ *      is not required.
+ *
+ *   2. Altered source versions must be plainly marked as such, and must not be
+ *      misrepresented as being the original software.
+ *
+ *  3. This notice may not be removed or altered from any source distribution.
+ *
+ ********************************************************************************
+ *
+ *  Implementa el corazón del sistema. Un objeto que representa un cliente de la red.
+ *  Se usa el protocolo Rexec para enviar y recibir comando de y hacia los clientes.
+ *
+ *)
+
+{ $Id: ClientObject.pas,v 1.26 2005/05/30 20:00:47 hm Exp $ }
+
+interface
+
+{$I config.inc}
+
+uses
+{$IFNDEF PCOT_USE_CLX}
+  SysUtils, Classes, {$IFNDEF CONSOLE}Graphics, Jpeg, PNGImage, ExtCtrls,{$ENDIF}
+{$ELSE}
+  SysUtils, Classes, {$IFNDEF CONSOLE}QGraphics, QExtCtrls,{$ENDIF}
+{$ENDIF}
+  IdRexec, IdAssignedNumbers, IdStack, IdCoderMIME, IdIOHandlerStack, IdGlobal;
+
+type
+   TClientStatus = (csUnknow, csFreeTime, csCountDown, csVacant);
+
+   TNotifyInputStage = (nisStart, nisPar, nisNon, nisStop);
+   TNotifyInputEvent = procedure(Sender: TObject; NotifyInputStage: TNotifyInputStage) of object;
+
+   { Represanta un cliente de la red. Contiene metodos para controlar y obtener
+     información sobre el cliente }
+   TClient = class(TObject)
+   private
+     FHostName: string;
+     FPort: Cardinal;
+     FRexecClient: TIdRexec;
+     FStartTickCount: Cardinal;
+     FTime: Cardinal;
+     FAllowedTime: Cardinal;
+     FAllowedTimeClient: Cardinal;
+     FFreeTime: Boolean;
+     FLastScreenShootFileName: string;
+     FClientId: Integer;
+{$IFNDEF CONSOLE}
+     NotifyInputTimerCounter: Cardinal;
+     FTimer: TTimer;
+     FNotifyInputTimer: TTimer;
+{$ENDIF}
+     FOnStartTimer: TNotifyEvent;
+     FOnUpdateTimer: TNotifyEvent;
+     FOnStopTimer: TNotifyEvent;
+     FOnNotifyInput: TNotifyInputEvent;
+     FStatus: TClientStatus;
+     FIPAddress: string;
+     FMustCobrar: Boolean;
+     FThread: TThread;
+     FPreConfigIPAddress: string;
+{$IFNDEF CONSOLE}
+     procedure TimerOnTimer(Sender: TObject);
+{$ENDIF}
+     procedure NotifyInputTimerTimer(Sender: TObject);
+     function GetElapsedTime: Cardinal;
+     function GetAllowedTime: Cardinal;
+     function GetStatusProp: TClientStatus;
+     function GetTime: Cardinal;
+   public
+     // Eventos
+     property OnStartTimer: TNotifyEvent read FOnStartTimer write FOnStartTimer;
+     property OnUpdateTimer: TNotifyEvent read FOnUpdateTimer write FOnUpdateTimer;
+     property OnStopTimer: TNotifyEvent read FOnStopTimer write FOnStopTimer;
+     property OnNotifyInput: TNotifyInputEvent read FOnNotifyInput write FOnNotifyInput;
+     // Propiedades
+     property LastScreenShootFileName: string read FLastScreenShootFileName write FLastScreenShootFileName;
+     property HostName: string read FHostName;
+     property Port: Cardinal read FPort write FPort;
+     property Status: TClientStatus read GetStatusProp;
+     property Time: Cardinal read GetTime;
+     property ElapsedTime: Cardinal read GetElapsedTime;
+     property AllowedTime: Cardinal read GetAllowedTime;
+     property MustCobrar: Boolean read FMustCobrar write FMustCobrar;
+     property Thread: TThread read FThread write FThread;
+     property ClientId: INteger read FClientId write FClientId;
+     property PreConfigIPAddress: string read FPreConfigIPAddress write FPreConfigIPAddress;
+     // Metodos
+     constructor Create(const AHostName: string);
+     destructor Destroy; override;
+     procedure UpdateStartTickCount(const Secs: Cardinal);
+     procedure SetWithoutResponse;
+     procedure CheckResponse(const CommandResult: string; Abort: Boolean = True);
+     // Control del cliente
+     procedure NotifyInput;
+     procedure FreezyScreen(const Freezy: Boolean);
+     function SendCommand(const Command: string): string;
+     function GetScreenShotStream: string;
+{$IFDEF CONSOLE}
+     function GetScreenShot(const SaveFileName: string): Boolean;
+{$ELSE}
+     function GetScreenShot(Picture: TBitmap;
+       const SaveFileName: string = ''): Boolean;
+{$ENDIF}
+     function PowerOffClient: Boolean;
+     function RestartClient: Boolean;
+     function SendMessage(const AMessage: string): string;
+     function GetStatus(var Status: Integer; AutoStartTimer: Boolean = True): Boolean;
+     function GetIPAddress: string;
+     function GetFullName: string;
+     procedure SetBackGrount(const FileName: string);
+     function GetOSInfo: string;
+     procedure HideTimerForm;
+     procedure ShowTimerForm;
+     function GetVersion: string;
+     // Control de tiempo en el cliente
+     procedure StartTimer(const ATime: Cardinal = 0; DontSendCommand: Boolean = False;
+       ForceFreeTime: Boolean = False);
+    procedure UpdateTimer(CallEvent: Boolean = True);
+    procedure StopTimer(SendRemoteCommand: Boolean = True);
+    //  Similar a TPersistent.Assign
+    procedure TranslateData(SourceCliente: TClient);
+   end;
+
+const
+  csInUse = [csFreeTime, csCountDown];
+  
+var
+  // Lista de clientes. Cada vez que se crea un nuevo cliente este es agregado a la lista.
+  ClientList: TList;
+
+// Busca un cliente con el respectivo nombre en la lista de clientes.
+function FindHostName(const Host: string): TClient;
+implementation
+
+uses
+  Commands, IdBaseComponent, IdStreamVCL, Utils {$IFNDEF CONSOLE}, VisualUtils{$ENDIF};
+
+
+{ Utils }
+
+function FindHostName(const Host: string): TClient;
+var
+  C: Integer;
+begin
+  for C := 0 to ClientList.Count - 1 do
+  begin
+    Result := TClient(ClientList[C]);
+    if SameText(Result.HostName, Host) then
+      Exit;
+  end;
+  Result := nil;
+end;
+
+{ TClient }
+
+procedure TClient.CheckResponse(const CommandResult: string; Abort: Boolean = True);
+begin
+  if CommandResult = cmdNoResponce then
+  begin
+{$IFDEF CONSOLE}
+    WriteLn(FHostName + ' don''t respond.');
+{$ELSE}
+    ErrorDlg('DontRespondFmt', [FHostName]);
+{$ENDIF}
+    if Abort then
+      SysUtils.Abort;
+  end;
+end;
+
+constructor TClient.Create(const AHostName: string);
+(*
+ *   Crea e inicializa el componenete
+ *)
+begin
+  FHostName := AHostName;
+  FPort := Id_PORT_exec;
+  FRexecClient := nil;
+  FStatus := csUnknow;
+  FAllowedTimeClient := 0;
+  if ClientList = nil then
+    ClientList := TList.Create;
+  ClientList.Add(Self);
+end;
+
+destructor TClient.Destroy;
+(*
+ *  Destruye el componente y finaliza los objetos relacionados
+ *)
+begin
+  ClientList.Remove(Self);
+  if ClientList.Count = 0 then
+    FreeAndNil(ClientList);
+  FRexecClient.Free;
+{$IFNDEF CONSOLE}
+  FTimer.Free;
+{$ENDIF}
+  inherited Destroy;
+end;
+
+function TClient.GetAllowedTime: Cardinal;
+(*
+ *  Retorna la cantidad de tiempo permitido para uso del cliente.
+ *  Solo en caso de que se este usando la cuenta regresiva.
+ *)
+begin
+  if FAllowedTimeClient = 0 then
+    Result := FAllowedTime
+  else
+    Result := FAllowedTimeClient;
+end;
+
+function TClient.GetTime: Cardinal;
+begin
+  if FStatus in csInUse then
+    UpdateTimer(False);
+  Result := FTime;
+end;
+
+function TClient.GetStatusProp: TClientStatus;
+begin
+  if FStatus in csInUse then
+    UpdateTimer(False);
+  Result := FStatus;
+end;
+
+function TClient.GetElapsedTime: Cardinal;
+begin
+  if GetStatusProp = csFreeTime then
+    Result := FTime
+  else if GetStatusProp = csCountDown then
+    Result := GetAllowedTime - FTime
+  else
+    Result := 0;
+end;
+
+function TClient.GetFullName: string;
+var
+  IPAddress: string;
+begin
+  IPAddress := GetIPAddress;
+  Result := HostName;
+  if IPAddress <> '' then
+    Result := Format('%s (%s)', [Result, IPAddress])
+end;
+
+function TClient.GetIPAddress: string;
+begin
+  if FPreConfigIPAddress <> '' then
+  begin
+    Result := FPreConfigIPAddress;
+    Exit;
+  end;
+
+  if FIPAddress = '' then
+  try
+    FIPAddress := GStack.ResolveHost(FHostName);
+  except
+    FIPAddress := '';
+  end;
+  Result := FIPAddress;
+  if Result = cmdNoResponce then
+    Result := '';
+end;
+
+function TClient.GetOSInfo: string;
+begin
+  Result := SendCommand(cmdGetOSInfo);
+  CheckResponse(Result);
+end;
+
+function TClient.GetScreenShotStream: string;
+begin
+  Result := SendCommand(cmdGetScreenShoot);
+  CheckResponse(Result);
+end;
+
+{$IFDEF CONSOLE}
+function TClient.GetScreenShot(const SaveFileName: string): Boolean;
+{$ELSE}
+function TClient.GetScreenShot(Picture: TBitmap;
+  const SaveFileName: string = ''): Boolean;
+{$ENDIF}
+(*
+ * Obtiene una imagen de la pantalla del cliente.
+ *
+ * Si tiene éxito el objeto Picture contendrá un mapa de bits de la pantalla y
+ * retorna True, de lo contrario retorna False y el contenido de Picture es
+ * indefinido. Si  SaveFileName es especificado la imagen se guardará en el archivo
+ * indicado por SaveFileName
+ *
+ *)
+var
+  FileExt, ResultStream: string;
+{$IFNDEF CONSOLE}
+  Graphic: TGraphic;
+  GraphicClass: TGraphicClass;
+{$ENDIF}
+  Decode: TIdDecoderMIME;
+  MemStream: TMemoryStream;
+  IdStream: TIdStreamVCL;
+  IsPNGImage: Boolean;
+begin
+  Result := True;
+  ResultStream := GetScreenShotStream;
+  CheckResponse(ResultStream);
+  if ResultStream = cmdGetScreenShootError then
+  begin
+    Result := False;
+    Exit;
+  end;
+
+  MemStream := TMemoryStream.Create;
+  try
+    // Se decodifica de Base64 a binario
+    Decode := TIdDecoderMIME.Create(nil);
+    IdStream := TIdStreamVCL.Create(MemStream);
+    try
+       Decode.DecodeBegin(IdStream);
+       Decode.Decode(ResultStream);
+       Decode.DecodeEnd;
+       ResultStream := ''; // Para liberar memoria
+    finally
+      IdStream.Free;
+      Decode.Free;
+    end;
+
+    IsPNGImage := StreamIsPNGImage(MemStream);
+
+{$IFNDEF CONSOLE}
+    // MemStream ahora contiene una imagen JPEG o PNG de la pantalla del cliente, y la
+    // convertimos en Bitmap y la guardamas en la variable Picture.
+{$IFDEF PCOT_USE_CLX}
+    GraphicClass := TBitmap;
+{$ELSE}
+    if IsPNGImage then        
+      GraphicClass := TPNGObject
+    else
+      GraphicClass := TJPEGImage;
+{$ENDIF}
+    Graphic := GraphicClass.Create;
+    try
+      MemStream.Position := 0;
+      Graphic.LoadFromStream(MemStream);
+      Picture.Assign(Graphic);
+    finally
+      Graphic.Free;
+    end;
+{$ENDIF}
+    if SaveFileName <> '' then
+    begin
+      if IsPNGImage then
+        FileExt := '.png'
+      else
+        FileExt := '.jpg';
+      FLastScreenShootFileName := ChangeFileExt(SaveFileName, FileExt);
+      MemStream.SaveToFile(FLastScreenShootFileName);
+    end;
+  finally
+    MemStream.Free;
+  end;
+end;
+
+procedure TClient.NotifyInputTimerTimer(Sender: TObject);
+const
+  MaxNotifyInputTimerCounter = 8;
+begin
+  if NotifyInputTimerCounter = MaxNotifyInputTimerCounter then
+  begin
+    NotifyInputTimerCounter := 0;
+    FreeAndNil(FNotifyInputTimer);
+    Exit;
+  end;
+  Inc(NotifyInputTimerCounter);
+  if Assigned(FOnNotifyInput) then
+    case NotifyInputTimerCounter of
+      1: FOnNotifyInput(Self, nisStart);
+      MaxNotifyInputTimerCounter - 1: FOnNotifyInput(Self, nisStop);
+    else
+      if (NotifyInputTimerCounter mod 2) = 0 then
+        FOnNotifyInput(Self, nisPar)
+      else
+        FOnNotifyInput(Self, nisNon)
+    end;
+end;
+
+procedure TClient.NotifyInput;
+begin
+  if FNotifyInputTimer <> nil then
+    Exit;
+  FNotifyInputTimer := TTimer.Create(nil);
+  FNotifyInputTimer.Interval := 1000;
+  FNotifyInputTimer.OnTimer := NotifyInputTimerTimer;
+  FNotifyInputTimer.Enabled := True;
+end;
+
+procedure TClient.FreezyScreen(const Freezy: Boolean);
+begin
+  if FStatus = csVacant then
+    Exit;
+  if Freezy then
+    SendCommand(cmdFreezyScreen)
+  else
+    SendCommand(cmdUnFreezyScreen);
+end;
+
+function TClient.GetStatus(var Status: Integer; AutoStartTimer: Boolean = True): Boolean;
+(*
+ *  Obtiene el estado del cliente.
+ *
+ *  Status = 0 cuando el cliente está disponible.
+ *  Cuando el cliente esta en modo de tiempo ilimitados status es un numero
+ *  positivo con la cantidad de segundos transcurridos desde el inicio,
+ *  cuando el cliente esta en modo de cuenta regresiva Status es igual a
+ *  la cantidad negativa de segundos restante.
+ *)
+var
+  CommandResult: string;
+  S: string;
+  Secs: Cardinal;
+begin
+  CommandResult := SendCommand(cmdClientGetStatus);
+  Result := CommandResult <> cmdClientGetStatusResponseError;
+  if not Result then
+    Exit;
+  try
+    if IsCommand(CommandResult, cmdClientGetStatusResponseVacant) then
+    begin
+      FAllowedTimeClient := StrToInt64(GetCommandParams(cmdClientGetStatusResponseVacant, CommandResult));
+      Status := 0;
+      FStatus := csVacant;
+    end else
+    if IsCommand(CommandResult, cmdClientGetStatusResponseRemainderTime) then
+    begin
+      S := GetCommandParams(cmdClientGetStatusResponseRemainderTime, CommandResult);
+      Secs := StrToInt64(ExtractStr(S, ';'));
+      FAllowedTimeClient := StrToInt64(ExtractStr(S, ';'));
+      if AutoStartTimer then
+      begin
+        StartTimer(Secs, True, False);
+      end;
+      Status := 0 - Secs;
+      FStatus := csCountDown;
+    end else
+    if IsCommand(CommandResult, cmdClientGetStatusResponseFreeTime) then
+    begin
+      Secs := StrToInt64(GetCommandParams(cmdClientGetStatusResponseFreeTime, CommandResult));
+      if AutoStartTimer then
+      begin
+        StartTimer(Secs, True, True);
+        UpdateStartTickCount(Secs);
+      end;
+      Status := Secs;
+      FStatus := csFreeTime;
+    end else
+      SysUtils.Abort;
+  except
+    Result := False;
+  end;
+end;
+
+function TClient.GetVersion: string;
+begin
+  Result := SendCommand(cmdGetVersion);
+  CheckResponse(Result);
+end;
+
+function TClient.PowerOffClient: Boolean;
+(*
+ *  Apaga la maquina cliente.
+ *
+ *  Devuelve True si se apaga correctamente y False si no se puede apagar.
+ *)
+var
+  S: string;
+begin
+  S := SendCommand(cmdPowerOffClient);
+  CheckResponse(S);
+  Result := S = cmdPowerOffClientResponse;
+  if Result then
+    FStatus := csUnknow;
+end;
+
+(*
+ *  Reinicia la maquina cliente
+ *
+ *  Devuelve True se reinicia correctamente y False si no se puede reiniciar.
+ *)
+function TClient.RestartClient: Boolean;
+var
+  S: string;
+begin
+  S := SendCommand(cmdRestartClient);
+  CheckResponse(S);
+  Result := S = cmdRestartClientResponse;
+  {if Result then
+    FStatus := csUnknow;}
+end;
+
+function TClient.SendCommand(const Command: string): string;
+(*
+ * Envia comandos al cliente.
+ *
+ * Si el cliente recibio el comando devuelve el resultado de este de lo contrario
+ * devuelve sNoResponce
+ *)
+var
+  IPAddr: string;
+begin
+  if FRexecClient = nil then
+  begin
+    FRexecClient := TIdRexec.Create(nil);
+  end;
+
+  FRexecClient.Username := cmdRexecServerUserName;
+  FRexecClient.Password := cmdRexecServerPassword;
+
+  IPAddr := GetIPAddress;
+  if GStack.IsIP(IPAddr) then
+    FRexecClient.Host := IPAddr
+  else
+    FRexecClient.Host := Self.FHostName;
+  FRexecClient.Port := Self.FPort;
+
+  try
+    Result := FRexecClient.Execute(Command);
+  except
+   { on E: EIdSocketError do
+    begin
+      if EIdSocketError(E).LastError = host_not_found then
+    end else}
+      Result := cmdNoResponce;
+  end;
+end;
+
+function TClient.SendMessage(const AMessage: string): string;
+(*
+ * Muestra un mensaje de texto en la pantalla del cliente
+ *
+ * Si el mensaje no fue recibido devuelve cadena 'ERROR!'
+ *)
+begin
+  Result := SendCommand(Format('%s "%s"', [cmdMessage, AMessage]));
+  CheckResponse(Result);
+end;
+
+procedure TClient.SetBackGrount(const FileName: string);
+(*
+ * Cambia la imagen de fondo de la pantalla bloqueadora del cliente.
+ *)
+begin
+  CheckResponse(SendCommand(cmdChangeClientBackGround + FileName));
+end;
+
+procedure TClient.SetWithoutResponse;
+begin
+  StopTimer(False);
+  FStatus := csUnknow;
+end;
+
+procedure TClient.HideTimerForm;
+begin
+  CheckResponse(SendCommand(cmdHideTimerForm));
+end;
+
+procedure TClient.ShowTimerForm;
+begin
+  CheckResponse(SendCommand(cmdShowTimerForm));
+end;
+
+procedure TClient.StartTimer(const ATime: Cardinal = 0; DontSendCommand: Boolean = False;
+   ForceFreeTime: Boolean = False);
+(*
+ *  Desbloquea la pantalla del cliente e inicia la cuenta del tiempo de uso.
+ *
+ *  ATime es la cantidad de segundos que el cliente debe estar desbloqueado.
+ *  Si se desea mantener el cliente desbloqueado por tiempo indefinido ATime debe
+ *  ser igual acero.
+ *)
+begin
+  if not DontSendCommand then
+    try CheckResponse(SendCommand(cmdStartTimer + IntToStr(ATime))); except end;
+  FStartTickCount := IdGlobal.Ticks;
+  FTime := ATime;
+  FAllowedTime := FTime;
+  FFreeTime := (FTime = 0) or ForceFreeTime;
+  if FFreeTime and (FTime = 0) then
+    FTime := 1;
+{$IFNDEF CONSOLE}
+  if FTimer = nil then
+    FTimer := TTimer.Create(nil);
+  FTimer.Interval := 1000;
+  FTimer.OnTimer := TimerOnTimer;
+  FTimer.Enabled := True;
+{$ENDIF}
+  if FFreeTime then
+    FStatus := csFreeTime
+  else
+    FStatus := csCountDown;
+  if Assigned(FOnStartTimer) then
+    FOnStartTimer(Self);
+  UpdateTimer;
+end;
+
+procedure TClient.StopTimer(SendRemoteCommand: Boolean = True);
+(*
+ *  Detiene la cuenta del tiempo de uso del cliente y bloquea la pantalla de
+ *  de este.
+ *)
+begin
+  if SendRemoteCommand then
+    try CheckResponse(SendCommand(cmdStopTimer)); except { nada } end;
+{$IFNDEF CONSOLE}
+  FreeAndNil(FTimer);
+{$ENDIF}  
+  FStatus := csVacant;
+  FAllowedTimeClient := 0;
+  if Assigned(FOnStopTimer) then
+    FOnStopTimer(Self);
+end;
+
+{$IFNDEF CONSOLE}
+procedure TClient.TimerOnTimer(Sender: TObject);
+begin
+  UpdateTimer;
+end;
+{$ENDIF}
+
+procedure TClient.TranslateData(SourceCliente: TClient);
+(*
+ *  Asigna los datos de conteo de tiempo de SourceCliente al cliente que llama
+ *  el método.
+ *)
+var
+  S: string;
+begin
+  if FFreeTime then
+    S := SendCommand(cmdContinueFreeTimer + IntToStr(SourceCliente.FTime))
+  else
+    S := SendCommand(cmdContinueCountDown + IntToStr(SourceCliente.FTime) + ';' +
+      IntToStr(SourceCliente.GetAllowedTime));
+  CheckResponse(S, False);
+  StartTimer(SourceCliente.FTime, True, SourceCliente.FFreeTime);
+  FStartTickCount := SourceCliente.FStartTickCount;
+  FAllowedTime := SourceCliente.FAllowedTime;
+  FAllowedTimeClient := SourceCliente.FAllowedTimeClient;
+  SourceCliente.StopTimer;
+end;
+
+procedure TClient.UpdateStartTickCount(const Secs: Cardinal);
+begin
+  FStartTickCount := IdGlobal.Ticks - Secs * 1000;
+end;
+
+procedure TClient.UpdateTimer(CallEvent: Boolean = True);
+(*
+ *  Actualiza el contador del tiempo de uso del cliente y si el tiempo se acabo
+ *  detiene el contador y bloquea la pantalla del cliente.
+ *)
+var
+  TimerStoped: Boolean;
+begin
+  TimerStoped := False;
+  if FFreeTime then
+    FTime := (IdGlobal.Ticks - FStartTickCount) div 1000
+  else begin
+    FTime := FAllowedTime - ((IdGlobal.Ticks - FStartTickCount) div 1000);
+    if (FTime = 0) or (Integer(FTime) < 0) then
+    begin
+      MustCobrar := True;
+      StopTimer;
+      TimerStoped := True;
+    end;
+  end;
+  if CallEvent and (not TimerStoped) and Assigned(FOnUpdateTimer) then
+    FOnUpdateTimer(Self);
+end;
+
+end.
+

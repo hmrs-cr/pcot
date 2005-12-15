@@ -1,0 +1,252 @@
+unit UConfigForm;
+(*******************************************************************************
+ *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
+ *
+ *******************************************************************************
+ *   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+ *   ranametal at users dot sourceforge dot net
+ *
+ *   This software is provided 'as-is', without any express or implied warranty.
+ *   In no event will the authors be held liable for any damages arising from the
+ *   use of this software.
+ *
+ *   Permission is granted to anyone to use this software for any purpose,
+ *   including commercial applications, and to alter it and redistribute it
+ *   freely, subject to the following restrictions:
+ *
+ *   1. The origin of this software must not be misrepresented; you must not claim
+ *      that you wrote the original software. If you use this software in a product,
+ *      an acknowledgment in the product documentation would be appreciated but
+ *      is not required.
+ *
+ *   2. Altered source versions must be plainly marked as such, and must not be
+ *      misrepresented as being the original software.
+ *
+ *  3. This notice may not be removed or altered from any source distribution.
+ *
+ ********************************************************************************
+ *
+ *)
+
+{ $Id: UConfigForm.pas,v 1.6 2005/05/29 18:21:50 hm Exp $ }
+
+interface
+
+{$I config.inc}
+
+uses
+{$IFDEF MSWINDOWS}
+  Windows, Messages,
+{$ENDIF}
+  SysUtils, Variants, Classes,
+{$IFDEF PCOT_USE_CLX}
+  QGraphics, QControls, QForms, QDialogs, QComCtrls, QExtCtrls, QStdCtrls,
+{$ELSE}
+  Graphics, Controls, Forms, Dialogs, ComCtrls, ExtCtrls, StdCtrls,
+{$ENDIF}
+  Types;
+
+type
+  TConfigForm = class(TForm)
+    TreeView: TTreeView;
+    OkBtn: TButton;
+    CancelBtn: TButton;
+    PaintBox: TPaintBox;
+    Label9: TLabel;
+    Panel2: TPanel;
+    PageControl1: TPageControl;
+    ClientsConfigTabSheet: TTabSheet;
+    ClientNameFormatLbl: TLabel;
+    HostNameFormatEdit: TEdit;
+    ClientCountEdit: TEdit;
+    ClientCountLbl: TLabel;
+    ClientPortLbl: TLabel;
+    ClientPortEdit: TEdit;
+    StartClientCountLbl: TLabel;
+    StartCounterEdit: TEdit;
+    TaxesConfigTabSheet: TTabSheet;
+    TarifasList: TListView;
+    Button1: TButton;
+    Button2: TButton;
+    Button3: TButton;
+    procedure PaintBoxPaint(Sender: TObject);
+    procedure FormCreate(Sender: TObject);
+    procedure TreeViewChange(Sender: TObject; Node: TTreeNode);
+    procedure TarifaHoraEditKeyPress(Sender: TObject; var Key: Char);
+    procedure Button1Click(Sender: TObject);
+    procedure Button2Click(Sender: TObject);
+    procedure Button3Click(Sender: TObject);
+  private
+    { Private declarations }
+  public
+    procedure ReadTarifas;
+    procedure SaveTarifas;
+  end;
+
+var
+  ConfigForm: TConfigForm;
+
+implementation
+uses
+  Utils, VisualUtils, ServerMain, UCobrarForm, EditTarifaFrm, IniFiles;
+
+
+{$IFNDEF PCOT_USE_CLX}
+{$R *.dfm}
+{$ELSE}
+{$R *.xfm}
+{$ENDIF}
+
+
+procedure TConfigForm.PaintBoxPaint(Sender: TObject);
+// De nuevo codigo tomado de InnoSetup (c) Jordan Russel http://jrsoftware.org/
+// esta vez es el codigo para generar gradientes.
+
+  function BlendRGB(const Color1, Color2: TColor; const Blend: Integer): TColor;
+  { Blends Color1 and Color2. Blend must be between 0 and 63; 0 = all Color1,
+    63 = all Color2. }
+  type
+    TColorBytes = array[0..3] of Byte;
+  var
+    I: Integer;
+  begin
+    Result := 0;
+    for I := 0 to 2 do
+      TColorBytes(Result)[I] := Integer(TColorBytes(Color1)[I] +
+        ((TColorBytes(Color2)[I] - TColorBytes(Color1)[I]) * Blend) div 63);
+  end;
+
+var
+  C1, C2: TColor;
+  CS: TPoint;
+  Z: Integer;
+begin
+  C1 := ColorToRGB(clBlack);
+  C2 := ColorToRGB(Self.Color);
+  CS := PaintBox.ClientRect.BottomRight;
+  with PaintBox.Canvas do
+  begin
+    for Z := 0 to 63 do begin
+      Brush.Color := BlendRGB(C1, C2, Z);
+      FillRect(Rect(MulDiv(CS.X, Z, 63), 0, MulDiv(CS.X, Z+1, 63), CS.Y));
+    end;
+  end;
+end;
+
+procedure TConfigForm.FormCreate(Sender: TObject);
+var
+  I: Integer;
+begin
+  TranslateControls(Self);
+  for I := 0 to PageControl1.PageCount - 1 do
+  begin
+    with TreeView.Items.Add(nil, PageControl1.Pages[I].Caption) do
+      Data := PageControl1.Pages[I];
+  end;
+  PageControl1.ActivePageIndex := 0;
+  TreeViewChange(TreeView, TreeView.Items[PageControl1.ActivePageIndex]);
+  InitFont(Self);
+  Caption := LangStr('ConfigFormCaption', Caption);
+end;
+
+procedure TConfigForm.TreeViewChange(Sender: TObject; Node: TTreeNode);
+begin
+  PageControl1.ActivePage := TTabSheet(Node.Data);
+  Label9.Caption := TTabSheet(Node.Data).Caption;
+end;
+
+procedure TConfigForm.TarifaHoraEditKeyPress(Sender: TObject;
+  var Key: Char);
+begin
+  if not (Key in ['0'..'9', #8, DecimalSeparator]) then
+  begin
+    Key := #0;
+    Beep;
+  end;
+end;
+
+procedure TConfigForm.Button1Click(Sender: TObject);
+var
+  Desc: string;
+  Tarifa: Double;
+begin
+  Desc := '';
+  Tarifa := 0;
+  if EditTarifa(Desc, Tarifa) then
+    with TarifasList.Items.Add do
+    begin
+      Caption  := Desc;
+      SubItems.Add(FloatToStr(Tarifa));
+    end;
+end;
+
+procedure TConfigForm.Button2Click(Sender: TObject);
+var
+  Desc: string;
+  Tarifa: Double;
+begin
+  if TarifasList.Selected = nil then
+    Exit;
+  Desc := TarifasList.Selected.Caption;
+  Tarifa := StrTofloatDef(TarifasList.Selected.SubItems[0], 0);
+  if EditTarifa(Desc, Tarifa) then
+  begin
+    TarifasList.Selected.Caption  := Desc;
+    TarifasList.Selected.SubItems[0] := FloatToStr(Tarifa);
+  end;
+end;
+
+procedure TConfigForm.Button3Click(Sender: TObject);
+begin
+  if TarifasList.Selected = nil then
+    Exit;
+  TarifasList.Selected.Delete;
+end;
+
+procedure TConfigForm.ReadTarifas;
+var
+  KeyNames: TStrings;
+  C: Integer;
+  Config: TIniFile;
+begin
+  KeyNames := TStringList.Create;
+  Config := TIniFile.Create(GetTarifasConfigFile);
+  try
+    TarifasList.Items.Clear;
+    Config.ReadSections(KeyNames);
+    for C := 0 to KeyNames.Count - 1 do
+       with TarifasList.Items.Add do
+       begin
+         Caption := KeyNames[C];
+         SubItems.Add(Config.ReadString(KeyNames[C], sMontoXHora, '0'));
+       end;
+    if TarifasList.Items.Count = 0 then
+       with TarifasList.Items.Add do
+       begin
+         Caption := 'Tarifa predeterminada';
+         SubItems.Add('300');
+       end;
+  finally
+    Config.Free;
+    KeyNames.Free;
+  end;
+end;
+
+procedure TConfigForm.SaveTarifas;
+var
+  C: Integer;
+  Config: TIniFile;
+begin
+  Config := TIniFile.Create(GetTarifasConfigFile);
+  try
+    for C := 0 to TarifasList.Items.Count - 1 do
+    begin
+      Config.WriteString(TarifasList.Items[C].Caption, sMontoXHora,
+        TarifasList.Items[C].SubItems[0]);
+    end;
+  finally
+    Config.Free;
+  end;
+end;
+
+end.

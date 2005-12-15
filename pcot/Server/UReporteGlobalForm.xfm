@@ -1,0 +1,150 @@
+object ReporteGlobalForm: TReporteGlobalForm
+  Left = 269
+  Top = 219
+  Width = 347
+  Height = 148
+  HorzScrollBar.Range = 339
+  VertScrollBar.Range = 137
+  BorderStyle = fbsDialog
+  Caption = 'Imprimir reporte global'
+  Color = clButton
+  Font.Color = clText
+  Font.Height = 13
+  Font.Name = 'adobe-helvetica'
+  Font.Pitch = fpVariable
+  Font.Style = []
+  Font.Weight = 0
+  ParentFont = False
+  Position = poMainFormCenter
+  Scaled = False
+  OnCreate = FormCreate
+  PixelsPerInch = 75
+  object ReportDatesGroupBox: TNewGroupBox
+    Left = 8
+    Top = 8
+    Width = 249
+    Height = 129
+    Caption = 'Seleccione las fechas para el reporte'
+    TabOrder = 0
+    object ReportDate1Lbl: TLabel
+      Left = 8
+      Top = 24
+      Width = 164
+      Height = 15
+      Caption = 'Crear reporte desde la fecha:'
+    end
+    object ReportDate2Lbl: TLabel
+      Left = 8
+      Top = 72
+      Width = 82
+      Height = 15
+      Caption = 'hasta la fecha:'
+    end
+    object DatePicker1: THMDatePicker
+      Left = 8
+      Top = 40
+      Width = 186
+      Height = 21
+      Date = 38483.806679398100000000
+    end
+    object DatePicker2: THMDatePicker
+      Left = 8
+      Top = 88
+      Width = 186
+      Height = 21
+      Date = 38483.806729513900000000
+    end
+  end
+  object OkBtn: TButton
+    Left = 264
+    Top = 8
+    Width = 75
+    Height = 25
+    Caption = 'Aceptar'
+    Default = True
+    TabOrder = 1
+    OnClick = OkBtnClick
+  end
+  object CancelBtn: TButton
+    Left = 264
+    Top = 40
+    Width = 75
+    Height = 25
+    Cancel = True
+    Caption = 'Cancelar'
+    ModalResult = 2
+    TabOrder = 2
+  end
+  object DBGrid: TDBGrid
+    Left = 328
+    Top = 296
+    Width = 320
+    Height = 120
+    DataSource = DataSource
+    TabOrder = 3
+    TitleFont.Color = clText
+    TitleFont.Height = 13
+    TitleFont.Name = 'adobe-helvetica'
+    TitleFont.Pitch = fpVariable
+    TitleFont.Style = []
+    TitleFont.Weight = 0
+    Visible = False
+  end
+  object DataSet: TDbf
+    IndexDefs = <>
+    StoreDefs = True
+    TableLevel = 4
+    UseFloatFields = True
+    FieldDefs = <
+      item
+        Name = 'Fecha'
+        DataType = ftDateTime
+      end
+      item
+        Name = 'TiempoUso'
+        DataType = ftInteger
+      end
+      item
+        Name = 'MontoCobrado'
+        DataType = ftFloat
+      end>
+    Filtered = True
+    OnCalcFields = DataSetCalcFields
+    OnFilterRecord = DataSetFilterRecord
+    Left = 264
+    Top = 72
+    object DataSetFecha: TDateField
+      FieldName = 'Fecha'
+    end
+    object DataSetTiempoUso: TIntegerField
+      FieldName = 'TiempoUso'
+    end
+    object DataSetMontoCobrado: TFloatField
+      FieldName = 'MontoCobrado'
+      currency = True
+    end
+    object DataSetTiempoUsoStr: TStringField
+      FieldKind = fkCalculated
+      FieldName = 'TiempoUsoStr'
+      Size = 10
+      Calculated = True
+    end
+    object DataSetHoraStr: TStringField
+      FieldKind = fkCalculated
+      FieldName = 'HoraStr'
+      Size = 16
+      Calculated = True
+    end
+    object DataSetFechaStr: TStringField
+      FieldKind = fkCalculated
+      FieldName = 'FechaStr'
+      Size = 16
+      Calculated = True
+    end
+  end
+  object DataSource: TDataSource
+    DataSet = DataSet
+    Left = 232
+    Top = 72
+  end
+end

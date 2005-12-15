@@ -1,0 +1,48 @@
+#!/bin/bash
+
+#
+#   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
+#   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+#   ranametal at users dot sourceforge dot net
+#
+#   [LICENSE HERE]
+#
+#  Scrip de instalación del servidor (Linux)
+#
+#
+
+# { $Id: install-server,v 1.4 2005/05/30 20:00:47 hm Exp $ }
+
+# Se revisa que sea el usuario root
+if [ $UID != "0" ]; then
+  echo "$USER: La instalacion debe efectuarse como el usuario root"
+  exit 1
+fi
+
+# Se copia el directorio y se cambian los permisos
+cp -r ./hmpcots /usr/share/
+chown -R root:root /usr/share/hmpcots
+chmod -R u=rw,g=r,o=r /usr/share/hmpcots
+chmod a+x /usr/share/hmpcots
+chmod a+x /usr/share/hmpcots/Lang
+chmod a+x /usr/share/hmpcots/pcotsc
+chmod a+x /usr/share/hmpcots/pcots
+
+# Un scrip que funciona como 'Wraper' para el programa real
+echo "#!/bin/bash" > /usr/share/hmpcots/pcots.sh
+echo "export LD_LIBRARY_PATH=/usr/share/hmpcots:$LD_LIBRARY_PATH" >> /usr/share/hmpcots/pcots.sh
+echo '/usr/share/hmpcots/pcots -ns $*' >> /usr/share/hmpcots/pcots.sh
+chmod a+x /usr/share/hmpcots/pcots.sh
+ln -s /usr/share/hmpcots/pcots.sh /usr/bin/pcots
+#
+echo "#!/bin/bash" > /usr/share/hmpcots/pcotsc.sh
+echo '/usr/share/hmpcots/pcotsc -ns $* 2> /dev/null' >> /usr/share/hmpcots/pcotsc.sh
+chmod a+x /usr/share/hmpcots/pcotsc.sh
+ln -s /usr/share/hmpcots/pcotsc.sh /usr/bin/pcotsc
+
+# Se crea el desinstalador
+echo "#!/bin/bash" > /usr/share/hmpcots/uninstall
+echo "rm -fr /usr/share/hmpcots" >> /usr/share/hmpcots/uninstall
+echo "rm -f /usr/bin/pcots" >> /usr/share/hmpcots/uninstall
+echo "rm -f /usr/bin/pcotsc" >> /usr/share/hmpcots/uninstall
+chmod a+x /usr/share/hmpcots/uninstall

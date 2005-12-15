@@ -1,0 +1,234 @@
+/*
+ *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
+ *   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+ *   ranametal at users dot sourceforge dot net
+ *
+ *   [LICENSE HERE]
+ *
+ *  Programa instalador para el servidor (Windows)
+ *
+ */
+
+; { $Id: server.nsi,v 1.4 2005/05/28 21:59:40 hm Exp $ }
+
+!system "compress.bat"
+
+!define HMPCOT_SERVER
+!include "config.nsh"
+
+!define PRODUCT_NAME "HM PC Over Time (server)"
+!define PRODUCT_VERSION "${VER_MAY}.${VER_MIN}.${VER_REV}"
+!define PRODUCT_PUBLISHER "HM Software"
+!define PRODUCT_DIR_REGKEY "Software\Microsoft\Windows\CurrentVersion\App Paths\pcots.exe"
+!define PRODUCT_UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT_NAME}"
+!define PRODUCT_UNINST_ROOT_KEY "HKLM"
+
+SetCompressor /SOLID lzma
+
+; MUI 1.67 compatible ------
+!include "MUI.nsh"
+
+; MUI Settings
+!define MUI_ABORTWARNING
+
+; Welcome page
+!insertmacro MUI_PAGE_WELCOME
+Page custom PassPage PassPageLeave
+; Directory page
+!insertmacro MUI_PAGE_DIRECTORY
+; Instfiles page
+!insertmacro MUI_PAGE_INSTFILES
+Page custom ConfigPage ConfigPageLeave
+; Finish page
+!define MUI_FINISHPAGE_RUN "$INSTDIR\pcots.exe"
+!insertmacro MUI_PAGE_FINISH
+
+; Uninstaller pages
+!insertmacro MUI_UNPAGE_INSTFILES
+
+; Language files
+!insertmacro MUI_LANGUAGE "Spanish"
+!insertmacro MUI_LANGUAGE "English"
+!include "lang.nsh"
+
+; Reserve files
+!insertmacro MUI_RESERVEFILE_INSTALLOPTIONS
+
+; MUI end ------
+
+
+Name "${PRODUCT_NAME} ${PRODUCT_VERSION}"
+OutFile "..\pcot-server-${VER_MAY}-${VER_MIN}-${VER_REV}.exe"
+InstallDir "$PROGRAMFILES\HMSoft\pcots"
+InstallDirRegKey HKLM "${PRODUCT_DIR_REGKEY}" ""
+ShowInstDetails show
+ShowUnInstDetails show
+
+Function PassPage
+  !insertmacro MUI_HEADER_TEXT "Número de serie y clave" "Número de serie y clave de instalación"
+  !insertmacro MUI_INSTALLOPTIONS_EXTRACT "server-pass-page.ini"
+  !insertmacro MUI_INSTALLOPTIONS_DISPLAY "server-pass-page.ini"
+FunctionEnd
+
+Function PassPageLeave
+   !insertmacro MUI_INSTALLOPTIONS_READ $R0 "server-pass-page.ini" "Field 7" "State"
+   StrCmp $R0 "EelCpdHMPCOT" continuar
+     MessageBox MB_OK|MB_ICONSTOP "Número de serie incorrecto."
+     Abort
+continuar:
+FunctionEnd
+
+Function ConfigPage
+  !insertmacro MUI_HEADER_TEXT "$(PCOT_CONGIG_PAGE_TITLE)" "$(PCOT_CONFIG_PAGE_SUBTITLE)"
+  !insertmacro MUI_INSTALLOPTIONS_EXTRACT "server-config-page.ini"
+
+  ReadINIStr $R0 "$INSTDIR\pcot.ini" "Clients" "HostNameFormat"
+  !insertmacro MUI_INSTALLOPTIONS_WRITE "server-config-page.ini" "Field 3" "State" "$R0"
+
+  ReadINIStr $R0 "$INSTDIR\pcot.ini" "Clients" "ClientCount"
+  IfErrors 0 +2
+    StrCpy $R0 "4"
+  !insertmacro MUI_INSTALLOPTIONS_WRITE "server-config-page.ini" "Field 6" "State" "$R0"
+
+  !insertmacro MUI_INSTALLOPTIONS_DISPLAY "server-config-page.ini"
+FunctionEnd
+
+!define START_IP_VAR $0
+!define PCOUNT_VAR $1
+
+Function ConfigPageLeave
+  !insertmacro MUI_INSTALLOPTIONS_READ ${START_IP_VAR} "server-config-page.ini" "Field 3" "State"
+  StrCmp ${START_IP_VAR} "" 0 +3
+    MessageBox MB_ICONSTOP|MB_OK "Debe indicar una la dirección del servidor"
+    Abort
+
+  !insertmacro MUI_INSTALLOPTIONS_READ ${PCOUNT_VAR} "server-config-page.ini" "Field 6" "State"
+  IntCmp ${PCOUNT_VAR} 0 "" "" end
+    MessageBox MB_ICONSTOP|MB_OK "El número de maquinas en la red debe ser mayor a cero"
+    Abort
+
+
+end:
+  WriteINIStr "$INSTDIR\pcot.ini" "Clients" "HostNameFormat" "${START_IP_VAR}"
+  WriteINIStr "$INSTDIR\pcot.ini" "Clients" "ClientCount" "${PCOUNT_VAR}"
+FunctionEnd
+
+!define SPS_LENGHT 20
+!define SPS_CMDLINE "SECOND_PROCESS_STAGE"
+!define WIN_CLASS_NAME "HMPCOT-Server-ddf4d4b17879d3d18c0275fcfe4d494a"
+
+Function .onInit
+  UserInfo::GetAccountType
+  Pop $R0
+  StrCmp $R0 "Admin" find_window
+
+    ; Este es un truquillo para WinXP. Cuando el nombre de un programa es setup.exe y
+    ; este es ejecutado por un usuario sin privilegios aparece una ventana para poder
+    ; ejecutarlo como administrador.
+
+    ; Lo que se hace aquí es que el instalador se "autorenombra" a setup.exe si es posible
+    ; para que en caso de ser ejecutado por un usuario común aparezca la ventana que permite
+    ; ejecutarlo como administrador.
+
+    StrCpy $R0 $CMDLINE ${SPS_LENGHT} -${SPS_LENGHT}
+    StrCmp $R0 "${SPS_CMDLINE}" no_admin_abort
+
+    Banner::show /NOUNLOAD "$(PCOT_COPING_TOTEMPDIR)"
+    System::Call 'kernel32::GetModuleFileNameA(i 0, t .R0, i 1024) i r1'
+    CopyFiles /SILENT "$R0" "$PLUGINSDIR\setup.exe"
+    Banner::destroy
+
+    ExecShell open "$PLUGINSDIR\setup.exe" "${SPS_CMDLINE}"
+
+    IfErrors no_admin_abort
+
+    RMDir /r /REBOOTOK "$PLUGINSDIR"
+
+    Quit
+
+no_admin_abort:
+    MessageBox MB_ICONEXCLAMATION|MB_OK "$(PCOT_NOADMIN_LOGGED)"
+    Abort
+
+find_window:
+  FindWindow $R0 "${WIN_CLASS_NAME}"
+  IsWindow $R0 0 start
+    MessageBox MB_OK|MB_ICONEXCLAMATION "$(PCOT_CLOSEAPP_BEFOREINSTALL)"
+    Abort
+start:
+  !insertmacro MUI_LANGDLL_DISPLAY
+FunctionEnd
+
+Section "main" SEC01
+  SetOutPath "$INSTDIR"
+  SetOverwrite ifnewer
+  File "..\..\Server\pcots.exe"
+  File "..\..\Server\pcotsc.exe"
+  CreateShortCut "$DESKTOP\HMPC OverTime.lnk" "$INSTDIR\pcots.exe"
+  SetOverwrite off
+  File /oname=pcot.ini "..\..\Server\default-config.ini"
+  SetOverwrite lastused
+  SetOutPath "$INSTDIR\Lang"
+  File "..\..\Server\Lang\Español.lng"
+SectionEnd
+
+Section -Post
+  WriteUninstaller "$INSTDIR\uninst.exe"
+  WriteRegStr HKLM "${PRODUCT_DIR_REGKEY}" "" "$INSTDIR\pcots.exe"
+  WriteRegStr ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}" "DisplayName" "$(^Name)"
+  WriteRegStr ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}" "UninstallString" "$INSTDIR\uninst.exe"
+  WriteRegStr ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}" "DisplayIcon" "$INSTDIR\pcots.exe"
+  WriteRegStr ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}" "DisplayVersion" "${PRODUCT_VERSION}"
+  WriteRegStr ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}" "Publisher" "${PRODUCT_PUBLISHER}"
+  DetailPrint "Cambiando permisos de archivo..."
+  SetDetailsPrint none
+  ExecWait '"$INSTDIR\pcots.exe" -setupacls'
+  ExecWait '"$INSTDIR\pcots.exe" -setup-userkey'
+  SetDetailsPrint lastused
+  WriteINIStr "$INSTDIR\Work\pcot-ui.ini" "Misc" "Language" "$(PCOT_LANG_NAME)"
+SectionEnd
+
+
+Function un.onUninstSuccess
+  HideWindow
+  MessageBox MB_ICONINFORMATION|MB_OK "La desinstalación de $(^Name) finalizó satisfactoriamente."
+FunctionEnd
+
+Function un.onInit
+  UserInfo::GetAccountType
+  Pop $R0
+  StrCmp $R0 "Admin" find_window
+    MessageBox MB_ICONSTOP|MB_OK "Para desinstalar $(^Name) debe tener permisos de administrador."
+    Abort
+
+find_window:
+  FindWindow $R0 "${WIN_CLASS_NAME}"
+  IsWindow $R0 0 start
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Debe cerrar $(^Name) antes de desinstalarlo"
+    Abort
+
+start:
+  MessageBox MB_ICONQUESTION|MB_YESNO|MB_DEFBUTTON2 "¿Está completamente seguro que desea desinstalar $(^Name) junto con todos sus componentes?" IDYES +2
+  Abort
+FunctionEnd
+
+Section Uninstall
+  Delete "$INSTDIR\uninst.exe"
+  Delete "$INSTDIR\Lang\*.lng"
+  Delete "$INSTDIR\pcots.exe"
+  Delete "$INSTDIR\pcotsc.exe"
+  Delete "$DESKTOP\HMPC OverTime.lnk"
+  Delete "$INSTDIR\pcot.ini"
+  Delete "$INSTDIR\Work\pcot-ui.ini"
+  Delete "$INSTDIR\Work\exception.log"
+
+  RMDir /r "$INSTDIR\Work\screenshots"
+  RMDir /r "$INSTDIR\Work\data"
+  RMDir "$INSTDIR\Work"
+  RMDir "$INSTDIR\Lang"
+  RMDir "$INSTDIR"
+
+  DeleteRegKey ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}"
+  DeleteRegKey HKLM "${PRODUCT_DIR_REGKEY}"
+  SetAutoClose true
+SectionEnd

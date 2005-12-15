@@ -1,0 +1,368 @@
+unit UCobrarForm;
+(*******************************************************************************
+ *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
+ *
+ *******************************************************************************
+ *   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+ *   ranametal at users dot sourceforge dot net
+ *
+ *   This software is provided 'as-is', without any express or implied warranty.
+ *   In no event will the authors be held liable for any damages arising from the
+ *   use of this software.
+ *
+ *   Permission is granted to anyone to use this software for any purpose,
+ *   including commercial applications, and to alter it and redistribute it
+ *   freely, subject to the following restrictions:
+ *
+ *   1. The origin of this software must not be misrepresented; you must not claim
+ *      that you wrote the original software. If you use this software in a product,
+ *      an acknowledgment in the product documentation would be appreciated but
+ *      is not required.
+ *
+ *   2. Altered source versions must be plainly marked as such, and must not be
+ *      misrepresented as being the original software.
+ *
+ *  3. This notice may not be removed or altered from any source distribution.
+ *
+ ********************************************************************************
+ *
+ *)
+
+{ $Id: UCobrarForm.pas,v 1.11 2005/05/29 18:21:50 hm Exp $ }
+
+interface
+
+{$I config.inc}
+
+uses
+{$IFNDEF PCOT_USE_CLX}
+  Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
+  Dialogs, StdCtrls, ExtCtrls, NewGroupBox,
+{$ELSE}
+  SysUtils, Variants, Classes, QGraphics, QControls, QForms,
+  QDialogs, QStdCtrls, QExtCtrls, QNewGroupBox,
+{$ENDIF}
+  Types;
+
+
+type
+  TCobrarForm = class(TForm)
+    OkBtn: TButton;
+    CancelBtn: TButton;
+    CobrarGroupBox: TNewGroupBox;
+    TaxPerHourLbl: TLabel;
+    MontoHoraLbl: TLabel;
+    UsageLbl: TLabel;
+    TiempoUsoLbl: TLabel;
+    TotalToPayLbl: TLabel;
+    CurrencyStrLbl: TLabel;
+    TotalPagarEdit: TEdit;
+    PayWith: TLabel;
+    CurrencyStrLbl2: TLabel;
+    PagaConEdit: TEdit;
+    ChangeLbl: TLabel;
+    CambioLbl: TLabel;
+    StopWithoutCash: TButton;
+    Label1: TLabel;
+    CurrencyStrLbl3: TLabel;
+    MontoPCEdt: TEdit;
+    Label3: TLabel;
+    CurrencyStrLbl4: TLabel;
+    MontoExtrasEdt: TEdit;
+    TarifasCombo: TComboBox;
+    procedure FormCreate(Sender: TObject);
+    procedure TotalPagarEditKeyPress(Sender: TObject; var Key: Char);
+    procedure CalcularCambio(Sender: TObject);
+    procedure OkBtnClick(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
+    procedure TarifasComboChange(Sender: TObject);
+  private
+    FTiempoUso: Cardinal;
+    FTarifa: Double;
+    procedure ReadTarifas;
+    procedure DestroyTarifas;
+  public
+    procedure CalcularCobro;
+    function GetTarifa: Double;
+    procedure SumarCobros;
+  end;
+
+var
+  CobrarForm: TCobrarForm;
+
+const
+  sTarifas1 = 'Tarifas1';
+  sMontoXHora = 'MontoXHora';
+  sRedondeo = 'Redondeo';
+  
+function Cobrar(const TiempoUso: Cardinal; const HostName: string): Boolean;
+function GetTarifasConfigFile: string; 
+implementation
+
+uses
+  Utils, VisualUtils, ServerMain, IniFiles;
+
+{$IFNDEF PCOT_USE_CLX}
+{$R *.dfm}
+{$ELSE}
+{$R *.xfm}
+{$ENDIF}
+
+var
+  FLastTarifaIndex: Integer = 0;
+
+
+function GetTarifasConfigFile: string;
+begin
+  Result := ExtractFilePath(GetConfigFileName) + 'tarifas.ini'
+end;
+
+function Cobrar(const TiempoUso: Cardinal; const HostName: string): Boolean;
+begin
+  CobrarForm := TCobrarForm.Create(Application);
+  try
+    CobrarForm.Caption := Format(CobrarForm.Caption, [HostName]);
+    CobrarForm.FTiempoUso := TiempoUso;
+    CobrarForm.TiempoUsoLbl.Caption := SecToStr(TiempoUso);
+    CobrarForm.ReadTarifas;
+    CobrarForm.TarifasCombo.ItemIndex := FLastTarifaIndex;
+    CobrarForm.CalcularCobro;
+    Result := CobrarForm.ShowModal in [mrYes, mrOk];
+    if Result then
+    begin
+      ServerMainForm.AddDatasetEntry(TiempoUso, CobrarForm.GetTarifa);
+      if CobrarForm.ModalResult = mrOk then
+        ServerMainForm.AddDatasetOtrEntries;
+      ServerMainForm.ClearAdddataSet;
+    end;
+  finally
+    FreeAndNil(CobrarForm);
+  end;
+end;
+
+type
+  TTarifasObject = class(TObject)
+  private
+    FTarifaId: string;
+    Config: TIniFile;
+  public
+    constructor Create(const TarifaId: string);
+    destructor Destroy; override;
+    function CalcularCobro(const Horas, Minutos: Cardinal): Double;
+  end;
+
+  TMinRangs = class(TObject)
+  private
+    _Start: Cardinal;
+    _End: Cardinal;
+    Monto: Double;
+  public
+    constructor Create(Str: string);
+    function IsInRange(Mins: Cardinal): Boolean;
+    function GetMonto: Double;
+  end;
+
+
+{ TTarifasObject }
+
+function TTarifasObject.CalcularCobro(const Horas,
+  Minutos: Cardinal): Double;
+var
+  S: String;
+  MontoXHora: Double;
+
+  function CalcularSinRedondeo: Double;
+  begin
+    Result := ((Minutos / 60) * MontoXHora);
+  end;
+
+var
+  MinRangs: TMinRangs;
+  S2: String;
+begin
+  MontoXHora := Config.ReadFloat(FTarifaId, sMontoXHora, 300);
+  Result := MontoXHora * Horas;
+  S := Config.ReadString(FTarifaId, sRedondeo, '');
+  if S = '' then
+    Result := Result + CalcularSinRedondeo
+  else begin
+    while S <> '' do
+    begin
+      S2 := ExtractStr(S, ';');
+      MinRangs := TMinRangs.Create(S2);
+      try
+        if MinRangs.IsInRange(Minutos) then
+        begin
+          Result := Result + MinRangs.GetMonto;
+          Exit;
+        end;
+      finally
+        MinRangs.Free;
+      end;
+    end;
+    Result := Result + CalcularSinRedondeo
+  end;
+end;
+
+constructor TTarifasObject.Create(const TarifaId: string);
+begin
+  Config := TIniFile.Create(GetTarifasConfigFile);
+  FTarifaId := TarifaId;
+end;
+
+destructor TTarifasObject.Destroy;
+begin
+  Config.Free;
+  inherited Destroy;
+end;
+
+
+{ TMinRangs }
+
+constructor TMinRangs.Create(Str: string);
+var
+  S, S1: string;
+begin
+   S := ExtractStr(Str, '-');
+   S1 := ExtractStr(Str, '=');
+  _Start := StrToIntDef(S, 0);
+  _End := StrToIntDef(S1, 0);
+  Monto := StrToFloatDef(Str, 0);
+end;
+
+function TMinRangs.GetMonto: Double;
+begin
+  Result := Monto;
+end;
+
+function TMinRangs.IsInRange(Mins: Cardinal): Boolean;
+begin
+  Result := (Mins <= _End) and (Mins >= _Start);
+end;
+
+procedure TCobrarForm.CalcularCobro;
+const
+  SecsHora = 3600;
+var
+  HorasComp: Integer;
+  MinutosExtra: Integer;
+  Tarifa: Double;
+begin
+  HorasComp := HorasEsactas(FTiempoUso); // Horas de uso sin contar minutos despues de la hora
+  MinutosExtra := SecToMinutos(FTiempoUso); // Minutos despues de la hora
+
+  Tarifa := TTarifasObject(TarifasCombo.Items.Objects[TarifasCombo.ItemIndex]).CalcularCobro(HorasComp, MinutosExtra);
+  MontoPCEdt.Text := FloatToStr(Tarifa);
+  MontoExtrasEdt.Text := IntToStr(Round(ServerMainForm.CalcularAddTotal));
+  SumarCobros;
+end;
+
+procedure TCobrarForm.FormCreate(Sender: TObject);
+begin
+  CurrencyStrLbl.Caption := CurrencyString;
+  CurrencyStrLbl2.Caption := CurrencyStrLbl.Caption ;
+  CurrencyStrLbl3.Caption := CurrencyString;
+  CurrencyStrLbl4.Caption := CurrencyStrLbl.Caption ;
+  FTarifa := ServerMainForm.Config.ReadFloat('Tarifas', 'Hora', 300);
+  MontoHoraLbl.Caption := FormatCurr(FTarifa);
+  InitFont(Self);
+  Caption := LangStr('StopFormCaption', Caption);
+  TranslateControls(Self);
+end;
+
+function TCobrarForm.GetTarifa: Double;
+begin
+  if ModalResult = mrYes then
+    Result := 0
+  else
+    Result := StrToFloat(MontoPCEdt.Text);
+end;
+
+procedure TCobrarForm.TotalPagarEditKeyPress(Sender: TObject;
+  var Key: Char);
+begin
+  if not (Key in ['0'..'9', #8, DecimalSeparator]) then
+  begin
+    Key := #0;
+    Beep;
+  end;
+end;
+
+procedure TCobrarForm.CalcularCambio(Sender: TObject);
+var
+  TotalAPagar, PagaCon, Cambio: Double;
+begin
+  SumarCobros;
+  TotalAPagar := StrToFloatDef(TotalPagarEdit.Text, 0);
+  PagaCon := StrToFloatDef(PagaConEdit.Text, 0);
+  Cambio := PagaCon - TotalAPagar;
+  CambioLbl.Caption := FormatCurr(Cambio);
+end;
+
+procedure TCobrarForm.OkBtnClick(Sender: TObject);
+begin
+  if StrToFloatDef(PagaConEdit.Text, 0) < StrToFloatDef(TotalPagarEdit.Text, 0) then
+  begin
+    ErrorDlg('NoMoney');
+    PagaConEdit.SetFocus;
+  end else
+    ModalResult := mrOk;
+end;
+
+procedure TCobrarForm.SumarCobros;
+var
+  MontoPC, MontoExtra: Double;
+begin
+  MontoPC := StrToFloatDef(MontoPCEdt.Text, 0);
+  MontoExtra := StrToFloatDef(MontoExtrasEdt.Text, 0);
+  TotalPagarEdit.Text := FloatToStr(MontoPC + MontoExtra);
+end;
+
+
+procedure TCobrarForm.ReadTarifas;
+var
+  Config: TCustomIniFile;
+  Sections: TStrings;
+  C: Integer;
+begin
+  Config := TIniFile.Create(GetTarifasConfigFile);
+  TarifasCombo.Items.Clear;
+  Sections := TStringList.Create;
+  try
+    Config.ReadSections(Sections);
+    for C := 0 to Sections.Count - 1 do
+      TarifasCombo.Items.AddObject(Config.ReadString(Sections[C], sMontoXHora, '') +
+        ' - ' + Sections[C], TTarifasObject.Create(Sections[C]));
+    if TarifasCombo.Items.Count = 0 then
+       TarifasCombo.Items.AddObject('300 - tarifa predeterminada', TTarifasObject.Create('default'));
+  finally
+    Sections.Free;
+  end;
+  Config.Free;
+end;
+
+procedure TCobrarForm.DestroyTarifas;
+var
+  C: Integer;
+begin
+  for C := 0 to TarifasCombo.Items.Count - 1 do
+    TarifasCombo.Items.Objects[C].Free
+end;
+
+procedure TCobrarForm.FormDestroy(Sender: TObject);
+begin
+  DestroyTarifas;
+end;
+
+procedure TCobrarForm.TarifasComboChange(Sender: TObject);
+begin
+  CalcularCobro;
+  FLastTarifaIndex := TarifasCombo.ItemIndex;
+end;
+
+{ TTarifasObject }
+
+
+
+end.
+

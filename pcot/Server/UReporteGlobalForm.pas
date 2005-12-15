@@ -1,0 +1,341 @@
+unit UReporteGlobalForm;
+(*******************************************************************************
+ *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
+ *
+ *******************************************************************************
+ *   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+ *   ranametal at users dot sourceforge dot net
+ *
+ *   This software is provided 'as-is', without any express or implied warranty.
+ *   In no event will the authors be held liable for any damages arising from the
+ *   use of this software.
+ *
+ *   Permission is granted to anyone to use this software for any purpose,
+ *   including commercial applications, and to alter it and redistribute it
+ *   freely, subject to the following restrictions:
+ *
+ *   1. The origin of this software must not be misrepresented; you must not claim
+ *      that you wrote the original software. If you use this software in a product,
+ *      an acknowledgment in the product documentation would be appreciated but
+ *      is not required.
+ *
+ *   2. Altered source versions must be plainly marked as such, and must not be
+ *      misrepresented as being the original software.
+ *
+ *  3. This notice may not be removed or altered from any source distribution.
+ *
+ ********************************************************************************
+ *
+ *)
+
+{ $Id: UReporteGlobalForm.pas,v 1.8 2005/05/29 18:21:51 hm Exp $ }
+
+interface
+
+{$I config.inc}
+
+uses
+{$IFNDEF PCOT_USE_CLX}
+  Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
+  Dialogs, StdCtrls, ComCtrls, NewGroupBox, Grids, DBGrids, ExtCtrls,
+  HMDatePicker,
+{$ELSE}
+  SysUtils, Variants, Classes, QGraphics, QControls, QForms, QDialogs,
+  QStdCtrls, QComCtrls, QNewGroupBox, QGrids, QDBGrids, QExtCtrls,
+  QHMDatePicker,
+{$ENDIF}
+  DB, Types, dbf;
+
+type
+  TReporteGlobalForm = class(TForm)
+    ReportDatesGroupBox: TNewGroupBox;
+    OkBtn: TButton;
+    CancelBtn: TButton;
+    DBGrid: TDBGrid;
+    DataSet: TDBF;
+    DataSetFecha: TDateField;
+    DataSetTiempoUso: TIntegerField;
+    DataSetMontoCobrado: TFloatField;
+    DataSetTiempoUsoStr: TStringField;
+    DataSource: TDataSource;
+    ReportDate1Lbl: TLabel;
+    DatePicker1: THMDatePicker;
+    ReportDate2Lbl: TLabel;
+    DatePicker2: THMDatePicker;
+    DataSetHoraStr: TStringField;
+    DataSetFechaStr: TStringField;
+    DataSource2: TDataSource;
+    DataSet2: TDbf;
+    DataSet2FECHA: TDateField;
+    DataSet2CANTIDAD: TSmallintField;
+    DataSet2DESCRIPCIO: TStringField;
+    DataSet2PRECIO: TFloatField;
+    DataSet2Total: TFloatField;
+    DBGrid2: TDBGrid;
+    CheckBox1: TCheckBox;
+    CheckBox2: TCheckBox;
+    procedure OkBtnClick(Sender: TObject);
+    procedure FormCreate(Sender: TObject);
+    procedure DataSetCalcFields(DataSet: TDataSet);
+    procedure DataSetFilterRecord(DataSet: TDataSet; var Accept: Boolean);
+    procedure DataSet2CalcFields(DataSet: TDataSet);
+    procedure DataSet2FilterRecord(DataSet: TDataSet; var Accept: Boolean);
+    procedure CheckBox1Click(Sender: TObject);
+  private
+    { Private declarations }
+  public
+    { Public declarations }
+  end;
+
+var
+  ReporteGlobalForm: TReporteGlobalForm;
+
+implementation
+
+uses
+  PrintDBGrid, ServerMain, ClientObject, Utils, UPrintProgressGUI, VisualUtils;
+
+{$IFNDEF PCOT_USE_CLX}
+{$R *.dfm}
+{$ELSE}
+{$R *.xfm}
+{$ENDIF}
+
+
+function SumarCampo(Field: TFloatField): Double;
+var
+  DataSet: TDataset;
+begin
+  Result := 0;
+  DataSet := Field.DataSet;
+  DataSet.DisableControls;
+  try
+    DataSet.First;
+    while not DataSet.Eof do
+    begin
+      Result := Result + Field.Value; 
+      DataSet.Next;
+    end;
+  finally
+    DataSet.EnableControls;
+  end;
+end;
+
+type
+  THTMLPrintMultiDBGrid = class(THTMLPrintDBGrid)
+  protected
+    procedure DoPrint; override;
+  private
+     FTotalSegundos: Cardinal;
+     FTotalDinero: Double;
+     FTotalGlobalSegundos: Cardinal;
+     FTotalGlobalDinero: Double;
+     FDineroField: TFloatField;
+     FSegundosField: TIntegerField;
+     FTotalOtros: Double;
+     FPrintTime, FPrintOtr: Boolean;
+  public
+    constructor Create; reintroduce;
+    procedure InitPrint(const Title: string);
+    procedure PrintGrid(const aTitle: string;  AGrid: TDBGrid;
+      DineroField: TFloatField; SegundosField: TIntegerField);
+    procedure PrintGrid2(const aTitle: string;  AGrid: TDBGrid);
+    procedure EndPrint;
+  end;
+
+{ THTMLPrintMultiDBGrid }
+
+constructor THTMLPrintMultiDBGrid.Create;
+begin
+  inherited Create(nil);
+end;
+
+procedure THTMLPrintMultiDBGrid.DoPrint;
+var
+  SaveCurrent: TBookmark;
+begin
+  FTotalSegundos := 0;
+  FTotalDinero := 0;
+  SaveCurrent := FDataSet.GetBookmark;
+  try
+    FDataSet.DisableControls;
+    try
+      FDataSet.First;
+      while not FDataSet.Eof do
+      begin
+        UpdatePrintProgressForm;
+        if FSegundosField <> nil then
+          FTotalSegundos := FTotalSegundos + Cardinal(FSegundosField.Value);
+        if FDineroField <> nil then
+          FTotalDinero := FTotalDinero + FDineroField.Value;
+        DoPrintRecord;
+        FDataSet.Next;
+      end;
+    finally
+      FDataSet.GotoBookmark(SaveCurrent);
+      FDataSet.EnableControls;
+    end;
+  finally
+    FDataSet.FreeBookmark(SaveCurrent);
+  end;
+  FTotalGlobalSegundos := FTotalGlobalSegundos + FTotalSegundos;
+  FTotalGlobalDinero := FTotalGlobalDinero + FTotalDinero;
+end;
+
+procedure THTMLPrintMultiDBGrid.EndPrint;
+begin
+  FTiempoTotal := SecToStr(FTotalGlobalSegundos);
+  FTotalRecaudado := FormatCurr(FTotalGlobalDinero);
+  if FPrintTime then
+    Write('<p class=aright><b>' + LangStr('GlobalUsageTime') + ' </b>' + FTiempoTotal +
+      '<br><b>' + LangStr('GlobalMoney') + ' </b>' + FTotalRecaudado + '</p>');
+  if FPrintOtr then
+    Write('<p class=aright><b>' + LangStr('TotOtr', 'Total otros:') + ' </b>' + FormatCurr(FTotalOtros) + '</p>');
+  if FPrintTime and FPrintOtr then
+    Write('<p class=aright><b>' + LangStr('TotNeto', 'Total neto:') + ' </b>' +
+      FormatCurr(FTotalOtros + FTotalGlobalDinero ) + '</p>');
+  Write('<hr>');  
+  DoAfterPrint;
+end;
+
+procedure THTMLPrintMultiDBGrid.InitPrint(const Title: string);
+begin
+  FTitle := Title;
+  DoBeforePrint;
+  Write('<h1>' + Title + '</h1><hr>' + sLineBreak);
+end;
+
+procedure THTMLPrintMultiDBGrid.PrintGrid(const aTitle: string; AGrid: TDBGrid;
+  DineroField: TFloatField; SegundosField: TIntegerField);
+begin
+  FDBGrid := AGrid;
+  FDataSet := AGrid.DataSource.DataSet;
+  FDineroField := DineroField;
+  FSegundosField := SegundosField;
+  FTitle := aTitle;
+  DoPrintHeader;
+  InitPrintProgressForm(Self);
+  PrintProgresFrm.CancelBtn.Enabled := False;
+  DoPrint;
+  EndPrintProgressForm;
+  FTiempoTotal := SecToStr(FTotalSegundos);
+  FTotalRecaudado := FormatCurr(FTotalDinero);
+  DoPrintFooter;
+end;
+
+procedure THTMLPrintMultiDBGrid.PrintGrid2(const aTitle: string;
+  AGrid: TDBGrid);
+begin
+  FDBGrid := AGrid;
+  FDataSet := AGrid.DataSource.DataSet;
+  FTitle := aTitle;
+  DoPrintHeader;
+  InitPrintProgressForm(Self);
+  PrintProgresFrm.CancelBtn.Enabled := False;
+  DoPrint;
+  EndPrintProgressForm;
+  FTiempoTotal := '';
+  FTotalRecaudado := '';
+  DoPrintFooter;
+end;
+
+
+{ TReporteGlobalForm }
+
+procedure TReporteGlobalForm.OkBtnClick(Sender: TObject);
+var
+  C: Integer;
+  Client: TClient;
+  aTitle: string;
+  Total: Double;
+begin
+  Hide;
+  try
+    if Trunc(DatePicker1.Date) = Trunc(DatePicker2.Date) then
+      aTitle := LangStrFormat('FormatTitle1', [DateToStr(DatePicker1.Date)])
+    else
+      aTitle :=  LangStrFormat('FormatTitle2',
+        [DateToStr(DatePicker1.Date), DateToStr(DatePicker2.Date)]);
+    with THTMLPrintMultiDBGrid.Create do
+    try
+      InitPrint(aTitle);
+      FPrintTime := CheckBox1.Checked;
+      FPrintOtr := CheckBox2.Checked;
+      for C := 0 to ClientList.Count - 1 do
+      begin
+        { TODO: revisar que esto funcione }
+        Client := TClient(ClientList[C]);
+        if CheckBox1.Checked then
+        begin
+          OpenDataSet(Self.DataSet, Client.HostName, sRecordTableName);
+          PrintGrid(LangStr('RepTit1', 'Tiempo uso ') + Client.HostName, DBGrid, DataSetMontoCobrado, DataSetTiempoUso);
+        end;
+        if CheckBox2.Checked then
+        begin
+          OpenDataSet(Self.DataSet2, Client.HostName, sRecordOtrTableName);
+          PrintGrid2(LangStr('RepTit2', 'Otros ') + Client.HostName, DBGrid2);
+          Total := SumarCampo(DataSet2Total);
+          FtotalOtros := FTotalOtros + Total;
+          Write('<p><b>Total: </b>' + FormatCurr(Total) + '</p>');
+        end;
+        Write('<br><hr><br>' + sLineBreak);
+      end;
+      EndPrint;
+    finally
+      Free;
+    end;
+  finally
+    Close;
+  end;
+end;
+
+procedure TReporteGlobalForm.FormCreate(Sender: TObject);
+begin
+  DBGrid.Columns.Assign(ServerMainForm.DBGrid.Columns);
+  DatePicker1.Date := Date;
+  DatePicker2.Date := Date;
+  InitFont(Self);
+  TranslateControls(Self);
+  Caption := LangStr('PrintReportCaption', Caption);
+end;
+
+procedure TReporteGlobalForm.DataSetCalcFields(DataSet: TDataSet);
+begin
+  DataSetTiempoUsoStr.Value := SecToStr(DataSetTiempoUso.Value);
+  DataSetFechaStr.Value := DateToStr(DataSetFecha.Value);
+  DataSetHoraStr.Value := TimeToStr(DataSetFecha.Value);
+end;
+
+procedure TReporteGlobalForm.DataSetFilterRecord(DataSet: TDataSet;
+  var Accept: Boolean);
+var
+  D1, D2, D3: Integer;
+begin
+  D1 := DateTimeToTimeStamp(DataSetFecha.Value).Date;
+  D2 := DateTimeToTimeStamp(DatePicker1.Date).Date;
+  D3 := DateTimeToTimeStamp(DatePicker2.Date).Date;
+  Accept := (D1 >= D2) and (D1 <= D3);
+end;
+
+procedure TReporteGlobalForm.DataSet2CalcFields(DataSet: TDataSet);
+begin
+  DataSet2Total.Value := DataSet2CANTIDAD.Value * DataSet2PRECIO.Value;
+end;
+
+procedure TReporteGlobalForm.DataSet2FilterRecord(DataSet: TDataSet;
+  var Accept: Boolean);
+var
+  D1, D2, D3: Integer;
+begin
+  D1 := DateTimeToTimeStamp(DataSet2Fecha.Value).Date;
+  D2 := DateTimeToTimeStamp(DatePicker1.Date).Date;
+  D3 := DateTimeToTimeStamp(DatePicker2.Date).Date;
+  Accept := (D1 >= D2) and (D1 <= D3);
+end;
+
+procedure TReporteGlobalForm.CheckBox1Click(Sender: TObject);
+begin
+  OkBtn.Enabled := CheckBox1.Checked or CheckBox2.Checked;
+end;
+
+end.

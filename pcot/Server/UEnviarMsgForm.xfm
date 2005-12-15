@@ -1,0 +1,59 @@
+object EnviarMsgForm: TEnviarMsgForm
+  Left = 309
+  Top = 181
+  Width = 313
+  Height = 217
+  VertScrollBar.Range = 209
+  HorzScrollBar.Range = 307
+  ActiveControl = Memo1
+  BorderStyle = fbsDialog
+  Caption = 'Enviar mensaje a %s'
+  Color = clButton
+  Font.Color = clText
+  Font.Height = 13
+  Font.Name = 'adobe-helvetica'
+  Font.Pitch = fpVariable
+  Font.Style = []
+  Font.Weight = 0
+  ParentFont = False
+  Position = poMainFormCenter
+  Scaled = False
+  OnCreate = FormCreate
+  PixelsPerInch = 96
+  object SendMessageLbl: TLabel
+    Left = 8
+    Top = 8
+    Width = 200
+    Height = 16
+    Caption = 'Escriba el mensaje que desea enviar:'
+  end
+  object Memo1: TMemo
+    Left = 8
+    Top = 32
+    Width = 297
+    Height = 137
+    ScrollBars = ssBoth
+    TabOrder = 0
+    WordWrap = False
+  end
+  object OkBtn: TButton
+    Left = 144
+    Top = 184
+    Width = 75
+    Height = 25
+    Caption = 'Aceptar'
+    Default = True
+    ModalResult = 1
+    TabOrder = 1
+  end
+  object CancelBtn: TButton
+    Left = 232
+    Top = 184
+    Width = 75
+    Height = 25
+    Cancel = True
+    Caption = 'Cancelar'
+    ModalResult = 2
+    TabOrder = 2
+  end
+end

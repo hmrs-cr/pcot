@@ -1,0 +1,1779 @@
+unit ServerMain;
+(*******************************************************************************
+ *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
+ *
+ *******************************************************************************
+ *   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+ *   ranametal at users dot sourceforge dot net
+ *
+ *   This software is provided 'as-is', without any express or implied warranty.
+ *   In no event will the authors be held liable for any damages arising from the
+ *   use of this software.
+ *
+ *   Permission is granted to anyone to use this software for any purpose,
+ *   including commercial applications, and to alter it and redistribute it
+ *   freely, subject to the following restrictions:
+ *
+ *   1. The origin of this software must not be misrepresented; you must not claim
+ *      that you wrote the original software. If you use this software in a product,
+ *      an acknowledgment in the product documentation would be appreciated but
+ *      is not required.
+ *
+ *   2. Altered source versions must be plainly marked as such, and must not be
+ *      misrepresented as being the original software.
+ *
+ *  3. This notice may not be removed or altered from any source distribution.
+ *
+ ********************************************************************************
+ *
+ *
+ *  Ventana principal. Contiene la mayor parte del cuerpo del programa.
+ *
+ *)
+
+{ $Id: ServerMain.pas,v 1.34 2005/05/30 20:00:47 hm Exp $ }
+
+interface
+
+{$I config.inc}
+
+uses
+{$IFDEF MSWINDOWS}
+  Windows, Messages,
+{$ENDIF}
+{$IFDEF PCOT_USE_CLX}
+  SysUtils, Variants, Classes, QGraphics, QControls, QForms, QDialogs,
+  QComCtrls, QExtCtrls, QMenus, QImgList, QStdCtrls, QGrids, QDBGrids,
+  QHMDBGrid, QActnList, QHMDatePicker, QClipbrd, QStyle, QTypes, Qt,
+{$ELSE}
+  SysUtils, Variants, Classes, Graphics, Controls, Forms, Dialogs, ComCtrls,
+  ExtCtrls, ToolWin, Menus, ImgList, StdCtrls, ExtDlgs, Grids, DBGrids,
+  HMDBGrid, ActnList, HMDatePicker,
+{$ENDIF}
+  DB, IniFiles, IdBaseComponent, IdComponent, IdTCPServer, IdRemoteCMDServer,
+  IdRexecServer, IdContext, IdTCPClient, SyncObjs, IdAntiFreezeBase,
+  IdAntiFreeze, ClientObject, Types, dbf;
+
+
+const
+{$IFDEF PCOT_USE_CLX}
+  QEventType_ShowCobrarForm = QEventType(Integer(QEventType_ClxUser) + 3);
+  QEventType_UpdateItemsImage = QEventType(Integer(QEventType_ClxUser) + 4);
+{$ELSE}
+  HM_SHOW_COBRAR_FORM = WM_USER + 1;
+  HM_SHOW_WINDOW = WM_USER + 2;
+{$ENDIF}
+
+  sMainClassName = 'HMPCOT-Server-ddf4d4b17879d3d18c0275fcfe4d494a';
+
+type
+  TServerMainForm = class(TForm)
+    MainMenu1: TMainMenu;
+    FileMenu: TMenuItem;
+    ShowMenu: TMenuItem;
+    HelpMenu: TMenuItem;
+    ExitMenuItem: TMenuItem;
+    AboutMenuItem: TMenuItem;
+    SysImageList: TImageList;
+    StatusBar: TStatusBar;
+    RexecServer: TIdRexecServer;
+    IdAntiFreeze1: TIdAntiFreeze;
+    N1: TMenuItem;
+    RestartAllMenuItem: TMenuItem;
+    PowerOffAllMenuItem: TMenuItem;
+    SendMsgAllMenuItem: TMenuItem;
+    N2: TMenuItem;
+    ShowStatusBarMenuItem: TMenuItem;
+    SetBackgroundAllMenuItem: TMenuItem;
+    DataSet: TDBF;
+    DataSource: TDataSource;
+    DataSetTiempoUso: TIntegerField;
+    DataSetMontoCobrado: TFloatField;
+    DataSetTiempoUsoStr: TStringField;
+    N3: TMenuItem;
+    ShowReportMenuItem: TMenuItem;
+    ImageList1: TImageList;
+    ImageList32x32: TImageList;
+    N4: TMenuItem;
+    ShowOptionsMenuItem: TMenuItem;
+    ControlActionList: TActionList;
+    ModifyTimeCmd: TAction;
+    SendMessageCmd: TAction;
+    StopLockCmd: TAction;
+    RestartCmd: TAction;
+    PowerOffCmd: TAction;
+    ListViewPopupMenu: TPopupMenu;
+    Enviarmensaje1: TMenuItem;
+    Detenerybloquear1: TMenuItem;
+    Vertipodesistema1: TMenuItem;
+    Mostrarreloj1: TMenuItem;
+    ShowSistemInfoCmd: TAction;
+    ShowTimerCmd: TAction;
+    HideTimerCmd: TAction;
+    Ocultarreloj1: TMenuItem;
+    DataSetFecha: TDateTimeField;
+    DataSetHoraStr: TStringField;
+    DataSetFechaStr: TStringField;
+    GetVersionCmd: TAction;
+    Versindelcliente1: TMenuItem;
+    N5: TMenuItem;
+    N6: TMenuItem;
+    Modificartiempo1: TMenuItem;
+    N7: TMenuItem;
+    Reiniciar1: TMenuItem;
+    Apagar1: TMenuItem;
+    AdDataSetTmp: TDbf;
+    AdDataSetTmpCANTIDAD: TSmallintField;
+    AdDataSetTmpDESCRIPCIO: TStringField;
+    AdDataSetTmpPRECIO: TFloatField;
+    AdDataSetTmpTotal: TFloatField;
+    AdDataSourceTmp: TDataSource;
+    omarpantalla1: TMenuItem;
+    N8: TMenuItem;
+    Congelarpantalla1: TMenuItem;
+    Descongelarpantall1: TMenuItem;
+    tblVentas: TDbf;
+    dsVentas: TDataSource;
+    BasePanel: TPanel;
+    ClientIdPanel: TPanel;
+    Bevel1: TBevel;
+    PageControl: TPageControl;
+    ControlTabSheet: TTabSheet;
+    Splitter2: TSplitter;
+    TimePanel: TPanel;
+    TimeLbl: TLabel;
+    ToolBar2: TToolBar;
+    ModTimeBtn: TToolButton;
+    SendMsgBtn: TToolButton;
+    StopBtn: TToolButton;
+    ToolButton5: TToolButton;
+    RestartBtn: TToolButton;
+    PowerOffBtn: TToolButton;
+    Panel1: TPanel;
+    Label1: TLabel;
+    Splitter3: TSplitter;
+    AddDatasetDBGrid: THMDBGrid;
+    Panel3: TPanel;
+    Label2: TLabel;
+    TotalAdicionalLbl: TLabel;
+    Memo1: TMemo;
+    ScreenShotTabSheet: TTabSheet;
+    ScreenShotScrollBox: TScrollBox;
+    ScreenShotImage: TImage;
+    ToolBar3: TToolBar;
+    UpdateSSBtn: TToolButton;
+    SaveSSBtn: TToolButton;
+    CopySSBtn: TToolButton;
+    ToolButton11: TToolButton;
+    AdjustSSBtn: TToolButton;
+    FullSizeSSBtn: TToolButton;
+    FullScreenSSBtn: TToolButton;
+    InfoTabSheet: TTabSheet;
+    ToolBar1: TToolBar;
+    PrintReportBtn: TToolButton;
+    ToolButton2: TToolButton;
+    FilterInfoChk: TCheckBox;
+    DatePicker1: THMDatePicker;
+    FilterToLbl: TLabel;
+    DatePicker2: THMDatePicker;
+    DBGrid: THMDBGrid;
+    Panel2: TPanel;
+    UsageTimeLbl: TLabel;
+    TotalMoneyLbl: TLabel;
+    TiempoTotalLbl: TLabel;
+    TotalRecaudadoLbl: TLabel;
+    IconViewPanel: TPanel;
+    Splitter1: TSplitter;
+    tblRegistroVentas: TDbf;
+    tblRegistroVentasFECHA: TDateField;
+    tblRegistroVentasCANTIDAD: TSmallintField;
+    tblRegistroVentasDESCRIPCIO: TStringField;
+    tblRegistroVentasPRECIO: TFloatField;
+    procedure FormCreate(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
+    procedure PageControlChange(Sender: TObject);
+    procedure UpdateSSBtnClick(Sender: TObject);
+    procedure SaveSSBtnClick(Sender: TObject);
+    procedure CopySSBtnClick(Sender: TObject);
+    procedure FullSizeSSBtnClick(Sender: TObject);
+    procedure AdjustSSBtnClick(Sender: TObject);
+    procedure ScreenShotImageMouseDown(Sender: TObject;
+      Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    procedure ScreenShotImageMouseMove(Sender: TObject; Shift: TShiftState;
+      X, Y: Integer);
+    procedure ScreenShotImageMouseUp(Sender: TObject; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
+    procedure Splitter1Moved(Sender: TObject);
+    procedure RexecServerCommand(AThread: TIdContext;
+      AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
+    procedure ExitMenuItemClick(Sender: TObject);
+    procedure AboutMenuItemClick(Sender: TObject);
+    procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+    procedure ShowStatusBarMenuItemClick(Sender: TObject);
+    procedure DataSetCalcFields(DataSet: TDataSet);
+    procedure DataSetFilterRecord(DataSet: TDataSet; var Accept: Boolean);
+    procedure UpdateDataSetFiltered(Sender: TObject);
+    procedure PrintReportBtnClick(Sender: TObject);
+    procedure SendMsgAllMenuItemClick(Sender: TObject);
+    procedure PowerOffAllMenuItemClick(Sender: TObject);
+    procedure RestartAllMenuItemClick(Sender: TObject);
+    procedure SetBackgroundAllMenuItemClick(Sender: TObject);
+    procedure ShowReportMenuItemClick(Sender: TObject);
+    procedure FullScreenSSBtnClick(Sender: TObject);
+    procedure FilterInfoChkClick(Sender: TObject);
+    procedure ShowOptionsMenuItemClick(Sender: TObject);
+    procedure ShowMenuClick(Sender: TObject);
+    procedure ModifyTimeCmdExecute(Sender: TObject);
+    procedure SendMessageCmdExecute(Sender: TObject);
+    procedure StopLockCmdExecute(Sender: TObject);
+    procedure RestartCmdExecute(Sender: TObject);
+    procedure PowerOffCmdExecute(Sender: TObject);
+    procedure ShowSistemInfoCmdExecute(Sender: TObject);
+    procedure ShowTimerCmdExecute(Sender: TObject);
+    procedure ListViewPopupMenuPopup(Sender: TObject);
+    procedure HideTimerCmdExecute(Sender: TObject);
+    procedure ShowTimerCmdUpdate(Sender: TObject);
+    procedure HideTimerCmdUpdate(Sender: TObject);
+    procedure GetVersionCmdExecute(Sender: TObject);
+    procedure AdDataSetTmpCalcFields(DataSet: TDataSet);
+    procedure AdDataSetTmpAfterPost(DataSet: TDataSet);
+    procedure AddDatasetDBGridKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
+    procedure Memo1Exit(Sender: TObject);
+    procedure Congelarpantalla1Click(Sender: TObject);
+    procedure Descongelarpantall1Click(Sender: TObject);
+  private
+    FScreenShotImageDragPoint: TPoint;
+    UIConfig: TCustomIniFile;
+    CurrentClient: TClient;
+    CS: TCriticalSection;
+    FCountDownList: string;
+    procedure UpdateClientScreenShotImage;
+    procedure ListViewDragOver(Sender, Source: TObject; X, Y: Integer;
+      State: TDragState; var Accept: Boolean);
+    procedure ListViewDragDrop(Sender, Source: TObject; X, Y: Integer);
+{$IFNDEF PCOT_USE_CLX}
+    procedure HMShowCobrarForm(var Msg: TMessage); message HM_SHOW_COBRAR_FORM;
+    procedure HMShowWindow(var Msg: TMessage); message HM_SHOW_WINDOW;
+{$ENDIF}
+    procedure CheckIfYaCobrada;
+    procedure UpdateInfoPageValues;
+    procedure ResetDatePickerValues;
+    procedure CheckIfResponde;
+{$IFDEF PCOT_USE_CLX}
+    procedure CambiarEstilo(Sender: TObject);
+    procedure ListViewCustomDrawItem(Sender: TCustomIconView;
+     Item: TIconViewItem; Canvas: TCanvas; const Rect: TRect;
+     State: TCustomDrawState; Stage: TCustomDrawStage; var DefaultDraw: Boolean);
+    procedure ListViewSelectItem(Sender: TObject; Item: TIconViewItem;
+      Selected: Boolean);
+{$ELSE}
+    procedure ListViewCustomDrawItem(Sender: TCustomListView;
+      Item: TListItem; State: TCustomDrawState; var DefaultDraw: Boolean);
+    procedure ListViewInfoTip(Sender: TObject; Item: TListItem;
+      var InfoTip: String);
+    procedure ListViewSelectItem(Sender: TObject; Item: TListItem;
+      Selected: Boolean);
+    procedure ListViewCompare(Sender: TObject; Item1, Item2: TListItem;
+      Data: Integer; var Compare: Integer);
+{$ENDIF}
+  protected
+{$IFNDEF PCOT_USE_CLX}
+    procedure CreateParams(var Params: TCreateParams); override;
+{$ENDIF}
+  public
+    Config: TCustomIniFile;
+    ListView: {$IFDEF PCOT_USE_CLX}TIconView{$ELSE}TListView{$ENDIF};
+    property CountDownList: string read FCountDownList;
+{$IFDEF PCOT_USE_CLX}
+    function EventFilter(Sender: QObjectH; Event: QEventH): Boolean; override;
+{$ENDIF}
+    procedure UpdateIconImageIndex(Client: TClient);
+    procedure AddDatasetEntry(const TiempoUso: Cardinal; const MontoCobrado: Double);
+    { Client eventes }
+    procedure ClientStartTimer(Sender: TObject);
+    procedure ClientUpdateTimer(Sender: TObject);
+    procedure ClientStopTimer(Sender: TObject);
+    procedure NotifyInput(Sender: TObject; NotifyInputStage: TNotifyInputStage);
+    function CalcularAddTotal: Double;
+    procedure ClearAdddataSet;
+    function CurrentNotesFileName: string;
+    function GetNotesFileName(const HostName: string): string;
+    procedure AddDatasetOtrEntries;
+  end;
+
+var
+  ServerMainForm: TServerMainForm;
+  DebugMode: Boolean;
+
+const
+  sRecordTableName = 'record.dbf';
+  sRecordOtrTableName =  'recordventas.dbf';
+  sAdditionalTableName = 'additional.dbf';
+
+procedure OpenDataSet(DataSetObject: TDBF; const SubPath, FileName: string);
+function CanNotRun: Boolean;
+implementation
+
+
+// Favor eliminar esto para poder compilar correctamente
+{$DEFINE PCOT_USE_KASSANDRA}
+
+uses
+{$IFDEF LINUX}
+  Libc,
+{$ENDIF}
+{$IFDEF MSWINDOWS}
+  PermUtils, ShellAPI, ShlObj,
+{$ENDIF}
+{$IFNDEF PCOT_USE_CLX}
+  Jpeg, ClipBrd, PNGImage,
+{$ENDIF}
+{$IFDEF PCOT_USE_KASSANDRA}
+  kassandra,
+{$ENDIF}
+  Utils, ULimit, IdStack, Commands,
+  UCobrarForm, PrintDBGrid, UEnviarMsgForm, IdStreamVCL, IdCoderMIME,
+  UFullScreenSSForm, UReporteGlobalForm, UConfigForm, Threads,
+  VisualUtils, ServerUtils, TypInfo;
+
+{$IFNDEF PCOT_USE_CLX}
+{$R *.dfm}
+{$ELSE}
+{$R *.xfm}
+{$ENDIF}
+
+{ Utils }
+
+const
+  PIDFileName = '/tmp/.hmpcots.pid';
+
+function CanNotRun: Boolean;
+
+  function IsRunning: Boolean;
+{$IFDEF MSWINDOWS}
+  var
+    WinHandle: HWND;
+{$ENDIF}
+{$IFDEF LINUX}
+var
+  PIDStr: string;
+  PID: __pid_t;
+{$ENDIF}
+  begin
+    if DebugMode then
+    begin
+      Result := False;
+      Exit;
+    end;
+{$IFDEF MSWINDOWS}
+{$IFNDEF PCOT_USE_CLX}
+    WinHandle := FindWindow(sMainClassName, nil);
+    Result := IsWindow(WinHandle);
+    if Result then
+      PostMessage(WinHandle, HM_SHOW_WINDOW, 0, 0);
+{$ELSE}
+  Result := False;
+{$ENDIF}
+{$ENDIF}
+{$IFDEF LINUX}
+    Result := False;
+    if FileExists(PIDFileName) then
+    begin
+      with TFileStream.Create(PIDFileName, fmOpenRead) do
+      try
+        SetLength(PIDStr, 64);
+        SetLength(PIDStr, Read(PChar(PIDStr)^, 64));
+        PID := StrToIntDef(PIDStr, 0);
+      finally
+        Free;
+      end;
+      if (PID > 0) and (kill(PID, SIGUSR1) = 0) then
+      begin
+        Writeln('pcots already running.');
+        Result := True;
+      end;
+    end;
+{$ENDIF}
+  end;
+
+  function CheckParams: Boolean;
+  var
+    S: string;
+  begin
+    Result := FindCmdLineSwitch('setupacls');
+    if Result then
+    begin
+      S := ExcludeTrailingPathDelimiter(GetWorkPath);
+      if not DirectoryExists(S) then
+        ForceDirectories(S);
+{$IFDEF MSWINDOWS}
+      SetFileACL(S, SPermUserModify);
+{$ENDIF}
+      Exit;
+    end;
+{$IFDEF MSWINDOWS}
+{$IFDEF PCOT_USE_KASSANDRA}
+    Result := CheckKassandraParams;
+    if Result then
+      Exit;
+{$ENDIF}
+{$ENDIF}
+  end;
+
+
+begin
+  DebugMode := FindCmdLineSwitch('DEBUG');
+  Result := IsRunning or CheckParams;
+end;
+
+
+function GetDataPath: string;
+begin
+  Result := GetWorkPath + 'data' + PathDelim;
+  ForceDirectories(Result);
+end;
+
+procedure OpenDataSet(DataSetObject: TDBF; const SubPath, FileName: string);
+begin
+  DataSetObject.Close;
+  DataSetObject.FilePath := IncludeTrailingPathDelimiter(GetDataPath + SubPath);
+  if not DirectoryExists(DataSetObject.FilePath) then
+    ForceDirectories(DataSetObject.FilePath);
+  DataSetObject.TableName := FileName;
+  if not FileExists(DataSetObject.FilePath + DataSetObject.TableName) then
+    DataSetObject.CreateTable;
+  DataSetObject.Open;
+end;
+
+
+{ TServerMainForm }
+
+procedure TServerMainForm.ClientStartTimer(Sender: TObject);
+begin
+  if Sender = CurrentClient then
+  begin
+    TimePanel.Caption := SecToStr(TClient(Sender).Time);
+    TimeLbl.Caption := LangStr('UsageTime');
+  end;
+  ListView.Repaint;
+  UpdateIconImageIndex(TClient(Sender));
+end;
+
+procedure TServerMainForm.ClientStopTimer(Sender: TObject);
+begin
+  if Sender = CurrentClient then
+  begin
+    TimePanel.Caption := LangStr('Available');
+    TimeLbl.Caption := '';
+    if CurrentClient.MustCobrar then
+    begin
+      if Cobrar(CurrentClient.AllowedTime, CurrentClient.GetFullName) then
+        CurrentClient.MustCobrar := False;
+    end;
+  end;
+  ListView.Repaint;
+  UpdateIconImageIndex(TClient(Sender));
+end;
+
+procedure TServerMainForm.ClientUpdateTimer(Sender: TObject);
+begin
+  if Sender = CurrentClient then
+  begin
+    if CurrentClient.Status = csCountDown then
+      TimePanel.Caption := '-' + SecToStr(TClient(Sender).Time)
+    else
+      TimePanel.Caption := SecToStr(TClient(Sender).Time);
+  end;
+end;
+
+procedure TServerMainForm.NotifyInput(Sender: TObject; NotifyInputStage: TNotifyInputStage);
+var
+  Client: TClient;
+  Item: TListItem;
+  C: Integer;
+begin
+  if not (Sender is TClient) then
+    Exit;
+  Client := TClient(Sender);
+  for C := 0 to ListView.Items.Count - 1 do
+  begin
+    Item := ListView.Items[C];
+    if TClient(Item.Data) = Client then
+    begin
+      case NotifyInputStage of
+        nisStart: InfoDlg('Movimiento en ' + Client.HostName);
+        nisPar:;
+        nisNon:;
+        nisStop:;
+      end;
+      ListView.Repaint;
+    end;
+  end;
+end;
+
+procedure TServerMainForm.FormCreate(Sender: TObject);
+
+  procedure TranslateCoumns(DataSet: TDBGrid);
+  var
+    C: Integer;
+  begin
+    for C := 0 to DBGrid.Columns.Count - 1 do
+    with DBGrid.Columns[C] do
+      Title.Caption := LangStr(FieldName, Title.Caption);
+  end;
+
+{$IFNDEF PCOT_USE_CLX}
+  function GetShellImage(PIDL: PItemIDList; Large, Open: Boolean): Integer;
+  var
+    FileInfo: TSHFileInfo;
+    Flags: Integer;
+  begin
+    Flags := SHGFI_PIDL or SHGFI_SYSICONINDEX;
+    if Open then Flags := Flags or SHGFI_OPENICON;
+    if Large then Flags := Flags or SHGFI_LARGEICON
+    else Flags := Flags or SHGFI_SMALLICON;
+    SHGetFileInfo(PChar(PIDL),
+                  0,
+                  FileInfo,
+                  SizeOf(FileInfo),
+                  Flags);
+    Result := FileInfo.iIcon;
+  end;
+
+  procedure FixXPToolBarButtons(Component: TComponent);
+  var
+    X, C: Integer;
+  begin
+    if not IsWinXP then Exit;
+    // Esto es para arreglar un "bug" en los botones de la barra de heramientas que
+    // es causado por la VCL cuando se usa en WinXP
+    for C := 0 to Component.ComponentCount - 1 do
+      if Component.Components[C] is TToolbar then
+      with TToolbar(Component.Components[C]) do
+      for X := 0 to ButtonCount - 1 do
+      begin
+        // Si el boton tiene el estilo tbsDropDown y se quita csCaptureMouse por
+        // algun estraño motivo no se ejecuta el evento OnClick del boton.
+        if Buttons[X].Style <> tbsDropDown then
+          Buttons[X].ControlStyle := Buttons[X].ControlStyle - [csCaptureMouse];
+      end;
+  end;
+
+var
+  SHInfo: TSHFileInfo;
+  MyComputer: PItemIDList;
+{$ELSE}
+var
+  Estilo1: TMenuItem;
+  MenuItem: TMenuItem;
+{$ENDIF}
+var
+  S: string;
+  StartCounter, ClientCount: Integer;
+  C: Integer;
+begin
+  Config := TIniFile.Create(GetConfigFileName);
+  UIConfig := TIniFile.Create(GetUIConfigFileName);
+  CS := TCriticalSection.Create;
+
+  RexecServer.Bindings.Items[0].IP := Config.ReadString('Bind', 'IP', GStack.LocalAddress);
+  if RexecServer.Bindings.Items[0].IP = '' then
+    RexecServer.Bindings.Items[0].IP := GStack.LocalAddress;
+  RexecServer.Bindings.Items[0].Port := Config.ReadInteger('Bind', 'Port', 5121);
+  RexecServer.DefaultPort := RexecServer.Bindings.Items[0].Port;
+
+  try
+    if not DebugMode then
+      RexecServer.Active := True;
+  except
+    Application.HandleException(Self);
+    Application.Terminate;
+  end;
+
+  LangFileName := GetLangPath + UIConfig.ReadString('Status', 'Language', 'Español') + '.lng';
+
+{$IFNDEF PCOT_USE_CLX}
+  SysImageList.Handle := SHGetFileInfo('', 0, SHInfo, SizeOf(TSHFileInfo),
+    SHGFI_SYSICONINDEX or SHGFI_LARGEICON);
+  SHGetSpecialFolderLocation(0, CSIDL_DRIVES, MyComputer);
+{$ENDIF}
+
+  ListView := {$IFDEF PCOT_USE_CLX}TIconView{$ELSE}TListView{$ENDIF}.Create(Self);
+  ListView.Parent := IconViewPanel;
+  ListView.Align := alClient;
+  ListView.DragMode := dmAutomatic;
+  ListView.PopupMenu := ListViewPopupMenu;
+{$IFDEF PCOT_USE_CLX}
+  ListView.Images := SysImageList;
+  ListView.Spacing := 16;
+{$ELSE}
+  ListView.LargeImages := SysImageList;
+  ListView.SmallImages := SysImageList;
+  ListView.StateImages := SysImageList;
+  ListView.ReadOnly := True;
+  ListView.SortType := stData;
+  ListView.OnCompare := ListViewCompare;
+{$ENDIF}
+  ListView.OnSelectItem := ListViewSelectItem;
+  ListView.OnDragOver := ListViewDragOver;
+  ListView.OnDragDrop := ListViewDragDrop;
+
+  FCountDownList := UIConfig.ReadString('Status', 'CountDownList', '');
+  ListView.Items.Clear;
+(*  with TAddClientsThread.Create do
+  begin
+    FreeOnTerminate := True;
+    HostNameFormat := Config.ReadString('Clients', 'HostNameFormat', 'Compu%d');
+    if HostNameFormat = '' then
+      HostNameFormat := 'Compu%d';
+    StartCounter := Config.ReadInteger('Clients', 'StartCounter', 1);
+    ClientCount := Config.ReadInteger('Clients', 'ClientCount', 4);
+    DefaultListenPort := Config.ReadInteger('Clients', 'Port', 5120);
+{$IFDEF PCOT_USE_CLX}
+    ClientImageIndex := 0;
+{$ELSE}
+    ClientImageIndex := GetShellImage(MyComputer, True, False);
+{$ENDIF}
+    Resume;
+  end;*)
+
+
+  StartCounter := Config.ReadInteger('Clients', 'StartCounter', 1);
+  ClientCount := Config.ReadInteger('Clients', 'ClientCount', 4);
+  for C := StartCounter to ClientCount do
+    with TAddClientThread.CreateClient(C) do
+    begin
+{$IFDEF PCOT_USE_CLX}
+      ClientImageIndex := 0;
+{$ELSE}
+      ClientImageIndex := GetShellImage(MyComputer, True, False);
+{$ENDIF}
+      Resume;
+    end;
+
+  IconViewPanel.Width := UIConfig.ReadInteger('Status', 'ListView.Width', IconViewPanel.Width);
+  if not UIConfig.ReadBool('Status', 'StatusBar.Visible', StatusBar.Visible) then
+    ShowStatusBarMenuItem.Click;
+
+  Top := UIConfig.ReadInteger('Status', 'Top', Top);
+  Left := UIConfig.ReadInteger('Status', 'Left', Left);
+  Width := UIConfig.ReadInteger('Status', 'Width', Width);
+  Height := UIConfig.ReadInteger('Status', 'Height', Height);
+  WindowState := TWindowState(UIConfig.ReadInteger('Status', 'WindowState', Ord(WindowState)));
+
+  Memo1.Width := UIConfig.ReadInteger('Status', 'NotesWidth', Memo1.Width);
+  Panel1.Height := UIConfig.ReadInteger('Status', 'AddPanelHeight',Panel1.Height);
+
+  Splitter1Moved(nil);
+
+{$IFNDEF PCOT_USE_CLX}
+  ListView.OnInfoTip := ListViewInfoTip;
+  FixXPToolBarButtons(Self);
+  ListView.OnCustomDrawItem := ListViewCustomDrawItem;
+{$ENDIF}
+
+  InitFont(Self);
+  TranslateActionList(ControlActionList);
+  TranslateTopMenu(MainMenu1);
+  TranslateControls(Self);
+  TranslateCoumns(DBGrid);
+  Caption := LangStr('MainFormCaption', Caption);
+  S := LangStr('CurrencyString', CurrencyString);
+  if S <> 'SystemDefault' then
+    CurrencyString := S;
+
+{$IFDEF PCOT_USE_CLX}
+{$IFDEF LINUX}
+  // TApplication.Effects no existe en la CLX de Delphi 6 pero si en la
+  // de Kylix 3
+  Application.Effects := [UIEffect_UI_AnimateMenu, {UIEffect_UI_FadeMenu,}
+    UIEffect_UI_AnimateCombo, UIEffect_UI_AnimateTooltip];
+{$ENDIF}    
+  Estilo1 := TMenuItem.Create(Self);
+  Estilo1.Caption := '-';
+  ShowMenu.Add(Estilo1);
+  Estilo1 := TMenuItem.Create(Self);
+  Estilo1.Caption := 'Estilo';
+  ShowMenu.Add(Estilo1);
+  for C := Ord(Low(TDefaultStyle)) to Ord(High(TDefaultStyle)) do
+  begin
+    MenuItem := TMenuItem.Create(Self);
+    MenuItem.Caption := cStyles[TDefaultStyle(C)];//GetEnumName(TypeInfo(TDefaultStyle), C);
+    MenuItem.Tag := C;
+    MenuItem.RadioItem := True;
+    MenuItem.OnClick := CambiarEstilo;
+    Estilo1.Add(MenuItem);
+    if MenuItem.Caption = cStyles[dsSystemDefault] then
+      MenuItem.Caption := 'Default';
+    if UIConfig.ReadString('Status', 'GUIStyle', 'dsWindows') = MenuItem.Caption then
+      CambiarEstilo(MenuItem);
+  end;
+{$ENDIF}
+
+{$IFDEF LINUX}
+  S := IntToStr(getpid);
+  with TFileStream.Create(PIDFileName, fmCreate) do
+  try
+    Write(PChar(S)^, Length(S));
+  finally
+    Free;
+  end;
+{$ENDIF}
+
+{$IFDEF PCOT_USE_KASSANDRA}
+  try StartKassandraServer; except end;
+{$ENDIF}  
+end;
+
+procedure TServerMainForm.FormDestroy(Sender: TObject);
+var
+  C: Integer;
+begin
+  FCountDownList := '';
+  for C := 0 to ListView.Items.Count - 1 do
+  with TClient(ListView.Items[C].Data) do
+  begin
+    if Status = csCountDown then
+      FCountDownList := FCountDownList + HostName + ';';
+    Free;
+  end;
+  CS.Free;
+
+  UIConfig.WriteString('Status', 'CountDownList', FCountDownList);
+  UIConfig.WriteInteger('Status', 'NotesWidth', Memo1.Width);
+  UIConfig.WriteInteger('Status', 'AddPanelHeight',Panel1.Height);
+
+  UIConfig.WriteInteger('Status', 'ListView.Width', ListView.Width);
+  UIConfig.WriteBool('Status', 'StatusBar.Visible', StatusBar.Visible);
+  UIConfig.WriteInteger('Status', 'WindowState', Ord(WindowState));
+  if WindowState <> wsMaximized then
+  begin
+    UIConfig.WriteInteger('Status', 'Top', Top);
+    UIConfig.WriteInteger('Status', 'Left', Left);
+    UIConfig.WriteInteger('Status', 'Width', Width);
+    UIConfig.WriteInteger('Status', 'Height', Height);
+  end;
+
+  UIConfig.Free;
+  Config.Free;
+  DeleteFile(PIDFileName);
+end;
+
+{$IFNDEF PCOT_USE_CLX}
+procedure TServerMainForm.ListViewCompare(Sender: TObject; Item1, Item2: TListItem;
+  Data: Integer; var Compare: Integer);
+var
+  ClientId1, ClientId2: Integer;
+begin
+  ClientId1 := TClient(Item1.Data).ClientId;
+  ClientId2 := TClient(Item2.Data).ClientId;
+  Compare := 0;
+  if ClientId1 > ClientId2 then
+    Compare := 1
+  else if ClientId1 < ClientId2 then
+    Compare := -1;
+end;
+
+procedure TServerMainForm.ListViewInfoTip(Sender: TObject; Item: TListItem;
+  var InfoTip: String);
+var
+  Client: TClient;
+const
+  ClientStatusStr: array[TClientStatus] of string =
+    ('DontRespond', 'InUse', 'InUse', 'Available');
+begin
+  Client := TClient(Item.Data);
+  InfoTip := Client.GetFullName + sLineBreak + LangStr(ClientStatusStr[Client.Status]);
+end;
+{$ENDIF}
+
+procedure TServerMainForm.ListViewSelectItem(Sender: TObject;
+  Item: {$IFDEF PCOT_USE_CLX}TIconViewItem{$ELSE}TListItem{$ENDIF}; Selected: Boolean);
+begin
+  if not Selected then
+    Exit;
+  CurrentClient := TClient(Item.Data);
+  if DebugMode then
+    ClientIdPanel.Caption := CurrentClient.HostName
+  else
+    ClientIdPanel.Caption := CurrentClient.GetFullName;
+  PageControl.Visible := True;
+  ClientIdPanel.Visible := True;
+  if CurrentClient.Status = csVacant then
+  begin
+    TimeLbl.Caption := '';
+    TimePanel.Caption := LangStr('Available');
+    if CurrentClient.MustCobrar then
+    begin
+{$IFDEF PCOT_USE_CLX}
+      QApplication_postEvent(Handle,
+        QCustomEvent_create(QEventType_ShowCobrarForm, nil));
+{$ELSE}
+      PostMessage(Handle, HM_SHOW_COBRAR_FORM, 0, 0);
+{$ENDIF}
+    end;
+  end else
+  if CurrentClient.Status = csUnknow then
+  begin
+    TimeLbl.Caption := '';
+    TimePanel.Caption := LangStr('DontRespond');
+  end else
+  begin
+    ClientUpdateTimer(CurrentClient);
+    TimeLbl.Caption := LangStr('UsageTime');
+  end;
+  if PageControl.ActivePage = ScreenShotTabSheet then
+    UpdateClientScreenShotImage;
+//  try
+    OpenDataSet(DataSet, CurrentClient.HostName, sRecordTableName);
+    OpenDataSet(AdDataSetTmp, CurrentClient.HostName, sAdditionalTableName);
+    try
+      Memo1.Lines.LoadFromFile(CurrentNotesFileName);
+    except
+      Memo1.Clear;
+    end;
+    CalcularAddTotal;
+    ResetDatePickerValues;
+//  except
+    { DATA }
+//  end;
+end;
+
+procedure TServerMainForm.PageControlChange(Sender: TObject);
+begin
+  if PageControl.ActivePage = ScreenShotTabSheet then
+  begin
+    Application.ProcessMessages;
+    UpdateClientScreenShotImage;
+  end else
+  if PageControl.ActivePage = InfoTabSheet then
+  begin
+    PrintReportBtn.Enabled := DataSet.Active;
+    FilterInfoChk.Enabled := DataSet.Active;
+    DatePicker1.Enabled := DataSet.Active;
+    DatePicker2.Enabled := DataSet.Active;
+    DBGrid.Enabled := DataSet.Active;
+    FilterToLbl.Enabled := DataSet.Active;
+    if DataSet.Active then
+      UpdateInfoPageValues;
+  end;
+end;
+
+procedure TServerMainForm.UpdateSSBtnClick(Sender: TObject);
+begin
+  UpdateClientScreenShotImage;
+end;
+
+procedure TServerMainForm.SaveSSBtnClick(Sender: TObject);
+var
+  SavePictureDlg: TOpenDialog;
+begin
+{$IFDEF PCOT_USE_CLX}
+  SavePictureDlg := TSaveDialog.Create(Self);
+{$IFDEF LINUX}
+  SavePictureDlg.Options := SavePictureDlg.Options + [ofPreview, ofAutoPreview];
+{$ENDIF}
+{$ELSE}
+  SavePictureDlg := TSavePictureDialog.Create(Self);
+{$ENDIF}
+  try
+    SavePictureDlg.Filter := GetLangFileFilter(['PNGFileFilter']);
+    SavePictureDlg.Options := SavePictureDlg.Options + [ofOverwritePrompt];
+    if SavePictureDlg.Execute then
+      CopyFile(CurrentClient.LastScreenShootFileName, SavePictureDlg.FileName, False);
+  finally
+    SavePictureDlg.Free;
+  end;
+end;
+
+procedure TServerMainForm.UpdateClientScreenShotImage;
+var
+  SaveScreenShotFileName: string;
+begin
+  if CurrentClient.Status = csUnknow then
+  begin
+    ScreenShotImage.Picture.Graphic := nil;
+    ScreenShotImage.Width := 0;
+    ScreenShotImage.Height := 0;
+    Exit;
+  end;
+
+  Screen.Cursor := crHourGlass;
+  StatusBar.Panels[1].Text := LangStrFormat('GetingScreenShot', [CurrentClient.GetFullName]);
+  Application.ProcessMessages;
+  try
+    if UIConfig.ReadBool('Status', 'AutoSaveScreenshoots', True) then
+      SaveScreenShotFileName := GetScreenShotFileName(CurrentClient.HostName)
+    else
+      SaveScreenShotFileName := '';
+    CurrentClient.GetScreenShot(ScreenShotImage.Picture.Bitmap, SaveScreenShotFileName);
+  finally
+    StatusBar.Panels[1].Text := '';
+    Screen.Cursor := crDefault
+  end;
+end;
+
+procedure TServerMainForm.CopySSBtnClick(Sender: TObject);
+begin
+  Clipboard.Assign(ScreenShotImage.Picture.Bitmap);
+end;
+
+procedure TServerMainForm.FullSizeSSBtnClick(Sender: TObject);
+begin
+  ScreenShotImage.Stretch := False;
+  ScreenShotImage.Align := alNone;
+  ScreenShotImage.AutoSize := True;
+  FullSizeSSBtn.Down := True;
+  AdjustSSBtn.Down := False;
+end;
+
+procedure TServerMainForm.AdjustSSBtnClick(Sender: TObject);
+begin
+  ScreenShotImage.Stretch := True;
+  ScreenShotImage.Align := alClient;
+  ScreenShotImage.AutoSize := False;
+  FullSizeSSBtn.Down := False;
+  AdjustSSBtn.Down := True;
+end;
+
+procedure TServerMainForm.ScreenShotImageMouseDown(Sender: TObject;
+  Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+begin
+  if FullSizeSSBtn.Down then
+  begin
+    FScreenShotImageDragPoint := Mouse.CursorPos;
+    Screen.Cursor := crSizeAll;
+  end;
+end;
+
+procedure TServerMainForm.ScreenShotImageMouseMove(Sender: TObject;
+  Shift: TShiftState; X, Y: Integer);
+var
+  NuevoPunto: TPoint;
+begin
+ if FullSizeSSBtn.Down and (ssLeft in Shift) then
+ begin
+    NuevoPunto := Mouse.CursorPos;
+    ScreenShotScrollBox.HorzScrollBar.Position := ScreenShotScrollBox.HorzScrollBar.Position +
+      (FScreenShotImageDragPoint.X - NuevoPunto.X);
+    ScreenShotScrollBox.VertScrollBar.Position := ScreenShotScrollBox.VertScrollBar.Position +
+      (FScreenShotImageDragPoint.Y - NuevoPunto.Y);
+    FScreenShotImageDragPoint := NuevoPunto;
+  end;
+end;
+
+procedure TServerMainForm.ScreenShotImageMouseUp(Sender: TObject;
+  Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+begin
+  Screen.Cursor := crDefault;
+end;
+
+
+{$IFDEF PCOT_USE_CLX}
+procedure TServerMainForm.ListViewCustomDrawItem(Sender: TCustomIconView;
+  Item: TIconViewItem; Canvas: TCanvas; const Rect: TRect;
+  State: TCustomDrawState; Stage: TCustomDrawStage; var DefaultDraw: Boolean);
+{$ELSE}
+procedure TServerMainForm.ListViewCustomDrawItem(Sender: TCustomListView;
+  Item: TListItem; State: TCustomDrawState; var DefaultDraw: Boolean);
+var
+  Canvas: TCanvas;
+{$ENDIF}
+var
+  Client: TClient;
+begin
+  if Item.Data = nil then
+    Exit;
+  Client := TClient(Item.Data);
+{$IFNDEF PCOT_USE_CLX}
+  Canvas := ListView.Canvas;
+{$ENDIF}
+  case Client.Status of
+    csUnknow: Canvas.Font.Color := clRed;
+    csCountDown,
+    csFreeTime: Canvas.Font.Color := clWindowText;
+    csVacant: Canvas.Font.Color := clGreen;
+  end;
+  if Client.MustCobrar then
+    Canvas.Font.Style := Canvas.Font.Style + [fsBold];
+end;
+
+procedure TServerMainForm.ListViewDragOver(Sender, Source: TObject; X,
+  Y: Integer; State: TDragState; var Accept: Boolean);
+var
+  Item: {$IFDEF PCOT_USE_CLX}TIconViewItem{$ELSE}TListItem{$ENDIF};
+  Client: TClient;
+begin
+  Accept := False;
+  if (Sender = ListView) and (Source = ListView) and (ListView.SelCount = 1) and
+    (TClient(ListView.Selected.Data).Status in csInUse) then
+  begin
+{$IFDEF PCOT_USE_CLX}
+    Item := ListView.FindItemByPoint(Point(X, Y));
+{$ELSE}
+    Item := ListView.GetItemAt(X, Y);
+{$ENDIF}
+    if Assigned(Item) and (Item <> ListView.Selected) then
+    begin
+      Client := TClient(Item.Data);
+      Accept := Client.Status = csVacant;
+    end;
+  end;
+end;
+
+procedure TServerMainForm.ListViewDragDrop(Sender, Source: TObject; X,
+  Y: Integer);
+var
+  Item: {$IFDEF PCOT_USE_CLX}TIconViewItem{$ELSE}TListItem{$ENDIF};
+  Client1, Client2: TClient;
+  DataSet1, Dataset2: TDbf;
+  C: Integer;
+begin
+  if (Sender = ListView) and (Source = ListView) and (ListView.SelCount = 1) then
+  begin
+{$IFDEF PCOT_USE_CLX}
+    Item := ListView.FindItemByPoint(Point(X, Y));
+{$ELSE}
+    Item := ListView.GetItemAt(X, Y);
+{$ENDIF}
+    if Assigned(Item) and (Item <> ListView.Selected) then
+    begin
+      Client1 := TClient(Item.Data);
+      Client2 := TClient(ListView.Selected.Data);
+      if Client1.Status = csVacant then
+      begin
+        Client1.TranslateData(Client2);
+        DeleteFile(GetNotesFileName(Client1.HostName));
+        CopyFile(CurrentNotesFileName, GetNotesFileName(Client1.HostName), False);
+        DeleteFile(CurrentNotesFileName);
+        try
+          DataSet1 := TDbf.Create(Self);
+          DataSet2 := TDbf.Create(Self);
+          OpenDataSet(DataSet2, Client2.HostName, sAdditionalTableName);
+          if Dataset2.RecordCount > 0 then
+          begin
+            OpenDataSet(DataSet1, Client1.HostName, sAdditionalTableName);
+            DataSet1.DisableControls;
+            DataSet1.EmptyTable;
+            DataSet2.DisableControls;
+            DataSet2.First;
+            try
+              while not DataSet2.Eof do
+              begin
+                DataSet1.Append;
+                for C := 0 to DataSet1.Fields.Count - 1 do
+                  DataSet1.Fields[C] := DataSet2.Fields[C];
+                DataSet1.Post;
+                DataSet2.Next;
+              end;
+               DataSet2.EmptyTable;
+            finally
+              DataSet2.EnableControls;
+              DataSet1.EnableControls;
+            end;
+          end;
+          DataSet1.Free;
+          DataSet2.Free;
+        except
+          Application.HandleException(Self);
+        end;
+      end;
+    end;
+    ListView.Selected := Item;
+    ListViewSelectItem(ListView, ListView.Selected, True);
+  end;
+end;
+
+procedure TServerMainForm.Splitter1Moved(Sender: TObject);
+begin
+{$IFNDEF PCOT_USE_CLX}
+  ListView.Arrange(arAlignTop);
+{$ENDIF}
+  StatusBar.Panels[0].Width := ListView.Width + 2;
+end;
+
+procedure TServerMainForm.RexecServerCommand(AThread: TIdContext;
+  AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
+begin
+  CS.Enter;
+  try
+    RexecServerProcessCommand(RexecServer, AThread, AStdError, AUserName,
+      APassword, ACommand);
+  finally
+    CS.Leave;
+  end;
+end;
+
+procedure TServerMainForm.ExitMenuItemClick(Sender: TObject);
+begin
+  Close;
+end;
+
+procedure TServerMainForm.AboutMenuItemClick(Sender: TObject);
+var
+  S: string;
+begin
+  S := sVersionStr + ' (c) 2004-2005 Hector Mauricio Rodriguez Segura';
+{$IFDEF PCOT_USE_KASSANDRA}
+  S := S + #13 + 'Build with Kassandra technology';
+{$ENDIF}
+  ShowMessage(S);
+end;
+
+procedure TServerMainForm.FormCloseQuery(Sender: TObject;
+  var CanClose: Boolean);
+var
+  C: Integer;
+begin
+  CanClose := QuestionDlg('ExitPromt') = drYes;
+  if CanClose then
+    for C := 0 to ListView.Items.Count - 1 do
+      if TClient(ListView.Items[C].Data).MustCobrar then
+      begin
+        CanClose := QuestionDlg('MustTax') = drYes;
+        Break;
+      end;
+end;
+
+procedure TServerMainForm.ShowStatusBarMenuItemClick(Sender: TObject);
+begin
+{$IFDEF PCOT_USE_CLX}
+  ShowStatusBarMenuItem.Checked := not ShowStatusBarMenuItem.Checked;
+{$ENDIF}
+  StatusBar.Visible := ShowStatusBarMenuItem.Checked;
+end;
+
+{$IFNDEF PCOT_USE_CLX}
+procedure TServerMainForm.HMShowCobrarForm(var Msg: TMessage);
+begin
+  if Cobrar(CurrentClient.AllowedTime, CurrentClient.GetFullName) then
+  begin
+    CurrentClient.MustCobrar := False;
+    ListView.Repaint;
+    UpdateIconImageIndex(CurrentClient);
+  end;
+end;
+{$ELSE}
+function TServerMainForm.EventFilter(Sender: QObjectH; Event: QEventH): Boolean;
+var
+  EventType: QEventType;
+  EventData: Pointer;
+  Client: TClient;
+  Item: {$IFDEF PCOT_USE_CLX}TIconViewItem{$ELSE}TListItem{$ENDIF};
+  C: Integer;
+begin
+  EventType := QEvent_type(Event);
+  if EventType = QEventType_ShowCobrarForm then
+  begin
+    if Cobrar(CurrentClient.AllowedTime, CurrentClient.GetFullName) then
+    begin
+      CurrentClient.MustCobrar := False;
+      ListView.Repaint;
+      UpdateIconImageIndex(CurrentClient);
+    end;
+    Result := True;
+    Exit;
+  end else
+  if EventType = QEventType_UpdateItemsImage then
+  begin
+    EventData := QCustomEvent_data(QCustomEventH(Event));
+    if EventData <> nil then
+    begin
+      Client := TClient(EventData);
+      for C := 0 to ListView.Items.Count - 1 do
+      begin
+        Item := ListView.Items[C];
+        if Item.Data = Client then
+        begin
+          case Client.Status of
+            csUnknow: Item.ImageIndex := 1;
+            csFreeTime,
+            csCountDown: Item.ImageIndex := 0;
+            csVacant: Item.ImageIndex := 2;
+          end;
+          Break;
+        end;
+      end;
+    end;
+    Result := True;
+    Exit;
+  end;
+  Result := inherited EventFilter(Sender, Event);
+end;
+
+procedure TServerMainForm.CambiarEstilo(Sender: TObject);
+begin
+  Application.Style.DefaultStyle := TDefaultStyle(TMenuItem(Sender).Tag);
+  TMenuItem(Sender).Checked := True;
+  UIConfig.WriteString('Status', 'GUIStyle', TMenuItem(Sender).Caption)
+end;
+
+{$ENDIF}
+
+procedure TServerMainForm.UpdateIconImageIndex(Client: TClient);
+begin
+{$IFDEF PCOT_USE_CLX}
+  QApplication_postEvent(Handle,
+    QCustomEvent_create(QEventType_UpdateItemsImage, Client));
+{$ENDIF}
+{$IFNDEF PCOT_USE_CLX}
+  ListView.Arrange(arAlignTop);
+  ListView.CustomSort(nil, 0);
+{$ENDIF}
+end;
+
+procedure TServerMainForm.CheckIfYaCobrada;
+begin
+  if CurrentClient.MustCobrar then
+    if not Cobrar(CurrentClient.AllowedTime, CurrentClient.GetFullName) then
+      SysUtils.Abort;
+  CurrentClient.MustCobrar := False;
+  ListView.Repaint;
+  UpdateIconImageIndex(CurrentClient);    
+end;
+
+procedure TServerMainForm.DataSetCalcFields(DataSet: TDataSet);
+begin
+  DataSetTiempoUsoStr.Value := SecToStr(DataSetTiempoUso.Value);
+  DataSetFechaStr.Value := DateToStr(DataSetFecha.Value);
+  DataSetHoraStr.Value := TimeToStr(DataSetFecha.Value);
+end;
+
+procedure TServerMainForm.AddDatasetEntry(const TiempoUso: Cardinal;
+  const MontoCobrado: Double);
+begin
+  if DataSet.Active then
+  begin
+    DataSet.Append;
+    DataSetFecha.Value := Now;
+    DataSetTiempoUso.Value := TiempoUso;
+    DataSetMontoCobrado.Value := MontoCobrado;
+    DataSet.Post;
+  end;
+end;
+
+procedure TServerMainForm.AddDatasetOtrEntries;
+begin
+  AdDataSetTmp.DisableControls;
+  try
+    AdDataSetTmp.First;
+    OpenDataSet(tblRegistroVentas, CurrentClient.HostName, sRecordOtrTableName);
+    while not AdDataSetTmp.Eof do
+    begin
+      tblRegistroVentas.Append;
+      tblRegistroVentasFECHA.Value := Date;
+      tblRegistroVentasCANTIDAD.Value := AdDataSetTmpCANTIDAD.Value;
+      tblRegistroVentasDESCRIPCIO.Value := AdDataSetTmpDESCRIPCIO.Value;
+      tblRegistroVentasPRECIO.Value := AdDataSetTmpPRECIO.Value;
+      AdDataSetTmp.Next;
+    end;
+    try tblRegistroVentas.Post; except end;
+    tblRegistroVentas.Close;
+  finally
+    AdDataSetTmp.EnableControls;
+  end;
+end;
+
+procedure TServerMainForm.UpdateInfoPageValues;
+var
+  TotalUso: Int64;
+  MontoTotal: Double;
+  BookMark: TBookmark;
+begin
+  DataSet.DisableControls;
+  BookMark := DataSet.GetBookmark;
+  try
+    DataSet.First;
+    TotalUso := 0;
+    MontoTotal := 0;
+    while not DataSet.Eof do
+    begin
+      TotalUso := TotalUso + Cardinal(DataSetTiempoUso.Value);
+      MontoTotal := MontoTotal + DataSetMontoCobrado.Value;
+      DataSet.Next;
+    end;
+  finally
+    DataSet.GotoBookmark(BookMark);
+    DataSet.FreeBookmark(BookMark);
+    DataSet.EnableControls;
+  end;
+  TiempoTotalLbl.Caption := SecToStr(TotalUso);
+  TotalRecaudadoLbl.Caption := FormatCurr(MontoTotal);
+end;
+
+procedure TServerMainForm.DataSetFilterRecord(DataSet: TDataSet;
+  var Accept: Boolean);
+var
+  D1, D2, D3: Integer;
+begin
+  D1 := DateTimeToTimeStamp(DataSetFecha.Value).Date;
+  D2 := DateTimeToTimeStamp(DatePicker1.Date).Date;
+  D3 := DateTimeToTimeStamp(DatePicker2.Date).Date;
+  Accept := (D1 >= D2) and (D1 <= D3);
+end;
+
+procedure TServerMainForm.UpdateDataSetFiltered(Sender: TObject);
+begin
+  DataSet.DisableControls;
+  try
+    DataSet.Filtered := not DataSet.Filtered;
+    DataSet.Filtered := not DataSet.Filtered;
+  finally
+    DataSet.EnableControls;
+  end;
+  UpdateInfoPageValues;
+end;
+
+procedure TServerMainForm.ResetDatePickerValues;
+begin
+  DatePicker1.Date := Date;
+  DatePicker2.Date := Date;
+  UpdateDataSetFiltered(nil);
+end;
+
+procedure TServerMainForm.PrintReportBtnClick(Sender: TObject);
+var
+  Title: string;
+begin
+  if FilterInfoChk.Checked then
+  begin
+    if Trunc(DatePicker1.Date) = Trunc(DatePicker2.Date) then
+      Title := CurrentClient.HostName + ' - ' + DateToStr(DatePicker1.Date)
+    else
+      Title := CurrentClient.HostName + ' - ' + LangStr('From') + ' ' + DateToStr(DatePicker1.Date) +
+        ' ' + LangStr('To') + ' ' + DateToStr(DatePicker2.Date);
+  end else
+    Title := CurrentClient.HostName;
+  PrintGrid(DBGrid, Title, TiempoTotalLbl.Caption, TotalRecaudadoLbl.Caption);
+end;
+
+
+procedure TServerMainForm.SendMsgAllMenuItemClick(Sender: TObject);
+var
+  S: string;
+  Client: TClient;
+  C: Integer;
+begin
+  S := '';
+  if EnviarMensaje(LangStr('AllMachines'), S) and (S <> '') then
+  begin
+    Screen.Cursor := crHourGlass;
+    try
+      for C := 0 to ListView.Items.Count - 1 do
+      begin
+        try
+          Client := TClient(ListView.Items[C].Data);
+          if Client.Status <> csUnknow then
+          begin
+            StatusBar.Panels[1].Text := LangStrFormat('SendingMsgTo', [Client.GetFullName]);
+            Application.ProcessMessages;
+            Client.SendMessage(S);
+          end;
+        except
+          Application.HandleException(Self);
+        end;
+      end;
+    finally
+      StatusBar.Panels[1].Text := '';
+      Screen.Cursor := crDefault;
+    end;
+  end;
+end;
+
+procedure TServerMainForm.PowerOffAllMenuItemClick(Sender: TObject);
+var
+  C: Integer;
+  Client: TClient;
+begin
+  if (QuestionDlg('PowerOffAllPrompt') = drYes) and
+    (QuestionDlg('PowerOffAllWarning') = drYes) then
+    begin
+      Screen.Cursor := crHourGlass;
+      try
+        for C := 0 to ListView.Items.Count - 1 do
+        begin
+          try
+            Client := TClient(ListView.Items[C].Data);
+            if Client.Status <> csUnknow then
+            begin
+              StatusBar.Panels[1].Text := LangStrFormat('PowerOffing', [Client.GetFullName]);
+              Application.ProcessMessages;
+              Client.PowerOffClient;
+            end;
+          except
+            Application.HandleException(Self);
+          end;
+        end;
+      finally
+        StatusBar.Panels[1].Text := '';
+        Screen.Cursor := crDefault;
+      end;
+    end;
+end;
+
+procedure TServerMainForm.RestartAllMenuItemClick(Sender: TObject);
+var
+  C: Integer;
+  Client: TClient;
+begin
+  if (QuestionDlg('RestartAllPrompt') = drYes) and
+    (QuestionDlg('RestartAllWarning') = drYes) then
+    begin
+      Screen.Cursor := crHourGlass;
+      try
+        for C := 0 to ListView.Items.Count - 1 do
+        begin
+          try
+            Client := TClient(ListView.Items[C].Data);
+            if Client.Status <> csUnknow then
+            begin
+              StatusBar.Panels[1].Text := LangStrFormat('Restarting', [Client.GetFullName]);
+              Application.ProcessMessages;
+              Client.RestartClient;
+            end;
+          except
+            Application.HandleException(Self);
+          end;
+        end;
+      finally
+        StatusBar.Panels[1].Text := '';
+        Screen.Cursor := crDefault;
+      end;
+    end;
+end;
+
+procedure TServerMainForm.SetBackgroundAllMenuItemClick(Sender: TObject);
+var
+  C: Integer;
+  Client: TClient;
+  OpenPictureDlg: TOpenDialog;
+begin
+{$IFDEF PCOT_USE_CLX}
+  OpenPictureDlg := TOpenDialog.Create(Self);
+{$IFDEF LINUX}
+  OpenPictureDlg.Options := OpenPictureDlg.Options + [ofPreview, ofAutoPreview];
+{$ENDIF}  
+{$ELSE}
+  OpenPictureDlg := TOpenPictureDialog.Create(Self);
+{$ENDIF}
+  try
+    OpenPictureDlg.Filter := GetLangFileFilter(['AllImagesFilter', 'JPGFilter', 'PNGFileFilter']) ;
+    if OpenPictureDlg.Execute then
+    begin
+      Screen.Cursor := crHourGlass;
+      try
+        for C := 0 to ListView.Items.Count - 1 do
+        begin
+          try
+            Client := TClient(ListView.Items[C].Data);
+            if Client.Status <> csUnknow then
+            begin
+              StatusBar.Panels[1].Text := LangStrFormat('ChangingBackground', [Client.GetFullName]);
+              Application.ProcessMessages;
+              Client.SetBackGrount(OpenPictureDlg.FileName);
+            end;
+          except
+            Application.HandleException(Self);
+          end;
+        end;
+      finally
+        StatusBar.Panels[1].Text := '';
+        Screen.Cursor := crDefault;
+      end;
+    end;
+  finally
+    OpenPictureDlg.Free;
+  end;
+end;
+
+procedure TServerMainForm.ShowReportMenuItemClick(Sender: TObject);
+begin
+  with TReporteGlobalForm.Create(Self) do
+  try
+    ShowModal;
+  finally
+    Free;
+  end;
+end;
+
+procedure TServerMainForm.CheckIfResponde;
+var
+  aStatus: Integer;
+begin
+  if CurrentClient.Status = csUnknow then
+  begin
+    if not CurrentClient.GetStatus(aStatus) then
+    begin
+      ErrorDlg('DontRespond2', [CurrentClient.GetFullName]);
+      if UIConfig.ReadBool('Config', 'AbortOnNoResponce', False) then
+        SysUtils.Abort;
+    end;
+  end;
+end;
+
+procedure TServerMainForm.FullScreenSSBtnClick(Sender: TObject);
+begin
+  if ScreenShotImage.Picture.Graphic <> nil then
+    with TFullScreenSSForm.Create(Self) do Show;
+end;
+
+procedure TServerMainForm.FilterInfoChkClick(Sender: TObject);
+begin
+  DataSet.Filtered := FilterInfoChk.Checked;
+  DatePicker1.Enabled := FilterInfoChk.Checked;
+  DatePicker2.Enabled := FilterInfoChk.Checked;
+  UpdateInfoPageValues;
+end;
+
+procedure TServerMainForm.ShowOptionsMenuItemClick(Sender: TObject);
+var
+  DefStartCounter, DefClientCount, DefClientPort: Integer;
+//  DefTarifa: Double;
+begin
+  with TConfigForm.Create(Self) do
+  try
+    DefStartCounter := Config.ReadInteger('Clients', 'StartCounter', 1);
+    DefClientCount := Config.ReadInteger('Clients', 'ClientCount', 4);
+    DefClientPort := Config.ReadInteger('Clients', 'Port', 5120);
+//    DefTarifa := Config.ReadFloat('Tarifas', 'Hora', 300);
+    HostNameFormatEdit.Text := Config.ReadString('Clients', 'HostNameFormat', 'Compu%d');
+    StartCounterEdit.Text := IntToStr(DefStartCounter);
+    ClientCountEdit.Text := IntToStr(DefClientCount);
+    ClientPortEdit.Text := IntToStr(DefClientPort);
+    ReadTarifas;
+    if ShowModal = mrOk then
+    begin
+      Config.WriteString('Clients', 'HostNameFormat', HostNameFormatEdit.Text);
+      Config.WriteInteger('Clients', 'StartCounter', StrToIntDef(StartCounterEdit.Text, DefStartCounter));
+      Config.WriteInteger('Clients', 'ClientCount', StrToIntDef(ClientCountEdit.Text, DefClientCount));
+      Config.WriteInteger('Clients', 'Port', StrToIntDef(ClientPortEdit.Text, DefClientPort));
+      SaveTarifas;
+    end;
+  finally
+    Free;
+  end;
+end;
+
+procedure TServerMainForm.ShowMenuClick(Sender: TObject);
+begin
+  ShowReportMenuItem.Enabled := DataSet.Active;
+end;
+
+{$IFNDEF PCOT_USE_CLX}
+procedure TServerMainForm.CreateParams(var Params: TCreateParams);
+begin
+  inherited CreateParams(Params);
+  Params.WinClassName := sMainClassName;
+end;
+
+procedure TServerMainForm.HMShowWindow(var Msg: TMessage);
+begin
+  if IsIconic(Application.Handle) then
+    Application.Restore
+  else begin
+    Application.BringToFront;
+    ForceForegroundWindow(Application.Handle);
+  end;
+end;
+{$ENDIF}
+
+procedure TServerMainForm.ModifyTimeCmdExecute(Sender: TObject);
+var
+  Time: Cardinal;
+begin
+  CheckIfResponde;
+  CheckIfYaCobrada;
+  Time := GetTime(ClientIdPanel.Caption);
+  if Time <> LimitFrmCanceled then
+    CurrentClient.StartTimer(Time);
+end;
+
+procedure TServerMainForm.SendMessageCmdExecute(Sender: TObject);
+var
+  S: string;
+begin
+  CheckIfResponde;
+  S := '';
+  if EnviarMensaje(CurrentClient.GetFullName, S) and (S <> '') then
+      CurrentClient.SendMessage(S);
+end;
+
+procedure TServerMainForm.StopLockCmdExecute(Sender: TObject);
+begin
+  if CurrentClient.Status = csVacant then
+    Exit;
+  CheckIfResponde;
+  if Cobrar(CurrentClient.ElapsedTime, CurrentClient.GetFullName) then
+    CurrentClient.StopTimer;
+end;
+
+procedure TServerMainForm.RestartCmdExecute(Sender: TObject);
+begin
+  CheckIfResponde;
+  if (QuestionDlg('RestartPrompt', [CurrentClient.HostName]) = drYes) and
+    CurrentClient.RestartClient then
+    begin
+      ListView.Repaint;
+      UpdateIconImageIndex(CurrentClient);
+    end;
+end;
+
+procedure TServerMainForm.PowerOffCmdExecute(Sender: TObject);
+begin
+  CheckIfResponde;
+  if (QuestionDlg('PowerOffPrompt', [CurrentClient.HostName]) = drYes) and
+    CurrentClient.PowerOffClient then
+    begin
+      ListView.Repaint;
+      UpdateIconImageIndex(CurrentClient);
+    end;
+end;
+
+procedure TServerMainForm.ShowSistemInfoCmdExecute(Sender: TObject);
+begin
+  CheckIfResponde;
+  InfoDlg('SystemInfo', [CurrentClient.HostName, CurrentClient.GetOSInfo]);
+end;
+
+procedure TServerMainForm.ShowTimerCmdExecute(Sender: TObject);
+begin
+  CheckIfResponde;
+  CurrentClient.ShowTimerForm;
+end;
+
+procedure TServerMainForm.ListViewPopupMenuPopup(Sender: TObject);
+begin
+  if CurrentClient = nil then
+   SysUtils.Abort;
+end;
+
+procedure TServerMainForm.HideTimerCmdExecute(Sender: TObject);
+begin
+  CheckIfResponde;
+  CurrentClient.HideTimerForm;
+end;
+
+procedure TServerMainForm.ShowTimerCmdUpdate(Sender: TObject);
+begin
+  ShowTimerCmd.Enabled := (CurrentClient <> nil) and
+    (CurrentClient.Status in csInUse);
+end;
+
+procedure TServerMainForm.HideTimerCmdUpdate(Sender: TObject);
+begin
+  HideTimerCmd.Enabled := (CurrentClient <> nil) and
+    (CurrentClient.Status in csInUse);
+end;
+
+procedure TServerMainForm.GetVersionCmdExecute(Sender: TObject);
+begin
+  CheckIfResponde;
+  InfoDlg('ClientVersion', [CurrentClient.HostName, CurrentClient.GetVersion]);
+end;
+
+procedure TServerMainForm.AdDataSetTmpCalcFields(DataSet: TDataSet);
+begin
+  AdDataSetTmpTotal.Value := AdDataSetTmpPRECIO.Value * AdDataSetTmpCANTIDAD.Value;
+end;
+
+procedure TServerMainForm.AdDataSetTmpAfterPost(DataSet: TDataSet);
+begin
+  CalcularAddTotal;
+end;
+
+function TServerMainForm.CalcularAddTotal: Double;
+var
+  Bookmark: TBookmark;
+begin
+  Result := 0;
+  Bookmark := AdDataSetTmp.GetBookmark;
+  AdDataSetTmp.DisableControls;
+  try
+    AdDataSetTmp.First;
+    while not AdDataSetTmp.Eof do
+    begin
+      Result := Result + AdDataSetTmpTotal.Value;
+      AdDataSetTmp.Next;
+    end;
+    AdDataSetTmp.GotoBookmark(Bookmark);
+  finally
+    AdDataSetTmp.EnableControls;
+    AdDataSetTmp.FreeBookmark(Bookmark);
+  end;
+  TotalAdicionalLbl.Caption := FormatCurr(Result);
+end;
+
+procedure TServerMainForm.AddDatasetDBGridKeyDown(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+{$IFNDEF PCOT_USE_CLX}
+  if (Key = VK_RETURN) and (AdDataSetTmp.State in [dsInsert, dsEdit]) then
+    AdDataSetTmp.Post;
+{$ENDIF}
+end;
+
+procedure TServerMainForm.ClearAdddataSet;
+var
+  DataSet: TDBF;
+begin
+  DataSet := TDBf(AddDatasetDBGrid.DataSource.DataSet);
+  DataSet.EmptyTable;
+  DataSet.Close;
+  DataSet.Open;
+end;
+
+function TServerMainForm.GetNotesFileName(const HostName: string): string;
+begin
+  Result := IncludeTrailingPathDelimiter(GetDataPath + HostName) +
+    'notes.txt';
+end;
+
+function TServerMainForm.CurrentNotesFileName: string;
+begin
+  Result := GetNotesFileName(CurrentClient.HostName);
+end;
+
+procedure TServerMainForm.Memo1Exit(Sender: TObject);
+begin
+  Memo1.Lines.SaveToFile(CurrentNotesFileName);
+end;
+
+procedure TServerMainForm.Congelarpantalla1Click(Sender: TObject);
+begin
+  CurrentClient.FreezyScreen(True);
+end;
+
+procedure TServerMainForm.Descongelarpantall1Click(Sender: TObject);
+begin
+  CurrentClient.FreezyScreen(False);
+end;
+
+
+{$IFDEF LINUX}
+var
+  OldSignalHandler: Integer;
+
+procedure TestSignal(SigNum: Integer); cdecl;
+begin
+  try
+    if (Application <> nil) then
+    begin
+      Application.BringToFront;
+      if ServerMainForm <> nil then
+      begin
+        ServerMainForm.BringToFront;
+        ServerMainForm.Show;
+      end;
+    end;
+  except
+    { NADA }
+  end;
+  if (OldSignalHandler <> 0) and (OldSignalHandler <> SIG_ERR) then
+      TSignalHandler(OldSignalHandler)(SigNum);
+end;
+
+initialization
+  OldSignalHandler := Integer(signal(SIGUSR1, TestSignal));
+{$ENDIF}
+end.

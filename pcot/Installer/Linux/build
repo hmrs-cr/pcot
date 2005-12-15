@@ -1,0 +1,64 @@
+#!/bin/bash
+
+#
+#   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
+#   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+#   ranametal at users dot sourceforge dot net
+#
+#   [LICENSE HERE]
+#
+#  Constructor del programa instalador (Package builder) (Linux)
+#
+#
+
+# { $Id: build,v 1.5 2005/06/03 01:47:53 hm Exp $ }
+
+
+. ./config
+
+DELPHI_ROOT=/home/hm/programas/kylix3 # cambiar esto para que se aducue a su entorno
+
+# Build the Server package
+
+echo "Building Server package..."
+
+TEMPDIR=hmpcots-install
+TEMPDIR2=$TEMPDIR/hmpcots
+
+mkdir -p $TEMPDIR2
+cp ../../Server/pcotsc $TEMPDIR2/
+cp ../../Server/pcots $TEMPDIR2/
+cp ../../Server/default-config.ini $TEMPDIR2/hmpcot.conf
+mkdir $TEMPDIR2/Lang
+cp  ../../Server/Lang/*.lng $TEMPDIR2/Lang
+cp ./install-server $TEMPDIR/install
+
+cp $DELPHI_ROOT/bin/libborqt-6.9-qt2.3.so $TEMPDIR2/
+
+tar cjf ../hmpcots-$VER_MAY-$VER_MIN-$VER_REV.tar.bz2 $TEMPDIR
+
+rm -r $TEMPDIR
+
+# Build the Client package
+
+echo "Building Client package..."
+
+TEMPDIR=hmpcotc-install
+TEMPDIR2=$TEMPDIR/hmpcotc
+
+mkdir -p $TEMPDIR2
+cp ../../Client/pcotc $TEMPDIR2/
+cp ../../Client/default-config.ini $TEMPDIR2/hmpcot.conf
+mkdir $TEMPDIR2/Work
+cp ../../Client/Work/hm-logo.jpg $TEMPDIR2/Work/image.jpg
+mkdir $TEMPDIR2/Lang
+cp  ../../Client/Lang/*.lng $TEMPDIR2/Lang
+cp ./install-client $TEMPDIR/install
+
+cp $DELPHI_ROOT/bin/libborqt-6.9-qt2.3.so $TEMPDIR2/
+
+tar cjf ../hmpcotc-$VER_MAY-$VER_MIN-$VER_REV.tar.bz2 $TEMPDIR
+
+rm -r $TEMPDIR
+
+echo Done!
