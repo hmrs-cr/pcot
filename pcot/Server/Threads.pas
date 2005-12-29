@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.6 2005/05/29 18:21:50 hm Exp $ }
+{ $Id: Threads.pas,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
 
 interface
 
@@ -123,22 +123,23 @@ begin
     AllowRename := False;
 {$ENDIF}
   end;
-  if GetStatusResult then
+  if not GetStatusResult then
+    GlobalStatus := ReadStatusFile(FClient);
+
+  if GlobalStatus < 0 then
   begin
-    if GlobalStatus < 0 then
-    begin
-      FClient.StartTimer(Abs(GlobalStatus), True, False);
-    end else
-    if GlobalStatus > 0 then
-    begin
-      FClient.StartTimer(GlobalStatus, True, True);
-      FClient.UpdateStartTickCount(GlobalStatus);
-    end else
-    begin
-      if WasInCountDown then
-        FClient.MustCobrar := True;
-    end;
+    FClient.StartTimer(Abs(GlobalStatus), True, False);
+  end else
+  if GlobalStatus > 0 then
+  begin
+    FClient.StartTimer(GlobalStatus, True, True);
+    FClient.UpdateStartTickCount(GlobalStatus);
+  end else
+  begin
+    if WasInCountDown then
+      FClient.MustCobrar := True;
   end;
+  
   ServerMainForm.UpdateIconImageIndex(FClient);
 end;
 

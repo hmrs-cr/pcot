@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.26 2005/05/30 20:00:47 hm Exp $ }
+{ $Id: ClientObject.pas,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
 
 interface
 
@@ -144,20 +144,58 @@ type
 
 const
   csInUse = [csFreeTime, csCountDown];
-  
+
 var
   // Lista de clientes. Cada vez que se crea un nuevo cliente este es agregado a la lista.
   ClientList: TList;
 
 // Busca un cliente con el respectivo nombre en la lista de clientes.
 function FindHostName(const Host: string): TClient;
+
+//***
+function ReadStatusFile(Client: TClient): Integer;
+procedure SaveStatusFile(Client: TClient);
 implementation
 
 uses
-  Commands, IdBaseComponent, IdStreamVCL, Utils {$IFNDEF CONSOLE}, VisualUtils{$ENDIF};
+  IniFiles, Commands, IdBaseComponent, IdStreamVCL,
+  Utils {$IFNDEF CONSOLE}, VisualUtils{$ENDIF};
 
 
 { Utils }
+
+const
+  sStatus = 'Status';
+
+var
+  GStatusFile: TIniFile = nil;
+
+procedure CreateStatusFile;
+begin
+  if GStatusFile = nil then
+    GStatusFile := TIniFile.Create(GetWorkPath + 'pcots.status');
+end;
+
+procedure SaveStatusFile(Client: TClient);
+begin
+  if Client.Status in [csFreeTime, csCountDown, csVacant] then
+  begin
+    CreateStatusFile;
+    if Client.Status = csFreeTime then
+      GStatusFile.WriteInteger(Client.HostName, sStatus, Client.GetElapsedTime)
+    else if Client.Status = csCountDown then
+      GStatusFile.WriteInteger(Client.HostName, sStatus, 0 - Client.GetTime)
+    else
+      GStatusFile.WriteInteger(Client.HostName, sStatus, 0);
+  end;
+end;
+
+function ReadStatusFile(Client: TClient): Integer;
+begin
+  CreateStatusFile;
+  Result := GStatusFile.ReadInteger(Client.HostName, sStatus, 0);
+end;
+
 
 function FindHostName(const Host: string): TClient;
 var
@@ -215,6 +253,7 @@ begin
 {$IFNDEF CONSOLE}
   FTimer.Free;
 {$ENDIF}
+  SaveStatusFile(Self);
   inherited Destroy;
 end;
 
@@ -643,6 +682,7 @@ end;
 procedure TClient.TimerOnTimer(Sender: TObject);
 begin
   UpdateTimer;
+  SaveStatusFile(Self);
 end;
 {$ENDIF}
 
@@ -696,5 +736,8 @@ begin
     FOnUpdateTimer(Self);
 end;
 
+initialization
+finalization
+  GStatusFile.Free;
 end.
 
