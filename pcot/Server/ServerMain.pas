@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.2 2005/12/30 00:46:43 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.3 2005/12/30 19:19:28 ranametal Exp $ }
 
 interface
 
@@ -317,7 +317,9 @@ implementation
 
 
 // Favor eliminar esto para poder compilar correctamente
-{$DEFINE PCOT_USE_KASSANDRA}
+{$IFNDEF PCOT_USE_CLX}
+  {$DEFINE PCOT_USE_KASSANDRA}
+{$ENDIF}  
 
 uses
 {$IFDEF LINUX}
@@ -336,6 +338,9 @@ uses
   UCobrarForm, PrintDBGrid, UEnviarMsgForm, IdStreamVCL, IdCoderMIME,
   UFullScreenSSForm, UReporteGlobalForm, UConfigForm, Threads,
   VisualUtils, ServerUtils, TypInfo;
+
+
+
 
 {$IFNDEF PCOT_USE_CLX}
 {$R *.dfm}
@@ -493,7 +498,7 @@ var
   Item: TListItem;
   C: Integer;
 begin
-  if not (Sender is TClient) then
+{  if not (Sender is TClient) then
     Exit;
   Client := TClient(Sender);
   for C := 0 to ListView.Items.Count - 1 do
@@ -509,7 +514,7 @@ begin
       end;
       ListView.Repaint;
     end;
-  end;
+  end;}
 end;
 
 procedure TServerMainForm.FormCreate(Sender: TObject);

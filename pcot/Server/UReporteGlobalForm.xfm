@@ -2,9 +2,8 @@ object ReporteGlobalForm: TReporteGlobalForm
   Left = 269
   Top = 219
   Width = 347
-  Height = 148
-  HorzScrollBar.Range = 339
-  VertScrollBar.Range = 137
+  ClientHeight = 200
+  ClientWidth = 350
   BorderStyle = fbsDialog
   Caption = 'Imprimir reporte global'
   Color = clButton
@@ -87,8 +86,44 @@ object ReporteGlobalForm: TReporteGlobalForm
     TitleFont.Name = 'adobe-helvetica'
     TitleFont.Pitch = fpVariable
     TitleFont.Style = []
-    TitleFont.Weight = 0
     Visible = False
+  end
+  object DBGrid2: TDBGrid
+    Left = 336
+    Top = 304
+    Width = 320
+    Height = 120
+    DataSource = DataSource2
+    TabOrder = 4
+    TitleFont.Charset = DEFAULT_CHARSET
+    TitleFont.Color = clWindowText
+    TitleFont.Height = -11
+    TitleFont.Name = 'MS Sans Serif'
+    TitleFont.Style = []
+
+    Visible = False
+  end
+  object CheckBox1: TCheckBox
+    Left = 8
+    Top = 144
+    Width = 209
+    Height = 17
+    Caption = 'Imprimir tiempo de uso'
+    Checked = True
+    State = cbChecked
+    TabOrder = 5
+    OnClick = CheckBox1Click
+  end
+  object CheckBox2: TCheckBox
+    Left = 8
+    Top = 168
+    Width = 209
+    Height = 17
+    Caption = 'Imprimir otros'
+    Checked = True
+    State = cbChecked
+    TabOrder = 6
+    OnClick = CheckBox1Click
   end
   object DataSet: TDbf
     IndexDefs = <>
@@ -146,5 +181,65 @@ object ReporteGlobalForm: TReporteGlobalForm
     DataSet = DataSet
     Left = 232
     Top = 72
+  end
+  object DataSource2: TDataSource
+    DataSet = DataSet2
+    Left = 232
+    Top = 112
+  end
+  object DataSet2: TDbf
+    IndexDefs = <>
+    OpenMode = omAutoCreate
+    StoreDefs = True
+    TableName = 'registroventas.dbf'
+    TableLevel = 3
+    UseFloatFields = True
+    FieldDefs = <
+      item
+        Name = 'FECHA'
+        DataType = ftDate
+      end
+      item
+        Name = 'CANTIDAD'
+        DataType = ftSmallint
+      end
+      item
+        Name = 'DESCRIPCIO'
+        DataType = ftString
+        Size = 128
+      end
+      item
+        Name = 'PRECIO'
+        DataType = ftFloat
+      end>
+    Filtered = True
+    OnCalcFields = DataSet2CalcFields
+    OnFilterRecord = DataSet2FilterRecord
+    Left = 264
+    Top = 112
+    object DataSet2FECHA: TDateField
+      DisplayLabel = 'Fecha'
+      FieldName = 'FECHA'
+    end
+    object DataSet2CANTIDAD: TSmallintField
+      DisplayLabel = 'Cantidad'
+      FieldName = 'CANTIDAD'
+    end
+    object DataSet2DESCRIPCIO: TStringField
+      DisplayLabel = 'Descripcion'
+      FieldName = 'DESCRIPCIO'
+      Size = 128
+    end
+    object DataSet2PRECIO: TFloatField
+      DisplayLabel = 'Precio'
+      FieldName = 'PRECIO'
+      currency = True
+    end
+    object DataSet2Total: TFloatField
+      FieldKind = fkCalculated
+      FieldName = 'Total'
+      currency = True
+      Calculated = True
+    end
   end
 end

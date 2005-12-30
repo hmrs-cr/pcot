@@ -27,7 +27,7 @@ program pcots;
  ********************************************************************************
  *)
 
-{ $Id: pcots.dpr,v 1.12 2005/05/29 13:56:16 hm Exp $ }
+{ $Id: pcots.dpr,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
 
 {$I config.inc}
 
@@ -67,6 +67,5 @@ begin
     Exit;
   Application.Initialize;
   Application.CreateForm(TServerMainForm, ServerMainForm);
-  Application.CreateForm(TEditTarifaForm, EditTarifaForm);
   Application.Run;
 end.

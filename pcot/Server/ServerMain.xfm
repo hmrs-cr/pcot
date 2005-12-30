@@ -178,6 +178,135 @@ object ServerMainForm: TServerMainForm
             Caption = 'Apagar'
           end
         end
+        object Panel1: TPanel
+          Left = 0
+          Top = 200
+          Width = 639
+          Height = 224
+          Align = alBottom
+          BevelOuter = bvLowered
+          TabOrder = 2
+          object Label1: TLabel
+            Left = 1
+            Top = 1
+            Width = 637
+            Height = 13
+            Align = alTop
+            Caption = 'Adicionales:'
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = clWindowText
+            Font.Height = -11
+            Font.Name = 'MS Sans Serif'
+            Font.Style = [fsBold]
+            ParentFont = False
+          end
+          object Splitter3: TSplitter
+            Left = 356
+            Top = 14
+            Width = 3
+            Height = 185
+            Cursor = crHSplit
+            Align = alRight
+            AutoSnap = False
+            ResizeStyle = rsUpdate
+          end
+          object AddDatasetDBGrid: THMDBGrid
+            Left = 1
+            Top = 14
+            Width = 355
+            Height = 185
+            Align = alClient
+            DataSource = AdDataSourceTmp
+            TabOrder = 0
+            TitleFont.Charset = DEFAULT_CHARSET
+            TitleFont.Color = clWindowText
+            TitleFont.Height = -11
+            TitleFont.Name = 'MS Sans Serif'
+            TitleFont.Style = []
+            OnKeyDown = AddDatasetDBGridKeyDown
+            Columns = <
+              item
+                Expanded = False
+                FieldName = 'CANTIDAD'
+                Title.Caption = 'Cantidad'
+                Width = 73
+                Visible = True
+              end
+              item
+                Expanded = False
+                FieldName = 'DESCRIPCIO'
+                Title.Caption = 'Descripcion'
+                Width = 232
+                Visible = True
+              end
+              item
+                Expanded = False
+                FieldName = 'PRECIO'
+                Title.Caption = 'Precio'
+                Width = 68
+                Visible = True
+              end
+              item
+                Expanded = False
+                FieldName = 'Total'
+                Width = 69
+                Visible = True
+              end>
+          end
+          object Panel3: TPanel
+            Left = 1
+            Top = 199
+            Width = 637
+            Height = 24
+            Align = alBottom
+            BevelOuter = bvNone
+            TabOrder = 1
+            object Label2: TLabel
+              Left = 8
+              Top = 4
+              Width = 38
+              Height = 13
+              Caption = 'Total: '
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clWindowText
+              Font.Height = -11
+              Font.Name = 'MS Sans Serif'
+              Font.Style = [fsBold]
+              ParentFont = False
+            end
+            object TotalAdicionalLbl: TLabel
+              Left = 56
+              Top = 4
+              Width = 6
+              Height = 13
+              Caption = '*'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clMaroon
+              Font.Height = -11
+              Font.Name = 'MS Sans Serif'
+              Font.Style = [fsBold]
+              ParentFont = False
+            end
+          end
+          object Memo1: TMemo
+            Left = 359
+            Top = 14
+            Width = 279
+            Height = 185
+            Align = alRight
+            Font.CharSet = fcsLatin1
+            Font.Color = clText
+            Font.Height = 13
+            Font.Name = 'Courier'
+            Font.Pitch = fpVariable
+            Font.Style = []
+            Font.Weight = 40
+            ParentFont = False
+            ScrollBars = ssVertical
+            TabOrder = 2
+            OnExit = Memo1Exit
+          end
+        end
       end
       object ScreenShotTabSheet: TTabSheet
         Caption = 'Pantalla'
@@ -2361,6 +2490,21 @@ object ServerMainForm: TServerMainForm
     object N6: TMenuItem
       Caption = '-'
     end
+    object omarpantalla1: TMenuItem
+      Caption = 'Tomar pantalla'
+      OnClick = UpdateSSBtnClick
+    end
+    object Congelarpantalla1: TMenuItem
+      Caption = 'Congelar pantalla'
+      OnClick = Congelarpantalla1Click
+    end
+    object Descongelarpantall1: TMenuItem
+      Caption = 'Descongelar pantalla'
+      OnClick = Descongelarpantall1Click
+    end
+    object N8: TMenuItem
+      Caption = '-'
+    end
     object Modificartiempo1: TMenuItem
       Action = ModifyTimeCmd
     end
@@ -2378,6 +2522,108 @@ object ServerMainForm: TServerMainForm
     end
     object Apagar1: TMenuItem
       Action = PowerOffCmd
+    end
+  end
+  object AdDataSetTmp: TDbf
+    IndexDefs = <>
+    OpenMode = omAutoCreate
+    StoreDefs = True
+    TableName = 'test.db'
+    TableLevel = 3
+    UseFloatFields = True
+    FieldDefs = <
+      item
+        Name = 'CANTIDAD'
+        DataType = ftSmallint
+      end
+      item
+        Name = 'DESCRIPCIO'
+        DataType = ftString
+        Size = 128
+      end
+      item
+        Name = 'PRECIO'
+        DataType = ftFloat
+      end>
+    AfterPost = AdDataSetTmpAfterPost
+    OnCalcFields = AdDataSetTmpCalcFields
+    Left = 200
+    Top = 384
+    object AdDataSetTmpCANTIDAD: TSmallintField
+      FieldName = 'CANTIDAD'
+    end
+    object AdDataSetTmpDESCRIPCIO: TStringField
+      FieldName = 'DESCRIPCIO'
+      Size = 128
+    end
+    object AdDataSetTmpPRECIO: TFloatField
+      FieldName = 'PRECIO'
+      currency = True
+    end
+    object AdDataSetTmpTotal: TFloatField
+      FieldKind = fkCalculated
+      FieldName = 'Total'
+      currency = True
+      Calculated = True
+    end
+  end
+  object AdDataSourceTmp: TDataSource
+    DataSet = AdDataSetTmp
+    Left = 232
+    Top = 384
+  end
+  object tblVentas: TDbf
+    IndexDefs = <>
+    TableName = 'registroventas.dbf'
+    TableLevel = 4
+    UseFloatFields = True
+    Left = 264
+    Top = 384
+  end
+  object dsVentas: TDataSource
+    DataSet = tblVentas
+    Left = 296
+    Top = 384
+  end
+  object tblRegistroVentas: TDbf
+    IndexDefs = <>
+    OpenMode = omAutoCreate
+    StoreDefs = True
+    TableName = 'registroventas.dbf'
+    TableLevel = 3
+    UseFloatFields = True
+    FieldDefs = <
+      item
+        Name = 'FECHA'
+        DataType = ftDate
+      end
+      item
+        Name = 'CANTIDAD'
+        DataType = ftSmallint
+      end
+      item
+        Name = 'DESCRIPCIO'
+        DataType = ftString
+        Size = 128
+      end
+      item
+        Name = 'PRECIO'
+        DataType = ftFloat
+      end>
+    Left = 328
+    Top = 384
+    object tblRegistroVentasFECHA: TDateField
+      FieldName = 'FECHA'
+    end
+    object tblRegistroVentasCANTIDAD: TSmallintField
+      FieldName = 'CANTIDAD'
+    end
+    object tblRegistroVentasDESCRIPCIO: TStringField
+      FieldName = 'DESCRIPCIO'
+      Size = 128
+    end
+    object tblRegistroVentasPRECIO: TFloatField
+      FieldName = 'PRECIO'
     end
   end
 end

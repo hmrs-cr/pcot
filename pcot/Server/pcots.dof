@@ -45,7 +45,7 @@ OutputDir=
 UnitOutputDir=
 PackageDLLOutputDir=
 PackageDCPOutputDir=
-SearchPath=..\Common;..\Common\Componentes
+SearchPath=../Common;../Common/Componentes
 Packages=vcl;rtl;dbrtl;adortl;vcldb;vclx;bdertl;vcldbx;ibxpress;dsnap;cds;bdecds;qrpt;teeui;teedb;tee;dss;teeqr;visualclx;visualdbclx;dsnapcrba;dsnapcon;VclSmp;vclshlctrls;vclie;xmlrtl;inet;inetdbbde;inetdbxpress;nmfast;webdsnap;websnap;dbexpress;dbxcds;dclaxserver;CompsVClub;inetdb;IndyCore60;IndySystem60;IndyProtocols60
 Conditionals=
 DebugSourceDirs=
@@ -89,5 +89,6 @@ Comments=
 Count=1
 Item0=WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE;
 [HistoryLists\hlSearchPath]
-Count=1
-Item0=..\Common;..\Common\Componentes;..\Common\Componentes\pngimage143
+Count=2
+Item0=../Common;../Common/Componentes
+Item1=..\Common;..\Common\Componentes;..\Common\Componentes\pngimage143

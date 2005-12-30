@@ -26,15 +26,24 @@ unit EditTarifaFrm;
  *
  ********************************************************************************
 
- $Id$
+ $Id: EditTarifaFrm.pas,v 1.1 2005/12/15 20:26:14 ranametal Exp $
  
 *)
 
 interface
 
+{$I config.inc}
+
 uses
-  Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
-  Dialogs, StdCtrls;
+{$IFDEF MSWINDOWS}
+  Windows, Messages,
+{$ENDIF}  
+  SysUtils, Variants, Classes,
+{$IFDEF PCOT_USE_CLX}
+  QGraphics, QControls, QForms, QDialogs, QStdCtrls;
+{$ELSE}
+  Graphics, Controls, Forms, Dialogs, StdCtrls;
+{$ENDIF}
 
 type
   TEditTarifaForm = class(TForm)
@@ -57,7 +66,13 @@ var
 function EditTarifa(var Descripcion: string; var Tarifa: Double): Boolean;
 implementation
 
+
+{$IFNDEF PCOT_USE_CLX}
 {$R *.dfm}
+{$ELSE}
+{$R *.xfm}
+{$ENDIF}
+
 
 function EditTarifa(var Descripcion: string; var Tarifa: Double): Boolean;
 begin
