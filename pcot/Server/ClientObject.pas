@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.2 2005/12/29 20:10:50 ranametal Exp $ }
 
 interface
 
@@ -178,16 +178,13 @@ end;
 
 procedure SaveStatusFile(Client: TClient);
 begin
-  if Client.Status in [csFreeTime, csCountDown, csVacant] then
-  begin
-    CreateStatusFile;
-    if Client.Status = csFreeTime then
-      GStatusFile.WriteInteger(Client.HostName, sStatus, Client.GetElapsedTime)
-    else if Client.Status = csCountDown then
-      GStatusFile.WriteInteger(Client.HostName, sStatus, 0 - Client.GetTime)
-    else
-      GStatusFile.WriteInteger(Client.HostName, sStatus, 0);
-  end;
+  CreateStatusFile;
+  if Client.Status = csFreeTime then
+    GStatusFile.WriteInteger(Client.HostName, sStatus, Client.GetElapsedTime)
+  else if Client.Status = csCountDown then
+    GStatusFile.WriteInteger(Client.HostName, sStatus, 0 - Client.GetTime)
+  else
+    GStatusFile.WriteInteger(Client.HostName, sStatus, 0);
 end;
 
 function ReadStatusFile(Client: TClient): Integer;
@@ -674,6 +671,7 @@ begin
 {$ENDIF}  
   FStatus := csVacant;
   FAllowedTimeClient := 0;
+  SaveStatusFile(Self);
   if Assigned(FOnStopTimer) then
     FOnStopTimer(Self);
 end;
