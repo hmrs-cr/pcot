@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.34 2005/05/30 20:00:47 hm Exp $ }
+{ $Id: ServerMain.pas,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
 
 interface
 
@@ -784,7 +784,7 @@ const
     ('DontRespond', 'InUse', 'InUse', 'Available');
 begin
   Client := TClient(Item.Data);
-  InfoTip := Client.GetFullName + sLineBreak + LangStr(ClientStatusStr[Client.Status]);
+  InfoTip := LangStr(ClientStatusStr[Client.Status]);
 end;
 {$ENDIF}
 
@@ -794,7 +794,7 @@ begin
   if not Selected then
     Exit;
   CurrentClient := TClient(Item.Data);
-  if DebugMode then
+  if DebugMode or IsShiftPressed or (CurrentClient.Status = csUnknow) then
     ClientIdPanel.Caption := CurrentClient.HostName
   else
     ClientIdPanel.Caption := CurrentClient.GetFullName;
@@ -1501,6 +1501,8 @@ procedure TServerMainForm.CheckIfResponde;
 var
   aStatus: Integer;
 begin
+  if IsShiftPressed then
+    Exit;
   if CurrentClient.Status = csUnknow then
   begin
     if not CurrentClient.GetStatus(aStatus) then

@@ -30,7 +30,7 @@ unit VisualUtils;
  *
  *)
 
-{ $Id: VisualUtils.pas,v 1.9 2005/05/29 18:21:49 hm Exp $ }
+{ $Id: VisualUtils.pas,v 1.1 2005/12/15 20:26:13 ranametal Exp $ }
 
 interface
 
@@ -103,7 +103,7 @@ procedure TranslateActionList(ActionList: TActionList);
 procedure TranslateTopMenu(Menu: TMenu);
 procedure TranslateControls(AOwner: TWinControl);
 
-
+function IsShiftPressed: Boolean;
 implementation
 uses
   UInputQuery, Utils
@@ -113,6 +113,15 @@ uses
   ,Jpeg
 {$ENDIF} ;
 
+
+function IsShiftPressed: Boolean;
+begin
+{$IFDEF PCOT_USE_CLX}
+  Result := ssShift in Application.KeyState;
+{$ELSE}
+  Result := (not (GetKeyState(VK_SHIFT) >= 0))
+{$ENDIF}
+end;
 
 function InternalQuestionDlg(const Msg: String): Integer;
 begin
