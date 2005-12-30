@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.2 2005/12/30 00:46:43 ranametal Exp $ }
 
 interface
 
@@ -591,7 +591,7 @@ begin
     Application.Terminate;
   end;
 
-  LangFileName := GetLangPath + UIConfig.ReadString('Status', 'Language', 'Español') + '.lng';
+  LangFileName := GetLangPath + UIConfig.ReadString('Config', 'Language', 'Español') + '.lng';
 
 {$IFNDEF PCOT_USE_CLX}
   SysImageList.Handle := SHGetFileInfo('', 0, SHInfo, SizeOf(TSHFileInfo),
@@ -903,7 +903,7 @@ begin
   StatusBar.Panels[1].Text := LangStrFormat('GetingScreenShot', [CurrentClient.GetFullName]);
   Application.ProcessMessages;
   try
-    if UIConfig.ReadBool('Status', 'AutoSaveScreenshoots', True) then
+    if UIConfig.ReadBool('Config', 'AutoSaveScreenshoots', True) then
       SaveScreenShotFileName := GetScreenShotFileName(CurrentClient.HostName)
     else
       SaveScreenShotFileName := '';
@@ -1126,7 +1126,9 @@ procedure TServerMainForm.FormCloseQuery(Sender: TObject;
 var
   C: Integer;
 begin
-  CanClose := QuestionDlg('ExitPromt') = drYes;
+  CanClose := True;
+  if UIConfig.ReadBool('Config', 'ExitPrompt', True) then
+    CanClose := QuestionDlg('ExitPromt') = drYes;
   if CanClose then
     for C := 0 to ListView.Items.Count - 1 do
       if TClient(ListView.Items[C].Data).MustCobrar then
