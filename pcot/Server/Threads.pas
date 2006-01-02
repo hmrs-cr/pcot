@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.2 2005/12/29 20:10:50 ranametal Exp $ }
 
 interface
 
@@ -139,7 +139,12 @@ begin
     if WasInCountDown then
       FClient.MustCobrar := True;
   end;
-  
+
+{$IFDEF PCOT_USE_CLX}
+  SerVerMainForm.ListView.Sort := False;
+  SerVerMainForm.ListView.Sort := True;
+{$ENDIF}  
+
   ServerMainForm.UpdateIconImageIndex(FClient);
 end;
 

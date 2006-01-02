@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.3 2005/12/30 19:19:28 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.4 2005/12/30 22:00:22 ranametal Exp $ }
 
 interface
 
@@ -1588,13 +1588,20 @@ end;
 {$ENDIF}
 
 procedure TServerMainForm.ModifyTimeCmdExecute(Sender: TObject);
+
+  function CheckIfAlreadyInUse: Boolean;
+  begin
+    Result := (not (CurrentClient.Status in csInUse)) or ((CurrentClient.Status in csInUse) and
+      (QuestionDlg('AlreadyInUsePrompt') = drYes));
+  end;
+
 var
   Time: Cardinal;
 begin
   CheckIfResponde;
   CheckIfYaCobrada;
   Time := GetTime(ClientIdPanel.Caption);
-  if Time <> LimitFrmCanceled then
+  if (Time <> LimitFrmCanceled) and CheckIfAlreadyInUse then
     CurrentClient.StartTimer(Time);
 end;
 

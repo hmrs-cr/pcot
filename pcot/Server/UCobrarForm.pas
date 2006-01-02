@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.11 2005/05/29 18:21:50 hm Exp $ }
+{ $Id: UCobrarForm.pas,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
 
 interface
 
@@ -101,6 +101,7 @@ implementation
 
 uses
   Utils, VisualUtils, ServerMain, IniFiles;
+
 
 {$IFNDEF PCOT_USE_CLX}
 {$R *.dfm}

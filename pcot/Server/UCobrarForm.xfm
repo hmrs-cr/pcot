@@ -2,8 +2,8 @@ object CobrarForm: TCobrarForm
   Left = 157
   Top = 42
   Width = 330
-  Height = 245
-  VertScrollBar.Range = 233
+  Height = 310
+  VertScrollBar.Range = 297
   HorzScrollBar.Range = 323
   ActiveControl = PagaConEdit
   BorderStyle = fbsDialog
@@ -19,10 +19,11 @@ object CobrarForm: TCobrarForm
   Position = poMainFormCenter
   Scaled = False
   OnCreate = FormCreate
+  OnDestroy = FormDestroy
   PixelsPerInch = 96
   object OkBtn: TButton
     Left = 160
-    Top = 208
+    Top = 272
     Width = 75
     Height = 25
     Caption = 'Aceptar'
@@ -32,7 +33,7 @@ object CobrarForm: TCobrarForm
   end
   object CancelBtn: TButton
     Left = 248
-    Top = 208
+    Top = 272
     Width = 75
     Height = 25
     Cancel = True
@@ -44,13 +45,13 @@ object CobrarForm: TCobrarForm
     Left = 8
     Top = 12
     Width = 313
-    Height = 181
+    Height = 245
     Caption = 'Cobrar'
     TabOrder = 0
     object TaxPerHourLbl: TLabel
       Left = 8
       Top = 24
-      Width = 84
+      Width = 91
       Height = 16
       Caption = 'Costo por hora:'
       Font.Color = clText
@@ -65,7 +66,7 @@ object CobrarForm: TCobrarForm
       Tag = -666
       Left = 112
       Top = 24
-      Width = 7
+      Width = 5
       Height = 16
       Caption = '*'
       Font.Color = clMaroon
@@ -79,7 +80,7 @@ object CobrarForm: TCobrarForm
     object UsageLbl: TLabel
       Left = 8
       Top = 52
-      Width = 87
+      Width = 97
       Height = 16
       Caption = 'Tiempo de uso: '
       Font.Color = clText
@@ -94,7 +95,7 @@ object CobrarForm: TCobrarForm
       Tag = -666
       Left = 112
       Top = 52
-      Width = 7
+      Width = 5
       Height = 16
       Caption = '*'
       Font.Color = clMaroon
@@ -107,8 +108,8 @@ object CobrarForm: TCobrarForm
     end
     object TotalToPayLbl: TLabel
       Left = 8
-      Top = 80
-      Width = 74
+      Top = 144
+      Width = 84
       Height = 16
       Caption = 'Total a pagar:'
       Font.Color = clText
@@ -121,9 +122,9 @@ object CobrarForm: TCobrarForm
     end
     object CurrencyStrLbl: TLabel
       Tag = -666
-      Left = 112
+      Left = 152
       Top = 80
-      Width = 7
+      Width = 5
       Height = 16
       Caption = '*'
       Font.Color = clText
@@ -136,8 +137,8 @@ object CobrarForm: TCobrarForm
     end
     object PayWith: TLabel
       Left = 8
-      Top = 112
-      Width = 56
+      Top = 176
+      Width = 64
       Height = 16
       Caption = 'Paga  con:'
       Font.Color = clText
@@ -150,9 +151,9 @@ object CobrarForm: TCobrarForm
     end
     object CurrencyStrLbl2: TLabel
       Tag = -666
-      Left = 112
+      Left = 152
       Top = 112
-      Width = 7
+      Width = 5
       Height = 16
       Caption = '*'
       Font.Color = clText
@@ -165,8 +166,8 @@ object CobrarForm: TCobrarForm
     end
     object ChangeLbl: TLabel
       Left = 8
-      Top = 148
-      Width = 44
+      Top = 212
+      Width = 50
       Height = 16
       Caption = 'Cambio:'
       Font.Color = clText
@@ -179,9 +180,9 @@ object CobrarForm: TCobrarForm
     end
     object CambioLbl: TLabel
       Tag = -666
-      Left = 112
-      Top = 148
-      Width = 7
+      Left = 144
+      Top = 212
+      Width = 5
       Height = 16
       Caption = '*'
       Font.Color = clMaroon
@@ -192,30 +193,118 @@ object CobrarForm: TCobrarForm
       Font.Weight = 0
       ParentFont = False
     end
+    object Label1: TLabel
+      Left = 8
+      Top = 84
+      Width = 128
+      Height = 16
+      Caption = 'Monto por uso de PC:'
+      Font.Color = clText
+      Font.Height = 13
+      Font.Name = 'adobe-helvetica'
+      Font.Pitch = fpVariable
+      Font.Style = []
+      Font.Weight = 0
+      ParentFont = False
+    end
+    object CurrencyStrLbl3: TLabel
+      Tag = -666
+      Left = 152
+      Top = 148
+      Width = 5
+      Height = 16
+      Caption = '*'
+      Font.Color = clText
+      Font.Height = 13
+      Font.Name = 'adobe-helvetica'
+      Font.Pitch = fpVariable
+      Font.Style = []
+      Font.Weight = 0
+      ParentFont = False
+    end
+    object Label3: TLabel
+      Left = 8
+      Top = 116
+      Width = 102
+      Height = 16
+      Caption = 'Monto por extras:'
+      Font.Color = clText
+      Font.Height = 13
+      Font.Name = 'adobe-helvetica'
+      Font.Pitch = fpVariable
+      Font.Style = []
+      Font.Weight = 0
+      ParentFont = False
+    end
+    object CurrencyStrLbl4: TLabel
+      Tag = -666
+      Left = 152
+      Top = 180
+      Width = 5
+      Height = 16
+      Caption = '*'
+      Font.Color = clText
+      Font.Height = 13
+      Font.Name = 'adobe-helvetica'
+      Font.Pitch = fpVariable
+      Font.Style = []
+      Font.Weight = 0
+      ParentFont = False
+    end
     object TotalPagarEdit: TEdit
       Tag = -666
-      Left = 128
-      Top = 80
+      Left = 168
+      Top = 144
+      Width = 121
+      Height = 24
+      TabOrder = 17
+      OnChange = CalcularCambio
+      OnKeyPress = TotalPagarEditKeyPress
+    end
+    object PagaConEdit: TEdit
+      Tag = -666
+      Left = 168
+      Top = 176
+      Width = 121
+      Height = 24
+      TabOrder = 3
+      OnChange = CalcularCambio
+      OnKeyPress = TotalPagarEditKeyPress
+    end
+    object MontoPCEdt: TEdit
+      Tag = -666
+      Left = 168
+      Top = 76
       Width = 121
       Height = 24
       TabOrder = 0
       OnChange = CalcularCambio
       OnKeyPress = TotalPagarEditKeyPress
     end
-    object PagaConEdit: TEdit
+    object MontoExtrasEdt: TEdit
       Tag = -666
-      Left = 128
-      Top = 112
+      Left = 168
+      Top = 108
       Width = 121
       Height = 24
       TabOrder = 1
       OnChange = CalcularCambio
       OnKeyPress = TotalPagarEditKeyPress
     end
+    object TarifasCombo: TComboBox
+      Left = 120
+      Top = 24
+      Width = 177
+      Height = 24
+      Style = csDropDownList
+      ItemHeight = 18
+      TabOrder = 18
+      OnChange = TarifasComboChange
+    end
   end
   object StopWithoutCash: TButton
     Left = 32
-    Top = 208
+    Top = 272
     Width = 115
     Height = 25
     Caption = 'Detener sin cobrar'

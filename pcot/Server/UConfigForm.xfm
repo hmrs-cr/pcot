@@ -106,7 +106,6 @@ object ConfigForm: TConfigForm
             end
             item
               Caption = 'Tarifa'
-              Tag = 75
               Width = 75
             end>
           ColumnClick = False
