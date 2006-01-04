@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.2 2005/12/29 20:10:50 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.3 2005/12/30 19:20:51 ranametal Exp $ }
 
 interface
 
@@ -122,6 +122,9 @@ type
      function GetScreenShot(Picture: TBitmap;
        const SaveFileName: string = ''): Boolean;
 {$ENDIF}
+     // Timer functions
+     procedure InternalStartTimer;
+     procedure InternalStopTimer;
      function PowerOffClient: Boolean;
      function RestartClient: Boolean;
      function SendMessage(const AMessage: string): string;
@@ -135,7 +138,7 @@ type
      function GetVersion: string;
      // Control de tiempo en el cliente
      procedure StartTimer(const ATime: Cardinal = 0; DontSendCommand: Boolean = False;
-       ForceFreeTime: Boolean = False);
+       ForceFreeTime: Boolean = False; AInternalStartTimer: Boolean = True);
     procedure UpdateTimer(CallEvent: Boolean = True);
     procedure StopTimer(SendRemoteCommand: Boolean = True);
     //  Similar a TPersistent.Assign
@@ -247,9 +250,7 @@ begin
   if ClientList.Count = 0 then
     FreeAndNil(ClientList);
   FRexecClient.Free;
-{$IFNDEF CONSOLE}
-  FTimer.Free;
-{$ENDIF}
+  InternalStopTimer;
   SaveStatusFile(Self);
   inherited Destroy;
 end;
@@ -624,8 +625,26 @@ begin
   CheckResponse(SendCommand(cmdShowTimerForm));
 end;
 
+procedure TClient.InternalStartTimer;
+begin
+{$IFNDEF CONSOLE}
+  if FTimer = nil then
+    FTimer := TTimer.Create(nil);
+  FTimer.Interval := 1000;
+  FTimer.OnTimer := TimerOnTimer;
+  FTimer.Enabled := True;
+{$ENDIF}
+end;
+
+procedure TClient.InternalStopTimer;
+begin
+{$IFNDEF CONSOLE}
+  FreeAndNil(FTimer);
+{$ENDIF}
+end;
+
 procedure TClient.StartTimer(const ATime: Cardinal = 0; DontSendCommand: Boolean = False;
-   ForceFreeTime: Boolean = False);
+   ForceFreeTime: Boolean = False; AInternalStartTimer: Boolean = True);
 (*
  *  Desbloquea la pantalla del cliente e inicia la cuenta del tiempo de uso.
  *
@@ -642,13 +661,8 @@ begin
   FFreeTime := (FTime = 0) or ForceFreeTime;
   if FFreeTime and (FTime = 0) then
     FTime := 1;
-{$IFNDEF CONSOLE}
-  if FTimer = nil then
-    FTimer := TTimer.Create(nil);
-  FTimer.Interval := 1000;
-  FTimer.OnTimer := TimerOnTimer;
-  FTimer.Enabled := True;
-{$ENDIF}
+  if AInternalStartTimer or (not FFreeTime)then
+    InternalStartTimer;
   if FFreeTime then
     FStatus := csFreeTime
   else
@@ -666,9 +680,7 @@ procedure TClient.StopTimer(SendRemoteCommand: Boolean = True);
 begin
   if SendRemoteCommand then
     try CheckResponse(SendCommand(cmdStopTimer)); except { nada } end;
-{$IFNDEF CONSOLE}
-  FreeAndNil(FTimer);
-{$ENDIF}  
+  InternalStopTimer;
   FStatus := csVacant;
   FAllowedTimeClient := 0;
   SaveStatusFile(Self);
@@ -736,6 +748,8 @@ end;
 
 initialization
 finalization
+  while ClientList <> nil do
+    TClient(ClientList[0]).Free;
   GStatusFile.Free;
 end.
 

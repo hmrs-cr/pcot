@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.4 2005/12/30 22:00:22 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.5 2006/01/02 20:30:27 ranametal Exp $ }
 
 interface
 
@@ -493,10 +493,10 @@ begin
 end;
 
 procedure TServerMainForm.NotifyInput(Sender: TObject; NotifyInputStage: TNotifyInputStage);
-var
-  Client: TClient;
+{var
+  Client: TClient
   Item: TListItem;
-  C: Integer;
+  C: Integer;}
 begin
 {  if not (Sender is TClient) then
     Exit;
@@ -737,12 +737,9 @@ var
 begin
   FCountDownList := '';
   for C := 0 to ListView.Items.Count - 1 do
-  with TClient(ListView.Items[C].Data) do
-  begin
-    if Status = csCountDown then
-      FCountDownList := FCountDownList + HostName + ';';
-    Free;
-  end;
+    with TClient(ListView.Items[C].Data) do
+      if Status = csCountDown then
+        FCountDownList := FCountDownList + HostName + ';';
   CS.Free;
 
   UIConfig.WriteString('Status', 'CountDownList', FCountDownList);
@@ -771,6 +768,8 @@ procedure TServerMainForm.ListViewCompare(Sender: TObject; Item1, Item2: TListIt
 var
   ClientId1, ClientId2: Integer;
 begin
+  if (Item1.Data = nil) or (Item2.Data = nil) then
+    Exit;
   ClientId1 := TClient(Item1.Data).ClientId;
   ClientId2 := TClient(Item2.Data).ClientId;
   Compare := 0;
@@ -789,16 +788,29 @@ const
     ('DontRespond', 'InUse', 'InUse', 'Available');
 begin
   Client := TClient(Item.Data);
-  InfoTip := LangStr(ClientStatusStr[Client.Status]);
+  InfoTip := LangStr(ClientStatusStr[Client.Status]) + sLineBreak;
 end;
 {$ENDIF}
 
 procedure TServerMainForm.ListViewSelectItem(Sender: TObject;
   Item: {$IFDEF PCOT_USE_CLX}TIconViewItem{$ELSE}TListItem{$ENDIF}; Selected: Boolean);
+var
+  Client: TClient;
 begin
-  if not Selected then
+  if Item.Data = nil then
     Exit;
+
+  if not Selected then
+  begin
+    Client := TClient(Item.Data);
+    if Client.Status <> csCountDown then
+      Client.InternalStopTimer;
+    Exit;
+  end;
+
   CurrentClient := TClient(Item.Data);
+  if CurrentClient.Status in csInUse then
+    CurrentClient.InternalStartTimer;
   if DebugMode or IsShiftPressed or (CurrentClient.Status = csUnknow) then
     ClientIdPanel.Caption := CurrentClient.HostName
   else

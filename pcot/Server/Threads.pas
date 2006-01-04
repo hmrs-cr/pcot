@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.2 2005/12/29 20:10:50 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.3 2006/01/02 20:30:27 ranametal Exp $ }
 
 interface
 
@@ -132,7 +132,7 @@ begin
   end else
   if GlobalStatus > 0 then
   begin
-    FClient.StartTimer(GlobalStatus, True, True);
+    FClient.StartTimer(GlobalStatus, True, True, False);
     FClient.UpdateStartTickCount(GlobalStatus);
   end else
   begin
