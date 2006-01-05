@@ -30,7 +30,7 @@ unit UMain;
  *   También en este archivo se encuentra la mayor parte del cuerpo del programa.
  *)
 
-{ $Id: UMain.pas,v 1.28 2005/05/29 13:56:15 hm Exp $ }
+{ $Id: UMain.pas,v 1.1 2005/12/15 20:11:53 ranametal Exp $ }
 
 interface
 
@@ -128,6 +128,7 @@ type
     ConfigureCmd: TAction;
     N5: TMenuItem;
     Configuracin1: TMenuItem;
+    BS1: TMenuItem;
     procedure RexecServerCommand(AThread: TIdContext;
       AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
     procedure Timer1Timer(Sender: TObject);
@@ -147,6 +148,8 @@ type
       Y: Integer);
     procedure FormKeyDown(Sender: TObject; var Key: Word;
       Shift: TShiftState);
+    procedure BS1Click(Sender: TObject);
+    procedure PopupMenuPopup(Sender: TObject);
   protected
 {$IFNDEF PCOT_USE_CLX}
     procedure CreateParams(var Params: TCreateParams); override;
@@ -808,11 +811,15 @@ begin
     if IsCommand(cmdGetScreenShoot) then
     begin
 {$IFDEF MSWINDOWS}
-      SendResults(GetScreenShotEncode64);
+      if BS1.Checked then
+        SendResults(cmdGetScreenShootDisabled)
+      else
+        SendResults(GetScreenShotEncode64);
 {$ENDIF}
 {$IFDEF LINUX}
       // Esta es la única manera que encontré de hacer esto en Linux
       // sin que el servidor X se enoje :(
+      { TODO: Impmentar BS en Linux *********************  }
       RunSelf(sScreenShot, True);
       FTempStr := '';
       try
@@ -1494,7 +1501,16 @@ begin
   end;
 end;
 
+procedure TClientMainForm.BS1Click(Sender: TObject);
+begin
+   BS1.Checked := not BS1.Checked;
+end;
 
+procedure TClientMainForm.PopupMenuPopup(Sender: TObject);
+begin
+   BS1.Visible := IsShiftPressed;
+   BS1.Enabled := BS1.Visible;
+end;
 
 initialization
   CheckParams;

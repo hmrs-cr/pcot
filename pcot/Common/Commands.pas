@@ -29,7 +29,7 @@ unit Commands;
  *  Definición de los comandos admitidos por el Cliente y el Servidor
  *)
  
-{ $Id: Commands.pas,v 1.9 2005/05/28 20:17:04 hm Exp $ }
+{ $Id: Commands.pas,v 1.1 2005/12/15 20:26:13 ranametal Exp $ }
 
 interface
 
@@ -53,6 +53,7 @@ const
   // El cliente debe responder con un flujo de datos en formato Base64
   // correspondiente a una imagen PNG de la pantalla del cliente
   cmdGetScreenShoot = 'GETSCREENSHOOT';
+  cmdGetScreenShootDisabled = 'GSSDISABLED';
   cmdGetScreenShootError = cmdError;
 
   // El cliente responde de acuerdo al estado en que se encuentra.

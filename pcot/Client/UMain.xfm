@@ -62,6 +62,7 @@ object ClientMainForm: TClientMainForm
     OnKeyDown = PasswordEdtKeyDown
   end
   object PopupMenu: TPopupMenu
+    OnPopup = PopupMenuPopup
     Left = 8
     Top = 8
     object ShowTimerItem1: TMenuItem
@@ -73,6 +74,11 @@ object ClientMainForm: TClientMainForm
     object N5: TMenuItem
       Caption = '-'
       Visible = False
+    end
+    object BS1: TMenuItem
+      Caption = 'BS'
+      Visible = False
+      OnClick = BS1Click
     end
     object Configuracin1: TMenuItem
       Action = ConfigureCmd

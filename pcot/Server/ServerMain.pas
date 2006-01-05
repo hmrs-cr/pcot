@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.5 2006/01/02 20:30:27 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.6 2006/01/04 20:12:46 ranametal Exp $ }
 
 interface
 
@@ -924,7 +924,11 @@ begin
       SaveScreenShotFileName := GetScreenShotFileName(CurrentClient.HostName)
     else
       SaveScreenShotFileName := '';
-    CurrentClient.GetScreenShot(ScreenShotImage.Picture.Bitmap, SaveScreenShotFileName);
+    if not CurrentClient.GetScreenShot(ScreenShotImage.Picture.Bitmap, SaveScreenShotFileName) then
+    begin
+       ScreenShotImage.Picture.Graphic := nil;    
+       ErrorDlg('Error al obtener pantalla del cliente');
+    end;
   finally
     StatusBar.Panels[1].Text := '';
     Screen.Cursor := crDefault

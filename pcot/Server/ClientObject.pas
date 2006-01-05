@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.3 2005/12/30 19:20:51 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.4 2006/01/04 20:12:46 ranametal Exp $ }
 
 interface
 
@@ -362,6 +362,12 @@ begin
   ResultStream := GetScreenShotStream;
   CheckResponse(ResultStream);
   if ResultStream = cmdGetScreenShootError then
+  begin
+    Result := False;
+    Exit;
+  end;
+
+  if ResultStream = cmdGetScreenShootDisabled then
   begin
     Result := False;
     Exit;
