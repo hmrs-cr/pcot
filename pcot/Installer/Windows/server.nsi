@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.4 2005/05/28 21:59:40 hm Exp $ }
+; { $Id: server.nsi,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -33,7 +33,7 @@ SetCompressor /SOLID lzma
 
 ; Welcome page
 !insertmacro MUI_PAGE_WELCOME
-Page custom PassPage PassPageLeave
+!insertmacro MUI_PAGE_LICENSE "..\..\license.txt"
 ; Directory page
 !insertmacro MUI_PAGE_DIRECTORY
 ; Instfiles page
@@ -63,20 +63,6 @@ InstallDir "$PROGRAMFILES\HMSoft\pcots"
 InstallDirRegKey HKLM "${PRODUCT_DIR_REGKEY}" ""
 ShowInstDetails show
 ShowUnInstDetails show
-
-Function PassPage
-  !insertmacro MUI_HEADER_TEXT "Número de serie y clave" "Número de serie y clave de instalación"
-  !insertmacro MUI_INSTALLOPTIONS_EXTRACT "server-pass-page.ini"
-  !insertmacro MUI_INSTALLOPTIONS_DISPLAY "server-pass-page.ini"
-FunctionEnd
-
-Function PassPageLeave
-   !insertmacro MUI_INSTALLOPTIONS_READ $R0 "server-pass-page.ini" "Field 7" "State"
-   StrCmp $R0 "EelCpdHMPCOT" continuar
-     MessageBox MB_OK|MB_ICONSTOP "Número de serie incorrecto."
-     Abort
-continuar:
-FunctionEnd
 
 Function ConfigPage
   !insertmacro MUI_HEADER_TEXT "$(PCOT_CONGIG_PAGE_TITLE)" "$(PCOT_CONFIG_PAGE_SUBTITLE)"

@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: client.nsi,v 1.2 2005/05/24 19:50:49 hm Exp $ }
+; { $Id: client.nsi,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
 
 !define HMPCOT_CLIENT
 !include "config.nsh"
@@ -31,6 +31,7 @@ SetCompressor /SOLID lzma
 
 ; Welcome page
 !insertmacro MUI_PAGE_WELCOME
+!insertmacro MUI_PAGE_LICENSE "..\..\license.txt"
 ; Directory page
 !insertmacro MUI_PAGE_DIRECTORY
 ; Instfiles page
