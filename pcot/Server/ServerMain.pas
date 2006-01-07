@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.6 2006/01/04 20:12:46 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.7 2006/01/05 19:38:34 ranametal Exp $ }
 
 interface
 
@@ -248,6 +248,7 @@ type
     CurrentClient: TClient;
     CS: TCriticalSection;
     FCountDownList: string;
+    procedure SaveStatusFileTimer(Sender: TObject);
     procedure UpdateClientScreenShotImage;
     procedure ListViewDragOver(Sender, Source: TObject; X, Y: Integer;
       State: TDragState; var Accept: Boolean);
@@ -300,6 +301,7 @@ type
     function CurrentNotesFileName: string;
     function GetNotesFileName(const HostName: string): string;
     procedure AddDatasetOtrEntries;
+    procedure SaveAllClientsStatus;
   end;
 
 var
@@ -598,6 +600,13 @@ begin
 
   LangFileName := GetLangPath + UIConfig.ReadString('Config', 'Language', 'Español') + '.lng';
 
+  with TTimer.Create(Self) do
+  begin
+    OnTimer := SaveStatusFileTimer;
+    Interval := 60 * 1000;
+    Enabled := True; 
+  end;
+
 {$IFNDEF PCOT_USE_CLX}
   SysImageList.Handle := SHGetFileInfo('', 0, SHInfo, SizeOf(TSHFileInfo),
     SHGFI_SYSICONINDEX or SHGFI_LARGEICON);
@@ -788,7 +797,7 @@ const
     ('DontRespond', 'InUse', 'InUse', 'Available');
 begin
   Client := TClient(Item.Data);
-  InfoTip := LangStr(ClientStatusStr[Client.Status]) + sLineBreak;
+  InfoTip := LangStr(ClientStatusStr[Client.Status]);
 end;
 {$ENDIF}
 
@@ -1779,6 +1788,19 @@ end;
 procedure TServerMainForm.Descongelarpantall1Click(Sender: TObject);
 begin
   CurrentClient.FreezyScreen(False);
+end;
+
+procedure TServerMainForm.SaveAllClientsStatus;
+var
+  C: Integer;
+begin
+  for C := 0 to ClientList.Count - 1 do
+    SaveStatusFile(TClient(ClientList[C]));
+end;
+
+procedure TServerMainForm.SaveStatusFileTimer(Sender: TObject);
+begin
+  SaveAllClientsStatus;
 end;
 
 

@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.4 2006/01/04 20:12:46 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.5 2006/01/05 19:38:34 ranametal Exp $ }
 
 interface
 
@@ -157,7 +157,7 @@ function FindHostName(const Host: string): TClient;
 
 //***
 function ReadStatusFile(Client: TClient): Integer;
-procedure SaveStatusFile(Client: TClient);
+function SaveStatusFile(Client: TClient): Boolean;
 implementation
 
 uses
@@ -179,15 +179,20 @@ begin
     GStatusFile := TIniFile.Create(GetWorkPath + 'pcots.status');
 end;
 
-procedure SaveStatusFile(Client: TClient);
+function SaveStatusFile(Client: TClient): Boolean;
 begin
-  CreateStatusFile;
-  if Client.Status = csFreeTime then
-    GStatusFile.WriteInteger(Client.HostName, sStatus, Client.GetElapsedTime)
-  else if Client.Status = csCountDown then
-    GStatusFile.WriteInteger(Client.HostName, sStatus, 0 - Client.GetTime)
-  else
-    GStatusFile.WriteInteger(Client.HostName, sStatus, 0);
+  Result := True;
+  try
+    CreateStatusFile;
+    if Client.Status = csFreeTime then
+      GStatusFile.WriteInteger(Client.HostName, sStatus, Client.GetElapsedTime)
+    else if Client.Status = csCountDown then
+      GStatusFile.WriteInteger(Client.HostName, sStatus, 0 - Client.GetTime)
+    else
+      GStatusFile.WriteInteger(Client.HostName, sStatus, 0);
+  except
+    Result := False;
+  end;
 end;
 
 function ReadStatusFile(Client: TClient): Integer;
@@ -698,7 +703,6 @@ end;
 procedure TClient.TimerOnTimer(Sender: TObject);
 begin
   UpdateTimer;
-  SaveStatusFile(Self);
 end;
 {$ENDIF}
 
