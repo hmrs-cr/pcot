@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.2 2006/01/02 20:30:27 ranametal Exp $ }
 
 interface
 
@@ -302,12 +302,14 @@ end;
 
 procedure TCobrarForm.OkBtnClick(Sender: TObject);
 begin
-  if StrToFloatDef(PagaConEdit.Text, 0) < StrToFloatDef(TotalPagarEdit.Text, 0) then
-  begin
-    ErrorDlg('NoMoney');
-    PagaConEdit.SetFocus;
-  end else
-    ModalResult := mrOk;
+  if ServerMainForm.UIConfig.ReadBool('Config', 'ErrorOnNoCash', False) then
+    if StrToFloatDef(PagaConEdit.Text, 0) < StrToFloatDef(TotalPagarEdit.Text, 0) then
+    begin
+      ErrorDlg('NoMoney');
+      PagaConEdit.SetFocus;
+      Exit;
+    end;
+  ModalResult := mrOk;
 end;
 
 procedure TCobrarForm.SumarCobros;

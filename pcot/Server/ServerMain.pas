@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.7 2006/01/05 19:38:34 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.8 2006/01/07 17:20:45 ranametal Exp $ }
 
 interface
 
@@ -244,7 +244,6 @@ type
     procedure Descongelarpantall1Click(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
-    UIConfig: TCustomIniFile;
     CurrentClient: TClient;
     CS: TCriticalSection;
     FCountDownList: string;
@@ -284,6 +283,7 @@ type
 {$ENDIF}
   public
     Config: TCustomIniFile;
+    UIConfig: TCustomIniFile;
     ListView: {$IFDEF PCOT_USE_CLX}TIconView{$ELSE}TListView{$ENDIF};
     property CountDownList: string read FCountDownList;
 {$IFDEF PCOT_USE_CLX}
