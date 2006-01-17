@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.2 2006/01/02 20:30:27 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.3 2006/01/16 20:05:18 ranametal Exp $ }
 
 interface
 
@@ -76,6 +76,10 @@ type
     procedure OkBtnClick(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure TarifasComboChange(Sender: TObject);
+    procedure FormKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
+    procedure FormKeyUp(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
   private
     FTiempoUso: Cardinal;
     FTarifa: Double;
@@ -303,12 +307,19 @@ end;
 procedure TCobrarForm.OkBtnClick(Sender: TObject);
 begin
   if ServerMainForm.UIConfig.ReadBool('Config', 'ErrorOnNoCash', False) then
+  begin
     if StrToFloatDef(PagaConEdit.Text, 0) < StrToFloatDef(TotalPagarEdit.Text, 0) then
     begin
       ErrorDlg('NoMoney');
       PagaConEdit.SetFocus;
       Exit;
     end;
+  end;
+  if StrToFloatDef(TotalPagarEdit.Text, 0) = 0 then
+  begin
+    ErrorDlg('El total a pagar no puede ser cero');
+    Exit;
+  end;
   ModalResult := mrOk;
 end;
 
@@ -366,6 +377,19 @@ end;
 { TTarifasObject }
 
 
+
+procedure TCobrarForm.FormKeyDown(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+    if Shift = [ssShift] then
+      StopWithoutCash.Enabled := True;
+end;
+
+procedure TCobrarForm.FormKeyUp(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+    StopWithoutCash.Enabled := False;
+end;
 
 end.
 

@@ -12,10 +12,13 @@ object CobrarForm: TCobrarForm
   Font.Height = -11
   Font.Name = 'MS Sans Serif'
   Font.Style = []
+  KeyPreview = True
   OldCreateOrder = False
   Position = poMainFormCenter
   OnCreate = FormCreate
   OnDestroy = FormDestroy
+  OnKeyDown = FormKeyDown
+  OnKeyUp = FormKeyUp
   PixelsPerInch = 96
   TextHeight = 13
   object OkBtn: TButton
@@ -291,6 +294,7 @@ object CobrarForm: TCobrarForm
     Width = 107
     Height = 25
     Caption = 'Detener sin cobrar'
+    Enabled = False
     ModalResult = 6
     TabOrder = 1
   end
