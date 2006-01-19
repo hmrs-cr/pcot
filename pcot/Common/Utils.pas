@@ -30,7 +30,7 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.1 2005/12/15 20:26:13 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.2 2005/12/30 00:46:42 ranametal Exp $ }
 
 interface
 uses
@@ -44,7 +44,7 @@ uses
 
 const
   sProdName = 'HM-PCOT';
-  sVersion = '0.10';
+  sVersion = '0.11';
   sVersionStr = sProdName + ' v' + sVersion;
 
   sSetupACLParam = '-setupacls';

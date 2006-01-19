@@ -30,7 +30,7 @@ unit UMain;
  *   También en este archivo se encuentra la mayor parte del cuerpo del programa.
  *)
 
-{ $Id: UMain.pas,v 1.1 2005/12/15 20:11:53 ranametal Exp $ }
+{ $Id: UMain.pas,v 1.2 2006/01/05 19:38:33 ranametal Exp $ }
 
 interface
 
@@ -1108,6 +1108,7 @@ begin
     Mouse.CursorPos := FOldCursorPos;
   ResetOldCursorPos;
   Hide;
+  Image.Picture.Graphic := nil; // livera reursos
   TimerFrm.Show;
   TimerFrm.SaveStatusFile;
 end;

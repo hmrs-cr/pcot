@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.8 2006/01/07 17:20:45 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.9 2006/01/16 20:05:18 ranametal Exp $ }
 
 interface
 
@@ -1644,6 +1644,11 @@ procedure TServerMainForm.StopLockCmdExecute(Sender: TObject);
 begin
   if CurrentClient.Status = csVacant then
     Exit;
+  if IsShiftPressed then
+  begin
+    CurrentClient.StopTimer;
+    Exit;
+  end;
   CheckIfResponde;
   if Cobrar(CurrentClient.ElapsedTime, CurrentClient.GetFullName) then
     CurrentClient.StopTimer;

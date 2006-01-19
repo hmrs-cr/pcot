@@ -9,10 +9,10 @@
  *
  */
 
-; { $Id: config.nsh,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
+; { $Id: config.nsh,v 1.2 2006/01/06 19:52:45 ranametal Exp $ }
 
 !define VER_MAY "0"
-!define VER_MIN "10"
+!define VER_MIN "11"
 !define VER_REV "0"
 !define FULL_VER "${VER_MAY}.${VER_MIN}.${VER_REV}"
 
