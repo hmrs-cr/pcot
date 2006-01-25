@@ -3,7 +3,7 @@ unit UMain;
  *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
  *
  *******************************************************************************
- *   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+ *   Copyright (c) 2004-2006  Hector Mauricio Rodríguez Segura
  *   ranametal at users dot sourceforge dot net
  *
  *   This software is provided 'as-is', without any express or implied warranty.
@@ -30,7 +30,7 @@ unit UMain;
  *   También en este archivo se encuentra la mayor parte del cuerpo del programa.
  *)
 
-{ $Id: UMain.pas,v 1.2 2006/01/05 19:38:33 ranametal Exp $ }
+{ $Id: UMain.pas,v 1.3 2006/01/19 19:50:53 ranametal Exp $ }
 
 interface
 
@@ -129,6 +129,7 @@ type
     N5: TMenuItem;
     Configuracin1: TMenuItem;
     BS1: TMenuItem;
+    Label2: TLabel;
     procedure RexecServerCommand(AThread: TIdContext;
       AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
     procedure Timer1Timer(Sender: TObject);
@@ -594,6 +595,8 @@ begin
 
   InitFont(Self);
 
+  Label2.Font.Size := 22;
+
   Application.Title := sVersionStr + ' (client)';
 {$IFNDEF PCOT_USE_CLX}
   with FNotifyIconData do
@@ -612,6 +615,7 @@ begin
   LoadDefaultBackground;
 
   Label1.Caption := sVersionStr + Label1.Caption;
+  Label2.Caption := GStack.HostName;
   CS := TCriticalSection.Create;
 
   ResetOldCursorPos;

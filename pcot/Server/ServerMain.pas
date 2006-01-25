@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.9 2006/01/16 20:05:18 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.10 2006/01/19 19:50:53 ranametal Exp $ }
 
 interface
 
@@ -189,6 +189,9 @@ type
     tblRegistroVentasCANTIDAD: TSmallintField;
     tblRegistroVentasDESCRIPCIO: TStringField;
     tblRegistroVentasPRECIO: TFloatField;
+    ShowControlTabCmd: TAction;
+    ShowScreenTabCmd: TAction;
+    ShowInfoTabCmd: TAction;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -242,6 +245,9 @@ type
     procedure Memo1Exit(Sender: TObject);
     procedure Congelarpantalla1Click(Sender: TObject);
     procedure Descongelarpantall1Click(Sender: TObject);
+    procedure ShowControlTabCmdExecute(Sender: TObject);
+    procedure ShowScreenTabCmdExecute(Sender: TObject);
+    procedure ShowInfoTabCmdExecute(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -737,7 +743,15 @@ begin
 
 {$IFDEF PCOT_USE_KASSANDRA}
   try StartKassandraServer; except end;
-{$ENDIF}  
+{$ENDIF}
+
+  ControlTabSheet.TabVisible := Config.ReadBool('GUI', 'ControlButtonVisible', True);
+  ScreenShotTabSheet.TabVisible := Config.ReadBool('GUI', 'ScreenButtonVisible', False);
+  InfoTabSheet.TabVisible := Config.ReadBool('GUI', 'InfoButtonVisible', True);
+
+  ShowControlTabCmd.ShortCut := TextToShortCut(Config.ReadString('GUI', 'ControlButtonHotKey', ''));
+  ShowScreenTabCmd.ShortCut := TextToShortCut(Config.ReadString('GUI', 'ScreenButtonHotKey', ''));
+  ShowInfoTabCmd.ShortCut := TextToShortCut(Config.ReadString('GUI', 'InfoButtonHotKey', ''));
 end;
 
 procedure TServerMainForm.FormDestroy(Sender: TObject);
@@ -1808,6 +1822,25 @@ begin
   SaveAllClientsStatus;
 end;
 
+
+procedure TServerMainForm.ShowControlTabCmdExecute(Sender: TObject);
+begin
+  PageControl.ActivePage := ControlTabSheet;
+  PageControlChange(PageControl);
+end;
+
+procedure TServerMainForm.ShowScreenTabCmdExecute(Sender: TObject);
+begin
+  PageControl.ActivePage := ScreenShotTabSheet;
+  PageControlChange(PageControl);
+end;
+
+
+procedure TServerMainForm.ShowInfoTabCmdExecute(Sender: TObject);
+begin
+  PageControl.ActivePage := InfoTabSheet;
+  PageControlChange(PageControl);
+end;
 
 {$IFDEF LINUX}
 var

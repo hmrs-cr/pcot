@@ -1,8 +1,8 @@
 object ClientMainForm: TClientMainForm
   Left = 200
   Top = 362
-  Width = 530
-  Height = 179
+  Width = 424
+  Height = 327
   Cursor = -1
   Color = clBlack
   Font.Charset = DEFAULT_CHARSET
@@ -17,15 +17,15 @@ object ClientMainForm: TClientMainForm
   OnMouseDown = ImageMouseDown
   OnMouseMove = ImageMouseMove
   DesignSize = (
-    522
-    152)
+    416
+    300)
   PixelsPerInch = 96
   TextHeight = 13
   object Image: TImage
     Left = 0
     Top = 0
-    Width = 522
-    Height = 152
+    Width = 416
+    Height = 300
     Cursor = -1
     Align = alClient
     Center = True
@@ -36,14 +36,14 @@ object ClientMainForm: TClientMainForm
   end
   object Label1: TLabel
     Left = 0
-    Top = 121
-    Width = 522
+    Top = 269
+    Width = 416
     Height = 31
     Cursor = -1
     Alignment = taCenter
     Anchors = [akLeft, akRight, akBottom]
     AutoSize = False
-    Caption = ' (c)2004-2005 HM Software - Costa Rica'
+    Caption = ' (c)2004-2006 HM Software - Costa Rica'
     Font.Charset = ANSI_CHARSET
     Font.Color = clSilver
     Font.Height = -13
@@ -51,6 +51,26 @@ object ClientMainForm: TClientMainForm
     Font.Style = [fsBold]
     ParentFont = False
     Transparent = True
+    OnMouseDown = ImageMouseDown
+  end
+  object Label2: TLabel
+    Left = 0
+    Top = 0
+    Width = 416
+    Height = 57
+    Cursor = -1
+    Alignment = taCenter
+    Anchors = [akLeft, akTop, akRight]
+    AutoSize = False
+    Caption = 'maquina06'
+    Font.Charset = ANSI_CHARSET
+    Font.Color = clSilver
+    Font.Height = -29
+    Font.Name = 'Courier New'
+    Font.Style = [fsBold]
+    ParentFont = False
+    Transparent = True
+    Layout = tlCenter
     OnMouseDown = ImageMouseDown
   end
   object PasswordEdt: TEdit

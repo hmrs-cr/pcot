@@ -3,7 +3,7 @@ unit Utils;
  *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
  *
  *******************************************************************************
- *   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+ *   Copyright (c) 2004-2006  Hector Mauricio Rodríguez Segura
  *   ranametal at users dot sourceforge dot net
  *
  *   This software is provided 'as-is', without any express or implied warranty.
@@ -30,7 +30,7 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.2 2005/12/30 00:46:42 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.3 2006/01/19 19:51:19 ranametal Exp $ }
 
 interface
 uses
@@ -44,7 +44,7 @@ uses
 
 const
   sProdName = 'HM-PCOT';
-  sVersion = '0.11';
+  sVersion = '0.12';
   sVersionStr = sProdName + ' v' + sVersion;
 
   sSetupACLParam = '-setupacls';

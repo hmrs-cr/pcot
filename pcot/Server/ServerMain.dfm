@@ -466,7 +466,7 @@ object ServerMainForm: TServerMainForm
             Top = 0
             Width = 96
             Height = 22
-            Date = 38481.4479531944
+            Date = 38481.6619994213
             OnDateChange = UpdateDataSetFiltered
           end
           object FilterToLbl: TLabel
@@ -482,7 +482,7 @@ object ServerMainForm: TServerMainForm
             Top = 0
             Width = 96
             Height = 22
-            Date = 38481.4479531944
+            Date = 38481.6619994213
           end
         end
         object DBGrid: THMDBGrid
@@ -2230,6 +2230,15 @@ object ServerMainForm: TServerMainForm
     object GetVersionCmd: TAction
       Caption = 'Versi'#243'n del cliente'
       OnExecute = GetVersionCmdExecute
+    end
+    object ShowControlTabCmd: TAction
+      OnExecute = ShowControlTabCmdExecute
+    end
+    object ShowScreenTabCmd: TAction
+      OnExecute = ShowScreenTabCmdExecute
+    end
+    object ShowInfoTabCmd: TAction
+      OnExecute = ShowInfoTabCmdExecute
     end
   end
   object ListViewPopupMenu: TPopupMenu

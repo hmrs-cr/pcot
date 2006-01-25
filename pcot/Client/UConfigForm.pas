@@ -3,7 +3,7 @@ unit UConfigForm;
  *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
  *
  *******************************************************************************
- *   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+ *   Copyright (c) 2004-2006  Hector Mauricio Rodríguez Segura
  *   ranametal at users dot sourceforge dot net
  *
  *   This software is provided 'as-is', without any express or implied warranty.
@@ -30,7 +30,7 @@ unit UConfigForm;
  *   Actualmente solo se usa para Windows.
  *)
 
-{ $Id: UConfigForm.pas,v 1.7 2005/05/28 21:16:29 hm Exp $ }
+{ $Id: UConfigForm.pas,v 1.1 2005/12/15 20:11:53 ranametal Exp $ }
 
 interface
 
