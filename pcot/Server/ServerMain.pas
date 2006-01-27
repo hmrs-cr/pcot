@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.10 2006/01/19 19:50:53 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.11 2006/01/25 20:16:47 ranametal Exp $ }
 
 interface
 
@@ -169,19 +169,6 @@ type
     FullSizeSSBtn: TToolButton;
     FullScreenSSBtn: TToolButton;
     InfoTabSheet: TTabSheet;
-    ToolBar1: TToolBar;
-    PrintReportBtn: TToolButton;
-    ToolButton2: TToolButton;
-    FilterInfoChk: TCheckBox;
-    DatePicker1: THMDatePicker;
-    FilterToLbl: TLabel;
-    DatePicker2: THMDatePicker;
-    DBGrid: THMDBGrid;
-    Panel2: TPanel;
-    UsageTimeLbl: TLabel;
-    TotalMoneyLbl: TLabel;
-    TiempoTotalLbl: TLabel;
-    TotalRecaudadoLbl: TLabel;
     IconViewPanel: TPanel;
     Splitter1: TSplitter;
     tblRegistroVentas: TDbf;
@@ -192,6 +179,33 @@ type
     ShowControlTabCmd: TAction;
     ShowScreenTabCmd: TAction;
     ShowInfoTabCmd: TAction;
+    Panel2: TPanel;
+    ToolBar1: TToolBar;
+    PrintReportBtn: TToolButton;
+    ToolButton2: TToolButton;
+    FilterInfoChk: TCheckBox;
+    DatePicker1: THMDatePicker;
+    FilterToLbl: TLabel;
+    DatePicker2: THMDatePicker;
+    DBGrid: THMDBGrid;
+    Panel4: TPanel;
+    UsageTimeLbl: TLabel;
+    TotalMoneyLbl: TLabel;
+    TiempoTotalLbl: TLabel;
+    TotalRecaudadoLbl: TLabel;
+    Panel5: TPanel;
+    Bevel2: TBevel;
+    Label3: TLabel;
+    OSLabel: TLabel;
+    Label4: TLabel;
+    UsrLabel: TLabel;
+    Label5: TLabel;
+    MemLabel: TLabel;
+    Label7: TLabel;
+    ResourceLabel: TLabel;
+    Label6: TLabel;
+    ProcLabel: TLabel;
+    Button1: TButton;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -248,6 +262,7 @@ type
     procedure ShowControlTabCmdExecute(Sender: TObject);
     procedure ShowScreenTabCmdExecute(Sender: TObject);
     procedure ShowInfoTabCmdExecute(Sender: TObject);
+    procedure Button1Click(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -308,6 +323,7 @@ type
     function GetNotesFileName(const HostName: string): string;
     procedure AddDatasetOtrEntries;
     procedure SaveAllClientsStatus;
+    procedure UpdateClientSysInfoLabels;
   end;
 
 var
@@ -864,7 +880,9 @@ begin
     TimeLbl.Caption := LangStr('UsageTime');
   end;
   if PageControl.ActivePage = ScreenShotTabSheet then
-    UpdateClientScreenShotImage;
+    UpdateClientScreenShotImage
+  else if PageControl.ActivePage = InfoTabSheet then
+    UpdateClientSysInfoLabels;
 //  try
     OpenDataSet(DataSet, CurrentClient.HostName, sRecordTableName);
     OpenDataSet(AdDataSetTmp, CurrentClient.HostName, sAdditionalTableName);
@@ -882,6 +900,7 @@ end;
 
 procedure TServerMainForm.PageControlChange(Sender: TObject);
 begin
+  ScreenShotImage.Picture.Graphic := nil;
   if PageControl.ActivePage = ScreenShotTabSheet then
   begin
     Application.ProcessMessages;
@@ -897,6 +916,7 @@ begin
     FilterToLbl.Enabled := DataSet.Active;
     if DataSet.Active then
       UpdateInfoPageValues;
+    UpdateClientSysInfoLabels;  
   end;
 end;
 
@@ -950,7 +970,7 @@ begin
     if not CurrentClient.GetScreenShot(ScreenShotImage.Picture.Bitmap, SaveScreenShotFileName) then
     begin
        ScreenShotImage.Picture.Graphic := nil;    
-       ErrorDlg('Error al obtener pantalla del cliente');
+       ErrorDlg('ErrorGetingClientScreenShot');
     end;
   finally
     StatusBar.Panels[1].Text := '';
@@ -1840,6 +1860,50 @@ procedure TServerMainForm.ShowInfoTabCmdExecute(Sender: TObject);
 begin
   PageControl.ActivePage := InfoTabSheet;
   PageControlChange(PageControl);
+end;
+
+procedure TServerMainForm.UpdateClientSysInfoLabels;
+
+  procedure SetUknow;
+  begin
+    OSLabel.Caption := 'Unknow';
+    UsrLabel.Caption := 'Unknow';
+    Memlabel.Caption := 'Unknow';
+    ResourceLabel.Caption := 'Unknow';
+    ProcLabel.Caption := 'Unknow';
+  end;
+
+var
+  S, S2: String;
+begin
+  if (CurrentClient = nil) or (CurrentClient.Status = csUnknow) then
+  begin
+    SetUknow;
+    Exit;
+  end;
+  try
+    S := CurrentClient.GetOSInfo;
+    OSLabel.Caption := ExtractStr(S, #13);
+    OSLabel.Hint := OSLabel.Caption;
+    UsrLabel.Caption := ExtractStr(S, #13);
+    S2 := ExtractStr(S, #13);
+    if S2[1] = 'Y' then
+      UsrLabel.Caption := UsrLabel.Caption + ' (Admin)';
+    UsrLabel.Hint := UsrLabel.Caption;
+    MemLabel.Caption := ExtractStr(S, #13);
+    MemLabel.Hint := MemLabel.Caption;
+    ResourceLabel.Caption := ExtractStr(S, #13);
+    ResourceLabel.Hint := ResourceLabel.Caption;
+    ProcLabel.Caption := ExtractStr(S, #13);
+    ProcLabel.Hint := ProcLabel.Caption;
+  except
+    SetUknow;
+  end;
+end;
+
+procedure TServerMainForm.Button1Click(Sender: TObject);
+begin
+  UpdateClientSysInfoLabels;
 end;
 
 {$IFDEF LINUX}

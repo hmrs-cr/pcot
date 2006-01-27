@@ -30,7 +30,7 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.3 2006/01/19 19:51:19 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.4 2006/01/25 20:16:47 ranametal Exp $ }
 
 interface
 uses
@@ -44,7 +44,7 @@ uses
 
 const
   sProdName = 'HM-PCOT';
-  sVersion = '0.12';
+  sVersion = '0.13';
   sVersionStr = sProdName + ' v' + sVersion;
 
   sSetupACLParam = '-setupacls';
@@ -98,8 +98,6 @@ function GetLangPath: string;
 
 function FormatCurr(const Valor: Extended): String;
 function AddPeriod(const S: string): string;
-
-function GetOSInfoStr: string;
 
 function StreamIsPNGImage(Stream: TStream): Boolean;
 procedure ShowURL(const URL: string);
@@ -199,61 +197,6 @@ begin
   Stream.Read(Header, SizeOf(TPNGHeader));
   Result := Header = PNGHeader;
   Stream.Position := SavePos;
-end;
-
-function GetOSInfoStr: string;
-
-{$IFDEF MSWINDOWS}
-  function GetCurrentVersionInfo(const KeyName: string): string;
-  var
-   SubKey: string;
-  begin
-   with TRegistry.Create do
-   try
-     RootKey := HKEY_LOCAL_MACHINE;
-     if Win32Platform = VER_PLATFORM_WIN32_NT then
-       SubKey := 'SOFTWARE\Microsoft\Windows NT\CurrentVersion'
-     else
-       SubKey := 'SOFTWARE\Microsoft\Windows\CurrentVersion';
-     try
-       if OpenKeyReadOnly(SubKey) then
-         Result := ReadString(KeyName)
-       else
-         Result := '';
-     except
-       Result := '';
-     end;
-   finally
-     Free;
-   end;
-  end;
-{$ENDIF}
-
-var
-  Output: TStrings;
-begin
-  Result := '';
-  Output := TStringList.Create;
-  try
-{$IFDEF LINUX}
-    ExecAndWait('uname -r -s -o', True, Output);
-    if Output.Count > 0 then
-      Result := Output[0];
-{$ENDIF}
-{$IFDEF MSWINDOWS}
-    if IsWinNT then
-      Result := 'WinNT '
-    else
-      Result := 'Win9x ';
-    Result := Result + Format('%d.%d.%d ', [Win32MajorVersion,
-      Win32MinorVersion, Win32BuildNumber]);
-    if Win32CSDVersion = '' then
-      Result := Result + Win32CSDVersion + ' ';
-    Result := Result +  GetCurrentVersionInfo('ProductName');
-{$ENDIF}
-  finally
-    Output.Free;
-  end;
 end;
 
 {$IFDEF LINUX}

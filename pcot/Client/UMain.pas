@@ -30,7 +30,7 @@ unit UMain;
  *   También en este archivo se encuentra la mayor parte del cuerpo del programa.
  *)
 
-{ $Id: UMain.pas,v 1.3 2006/01/19 19:50:53 ranametal Exp $ }
+{ $Id: UMain.pas,v 1.4 2006/01/25 20:16:47 ranametal Exp $ }
 
 interface
 
@@ -223,7 +223,7 @@ implementation
 uses
   Utils, Commands, UTimer, ExceptionHandler{$IFDEF MSWINDOWS},
   PermUtils, UConfigForm{$ENDIF}, IdStreamVCL, VisualUtils
-  {$IFDEF LINUX},Xlib{$ENDIF};
+  {$IFDEF LINUX},Xlib{$ENDIF}, SysInfoUtils;
 
 {$IFNDEF PCOT_USE_CLX}
 {$R *.dfm}
@@ -918,7 +918,7 @@ begin
     end else
     if IsCommand(cmdGetOSInfo) then
     begin
-      S := GetOSInfoStr;
+      S := GetSysInfoString;
       if S = '' then
         SendError(cmdGetOSInfoError)
       else
