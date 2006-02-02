@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.11 2006/01/25 20:16:47 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.12 2006/01/27 22:53:12 ranametal Exp $ }
 
 interface
 
@@ -273,6 +273,7 @@ type
     procedure ListViewDragOver(Sender, Source: TObject; X, Y: Integer;
       State: TDragState; var Accept: Boolean);
     procedure ListViewDragDrop(Sender, Source: TObject; X, Y: Integer);
+    procedure ListViewDblClick(Sender: TObject);
 {$IFNDEF PCOT_USE_CLX}
     procedure HMShowCobrarForm(var Msg: TMessage); message HM_SHOW_COBRAR_FORM;
     procedure HMShowWindow(var Msg: TMessage); message HM_SHOW_WINDOW;
@@ -323,6 +324,7 @@ type
     function GetNotesFileName(const HostName: string): string;
     procedure AddDatasetOtrEntries;
     procedure SaveAllClientsStatus;
+    procedure ClientSysInfoLabelsSetUknow;
     procedure UpdateClientSysInfoLabels;
   end;
 
@@ -654,6 +656,7 @@ begin
   ListView.OnSelectItem := ListViewSelectItem;
   ListView.OnDragOver := ListViewDragOver;
   ListView.OnDragDrop := ListViewDragDrop;
+  ListView.OnDblClick := ListViewDblClick;
 
   FCountDownList := UIConfig.ReadString('Status', 'CountDownList', '');
   ListView.Items.Clear;
@@ -901,6 +904,7 @@ end;
 procedure TServerMainForm.PageControlChange(Sender: TObject);
 begin
   ScreenShotImage.Picture.Graphic := nil;
+  ClientSysInfoLabelsSetUknow;
   if PageControl.ActivePage = ScreenShotTabSheet then
   begin
     Application.ProcessMessages;
@@ -916,6 +920,7 @@ begin
     FilterToLbl.Enabled := DataSet.Active;
     if DataSet.Active then
       UpdateInfoPageValues;
+    Application.ProcessMessages;  
     UpdateClientSysInfoLabels;  
   end;
 end;
@@ -1084,6 +1089,19 @@ begin
       Accept := Client.Status = csVacant;
     end;
   end;
+end;
+
+procedure TServerMainForm.ListViewDblClick(Sender: TObject);
+var
+  Item: TListItem;
+  Client: TClient;
+  Status: Integer;
+begin
+  Item := ListView.Selected;
+  if (Item = nil) or (Item.Data = nil) then
+    Exit;
+  Client := TClient(Item.Data);
+  Client.GetStatus(Status);
 end;
 
 procedure TServerMainForm.ListViewDragDrop(Sender, Source: TObject; X,
@@ -1862,23 +1880,22 @@ begin
   PageControlChange(PageControl);
 end;
 
+procedure TServerMainForm.ClientSysInfoLabelsSetUknow;
+begin
+  OSLabel.Caption := LangStr('Unknow');
+  UsrLabel.Caption := LangStr('Unknow');
+  Memlabel.Caption := LangStr('Unknow');
+  ResourceLabel.Caption := LangStr('Unknow');
+  ProcLabel.Caption := LangStr('Unknow');
+end;
+
 procedure TServerMainForm.UpdateClientSysInfoLabels;
-
-  procedure SetUknow;
-  begin
-    OSLabel.Caption := 'Unknow';
-    UsrLabel.Caption := 'Unknow';
-    Memlabel.Caption := 'Unknow';
-    ResourceLabel.Caption := 'Unknow';
-    ProcLabel.Caption := 'Unknow';
-  end;
-
 var
   S, S2: String;
 begin
   if (CurrentClient = nil) or (CurrentClient.Status = csUnknow) then
   begin
-    SetUknow;
+    ClientSysInfoLabelsSetUknow;
     Exit;
   end;
   try
@@ -1897,7 +1914,7 @@ begin
     ProcLabel.Caption := ExtractStr(S, #13);
     ProcLabel.Hint := ProcLabel.Caption;
   except
-    SetUknow;
+    ClientSysInfoLabelsSetUknow;
   end;
 end;
 

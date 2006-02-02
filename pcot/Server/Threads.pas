@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.3 2006/01/02 20:30:27 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.4 2006/01/04 20:12:46 ranametal Exp $ }
 
 interface
 
@@ -52,6 +52,7 @@ type
     FClient: TClient;
     GetStatusResult: Boolean;
     GlobalStatus: Integer;
+    FGetStatusOnStart: Boolean;
     procedure AddClientIcon;
   protected
     procedure Execute; override;
@@ -63,7 +64,7 @@ type
 implementation
 
 uses
-  Utils, ServerMain;
+  Utils, ServerMain, IniFiles;
 
 
 { TAddClientThread }
@@ -86,13 +87,15 @@ begin
   FClient.OnUpdateTimer := ServerMainForm.ClientUpdateTimer;
   FClient.OnStopTimer := ServerMainForm.ClientStopTimer;
   FClient.OnNotifyInput := ServerMainForm.NotifyInput;
+  FGetStatusOnStart := ServerMainForm.Config.ReadBool('Clients', 'GetStatusOnStart', True);
 end;
 
 procedure TAddClientThread.Execute;
 begin
-  if not DebugMode then
+ if (not DebugMode) and (FGetStatusOnStart) then
     GetStatusResult := FClient.GetStatus(GlobalStatus, False);
   Synchronize(AddClientIcon);
+//  Synchronize(TestMierda);
 end;
 
 procedure TAddClientThread.AddClientIcon;
@@ -147,5 +150,12 @@ begin
 
   ServerMainForm.UpdateIconImageIndex(FClient);
 end;
+
+{procedure TAddClientThread.TestMierda;
+begin
+  if not DebugMode then
+    GetStatusResult := FClient.GetStatus(GlobalStatus, False);
+  Synchronize(AddClientIcon);
+end;}
 
 end.
