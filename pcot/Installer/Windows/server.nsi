@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.2 2006/01/06 19:52:45 ranametal Exp $ }
+; { $Id: server.nsi,v 1.3 2006/01/07 14:26:55 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -66,6 +66,7 @@ ShowUnInstDetails show
 
 Function ConfigPage
   !insertmacro MUI_HEADER_TEXT "$(PCOT_CONGIG_PAGE_TITLE)" "$(PCOT_CONFIG_PAGE_SUBTITLE)"
+  !insertmacro MUI_INSTALLOPTIONS_EXTRACT "server-config-page.ini"
 
   ReadINIStr $R0 "$INSTDIR\pcot.ini" "Clients" "HostNameFormat"
   !insertmacro MUI_INSTALLOPTIONS_WRITE "server-config-page.ini" "Field 3" "State" "$R0"
