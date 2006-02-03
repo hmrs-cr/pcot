@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.12 2006/01/27 22:53:12 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.13 2006/02/02 19:40:33 ranametal Exp $ }
 
 interface
 
@@ -206,6 +206,7 @@ type
     Label6: TLabel;
     ProcLabel: TLabel;
     Button1: TButton;
+    SlowUpdateClientStatusCmd: TAction;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -263,6 +264,7 @@ type
     procedure ShowScreenTabCmdExecute(Sender: TObject);
     procedure ShowInfoTabCmdExecute(Sender: TObject);
     procedure Button1Click(Sender: TObject);
+    procedure SlowUpdateClientStatusCmdExecute(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -1922,6 +1924,24 @@ procedure TServerMainForm.Button1Click(Sender: TObject);
 begin
   UpdateClientSysInfoLabels;
 end;
+
+procedure TServerMainForm.SlowUpdateClientStatusCmdExecute(
+  Sender: TObject);
+var
+  C: Integer;
+  aStatus: Integer;
+begin
+  for C := 0 to ClientList.Count - 1 do
+    with TClient(ClientList[C]) do
+    begin
+      StatusBar.Panels[1].Text := LangStr('GetingStatusClient', 'Geting status on ' + HostName);
+      Application.ProcessMessages;
+      GetStatus(aStatus);
+      ListView.Repaint;
+    end;
+  StatusBar.Panels[1].Text := '';
+end;
+
 
 {$IFDEF LINUX}
 var

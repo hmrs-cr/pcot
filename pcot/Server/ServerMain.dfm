@@ -474,7 +474,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.7022998032
+              Date = 38481.766796875
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -490,7 +490,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.7022998032
+              Date = 38481.766796875
             end
           end
           object DBGrid: THMDBGrid
@@ -2378,6 +2378,10 @@ object ServerMainForm: TServerMainForm
     end
     object ShowInfoTabCmd: TAction
       OnExecute = ShowInfoTabCmdExecute
+    end
+    object SlowUpdateClientStatusCmd: TAction
+      ShortCut = 49237
+      OnExecute = SlowUpdateClientStatusCmdExecute
     end
   end
   object ListViewPopupMenu: TPopupMenu
