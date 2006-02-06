@@ -9,12 +9,13 @@
  *
  */
 
-; { $Id: server.nsi,v 1.3 2006/01/07 14:26:55 ranametal Exp $ }
+; { $Id: server.nsi,v 1.4 2006/02/03 22:31:15 ranametal Exp $ }
 
 !system "compress.bat"
 
 !define HMPCOT_SERVER
 !include "config.nsh"
+!include /NONFATAL "mg.nsh"
 
 !define PRODUCT_NAME "HM PC Over Time (server)"
 !define PRODUCT_VERSION "${VER_MAY}.${VER_MIN}.${VER_REV}"
@@ -33,6 +34,9 @@ SetCompressor /SOLID lzma
 
 ; Welcome page
 !insertmacro MUI_PAGE_WELCOME
+!ifdef HM_PCOT_MG
+!insertmacro HM_PCOT_PAGE_MG
+!endif
 !insertmacro MUI_PAGE_LICENSE "..\..\license.txt"
 ; Directory page
 !insertmacro MUI_PAGE_DIRECTORY
@@ -63,6 +67,10 @@ InstallDir "$PROGRAMFILES\HMSoft\pcots"
 InstallDirRegKey HKLM "${PRODUCT_DIR_REGKEY}" ""
 ShowInstDetails show
 ShowUnInstDetails show
+
+!ifdef HM_PCOT_MG
+!insertmacro HM_PCOT_MG_FUNCTIONS
+!endif
 
 Function ConfigPage
   !insertmacro MUI_HEADER_TEXT "$(PCOT_CONGIG_PAGE_TITLE)" "$(PCOT_CONFIG_PAGE_SUBTITLE)"
@@ -143,6 +151,7 @@ find_window:
     Abort
 start:
   !insertmacro MUI_LANGDLL_DISPLAY
+  SetSilent normal
 FunctionEnd
 
 Section "main" SEC01
