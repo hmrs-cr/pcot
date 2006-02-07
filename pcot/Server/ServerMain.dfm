@@ -23,7 +23,6 @@ object ServerMainForm: TServerMainForm
     Top = 0
     Width = 5
     Height = 580
-    Cursor = crHSplit
     ResizeStyle = rsUpdate
     OnMoved = Splitter1Moved
   end
@@ -39,7 +38,6 @@ object ServerMainForm: TServerMainForm
       item
         Width = 50
       end>
-    SimplePanel = False
   end
   object BasePanel: TPanel
     Left = 190
@@ -99,7 +97,6 @@ object ServerMainForm: TServerMainForm
       Images = ImageList1
       ParentFont = False
       Style = tsFlatButtons
-      TabIndex = 0
       TabOrder = 1
       Visible = False
       OnChange = PageControlChange
@@ -223,9 +220,7 @@ object ServerMainForm: TServerMainForm
           object Splitter3: TSplitter
             Left = 416
             Top = 14
-            Width = 3
             Height = 185
-            Cursor = crHSplit
             Align = alRight
             AutoSnap = False
             ResizeStyle = rsUpdate
@@ -474,7 +469,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.766796875
+              Date = 38481.575226724530000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -490,7 +485,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.766796875
+              Date = 38481.575226724530000000
             end
           end
           object DBGrid: THMDBGrid

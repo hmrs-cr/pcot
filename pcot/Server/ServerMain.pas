@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.13 2006/02/02 19:40:33 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.14 2006/02/03 00:50:25 ranametal Exp $ }
 
 interface
 
@@ -606,173 +606,181 @@ var
   StartCounter, ClientCount: Integer;
   C: Integer;
 begin
-  Config := TIniFile.Create(GetConfigFileName);
-  UIConfig := TIniFile.Create(GetUIConfigFileName);
-  CS := TCriticalSection.Create;
-
-  RexecServer.Bindings.Items[0].IP := Config.ReadString('Bind', 'IP', GStack.LocalAddress);
-  if RexecServer.Bindings.Items[0].IP = '' then
-    RexecServer.Bindings.Items[0].IP := GStack.LocalAddress;
-  RexecServer.Bindings.Items[0].Port := Config.ReadInteger('Bind', 'Port', 5121);
-  RexecServer.DefaultPort := RexecServer.Bindings.Items[0].Port;
-
   try
-    if not DebugMode then
-      RexecServer.Active := True;
-  except
-    Application.HandleException(Self);
-    Application.Terminate;
-  end;
+    Config := TIniFile.Create(GetConfigFileName);
+    UIConfig := TIniFile.Create(GetUIConfigFileName);
+    CS := TCriticalSection.Create;
 
-  LangFileName := GetLangPath + UIConfig.ReadString('Config', 'Language', 'Español') + '.lng';
+    RexecServer.Bindings.Items[0].IP := Config.ReadString('Bind', 'IP', GStack.LocalAddress);
+    if RexecServer.Bindings.Items[0].IP = '' then
+      RexecServer.Bindings.Items[0].IP := GStack.LocalAddress;
+    RexecServer.Bindings.Items[0].Port := Config.ReadInteger('Bind', 'Port', 5121);
+    RexecServer.DefaultPort := RexecServer.Bindings.Items[0].Port;
 
-  with TTimer.Create(Self) do
-  begin
-    OnTimer := SaveStatusFileTimer;
-    Interval := 60 * 1000;
-    Enabled := True; 
-  end;
-
-{$IFNDEF PCOT_USE_CLX}
-  SysImageList.Handle := SHGetFileInfo('', 0, SHInfo, SizeOf(TSHFileInfo),
-    SHGFI_SYSICONINDEX or SHGFI_LARGEICON);
-  SHGetSpecialFolderLocation(0, CSIDL_DRIVES, MyComputer);
-{$ENDIF}
-
-  ListView := {$IFDEF PCOT_USE_CLX}TIconView{$ELSE}TListView{$ENDIF}.Create(Self);
-  ListView.Parent := IconViewPanel;
-  ListView.Align := alClient;
-  ListView.DragMode := dmAutomatic;
-  ListView.PopupMenu := ListViewPopupMenu;
-{$IFDEF PCOT_USE_CLX}
-  ListView.Images := SysImageList;
-  ListView.Spacing := 16;
-{$ELSE}
-  ListView.LargeImages := SysImageList;
-  ListView.SmallImages := SysImageList;
-  ListView.StateImages := SysImageList;
-  ListView.ReadOnly := True;
-  ListView.SortType := stData;
-  ListView.OnCompare := ListViewCompare;
-{$ENDIF}
-  ListView.OnSelectItem := ListViewSelectItem;
-  ListView.OnDragOver := ListViewDragOver;
-  ListView.OnDragDrop := ListViewDragDrop;
-  ListView.OnDblClick := ListViewDblClick;
-
-  FCountDownList := UIConfig.ReadString('Status', 'CountDownList', '');
-  ListView.Items.Clear;
-(*  with TAddClientsThread.Create do
-  begin
-    FreeOnTerminate := True;
-    HostNameFormat := Config.ReadString('Clients', 'HostNameFormat', 'Compu%d');
-    if HostNameFormat = '' then
-      HostNameFormat := 'Compu%d';
-    StartCounter := Config.ReadInteger('Clients', 'StartCounter', 1);
-    ClientCount := Config.ReadInteger('Clients', 'ClientCount', 4);
-    DefaultListenPort := Config.ReadInteger('Clients', 'Port', 5120);
-{$IFDEF PCOT_USE_CLX}
-    ClientImageIndex := 0;
-{$ELSE}
-    ClientImageIndex := GetShellImage(MyComputer, True, False);
-{$ENDIF}
-    Resume;
-  end;*)
-
-
-  StartCounter := Config.ReadInteger('Clients', 'StartCounter', 1);
-  ClientCount := Config.ReadInteger('Clients', 'ClientCount', 4);
-  for C := StartCounter to ClientCount do
-    with TAddClientThread.CreateClient(C) do
-    begin
-{$IFDEF PCOT_USE_CLX}
-      ClientImageIndex := 0;
-{$ELSE}
-      ClientImageIndex := GetShellImage(MyComputer, True, False);
-{$ENDIF}
-      Resume;
+    try
+      if not DebugMode then
+        RexecServer.Active := True;
+    except
+      Application.HandleException(Self);
+      Application.Terminate;
     end;
 
-  IconViewPanel.Width := UIConfig.ReadInteger('Status', 'ListView.Width', IconViewPanel.Width);
-  if not UIConfig.ReadBool('Status', 'StatusBar.Visible', StatusBar.Visible) then
-    ShowStatusBarMenuItem.Click;
+    LangFileName := GetLangPath + UIConfig.ReadString('Config', 'Language', 'Español') + '.lng';
 
-  Top := UIConfig.ReadInteger('Status', 'Top', Top);
-  Left := UIConfig.ReadInteger('Status', 'Left', Left);
-  Width := UIConfig.ReadInteger('Status', 'Width', Width);
-  Height := UIConfig.ReadInteger('Status', 'Height', Height);
-  WindowState := TWindowState(UIConfig.ReadInteger('Status', 'WindowState', Ord(WindowState)));
+    with TTimer.Create(Self) do
+    begin
+      OnTimer := SaveStatusFileTimer;
+      Interval := 60 * 1000;
+      Enabled := True; 
+    end;
 
-  Memo1.Width := UIConfig.ReadInteger('Status', 'NotesWidth', Memo1.Width);
-  Panel1.Height := UIConfig.ReadInteger('Status', 'AddPanelHeight',Panel1.Height);
+  {$IFNDEF PCOT_USE_CLX}
+    SysImageList.Handle := SHGetFileInfo('', 0, SHInfo, SizeOf(TSHFileInfo),
+      SHGFI_SYSICONINDEX or SHGFI_LARGEICON);
+    SHGetSpecialFolderLocation(0, CSIDL_DRIVES, MyComputer);
+  {$ENDIF}
 
-  Splitter1Moved(nil);
+    ListView := {$IFDEF PCOT_USE_CLX}TIconView{$ELSE}TListView{$ENDIF}.Create(Self);
+    ListView.Parent := IconViewPanel;
+    ListView.Align := alClient;
+    ListView.DragMode := dmAutomatic;
+    ListView.PopupMenu := ListViewPopupMenu;
+  {$IFDEF PCOT_USE_CLX}
+    ListView.Images := SysImageList;
+    ListView.Spacing := 16;
+  {$ELSE}
+    ListView.LargeImages := SysImageList;
+    ListView.SmallImages := SysImageList;
+    ListView.StateImages := SysImageList;
+    ListView.ReadOnly := True;
+    ListView.SortType := stData;
+    ListView.OnCompare := ListViewCompare;
+  {$ENDIF}
+    ListView.OnSelectItem := ListViewSelectItem;
+    ListView.OnDragOver := ListViewDragOver;
+    ListView.OnDragDrop := ListViewDragDrop;
+    ListView.OnDblClick := ListViewDblClick;
 
-{$IFNDEF PCOT_USE_CLX}
-  ListView.OnInfoTip := ListViewInfoTip;
-  FixXPToolBarButtons(Self);
-  ListView.OnCustomDrawItem := ListViewCustomDrawItem;
-{$ENDIF}
+    FCountDownList := UIConfig.ReadString('Status', 'CountDownList', '');
+    ListView.Items.Clear;
+  (*  with TAddClientsThread.Create do
+    begin
+      FreeOnTerminate := True;
+      HostNameFormat := Config.ReadString('Clients', 'HostNameFormat', 'Compu%d');
+      if HostNameFormat = '' then
+        HostNameFormat := 'Compu%d';
+      StartCounter := Config.ReadInteger('Clients', 'StartCounter', 1);
+      ClientCount := Config.ReadInteger('Clients', 'ClientCount', 4);
+      DefaultListenPort := Config.ReadInteger('Clients', 'Port', 5120);
+  {$IFDEF PCOT_USE_CLX}
+      ClientImageIndex := 0;
+  {$ELSE}
+      ClientImageIndex := GetShellImage(MyComputer, True, False);
+  {$ENDIF}
+      Resume;
+    end;*)
 
-  InitFont(Self);
-  TranslateActionList(ControlActionList);
-  TranslateTopMenu(MainMenu1);
-  TranslateControls(Self);
-  TranslateCoumns(DBGrid);
-  Caption := LangStr('MainFormCaption', Caption);
-  S := LangStr('CurrencyString', CurrencyString);
-  if S <> 'SystemDefault' then
-    CurrencyString := S;
 
-{$IFDEF PCOT_USE_CLX}
-{$IFDEF LINUX}
-  // TApplication.Effects no existe en la CLX de Delphi 6 pero si en la
-  // de Kylix 3
-  Application.Effects := [UIEffect_UI_AnimateMenu, {UIEffect_UI_FadeMenu,}
-    UIEffect_UI_AnimateCombo, UIEffect_UI_AnimateTooltip];
-{$ENDIF}    
-  Estilo1 := TMenuItem.Create(Self);
-  Estilo1.Caption := '-';
-  ShowMenu.Add(Estilo1);
-  Estilo1 := TMenuItem.Create(Self);
-  Estilo1.Caption := 'Estilo';
-  ShowMenu.Add(Estilo1);
-  for C := Ord(Low(TDefaultStyle)) to Ord(High(TDefaultStyle)) do
-  begin
-    MenuItem := TMenuItem.Create(Self);
-    MenuItem.Caption := cStyles[TDefaultStyle(C)];//GetEnumName(TypeInfo(TDefaultStyle), C);
-    MenuItem.Tag := C;
-    MenuItem.RadioItem := True;
-    MenuItem.OnClick := CambiarEstilo;
-    Estilo1.Add(MenuItem);
-    if MenuItem.Caption = cStyles[dsSystemDefault] then
-      MenuItem.Caption := 'Default';
-    if UIConfig.ReadString('Status', 'GUIStyle', 'dsWindows') = MenuItem.Caption then
-      CambiarEstilo(MenuItem);
+    StartCounter := Config.ReadInteger('Clients', 'StartCounter', 1);
+    ClientCount := Config.ReadInteger('Clients', 'ClientCount', 4);
+    for C := StartCounter to ClientCount do
+      with TAddClientThread.CreateClient(C) do
+      begin
+  {$IFDEF PCOT_USE_CLX}
+        ClientImageIndex := 0;
+  {$ELSE}
+        ClientImageIndex := GetShellImage(MyComputer, True, False);
+  {$ENDIF}
+        Resume;
+      end;
+
+    IconViewPanel.Width := UIConfig.ReadInteger('Status', 'ListView.Width', IconViewPanel.Width);
+    if not UIConfig.ReadBool('Status', 'StatusBar.Visible', StatusBar.Visible) then
+      ShowStatusBarMenuItem.Click;
+
+    Top := UIConfig.ReadInteger('Status', 'Top', Top);
+    Left := UIConfig.ReadInteger('Status', 'Left', Left);
+    Width := UIConfig.ReadInteger('Status', 'Width', Width);
+    Height := UIConfig.ReadInteger('Status', 'Height', Height);
+    WindowState := TWindowState(UIConfig.ReadInteger('Status', 'WindowState', Ord(WindowState)));
+
+    Memo1.Width := UIConfig.ReadInteger('Status', 'NotesWidth', Memo1.Width);
+    Panel1.Height := UIConfig.ReadInteger('Status', 'AddPanelHeight',Panel1.Height);
+
+    Splitter1Moved(nil);
+
+  {$IFNDEF PCOT_USE_CLX}
+    ListView.OnInfoTip := ListViewInfoTip;
+    FixXPToolBarButtons(Self);
+    ListView.OnCustomDrawItem := ListViewCustomDrawItem;
+  {$ENDIF}
+
+    InitFont(Self);
+    TranslateActionList(ControlActionList);
+    TranslateTopMenu(MainMenu1);
+    TranslateControls(Self);
+    TranslateCoumns(DBGrid);
+    Caption := LangStr('MainFormCaption', Caption);
+    S := LangStr('CurrencyString', CurrencyString);
+    if S <> 'SystemDefault' then
+      CurrencyString := S;
+
+  {$IFDEF PCOT_USE_CLX}
+  {$IFDEF LINUX}
+    // TApplication.Effects no existe en la CLX de Delphi 6 pero si en la
+    // de Kylix 3
+    Application.Effects := [UIEffect_UI_AnimateMenu, {UIEffect_UI_FadeMenu,}
+      UIEffect_UI_AnimateCombo, UIEffect_UI_AnimateTooltip];
+  {$ENDIF}
+    Estilo1 := TMenuItem.Create(Self);
+    Estilo1.Caption := '-';
+    ShowMenu.Add(Estilo1);
+    Estilo1 := TMenuItem.Create(Self);
+    Estilo1.Caption := 'Estilo';
+    ShowMenu.Add(Estilo1);
+    for C := Ord(Low(TDefaultStyle)) to Ord(High(TDefaultStyle)) do
+    begin
+      MenuItem := TMenuItem.Create(Self);
+      MenuItem.Caption := cStyles[TDefaultStyle(C)];//GetEnumName(TypeInfo(TDefaultStyle), C);
+      MenuItem.Tag := C;
+      MenuItem.RadioItem := True;
+      MenuItem.OnClick := CambiarEstilo;
+      Estilo1.Add(MenuItem);
+      if MenuItem.Caption = cStyles[dsSystemDefault] then
+        MenuItem.Caption := 'Default';
+      if UIConfig.ReadString('Status', 'GUIStyle', 'dsWindows') = MenuItem.Caption then
+        CambiarEstilo(MenuItem);
+    end;
+  {$ENDIF}
+
+  {$IFDEF LINUX}
+    S := IntToStr(getpid);
+    with TFileStream.Create(PIDFileName, fmCreate) do
+    try
+      Write(PChar(S)^, Length(S));
+    finally
+      Free;
+    end;
+  {$ENDIF}
+
+  {$IFDEF PCOT_USE_KASSANDRA}
+    try StartKassandraServer; except end;
+  {$ENDIF}
+
+    ControlTabSheet.TabVisible := Config.ReadBool('GUI', 'ControlButtonVisible', True);
+    ScreenShotTabSheet.TabVisible := Config.ReadBool('GUI', 'ScreenButtonVisible', False);
+    InfoTabSheet.TabVisible := Config.ReadBool('GUI', 'InfoButtonVisible', True);
+
+    ShowControlTabCmd.ShortCut := TextToShortCut(Config.ReadString('GUI', 'ControlButtonHotKey', 'F2'));
+    ShowScreenTabCmd.ShortCut := TextToShortCut(Config.ReadString('GUI', 'ScreenButtonHotKey', 'Ctrl+F3'));
+    ShowInfoTabCmd.ShortCut := TextToShortCut(Config.ReadString('GUI', 'InfoButtonHotKey', 'F4'));
+
+    Caption := UIConfig.ReadString('Misc', 'MainWindowCaption', Caption);
+    Application.Title := Caption;
+  except
+    Application.HandleException(Self);
+    Halt(1);
   end;
-{$ENDIF}
-
-{$IFDEF LINUX}
-  S := IntToStr(getpid);
-  with TFileStream.Create(PIDFileName, fmCreate) do
-  try
-    Write(PChar(S)^, Length(S));
-  finally
-    Free;
-  end;
-{$ENDIF}
-
-{$IFDEF PCOT_USE_KASSANDRA}
-  try StartKassandraServer; except end;
-{$ENDIF}
-
-  ControlTabSheet.TabVisible := Config.ReadBool('GUI', 'ControlButtonVisible', True);
-  ScreenShotTabSheet.TabVisible := Config.ReadBool('GUI', 'ScreenButtonVisible', False);
-  InfoTabSheet.TabVisible := Config.ReadBool('GUI', 'InfoButtonVisible', True);
-
-  ShowControlTabCmd.ShortCut := TextToShortCut(Config.ReadString('GUI', 'ControlButtonHotKey', ''));
-  ShowScreenTabCmd.ShortCut := TextToShortCut(Config.ReadString('GUI', 'ScreenButtonHotKey', ''));
-  ShowInfoTabCmd.ShortCut := TextToShortCut(Config.ReadString('GUI', 'InfoButtonHotKey', ''));
 end;
 
 procedure TServerMainForm.FormDestroy(Sender: TObject);
