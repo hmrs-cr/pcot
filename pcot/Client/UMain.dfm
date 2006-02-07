@@ -34,7 +34,7 @@ object ClientMainForm: TClientMainForm
     OnMouseDown = ImageMouseDown
     OnMouseMove = ImageMouseMove
   end
-  object Label1: TLabel
+  object CopyRighLabel: TLabel
     Left = 0
     Top = 269
     Width = 416
@@ -53,7 +53,7 @@ object ClientMainForm: TClientMainForm
     Transparent = True
     OnMouseDown = ImageMouseDown
   end
-  object Label2: TLabel
+  object HostNameLabel: TLabel
     Left = 0
     Top = 0
     Width = 416

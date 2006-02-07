@@ -30,7 +30,7 @@ unit UMain;
  *   También en este archivo se encuentra la mayor parte del cuerpo del programa.
  *)
 
-{ $Id: UMain.pas,v 1.4 2006/01/25 20:16:47 ranametal Exp $ }
+{ $Id: UMain.pas,v 1.5 2006/01/27 22:53:12 ranametal Exp $ }
 
 interface
 
@@ -111,7 +111,7 @@ type
     RexecServer: TIdRexecServer;
     Rexec: TIdRexec;
     ShowTimerItem1: TMenuItem;
-    Label1: TLabel;
+    CopyRighLabel: TLabel;
     Image: TImage;
     Timer1: TTimer;
     PasswordEdt: TEdit;
@@ -129,7 +129,7 @@ type
     N5: TMenuItem;
     Configuracin1: TMenuItem;
     BS1: TMenuItem;
-    Label2: TLabel;
+    HostNameLabel: TLabel;
     procedure RexecServerCommand(AThread: TIdContext;
       AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
     procedure Timer1Timer(Sender: TObject);
@@ -595,7 +595,7 @@ begin
 
   InitFont(Self);
 
-  Label2.Font.Size := 22;
+  HostNameLabel.Font.Size := 22;
 
   Application.Title := sVersionStr + ' (client)';
 {$IFNDEF PCOT_USE_CLX}
@@ -614,8 +614,8 @@ begin
 
   LoadDefaultBackground;
 
-  Label1.Caption := sVersionStr + Label1.Caption;
-  Label2.Caption := GStack.HostName;
+  CopyRighLabel.Caption := sVersionStr + CopyRighLabel.Caption;
+  HostNameLabel.Caption := GStack.HostName;
   CS := TCriticalSection.Create;
 
   ResetOldCursorPos;
@@ -1074,7 +1074,7 @@ begin
   
   TimerFrm.Hide;
   TimerFrm.SaveStatusFile;
-  Label1.Visible := True;
+  CopyRighLabel.Visible := True;
   Image.Transparent := True;
 end;
 
@@ -1392,7 +1392,7 @@ begin
             Image.Stretch := False;
             Image.Center := False;
             ScreenFreezed := True;
-            Label1.Visible := False;
+            CopyRighLabel.Visible := False;
           end;
       end;
   end;
