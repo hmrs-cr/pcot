@@ -97,10 +97,10 @@ PackageDCPOutputDir=
 SearchPath=../Common;../Common/Componentes;../Common/Componentes/pngimage143;../Common/Componentes/tdbf
 Packages=vcl;rtl;dbrtl;adortl;vcldb;vclx;bdertl;vcldbx;ibxpress;dsnap;cds;bdecds;qrpt;teeui;teedb;tee;dss;teeqr;visualclx;visualdbclx;dsnapcrba;dsnapcon;VclSmp;vclshlctrls;vclie;xmlrtl;inet;inetdbbde;inetdbxpress;nmfast;webdsnap;websnap;dbexpress;dbxcds;dclaxserver;CompsVClub;inetdb;IndyCore60;IndySystem60;IndyProtocols60
 Conditionals=
-DebugSourceDirs=
+DebugSourceDirs=C:\Documents and Settings\usuario\hm.sys.xp\proyectos\pcot2\Common\
 UsePackages=0
 [Parameters]
-RunParams=-debug
+RunParams=/CheckUpdate
 HostApplication=
 Launcher=
 UseLauncher=0

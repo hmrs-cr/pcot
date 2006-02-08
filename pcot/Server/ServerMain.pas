@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.14 2006/02/03 00:50:25 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.15 2006/02/07 20:26:13 ranametal Exp $ }
 
 interface
 
@@ -343,12 +343,6 @@ procedure OpenDataSet(DataSetObject: TDBF; const SubPath, FileName: string);
 function CanNotRun: Boolean;
 implementation
 
-
-// Favor eliminar esto para poder compilar correctamente
-{$IFNDEF PCOT_USE_CLX}
-  {$DEFINE PCOT_USE_KASSANDRA}
-{$ENDIF}  
-
 uses
 {$IFDEF LINUX}
   Libc,
@@ -365,9 +359,7 @@ uses
   Utils, ULimit, IdStack, Commands,
   UCobrarForm, PrintDBGrid, UEnviarMsgForm, IdStreamVCL, IdCoderMIME,
   UFullScreenSSForm, UReporteGlobalForm, UConfigForm, Threads,
-  VisualUtils, ServerUtils, TypInfo;
-
-
+  VisualUtils, ServerUtils, TypInfo, OnlineUpdate;
 
 
 {$IFNDEF PCOT_USE_CLX}
@@ -452,12 +444,21 @@ var
       Exit;
 {$ENDIF}
 {$ENDIF}
+    Result := FindCmdLineSwitch('CheckUpdate');
+    if Result then
+    begin
+      if CheckForUpdate then
+      begin
+        { TODO: Implement user notification of new update avaliable }
+      end;
+      Exit;
+    end;
   end;
 
 
 begin
   DebugMode := FindCmdLineSwitch('DEBUG');
-  Result := IsRunning or CheckParams;
+  Result := CheckParams or IsRunning;
 end;
 
 
@@ -777,6 +778,8 @@ begin
 
     Caption := UIConfig.ReadString('Misc', 'MainWindowCaption', Caption);
     Application.Title := Caption;
+
+    try CheckForUpdateNewProc except end;
   except
     Application.HandleException(Self);
     Halt(1);

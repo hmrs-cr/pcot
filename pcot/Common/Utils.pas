@@ -30,7 +30,7 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.4 2006/01/25 20:16:47 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.5 2006/01/27 22:53:12 ranametal Exp $ }
 
 interface
 uses
@@ -38,13 +38,18 @@ uses
   Windows, Messages, SysUtils, Classes,
 {$ENDIF}
 {$IFDEF LINUX}
-  SysUtils, Classes, 
+  SysUtils, Classes,
 {$ENDIF}
   IniFiles;
 
 const
   sProdName = 'HM-PCOT';
-  sVersion = '0.13';
+  sVerMayor = '0';
+  sVerMinor = '13';
+  sVerRevision = '0';
+  sVersion = sVerMayor + '.' + sVerMinor + '.' + sVerRevision;
+  sVerPrerelease = '0';
+  sCustomBuildID = 'OB';
   sVersionStr = sProdName + ' v' + sVersion;
 
   sSetupACLParam = '-setupacls';

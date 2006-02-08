@@ -469,7 +469,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.575226724530000000
+              Date = 38481.690644884260000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -485,7 +485,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.575226724530000000
+              Date = 38481.690644884260000000
             end
           end
           object DBGrid: THMDBGrid

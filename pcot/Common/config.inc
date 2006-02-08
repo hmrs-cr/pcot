@@ -9,7 +9,7 @@
  *
  *)
 
-{ $Id: config.inc,v 1.4 2005/05/29 18:21:49 hm Exp $ }
+{ $Id: config.inc,v 1.1 2005/12/15 20:26:13 ranametal Exp $ }
 
 
 // Compila usando CLX en lugar de VCL
@@ -33,3 +33,11 @@
 //  MD5MasterKey: string = '3dda04a21da94cea054527dce6adfb72';
 
 {$DEFINE PCOT_USE_MASTERKEY}
+
+
+// Favor eliminar esto para poder compilar correctamente
+// Se usa solo para depuración
+{$IFNDEF PCOT_USE_CLX}
+  {$DEFINE PCOT_USE_KASSANDRA}
+{$ENDIF}
+
