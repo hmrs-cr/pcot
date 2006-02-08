@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.4 2006/02/03 22:31:15 ranametal Exp $ }
+; { $Id: server.nsi,v 1.5 2006/02/06 21:04:14 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -43,6 +43,7 @@ SetCompressor /SOLID lzma
 ; Instfiles page
 !insertmacro MUI_PAGE_INSTFILES
 Page custom ConfigPage ConfigPageLeave
+Page custom ConfigPage2 ConfigPageLeave2
 ; Finish page
 !define MUI_FINISHPAGE_RUN "$INSTDIR\pcots.exe"
 !insertmacro MUI_PAGE_FINISH
@@ -105,6 +106,39 @@ Function ConfigPageLeave
 end:
   WriteINIStr "$INSTDIR\pcot.ini" "Clients" "HostNameFormat" "${START_IP_VAR}"
   WriteINIStr "$INSTDIR\pcot.ini" "Clients" "ClientCount" "${PCOUNT_VAR}"
+FunctionEnd
+
+Function ConfigPage2
+  !insertmacro MUI_HEADER_TEXT "$(PCOT_CONGIG_PAGE_TITLE)" "$(PCOT_CONFIG_PAGE_SUBTITLE)"
+  !insertmacro MUI_INSTALLOPTIONS_EXTRACT "server-config-page2.ini"
+
+  ReadINIStr $R0 "$INSTDIR\Work\pcot-ui.ini" "Misc" "MainWindowCaption"
+  IfErrors 0 +2
+    StrCpy $R0 "HM PCOT (server)"
+  !insertmacro MUI_INSTALLOPTIONS_WRITE "server-config-page2.ini" "Field 6" "State" "$R0"
+
+  ReadINIStr $R0 "$INSTDIR\tarifas.ini" "Default" "MontoXHora"
+  IfErrors 0 +2
+    StrCpy $R0 "400"
+  !insertmacro MUI_INSTALLOPTIONS_WRITE "server-config-page2.ini" "Field 7" "State" "$R0"
+
+  ReadINIStr $R0 "$INSTDIR\tarifas.ini" "Default" "Redondeo"
+  IfErrors 0 +2
+    StrCpy $R0 "1-16=150;17-36=200;37-40=250;41-51=300;52-59=400"
+  !insertmacro MUI_INSTALLOPTIONS_WRITE "server-config-page2.ini" "Field 8" "State" "$R0"
+
+  !insertmacro MUI_INSTALLOPTIONS_DISPLAY "server-config-page2.ini"
+FunctionEnd
+
+Function ConfigPageLeave2
+  !insertmacro MUI_INSTALLOPTIONS_READ $R0 "server-config-page2.ini" "Field 6" "State"
+  WriteINIStr "$INSTDIR\Work\pcot-ui.ini" "Misc" "MainWindowCaption" $R0
+
+  !insertmacro MUI_INSTALLOPTIONS_READ $R0 "server-config-page2.ini" "Field 7" "State"
+  WriteINIStr "$INSTDIR\tarifas.ini" "Default" "MontoXHora" $R0
+  
+  !insertmacro MUI_INSTALLOPTIONS_READ $R0 "server-config-page2.ini" "Field 8" "State"
+  WriteINIStr "$INSTDIR\tarifas.ini" "Default" "Redondeo" $R0
 FunctionEnd
 
 !define SPS_LENGHT 20
