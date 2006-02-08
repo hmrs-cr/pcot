@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: client.nsi,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
+; { $Id: client.nsi,v 1.2 2006/01/06 19:52:45 ranametal Exp $ }
 
 !define HMPCOT_CLIENT
 !include "config.nsh"
@@ -68,45 +68,37 @@ Function ConfigPage
   !insertmacro MUI_INSTALLOPTIONS_EXTRACT "client-config-page.ini"
   
   ReadINIStr $R0 "$INSTDIR\pcot.ini" "Server" "Host"
-  !insertmacro MUI_INSTALLOPTIONS_WRITE "client-config-page.ini" "Field 5" "State" "$R0"
-
-  ReadINIStr $R0 "$INSTDIR\pcot.ini" "Server" "Port"
-  IfErrors 0 +2
-    StrCpy $R0 "5121"
-  !insertmacro MUI_INSTALLOPTIONS_WRITE "client-config-page.ini" "Field 6" "State" "$R0"
+  !insertmacro MUI_INSTALLOPTIONS_WRITE "client-config-page.ini" "Field 4" "State" "$R0"
 
   ReadINIStr $R0 "$INSTDIR\pcot.ini" "Misc" "StartBloqued"
   IfErrors 0 +2
     StrCpy $R0 "1"
-  !insertmacro MUI_INSTALLOPTIONS_WRITE "client-config-page.ini" "Field 11" "State" "$R0"
+  !insertmacro MUI_INSTALLOPTIONS_WRITE "client-config-page.ini" "Field 9" "State" "$R0"
 
   !insertmacro MUI_INSTALLOPTIONS_WRITE "client-config-page.ini" "Field 1" "Text" "$(PCOT_SERVER_CONFIG)"
-  !insertmacro MUI_INSTALLOPTIONS_WRITE "client-config-page.ini" "Field 4" "Text" "$(PCOT_SERVER_IP)"
-  !insertmacro MUI_INSTALLOPTIONS_WRITE "client-config-page.ini" "Field 3" "Text" "$(PCOT_SERVER_PORT)"
+  !insertmacro MUI_INSTALLOPTIONS_WRITE "client-config-page.ini" "Field 3" "Text" "$(PCOT_SERVER_IP)"
   !insertmacro MUI_INSTALLOPTIONS_WRITE "client-config-page.ini" "Field 2" "Text" "$(PCOT_SERVER_PASSWORDBOX)"
-  !insertmacro MUI_INSTALLOPTIONS_WRITE "client-config-page.ini" "Field 9" "Text" "$(PCOT_SERVER_PASSWORD)"
-  !insertmacro MUI_INSTALLOPTIONS_WRITE "client-config-page.ini" "Field 7" "Text" "$(PCOT_SERVER_CONFIRM_PASSWORD)"
-  !insertmacro MUI_INSTALLOPTIONS_WRITE "client-config-page.ini" "Field 11" "Text" "$(PCOT_SERVER_LOCKSCREEN)"
+  !insertmacro MUI_INSTALLOPTIONS_WRITE "client-config-page.ini" "Field 7" "Text" "$(PCOT_SERVER_PASSWORD)"
+  !insertmacro MUI_INSTALLOPTIONS_WRITE "client-config-page.ini" "Field 5" "Text" "$(PCOT_SERVER_CONFIRM_PASSWORD)"
+  !insertmacro MUI_INSTALLOPTIONS_WRITE "client-config-page.ini" "Field 9" "Text" "$(PCOT_SERVER_LOCKSCREEN)"
 
   !insertmacro MUI_INSTALLOPTIONS_DISPLAY "client-config-page.ini"
 FunctionEnd
 
 !define SERVE_NAME_VAR $0
-!define SERVER_PORT_VAR $1
 !define PASSWORD_VAR $2
 !define STARTBLOQUED_VAR $3
 
 Function ConfigPageLeave
-  !insertmacro MUI_INSTALLOPTIONS_READ ${SERVE_NAME_VAR} "client-config-page.ini" "Field 5" "State"
+  !insertmacro MUI_INSTALLOPTIONS_READ ${SERVE_NAME_VAR} "client-config-page.ini" "Field 4" "State"
   StrCmp ${SERVE_NAME_VAR} "" 0 +3
     MessageBox MB_ICONSTOP|MB_OK "$(PCOT_SERVER_NOSERVERIP)"
     Abort
     
-  !insertmacro MUI_INSTALLOPTIONS_READ ${SERVER_PORT_VAR} "client-config-page.ini" "Field 6" "State"
-  !insertmacro MUI_INSTALLOPTIONS_READ ${STARTBLOQUED_VAR} "client-config-page.ini" "Field 11" "State"
+  !insertmacro MUI_INSTALLOPTIONS_READ ${STARTBLOQUED_VAR} "client-config-page.ini" "Field 9" "State"
   
-  !insertmacro MUI_INSTALLOPTIONS_READ $R0 "client-config-page.ini" "Field 8" "State"
-  !insertmacro MUI_INSTALLOPTIONS_READ $R1 "client-config-page.ini" "Field 10" "State"
+  !insertmacro MUI_INSTALLOPTIONS_READ $R0 "client-config-page.ini" "Field 6" "State"
+  !insertmacro MUI_INSTALLOPTIONS_READ $R1 "client-config-page.ini" "Field 8" "State"
   StrCmp $R0 $R1 0 invalid_pass
     StrCmp $R0 "" 0 get_md5
       MessageBox MB_ICONSTOP|MB_OK "$(PCOT_SERVER_NOPASSWORD)"
@@ -123,8 +115,6 @@ invalid_pass:
   
 end:
   WriteINIStr "$INSTDIR\pcot.ini" "Server" "Host" "${SERVE_NAME_VAR}"
-  StrCmp ${SERVER_PORT_VAR} "" +2
-    WriteINIStr "$INSTDIR\pcot.ini" "Server" "Port" "${SERVER_PORT_VAR}"
   WriteINIStr "$INSTDIR\pcot.ini" "Misc" "PwdMD5" "${PASSWORD_VAR}"
   WriteINIStr "$INSTDIR\pcot.ini" "Misc" "StartBloqued" "${STARTBLOQUED_VAR}"
 FunctionEnd

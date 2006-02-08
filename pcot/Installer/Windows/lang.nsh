@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: lang.nsh,v 1.2 2005/05/24 19:50:49 hm Exp $ }
+; { $Id: lang.nsh,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
 
 
 ; Spanish strings
@@ -25,7 +25,6 @@ LangString PCOT_CONFIG_PAGE_SUBTITLE ${LANG_SPANISH} "Configuración de $(^Name)"
 !ifdef HMPCOT_CLIENT
 LangString PCOT_SERVER_CONFIG ${LANG_SPANISH} "Configuración del servidor"
 LangString PCOT_SERVER_IP ${LANG_SPANISH} "¿Cual es la maquina donde está el servidor de HM PC Over Time?"
-LangString PCOT_SERVER_PORT ${LANG_SPANISH} "¿Cual es el puerto donde el servidor de HM PC Over Time está corriendo?"
 LangString PCOT_SERVER_PASSWORDBOX ${LANG_SPANISH} "Clave de acceso"
 LangString PCOT_SERVER_PASSWORD ${LANG_SPANISH} "Escriba la clave que le permitirá desbloquear esta computadora sin necesidad del servidor:"
 LangString PCOT_SERVER_CONFIRM_PASSWORD ${LANG_SPANISH} "Por favor confirme la clave:"
@@ -48,7 +47,6 @@ LangString PCOT_CONFIG_PAGE_SUBTITLE ${LANG_ENGLISH} "$(^Name) configuration"
 !ifdef HMPCOT_CLIENT
 LangString PCOT_SERVER_CONFIG ${LANG_ENGLISH} "Server configuration"
 LangString PCOT_SERVER_IP ${LANG_ENGLISH} "Wath is the IP addrees of the machine where the HM PC Over Time server is running?"
-LangString PCOT_SERVER_PORT ${LANG_ENGLISH} "Wath is the port where the HM PC Over Time server is running?"
 LangString PCOT_SERVER_PASSWORDBOX ${LANG_ENGLISH} "Access password"
 LangString PCOT_SERVER_PASSWORD ${LANG_ENGLISH} "Write the password that will allow you to unlock this computer without the server:"
 LangString PCOT_SERVER_CONFIRM_PASSWORD ${LANG_ENGLISH} "Please confirm the password:"
