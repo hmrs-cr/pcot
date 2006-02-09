@@ -33,11 +33,11 @@ object ClientMainForm: TClientMainForm
     Transparent = True
     OnMouseDown = ImageMouseDown
   end
-  object Label1: TLabel
-    Left = 128
-    Top = 405
-    Width = 234
-    Height = 15
+  object CopyRighLabel: TLabel
+    Left = 0
+    Top = 269
+    Width = 416
+    Height = 31
     Cursor = -1
     Alignment = taCenter
     Caption = ' (c)2004-2005 HM Software - Costa Rica '
@@ -50,6 +50,26 @@ object ClientMainForm: TClientMainForm
     Masked = True
     ParentFont = False
     Transparent = True
+    OnMouseDown = ImageMouseDown
+  end
+  object HostNameLabel: TLabel
+    Left = 0
+    Top = 0
+    Width = 416
+    Height = 57
+    Cursor = -1
+    Alignment = taCenter
+    Anchors = [akLeft, akTop, akRight]
+    AutoSize = False
+    Caption = 'maquina06'
+    Font.Charset = ANSI_CHARSET
+    Font.Color = clSilver
+    Font.Height = -29
+    Font.Name = 'Courier New'
+    Font.Style = [fsBold]
+    ParentFont = False
+    Transparent = True
+    Layout = tlCenter
     OnMouseDown = ImageMouseDown
   end
   object PasswordEdt: TEdit

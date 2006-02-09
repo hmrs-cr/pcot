@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.15 2006/02/07 20:26:13 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.16 2006/02/08 22:58:10 ranametal Exp $ }
 
 interface
 
@@ -362,6 +362,8 @@ uses
   VisualUtils, ServerUtils, TypInfo, OnlineUpdate;
 
 
+
+
 {$IFNDEF PCOT_USE_CLX}
 {$R *.dfm}
 {$ELSE}
@@ -660,7 +662,10 @@ begin
     ListView.OnSelectItem := ListViewSelectItem;
     ListView.OnDragOver := ListViewDragOver;
     ListView.OnDragDrop := ListViewDragDrop;
+{$IFNDEF PCOT_USE_CLX}
+    // Check this ********
     ListView.OnDblClick := ListViewDblClick;
+{$ENDIF}
 
     FCountDownList := UIConfig.ReadString('Status', 'CountDownList', '');
     ListView.Items.Clear;
@@ -1105,16 +1110,20 @@ begin
 end;
 
 procedure TServerMainForm.ListViewDblClick(Sender: TObject);
+{$IFNDEF PCOT_USE_CLX}
 var
   Item: TListItem;
   Client: TClient;
   Status: Integer;
+{$ENDIF}
 begin
+{$IFNDEF PCOT_USE_CLX}
   Item := ListView.Selected;
   if (Item = nil) or (Item.Data = nil) then
     Exit;
   Client := TClient(Item.Data);
   Client.GetStatus(Status);
+{$ENDIF}
 end;
 
 procedure TServerMainForm.ListViewDragDrop(Sender, Source: TObject; X,
@@ -1209,7 +1218,7 @@ procedure TServerMainForm.AboutMenuItemClick(Sender: TObject);
 var
   S: string;
 begin
-  S := sVersionStr + ' (c) 2004-2005 Hector Mauricio Rodriguez Segura';
+  S := sVersionStr + ' (c) 2004-2006 Hector Mauricio Rodriguez Segura';
 {$IFDEF PCOT_USE_KASSANDRA}
   S := S + #13 + 'Build with Kassandra technology';
 {$ENDIF}

@@ -30,7 +30,7 @@ unit UMain;
  *   También en este archivo se encuentra la mayor parte del cuerpo del programa.
  *)
 
-{ $Id: UMain.pas,v 1.5 2006/01/27 22:53:12 ranametal Exp $ }
+{ $Id: UMain.pas,v 1.6 2006/02/07 20:35:35 ranametal Exp $ }
 
 interface
 
@@ -1066,8 +1066,9 @@ begin
 
 {$IFDEF PCOT_USE_CLX}
    // Se acomoda la etiqueta de "marca" porque los Anchors no funcan bien
-   Label1.Left := (Screen.Width - Label1.Width) div 2;
-   Label1.Top := Screen.Height - (Label1.Height + 15);
+   CopyRighLabel.Left := (Screen.Width - CopyRighLabel.Width) div 2;
+   CopyRighLabel.Top := Screen.Height - (CopyRighLabel.Height + 15);
+   HostNameLabel.Left := (Screen.Width - HostNameLabel.Width) div 2;
 {$ENDIF}
 
   SetFocus;
