@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.16 2006/02/08 22:58:10 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.17 2006/02/09 02:12:32 ranametal Exp $ }
 
 interface
 
@@ -265,6 +265,7 @@ type
     procedure ShowInfoTabCmdExecute(Sender: TObject);
     procedure Button1Click(Sender: TObject);
     procedure SlowUpdateClientStatusCmdExecute(Sender: TObject);
+    procedure IconViewTabControlChange(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -388,7 +389,7 @@ var
   PID: __pid_t;
 {$ENDIF}
   begin
-    if DebugMode then
+    if DebugMode or FindCmdLineSwitch('mi') then
     begin
       Result := False;
       Exit;
@@ -550,7 +551,7 @@ end;
 
 procedure TServerMainForm.FormCreate(Sender: TObject);
 
-  procedure TranslateCoumns(DataSet: TDBGrid);
+  procedure TranslateColumns(DataSet: TDBGrid);
   var
     C: Integer;
   begin
@@ -725,7 +726,7 @@ begin
     TranslateActionList(ControlActionList);
     TranslateTopMenu(MainMenu1);
     TranslateControls(Self);
-    TranslateCoumns(DBGrid);
+    TranslateColumns(DBGrid);
     Caption := LangStr('MainFormCaption', Caption);
     S := LangStr('CurrencyString', CurrencyString);
     if S <> 'SystemDefault' then
@@ -1960,6 +1961,11 @@ begin
       ListView.Repaint;
     end;
   StatusBar.Panels[1].Text := '';
+end;
+
+procedure TServerMainForm.IconViewTabControlChange(Sender: TObject);
+begin
+
 end;
 
 

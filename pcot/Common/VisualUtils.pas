@@ -30,7 +30,7 @@ unit VisualUtils;
  *
  *)
 
-{ $Id: VisualUtils.pas,v 1.1 2005/12/15 20:26:13 ranametal Exp $ }
+{ $Id: VisualUtils.pas,v 1.2 2005/12/30 00:46:42 ranametal Exp $ }
 
 interface
 
@@ -312,9 +312,15 @@ procedure TranslateTopMenu(Menu: TMenu);
   procedure TranslateMenuItem(MenuItem: TMenuItem);
   var
     C: Integer;
+    STmp: string;
   begin
     if not MenuItem.IsLine and (MenuItem.Action = nil) then
-      MenuItem.Caption := LangStr(MenuItem.Name, MenuItem.Caption);
+    begin
+      sTmp := LangStr(MenuItem.Name, MenuItem.Caption);
+      MenuItem.Caption := ExtractStr(sTmp, '|');
+      MenuItem.ShortCut := TextToShortCut(ExtractStr(sTmp, '|'));
+      MenuItem.Hint := ExtractStr(sTmp, '|');
+    end;
     for C := 0 to MenuItem.Count - 1 do
       TranslateMenuItem(MenuItem.Items[C]);
   end;
