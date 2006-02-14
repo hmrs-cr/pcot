@@ -30,7 +30,7 @@ unit Labs;
  *
  *)
 
-{ $Id: Utils.pas,v 1.6 2006/02/08 22:58:09 ranametal Exp $ }
+{ $Id: Labs.pas,v 1.2 2006/02/14 01:48:52 ranametal Exp $ }
 
 interface
 
@@ -119,6 +119,7 @@ begin
   if LabList = nil then
     LabList := TList.Create;
   LabList.Add(Self);
+
   FMustGetStatus := True;
   FConfigFile := TIniFile.Create(ConfigFileName);
   FListView := TPCOTListView.Create(ServerMainForm);

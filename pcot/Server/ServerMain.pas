@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.19 2006/02/14 00:41:35 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.20 2006/02/14 01:48:52 ranametal Exp $ }
 
 interface
 
@@ -624,6 +624,16 @@ begin
   {$ENDIF}
 
     CreateLabs;
+    
+    try
+      IconViewTabControl.TabPosition := TTabPosition(UIConfig.ReadInteger('Status',
+        'IconViewTabPosition', Ord(tpBottom)));
+      IconViewTabControl.MultiLine := UIConfig.ReadBool('Status',
+        'IconViewTabMultiline', False);
+    except
+      { NADA }
+    end;
+
     if IconViewTabControl.Tabs.Count = 1 then
     begin
       IconViewPanel.BevelInner := bvNone;
