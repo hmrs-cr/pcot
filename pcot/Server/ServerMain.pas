@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.18 2006/02/11 00:39:17 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.19 2006/02/14 00:41:35 ranametal Exp $ }
 
 interface
 
@@ -1144,7 +1144,7 @@ var
 begin
   S := sVersionStr + ' (c) 2004-2006 Hector Mauricio Rodriguez Segura';
 {$IFDEF PCOT_USE_KASSANDRA}
-  S := S + #13 + 'Build with Kassandra technology';
+  S := S + #13 + 'Build with kASS technology';
 {$ENDIF}
   ShowMessage(S);
 end;
