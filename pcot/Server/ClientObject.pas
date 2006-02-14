@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.5 2006/01/05 19:38:34 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.6 2006/01/07 17:20:45 ranametal Exp $ }
 
 interface
 
@@ -43,7 +43,7 @@ uses
 {$ELSE}
   SysUtils, Classes, {$IFNDEF CONSOLE}QGraphics, QExtCtrls,{$ENDIF}
 {$ENDIF}
-  IdRexec, IdAssignedNumbers, IdStack, IdCoderMIME, IdIOHandlerStack, IdGlobal;
+  IdRexec, IdAssignedNumbers, IdStack, IdCoderMIME, IdIOHandlerStack, IdGlobal, Labs;
 
 type
    TClientStatus = (csUnknow, csFreeTime, csCountDown, csVacant);
@@ -65,6 +65,7 @@ type
      FFreeTime: Boolean;
      FLastScreenShootFileName: string;
      FClientId: Integer;
+     FLab: TLab;
 {$IFNDEF CONSOLE}
      NotifyInputTimerCounter: Cardinal;
      FTimer: TTimer;
@@ -105,8 +106,9 @@ type
      property Thread: TThread read FThread write FThread;
      property ClientId: INteger read FClientId write FClientId;
      property PreConfigIPAddress: string read FPreConfigIPAddress write FPreConfigIPAddress;
+     property Lab: TLab read FLab;
      // Metodos
-     constructor Create(const AHostName: string);
+     constructor Create(const AHostName: string; aLab: TLab);
      destructor Destroy; override;
      procedure UpdateStartTickCount(const Secs: Cardinal);
      procedure SetWithoutResponse;
@@ -143,6 +145,7 @@ type
     procedure StopTimer(SendRemoteCommand: Boolean = True);
     //  Similar a TPersistent.Assign
     procedure TranslateData(SourceCliente: TClient);
+    function GetFullNameLab(const Delim: string = '.'): string;
    end;
 
 const
@@ -231,7 +234,7 @@ begin
   end;
 end;
 
-constructor TClient.Create(const AHostName: string);
+constructor TClient.Create(const AHostName: string; aLab: TLab);
 (*
  *   Crea e inicializa el componenete
  *)
@@ -240,6 +243,7 @@ begin
   FPort := Id_PORT_exec;
   FRexecClient := nil;
   FStatus := csUnknow;
+  FLab := aLab;
   FAllowedTimeClient := 0;
   if ClientList = nil then
     ClientList := TList.Create;
@@ -284,6 +288,11 @@ begin
   if FStatus in csInUse then
     UpdateTimer(False);
   Result := FStatus;
+end;
+
+function TClient.GetFullNameLab(const Delim: string = '.'): string;
+begin
+  Result := Lab.LabName + Delim + HostName;
 end;
 
 function TClient.GetElapsedTime: Cardinal;
@@ -422,6 +431,8 @@ begin
       else
         FileExt := '.jpg';
       FLastScreenShootFileName := ChangeFileExt(SaveFileName, FileExt);
+      if not DirectoryExists(ExtractFileDir(FLastScreenShootFileName)) then
+        ForceDirectories(ExtractFileDir(FLastScreenShootFileName));
       MemStream.SaveToFile(FLastScreenShootFileName);
     end;
   finally

@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.3 2006/01/16 20:05:18 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.4 2006/01/17 01:39:08 ranametal Exp $ }
 
 interface
 
@@ -42,7 +42,7 @@ uses
   SysUtils, Variants, Classes, QGraphics, QControls, QForms,
   QDialogs, QStdCtrls, QExtCtrls, QNewGroupBox,
 {$ENDIF}
-  Types;
+  Types, Labs;
 
 
 type
@@ -100,7 +100,7 @@ const
   sRedondeo = 'Redondeo';
   
 function Cobrar(const TiempoUso: Cardinal; const HostName: string): Boolean;
-function GetTarifasConfigFile: string; 
+function GetTarifasConfigFile(Lab: TLab): string; 
 implementation
 
 uses
@@ -117,9 +117,12 @@ var
   FLastTarifaIndex: Integer = 0;
 
 
-function GetTarifasConfigFile: string;
+function GetTarifasConfigFile(Lab: TLab): string;
 begin
-  Result := ExtractFilePath(GetConfigFileName) + 'tarifas.ini'
+  if Lab = nil then
+    Result := ExtractFilePath(GetConfigFileName) + 'tarifas.ini'
+  else
+    Result := ExtractFilePath(Lab.ConfigFile.FileName) + 'tarifas.ini';
 end;
 
 function Cobrar(const TiempoUso: Cardinal; const HostName: string): Boolean;
@@ -211,7 +214,7 @@ end;
 
 constructor TTarifasObject.Create(const TarifaId: string);
 begin
-  Config := TIniFile.Create(GetTarifasConfigFile);
+  Config := TIniFile.Create(GetTarifasConfigFile(ActiveLab));
   FTarifaId := TarifaId;
 end;
 
@@ -339,7 +342,7 @@ var
   Sections: TStrings;
   C: Integer;
 begin
-  Config := TIniFile.Create(GetTarifasConfigFile);
+  Config := TIniFile.Create(GetTarifasConfigFile(ActiveLab));
   TarifasCombo.Items.Clear;
   Sections := TStringList.Create;
   try

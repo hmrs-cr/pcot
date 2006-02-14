@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.6 2005/05/29 18:21:50 hm Exp $ }
+{ $Id: UConfigForm.pas,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
 
 interface
 
@@ -88,7 +88,7 @@ var
 
 implementation
 uses
-  Utils, VisualUtils, ServerMain, UCobrarForm, EditTarifaFrm, IniFiles;
+  Utils, VisualUtils, ServerMain, UCobrarForm, EditTarifaFrm, IniFiles, Labs;
 
 
 {$IFNDEF PCOT_USE_CLX}
@@ -210,7 +210,7 @@ var
   Config: TIniFile;
 begin
   KeyNames := TStringList.Create;
-  Config := TIniFile.Create(GetTarifasConfigFile);
+  Config := TIniFile.Create(GetTarifasConfigFile(ActiveLab));
   try
     TarifasList.Items.Clear;
     Config.ReadSections(KeyNames);
@@ -237,7 +237,7 @@ var
   C: Integer;
   Config: TIniFile;
 begin
-  Config := TIniFile.Create(GetTarifasConfigFile);
+  Config := TIniFile.Create(GetTarifasConfigFile(ActiveLab));
   try
     for C := 0 to TarifasList.Items.Count - 1 do
     begin

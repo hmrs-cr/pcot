@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.17 2006/02/09 02:12:32 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.18 2006/02/11 00:39:17 ranametal Exp $ }
 
 interface
 
@@ -207,6 +207,7 @@ type
     ProcLabel: TLabel;
     Button1: TButton;
     SlowUpdateClientStatusCmd: TAction;
+    IconViewTabControl: TTabControl;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -273,10 +274,6 @@ type
     FCountDownList: string;
     procedure SaveStatusFileTimer(Sender: TObject);
     procedure UpdateClientScreenShotImage;
-    procedure ListViewDragOver(Sender, Source: TObject; X, Y: Integer;
-      State: TDragState; var Accept: Boolean);
-    procedure ListViewDragDrop(Sender, Source: TObject; X, Y: Integer);
-    procedure ListViewDblClick(Sender: TObject);
 {$IFNDEF PCOT_USE_CLX}
     procedure HMShowCobrarForm(var Msg: TMessage); message HM_SHOW_COBRAR_FORM;
     procedure HMShowWindow(var Msg: TMessage); message HM_SHOW_WINDOW;
@@ -285,6 +282,18 @@ type
     procedure UpdateInfoPageValues;
     procedure ResetDatePickerValues;
     procedure CheckIfResponde;
+  protected
+{$IFNDEF PCOT_USE_CLX}
+    procedure CreateParams(var Params: TCreateParams); override;
+{$ENDIF}
+  public
+    Config: TCustomIniFile;
+    UIConfig: TCustomIniFile;
+    property CountDownList: string read FCountDownList;
+    procedure ListViewDragOver(Sender, Source: TObject; X, Y: Integer;
+      State: TDragState; var Accept: Boolean);
+    procedure ListViewDragDrop(Sender, Source: TObject; X, Y: Integer);
+    procedure ListViewDblClick(Sender: TObject);
 {$IFDEF PCOT_USE_CLX}
     procedure CambiarEstilo(Sender: TObject);
     procedure ListViewCustomDrawItem(Sender: TCustomIconView;
@@ -302,15 +311,6 @@ type
     procedure ListViewCompare(Sender: TObject; Item1, Item2: TListItem;
       Data: Integer; var Compare: Integer);
 {$ENDIF}
-  protected
-{$IFNDEF PCOT_USE_CLX}
-    procedure CreateParams(var Params: TCreateParams); override;
-{$ENDIF}
-  public
-    Config: TCustomIniFile;
-    UIConfig: TCustomIniFile;
-    ListView: {$IFDEF PCOT_USE_CLX}TIconView{$ELSE}TListView{$ENDIF};
-    property CountDownList: string read FCountDownList;
 {$IFDEF PCOT_USE_CLX}
     function EventFilter(Sender: QObjectH; Event: QEventH): Boolean; override;
 {$ENDIF}
@@ -360,7 +360,7 @@ uses
   Utils, ULimit, IdStack, Commands,
   UCobrarForm, PrintDBGrid, UEnviarMsgForm, IdStreamVCL, IdCoderMIME,
   UFullScreenSSForm, UReporteGlobalForm, UConfigForm, Threads,
-  VisualUtils, ServerUtils, TypInfo, OnlineUpdate;
+  VisualUtils, ServerUtils, TypInfo, OnlineUpdate, Labs;
 
 
 
@@ -493,7 +493,7 @@ begin
     TimePanel.Caption := SecToStr(TClient(Sender).Time);
     TimeLbl.Caption := LangStr('UsageTime');
   end;
-  ListView.Repaint;
+  ActiveLab.ListView.Repaint;
   UpdateIconImageIndex(TClient(Sender));
 end;
 
@@ -509,7 +509,7 @@ begin
         CurrentClient.MustCobrar := False;
     end;
   end;
-  ListView.Repaint;
+  ActiveLab.ListView.Repaint;
   UpdateIconImageIndex(TClient(Sender));
 end;
 
@@ -561,23 +561,6 @@ procedure TServerMainForm.FormCreate(Sender: TObject);
   end;
 
 {$IFNDEF PCOT_USE_CLX}
-  function GetShellImage(PIDL: PItemIDList; Large, Open: Boolean): Integer;
-  var
-    FileInfo: TSHFileInfo;
-    Flags: Integer;
-  begin
-    Flags := SHGFI_PIDL or SHGFI_SYSICONINDEX;
-    if Open then Flags := Flags or SHGFI_OPENICON;
-    if Large then Flags := Flags or SHGFI_LARGEICON
-    else Flags := Flags or SHGFI_SMALLICON;
-    SHGetFileInfo(PChar(PIDL),
-                  0,
-                  FileInfo,
-                  SizeOf(FileInfo),
-                  Flags);
-    Result := FileInfo.iIcon;
-  end;
-
   procedure FixXPToolBarButtons(Component: TComponent);
   var
     X, C: Integer;
@@ -599,7 +582,6 @@ procedure TServerMainForm.FormCreate(Sender: TObject);
 
 var
   SHInfo: TSHFileInfo;
-  MyComputer: PItemIDList;
 {$ELSE}
 var
   Estilo1: TMenuItem;
@@ -607,8 +589,6 @@ var
 {$ENDIF}
 var
   S: string;
-  StartCounter, ClientCount: Integer;
-  C: Integer;
 begin
   try
     Config := TIniFile.Create(GetConfigFileName);
@@ -641,65 +621,17 @@ begin
   {$IFNDEF PCOT_USE_CLX}
     SysImageList.Handle := SHGetFileInfo('', 0, SHInfo, SizeOf(TSHFileInfo),
       SHGFI_SYSICONINDEX or SHGFI_LARGEICON);
-    SHGetSpecialFolderLocation(0, CSIDL_DRIVES, MyComputer);
   {$ENDIF}
 
-    ListView := {$IFDEF PCOT_USE_CLX}TIconView{$ELSE}TListView{$ENDIF}.Create(Self);
-    ListView.Parent := IconViewPanel;
-    ListView.Align := alClient;
-    ListView.DragMode := dmAutomatic;
-    ListView.PopupMenu := ListViewPopupMenu;
-  {$IFDEF PCOT_USE_CLX}
-    ListView.Images := SysImageList;
-    ListView.Spacing := 16;
-  {$ELSE}
-    ListView.LargeImages := SysImageList;
-    ListView.SmallImages := SysImageList;
-    ListView.StateImages := SysImageList;
-    ListView.ReadOnly := True;
-    ListView.SortType := stData;
-    ListView.OnCompare := ListViewCompare;
-  {$ENDIF}
-    ListView.OnSelectItem := ListViewSelectItem;
-    ListView.OnDragOver := ListViewDragOver;
-    ListView.OnDragDrop := ListViewDragDrop;
-{$IFNDEF PCOT_USE_CLX}
-    // Check this ********
-    ListView.OnDblClick := ListViewDblClick;
-{$ENDIF}
-
-    FCountDownList := UIConfig.ReadString('Status', 'CountDownList', '');
-    ListView.Items.Clear;
-  (*  with TAddClientsThread.Create do
+    CreateLabs;
+    if IconViewTabControl.Tabs.Count = 1 then
     begin
-      FreeOnTerminate := True;
-      HostNameFormat := Config.ReadString('Clients', 'HostNameFormat', 'Compu%d');
-      if HostNameFormat = '' then
-        HostNameFormat := 'Compu%d';
-      StartCounter := Config.ReadInteger('Clients', 'StartCounter', 1);
-      ClientCount := Config.ReadInteger('Clients', 'ClientCount', 4);
-      DefaultListenPort := Config.ReadInteger('Clients', 'Port', 5120);
-  {$IFDEF PCOT_USE_CLX}
-      ClientImageIndex := 0;
-  {$ELSE}
-      ClientImageIndex := GetShellImage(MyComputer, True, False);
-  {$ENDIF}
-      Resume;
-    end;*)
-
-
-    StartCounter := Config.ReadInteger('Clients', 'StartCounter', 1);
-    ClientCount := Config.ReadInteger('Clients', 'ClientCount', 4);
-    for C := StartCounter to ClientCount do
-      with TAddClientThread.CreateClient(C) do
-      begin
-  {$IFDEF PCOT_USE_CLX}
-        ClientImageIndex := 0;
-  {$ELSE}
-        ClientImageIndex := GetShellImage(MyComputer, True, False);
-  {$ENDIF}
-        Resume;
-      end;
+      IconViewPanel.BevelInner := bvNone;
+      IconViewTabControl.Visible := False;
+      TLab(IconViewTabControl.Tabs.Objects[0]).ListView.Parent := IconViewPanel;
+    end;
+    IconViewTabControl.TabIndex := 0;
+    IconViewTabControlChange(IconViewTabControl);
 
     IconViewPanel.Width := UIConfig.ReadInteger('Status', 'ListView.Width', IconViewPanel.Width);
     if not UIConfig.ReadBool('Status', 'StatusBar.Visible', StatusBar.Visible) then
@@ -716,11 +648,9 @@ begin
 
     Splitter1Moved(nil);
 
-  {$IFNDEF PCOT_USE_CLX}
-    ListView.OnInfoTip := ListViewInfoTip;
+{$IFNDEF PCOT_USE_CLX}
     FixXPToolBarButtons(Self);
-    ListView.OnCustomDrawItem := ListViewCustomDrawItem;
-  {$ENDIF}
+{$ENDIF}
 
     InitFont(Self);
     TranslateActionList(ControlActionList);
@@ -793,21 +723,14 @@ begin
 end;
 
 procedure TServerMainForm.FormDestroy(Sender: TObject);
-var
-  C: Integer;
 begin
-  FCountDownList := '';
-  for C := 0 to ListView.Items.Count - 1 do
-    with TClient(ListView.Items[C].Data) do
-      if Status = csCountDown then
-        FCountDownList := FCountDownList + HostName + ';';
   CS.Free;
 
   UIConfig.WriteString('Status', 'CountDownList', FCountDownList);
   UIConfig.WriteInteger('Status', 'NotesWidth', Memo1.Width);
   UIConfig.WriteInteger('Status', 'AddPanelHeight',Panel1.Height);
 
-  UIConfig.WriteInteger('Status', 'ListView.Width', ListView.Width);
+  UIConfig.WriteInteger('Status', 'ListView.Width', IconViewPanel.Width);
   UIConfig.WriteBool('Status', 'StatusBar.Visible', StatusBar.Visible);
   UIConfig.WriteInteger('Status', 'WindowState', Ord(WindowState));
   if WindowState <> wsMaximized then
@@ -906,8 +829,8 @@ begin
   else if PageControl.ActivePage = InfoTabSheet then
     UpdateClientSysInfoLabels;
 //  try
-    OpenDataSet(DataSet, CurrentClient.HostName, sRecordTableName);
-    OpenDataSet(AdDataSetTmp, CurrentClient.HostName, sAdditionalTableName);
+    OpenDataSet(DataSet, CurrentClient.GetFullNameLab(PathDelim), sRecordTableName);
+    OpenDataSet(AdDataSetTmp, CurrentClient.GetFullNameLab(PathDelim), sAdditionalTableName);
     try
       Memo1.Lines.LoadFromFile(CurrentNotesFileName);
     except
@@ -988,7 +911,7 @@ begin
   Application.ProcessMessages;
   try
     if UIConfig.ReadBool('Config', 'AutoSaveScreenshoots', True) then
-      SaveScreenShotFileName := GetScreenShotFileName(CurrentClient.HostName)
+      SaveScreenShotFileName := GetScreenShotFileName(CurrentClient.GetFullNameLab(PathDelim))
     else
       SaveScreenShotFileName := '';
     if not CurrentClient.GetScreenShot(ScreenShotImage.Picture.Bitmap, SaveScreenShotFileName) then
@@ -1075,7 +998,7 @@ begin
     Exit;
   Client := TClient(Item.Data);
 {$IFNDEF PCOT_USE_CLX}
-  Canvas := ListView.Canvas;
+  Canvas := Sender.Canvas;
 {$ENDIF}
   case Client.Status of
     csUnknow: Canvas.Font.Color := clRed;
@@ -1094,15 +1017,15 @@ var
   Client: TClient;
 begin
   Accept := False;
-  if (Sender = ListView) and (Source = ListView) and (ListView.SelCount = 1) and
-    (TClient(ListView.Selected.Data).Status in csInUse) then
+  if (Sender = ActiveLab.ListView) and (Source = ActiveLab.ListView) and (ActiveLab.ListView.SelCount = 1) and
+    (TClient(ActiveLab.ListView.Selected.Data).Status in csInUse) then
   begin
 {$IFDEF PCOT_USE_CLX}
-    Item := ListView.FindItemByPoint(Point(X, Y));
+    Item := ActiveLab.ListView.FindItemByPoint(Point(X, Y));
 {$ELSE}
-    Item := ListView.GetItemAt(X, Y);
+    Item := ActiveLab.ListView.GetItemAt(X, Y);
 {$ENDIF}
-    if Assigned(Item) and (Item <> ListView.Selected) then
+    if Assigned(Item) and (Item <> ActiveLab.ListView.Selected) then
     begin
       Client := TClient(Item.Data);
       Accept := Client.Status = csVacant;
@@ -1119,7 +1042,7 @@ var
 {$ENDIF}
 begin
 {$IFNDEF PCOT_USE_CLX}
-  Item := ListView.Selected;
+  Item := TPCOTListView(Sender).Selected;
   if (Item = nil) or (Item.Data = nil) then
     Exit;
   Client := TClient(Item.Data);
@@ -1135,17 +1058,17 @@ var
   DataSet1, Dataset2: TDbf;
   C: Integer;
 begin
-  if (Sender = ListView) and (Source = ListView) and (ListView.SelCount = 1) then
+  if (Sender = ActiveLab.ListView) and (Source = ActiveLab.ListView) and (ActiveLab.ListView.SelCount = 1) then
   begin
 {$IFDEF PCOT_USE_CLX}
-    Item := ListView.FindItemByPoint(Point(X, Y));
+    Item := ActiveLab.ListView.FindItemByPoint(Point(X, Y));
 {$ELSE}
-    Item := ListView.GetItemAt(X, Y);
+    Item := ActiveLab.ListView.GetItemAt(X, Y);
 {$ENDIF}
-    if Assigned(Item) and (Item <> ListView.Selected) then
+    if Assigned(Item) and (Item <> ActiveLab.ListView.Selected) then
     begin
       Client1 := TClient(Item.Data);
-      Client2 := TClient(ListView.Selected.Data);
+      Client2 := TClient(ActiveLab.ListView.Selected.Data);
       if Client1.Status = csVacant then
       begin
         Client1.TranslateData(Client2);
@@ -1155,10 +1078,10 @@ begin
         try
           DataSet1 := TDbf.Create(Self);
           DataSet2 := TDbf.Create(Self);
-          OpenDataSet(DataSet2, Client2.HostName, sAdditionalTableName);
+          OpenDataSet(DataSet2, Client2.GetFullNameLab(PathDelim), sAdditionalTableName);
           if Dataset2.RecordCount > 0 then
           begin
-            OpenDataSet(DataSet1, Client1.HostName, sAdditionalTableName);
+            OpenDataSet(DataSet1, Client1.GetFullNameLab(PathDelim), sAdditionalTableName);
             DataSet1.DisableControls;
             DataSet1.EmptyTable;
             DataSet2.DisableControls;
@@ -1185,17 +1108,17 @@ begin
         end;
       end;
     end;
-    ListView.Selected := Item;
-    ListViewSelectItem(ListView, ListView.Selected, True);
+    ActiveLab.ListView.Selected := Item;
+    ListViewSelectItem(ActiveLab.ListView, ActiveLab.ListView.Selected, True);
   end;
 end;
 
 procedure TServerMainForm.Splitter1Moved(Sender: TObject);
 begin
 {$IFNDEF PCOT_USE_CLX}
-  ListView.Arrange(arAlignTop);
+  ActiveLab.ListView.Arrange(arAlignTop);
 {$ENDIF}
-  StatusBar.Panels[0].Width := ListView.Width + 2;
+  StatusBar.Panels[0].Width := IconViewPanel.Width + 2;
 end;
 
 procedure TServerMainForm.RexecServerCommand(AThread: TIdContext;
@@ -1235,8 +1158,8 @@ begin
   if UIConfig.ReadBool('Config', 'ExitPrompt', True) then
     CanClose := QuestionDlg('ExitPromt') = drYes;
   if CanClose then
-    for C := 0 to ListView.Items.Count - 1 do
-      if TClient(ListView.Items[C].Data).MustCobrar then
+    for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+      if TClient(ActiveLab.ListView.Items[C].Data).MustCobrar then
       begin
         CanClose := QuestionDlg('MustTax') = drYes;
         Break;
@@ -1257,7 +1180,7 @@ begin
   if Cobrar(CurrentClient.AllowedTime, CurrentClient.GetFullName) then
   begin
     CurrentClient.MustCobrar := False;
-    ListView.Repaint;
+    ActiveLab.ListView.Repaint;
     UpdateIconImageIndex(CurrentClient);
   end;
 end;
@@ -1325,8 +1248,8 @@ begin
     QCustomEvent_create(QEventType_UpdateItemsImage, Client));
 {$ENDIF}
 {$IFNDEF PCOT_USE_CLX}
-  ListView.Arrange(arAlignTop);
-  ListView.CustomSort(nil, 0);
+  ActiveLab.ListView.Arrange(arAlignTop);
+  ActiveLab.ListView.CustomSort(nil, 0);
 {$ENDIF}
 end;
 
@@ -1336,7 +1259,7 @@ begin
     if not Cobrar(CurrentClient.AllowedTime, CurrentClient.GetFullName) then
       SysUtils.Abort;
   CurrentClient.MustCobrar := False;
-  ListView.Repaint;
+  ActiveLab.ListView.Repaint;
   UpdateIconImageIndex(CurrentClient);    
 end;
 
@@ -1365,7 +1288,7 @@ begin
   AdDataSetTmp.DisableControls;
   try
     AdDataSetTmp.First;
-    OpenDataSet(tblRegistroVentas, CurrentClient.HostName, sRecordOtrTableName);
+    OpenDataSet(tblRegistroVentas, CurrentClient.GetFullNameLab(PathDelim), sRecordOtrTableName);
     while not AdDataSetTmp.Eof do
     begin
       tblRegistroVentas.Append;
@@ -1467,10 +1390,10 @@ begin
   begin
     Screen.Cursor := crHourGlass;
     try
-      for C := 0 to ListView.Items.Count - 1 do
+      for C := 0 to ActiveLab.ListView.Items.Count - 1 do
       begin
         try
-          Client := TClient(ListView.Items[C].Data);
+          Client := TClient(ActiveLab.ListView.Items[C].Data);
           if Client.Status <> csUnknow then
           begin
             StatusBar.Panels[1].Text := LangStrFormat('SendingMsgTo', [Client.GetFullName]);
@@ -1498,10 +1421,10 @@ begin
     begin
       Screen.Cursor := crHourGlass;
       try
-        for C := 0 to ListView.Items.Count - 1 do
+        for C := 0 to ActiveLab.ListView.Items.Count - 1 do
         begin
           try
-            Client := TClient(ListView.Items[C].Data);
+            Client := TClient(ActiveLab.ListView.Items[C].Data);
             if Client.Status <> csUnknow then
             begin
               StatusBar.Panels[1].Text := LangStrFormat('PowerOffing', [Client.GetFullName]);
@@ -1529,10 +1452,10 @@ begin
     begin
       Screen.Cursor := crHourGlass;
       try
-        for C := 0 to ListView.Items.Count - 1 do
+        for C := 0 to ActiveLab.ListView.Items.Count - 1 do
         begin
           try
-            Client := TClient(ListView.Items[C].Data);
+            Client := TClient(ActiveLab.ListView.Items[C].Data);
             if Client.Status <> csUnknow then
             begin
               StatusBar.Panels[1].Text := LangStrFormat('Restarting', [Client.GetFullName]);
@@ -1570,10 +1493,10 @@ begin
     begin
       Screen.Cursor := crHourGlass;
       try
-        for C := 0 to ListView.Items.Count - 1 do
+        for C := 0 to ActiveLab.ListView.Items.Count - 1 do
         begin
           try
-            Client := TClient(ListView.Items[C].Data);
+            Client := TClient(ActiveLab.ListView.Items[C].Data);
             if Client.Status <> csUnknow then
             begin
               StatusBar.Panels[1].Text := LangStrFormat('ChangingBackground', [Client.GetFullName]);
@@ -1642,21 +1565,21 @@ var
 begin
   with TConfigForm.Create(Self) do
   try
-    DefStartCounter := Config.ReadInteger('Clients', 'StartCounter', 1);
-    DefClientCount := Config.ReadInteger('Clients', 'ClientCount', 4);
-    DefClientPort := Config.ReadInteger('Clients', 'Port', 5120);
+    DefStartCounter := ActiveLab.ConfigFile.ReadInteger('Clients', 'StartCounter', 1);
+    DefClientCount := ActiveLab.ConfigFile.ReadInteger('Clients', 'ClientCount', 4);
+    DefClientPort := ActiveLab.ConfigFile.ReadInteger('Clients', 'Port', 5120);
 //    DefTarifa := Config.ReadFloat('Tarifas', 'Hora', 300);
-    HostNameFormatEdit.Text := Config.ReadString('Clients', 'HostNameFormat', 'Compu%d');
+    HostNameFormatEdit.Text := ActiveLab.ConfigFile.ReadString('Clients', 'HostNameFormat', 'Compu%d');
     StartCounterEdit.Text := IntToStr(DefStartCounter);
     ClientCountEdit.Text := IntToStr(DefClientCount);
     ClientPortEdit.Text := IntToStr(DefClientPort);
     ReadTarifas;
     if ShowModal = mrOk then
     begin
-      Config.WriteString('Clients', 'HostNameFormat', HostNameFormatEdit.Text);
-      Config.WriteInteger('Clients', 'StartCounter', StrToIntDef(StartCounterEdit.Text, DefStartCounter));
-      Config.WriteInteger('Clients', 'ClientCount', StrToIntDef(ClientCountEdit.Text, DefClientCount));
-      Config.WriteInteger('Clients', 'Port', StrToIntDef(ClientPortEdit.Text, DefClientPort));
+      ActiveLab.ConfigFile.WriteString('Clients', 'HostNameFormat', HostNameFormatEdit.Text);
+      ActiveLab.ConfigFile.WriteInteger('Clients', 'StartCounter', StrToIntDef(StartCounterEdit.Text, DefStartCounter));
+      ActiveLab.ConfigFile.WriteInteger('Clients', 'ClientCount', StrToIntDef(ClientCountEdit.Text, DefClientCount));
+      ActiveLab.ConfigFile.WriteInteger('Clients', 'Port', StrToIntDef(ClientPortEdit.Text, DefClientPort));
       SaveTarifas;
     end;
   finally
@@ -1735,7 +1658,7 @@ begin
   if (QuestionDlg('RestartPrompt', [CurrentClient.HostName]) = drYes) and
     CurrentClient.RestartClient then
     begin
-      ListView.Repaint;
+      ActiveLab.ListView.Repaint;
       UpdateIconImageIndex(CurrentClient);
     end;
 end;
@@ -1746,7 +1669,7 @@ begin
   if (QuestionDlg('PowerOffPrompt', [CurrentClient.HostName]) = drYes) and
     CurrentClient.PowerOffClient then
     begin
-      ListView.Repaint;
+      ActiveLab.ListView.Repaint;
       UpdateIconImageIndex(CurrentClient);
     end;
 end;
@@ -1852,7 +1775,7 @@ end;
 
 function TServerMainForm.CurrentNotesFileName: string;
 begin
-  Result := GetNotesFileName(CurrentClient.HostName);
+  Result := GetNotesFileName(CurrentClient.GetFullNameLab(PathDelim));
 end;
 
 procedure TServerMainForm.Memo1Exit(Sender: TObject);
@@ -1958,14 +1881,17 @@ begin
       StatusBar.Panels[1].Text := LangStr('GetingStatusClient', 'Geting status on ' + HostName);
       Application.ProcessMessages;
       GetStatus(aStatus);
-      ListView.Repaint;
+      ActiveLab.ListView.Repaint;
     end;
   StatusBar.Panels[1].Text := '';
 end;
 
 procedure TServerMainForm.IconViewTabControlChange(Sender: TObject);
 begin
-
+  ActiveLab := FindLab(IconViewTabControl.Tabs[IconViewTabControl.TabIndex]);
+  if ActiveLab.ListView.Selected <> nil then
+    ListViewSelectItem(ActiveLab.ListView, ActiveLab.ListView.Selected, True);
+  ActiveLab.SetActive;
 end;
 
 

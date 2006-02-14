@@ -469,7 +469,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.716821828700000000
+              Date = 38481.575267465270000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -485,7 +485,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.716822187500000000
+              Date = 38481.575267650460000000
             end
           end
           object DBGrid: THMDBGrid
@@ -721,8 +721,18 @@ object ServerMainForm: TServerMainForm
     Width = 185
     Height = 580
     Align = alLeft
+    BevelInner = bvLowered
     BevelOuter = bvNone
     TabOrder = 2
+    object IconViewTabControl: TTabControl
+      Left = 1
+      Top = 1
+      Width = 183
+      Height = 578
+      Align = alClient
+      TabOrder = 0
+      OnChange = IconViewTabControlChange
+    end
   end
   object MainMenu1: TMainMenu
     Images = ImageList1

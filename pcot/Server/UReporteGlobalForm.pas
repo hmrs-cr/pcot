@@ -28,7 +28,7 @@ unit UReporteGlobalForm;
  *
  *)
 
-{ $Id: UReporteGlobalForm.pas,v 1.8 2005/05/29 18:21:51 hm Exp $ }
+{ $Id: UReporteGlobalForm.pas,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
 
 interface
 
@@ -267,12 +267,12 @@ begin
         Client := TClient(ClientList[C]);
         if CheckBox1.Checked then
         begin
-          OpenDataSet(Self.DataSet, Client.HostName, sRecordTableName);
+          OpenDataSet(Self.DataSet, Client.GetFullNameLab(PathDelim), sRecordTableName);
           PrintGrid(LangStr('RepTit1', 'Tiempo uso ') + Client.HostName, DBGrid, DataSetMontoCobrado, DataSetTiempoUso);
         end;
         if CheckBox2.Checked then
         begin
-          OpenDataSet(Self.DataSet2, Client.HostName, sRecordOtrTableName);
+          OpenDataSet(Self.DataSet2, Client.GetFullNameLab(PathDelim), sRecordOtrTableName);
           PrintGrid2(LangStr('RepTit2', 'Otros ') + Client.HostName, DBGrid2);
           Total := SumarCampo(DataSet2Total);
           FtotalOtros := FTotalOtros + Total;

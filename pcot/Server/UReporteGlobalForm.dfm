@@ -42,14 +42,14 @@ object ReporteGlobalForm: TReporteGlobalForm
       Top = 40
       Width = 186
       Height = 21
-      Date = 38483.7662328125
+      Date = 38483.665198923610000000
     end
     object DatePicker2: THMDatePicker
       Left = 8
       Top = 88
       Width = 186
       Height = 21
-      Date = 38483.7662328125
+      Date = 38483.665198923610000000
     end
   end
   object OkBtn: TButton

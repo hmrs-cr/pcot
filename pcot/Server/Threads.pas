@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.4 2006/01/04 20:12:46 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.5 2006/02/02 19:40:33 ranametal Exp $ }
 
 interface
 
@@ -38,7 +38,7 @@ interface
 
 uses
   SysUtils, Classes, {$IFDEF PCOT_USE_CLX}QForms{$ELSE}Forms{$ENDIF},
-  ClientObject;
+  ClientObject, Labs;
 
 type
   THMPCOTThread = class(TThread)
@@ -50,6 +50,7 @@ type
   TAddClientThread = class(THMPCOTThread)
   private
     FClient: TClient;
+    FLab: TLab;
     GetStatusResult: Boolean;
     GlobalStatus: Integer;
     FGetStatusOnStart: Boolean;
@@ -58,36 +59,37 @@ type
     procedure Execute; override;
   public
     ClientImageIndex: Integer;
-    constructor CreateClient(const ClientId: Integer);
+    constructor CreateClient(aLab: TLab; const ClientId: Integer);
   end;
 
 implementation
 
 uses
-  Utils, ServerMain, IniFiles;
+  Utils, ServerMain;
 
 
 { TAddClientThread }
 
-constructor TAddClientThread.CreateClient(const ClientId: Integer);
+constructor TAddClientThread.CreateClient(aLab: TLab; const ClientId: Integer);
 var
   HostNameFormat: string;
 begin
   inherited Create(True);
+  FLab := aLab;
   FreeOnTerminate := True;
-  HostNameFormat := ServerMainForm.Config.ReadString('Clients', 'HostNameFormat', 'Compu%d');
+  HostNameFormat := FLab.ConfigFile.ReadString('Clients', 'HostNameFormat', 'Compu%d');
   if HostNameFormat = '' then
     HostNameFormat := 'Compu%d';
-  FClient := TClient.Create(Format(HostNameFormat, [ClientId]));
+  FClient := TClient.Create(Format(HostNameFormat, [ClientId]), FLab);
   FClient.ClientId := ClientId;
-  FClient.Port := ServerMainForm.Config.ReadInteger(FClient.HostName,
+  FClient.Port := FLab.ConfigFile.ReadInteger(FClient.HostName,
     'Port', ServerMainForm.Config.ReadInteger('Clients', 'Port', 5120));
   FClient.PreConfigIPAddress := ServerMainForm.Config.ReadString(FClient.HostName, 'IPAddress', '');
   FClient.OnStartTimer := ServerMainForm.ClientStartTimer;
   FClient.OnUpdateTimer := ServerMainForm.ClientUpdateTimer;
   FClient.OnStopTimer := ServerMainForm.ClientStopTimer;
   FClient.OnNotifyInput := ServerMainForm.NotifyInput;
-  FGetStatusOnStart := ServerMainForm.Config.ReadBool('Clients', 'GetStatusOnStart', True);
+  FGetStatusOnStart := FLab.ConfigFile.ReadBool('Clients', 'GetStatusOnStart', True);
 end;
 
 procedure TAddClientThread.Execute;
@@ -95,7 +97,6 @@ begin
  if (not DebugMode) and (FGetStatusOnStart) then
     GetStatusResult := FClient.GetStatus(GlobalStatus, False);
   Synchronize(AddClientIcon);
-//  Synchronize(TestMierda);
 end;
 
 procedure TAddClientThread.AddClientIcon;
@@ -117,7 +118,7 @@ procedure TAddClientThread.AddClientIcon;
   end;
 
 begin
-  with ServerMainForm.ListView.Items.Add do
+  with FLab.ListView.Items.Add do
   begin
     Caption := FClient.HostName;
     ImageIndex := ClientImageIndex;
@@ -144,18 +145,11 @@ begin
   end;
 
 {$IFDEF PCOT_USE_CLX}
-  SerVerMainForm.ListView.Sort := False;
-  SerVerMainForm.ListView.Sort := True;
+  FLab.ListView.Sort := False;
+  FLab.ListView.Sort := True;
 {$ENDIF}  
 
   ServerMainForm.UpdateIconImageIndex(FClient);
 end;
-
-{procedure TAddClientThread.TestMierda;
-begin
-  if not DebugMode then
-    GetStatusResult := FClient.GetStatus(GlobalStatus, False);
-  Synchronize(AddClientIcon);
-end;}
 
 end.
