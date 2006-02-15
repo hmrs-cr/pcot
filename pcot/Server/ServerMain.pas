@@ -3,7 +3,7 @@ unit ServerMain;
  *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
  *
  *******************************************************************************
- *   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+ *   Copyright (c) 2004-2006  Hector Mauricio Rodríguez Segura
  *   ranametal at users dot sourceforge dot net
  *
  *   This software is provided 'as-is', without any express or implied warranty.
@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.20 2006/02/14 01:48:52 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.21 2006/02/14 19:51:07 ranametal Exp $ }
 
 interface
 
@@ -208,6 +208,14 @@ type
     Button1: TButton;
     SlowUpdateClientStatusCmd: TAction;
     IconViewTabControl: TTabControl;
+    TabControlPopupMenu: TPopupMenu;
+    TabPositionMenuItem: TMenuItem;
+    TabPosTopMenuItem: TMenuItem;
+    TabPosBottomMenuItem: TMenuItem;
+    TabPosLeftMenuItem: TMenuItem;
+    TabPosRightMenuItem: TMenuItem;
+    N9: TMenuItem;
+    ConfigLabMenuItem: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -267,6 +275,7 @@ type
     procedure Button1Click(Sender: TObject);
     procedure SlowUpdateClientStatusCmdExecute(Sender: TObject);
     procedure IconViewTabControlChange(Sender: TObject);
+    procedure TabPosMenuItemClick(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -293,6 +302,7 @@ type
     procedure ListViewDragOver(Sender, Source: TObject; X, Y: Integer;
       State: TDragState; var Accept: Boolean);
     procedure ListViewDragDrop(Sender, Source: TObject; X, Y: Integer);
+    procedure ViewLabMenuItemClick(Sender: TObject);
     procedure ListViewDblClick(Sender: TObject);
 {$IFDEF PCOT_USE_CLX}
     procedure CambiarEstilo(Sender: TObject);
@@ -589,6 +599,7 @@ var
 {$ENDIF}
 var
   S: string;
+  C: Integer;
 begin
   try
     Config := TIniFile.Create(GetConfigFileName);
@@ -609,13 +620,14 @@ begin
       Application.Terminate;
     end;
 
-    LangFileName := GetLangPath + UIConfig.ReadString('Config', 'Language', 'Español') + '.lng';
+    LangFileName := GetLangPath + UIConfig.ReadString('Config', 'Language',
+      Config.ReadString('GUI', 'DefaultLang', 'Español')) + '.lng';
 
     with TTimer.Create(Self) do
     begin
       OnTimer := SaveStatusFileTimer;
       Interval := 60 * 1000;
-      Enabled := True; 
+      Enabled := True;
     end;
 
   {$IFNDEF PCOT_USE_CLX}
@@ -624,10 +636,16 @@ begin
   {$ENDIF}
 
     CreateLabs;
-    
+
     try
       IconViewTabControl.TabPosition := TTabPosition(UIConfig.ReadInteger('Status',
         'IconViewTabPosition', Ord(tpBottom)));
+      for C := 0 to TabPositionMenuItem.Count - 1 do
+        if TTabPosition(TabPositionMenuItem.Items[C].Tag) = IconViewTabControl.TabPosition then
+        begin
+          TabPositionMenuItem.Items[C].Checked := True;
+          Break;
+        end;
       IconViewTabControl.MultiLine := UIConfig.ReadBool('Status',
         'IconViewTabMultiline', False);
     except
@@ -665,6 +683,7 @@ begin
     InitFont(Self);
     TranslateActionList(ControlActionList);
     TranslateTopMenu(MainMenu1);
+    TranslePopupMenu(TabControlPopupMenu);
     TranslateControls(Self);
     TranslateColumns(DBGrid);
     Caption := LangStr('MainFormCaption', Caption);
@@ -722,7 +741,8 @@ begin
     ShowScreenTabCmd.ShortCut := TextToShortCut(Config.ReadString('GUI', 'ScreenButtonHotKey', 'Ctrl+F3'));
     ShowInfoTabCmd.ShortCut := TextToShortCut(Config.ReadString('GUI', 'InfoButtonHotKey', 'F4'));
 
-    Caption := UIConfig.ReadString('Misc', 'MainWindowCaption', Caption);
+    Caption := UIConfig.ReadString('Config', 'MainWindowCaption',
+      Config.ReadString('GUI', 'DefaultMainWindowCaption', Caption));
     Application.Title := Caption;
 
     try CheckForUpdateNewProc except end;
@@ -1571,14 +1591,17 @@ end;
 procedure TServerMainForm.ShowOptionsMenuItemClick(Sender: TObject);
 var
   DefStartCounter, DefClientCount, DefClientPort: Integer;
-//  DefTarifa: Double;
 begin
+  if Config.ReadBool('GUI', 'NoConfigDialog', True) then
+  begin
+    ErrorDlg('NoConfigDialogMsg', [GetConfigFileName]);
+    Abort;
+  end;
   with TConfigForm.Create(Self) do
   try
     DefStartCounter := ActiveLab.ConfigFile.ReadInteger('Clients', 'StartCounter', 1);
     DefClientCount := ActiveLab.ConfigFile.ReadInteger('Clients', 'ClientCount', 4);
     DefClientPort := ActiveLab.ConfigFile.ReadInteger('Clients', 'Port', 5120);
-//    DefTarifa := Config.ReadFloat('Tarifas', 'Hora', 300);
     HostNameFormatEdit.Text := ActiveLab.ConfigFile.ReadString('Clients', 'HostNameFormat', 'Compu%d');
     StartCounterEdit.Text := IntToStr(DefStartCounter);
     ClientCountEdit.Text := IntToStr(DefClientCount);
@@ -1904,6 +1927,21 @@ begin
   ActiveLab.SetActive;
 end;
 
+procedure TServerMainForm.TabPosMenuItemClick(Sender: TObject);
+begin
+  with TMenuItem(Sender) do
+  begin
+    Checked := True;
+    IconViewTabControl.TabPosition := TTabPosition(Tag);
+    UIConfig.WriteInteger('Status', 'IconViewTabPosition', Tag);
+  end;
+end;
+
+procedure TServerMainForm.ViewLabMenuItemClick(Sender: TObject);
+begin
+  IconViewTabControl.TabIndex :=IconViewTabControl.Tabs.IndexOf(TLab(TMenuItem(Sender).Tag).LabName);
+  IconViewTabControlChange(IconViewTabControl);
+end;
 
 {$IFDEF LINUX}
 var

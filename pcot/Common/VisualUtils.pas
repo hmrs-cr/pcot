@@ -3,7 +3,7 @@ unit VisualUtils;
  *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
  *
  *******************************************************************************
- *   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+ *   Copyright (c) 2004-2006  Hector Mauricio Rodríguez Segura
  *   ranametal at users dot sourceforge dot net
  *
  *   This software is provided 'as-is', without any express or implied warranty.
@@ -30,7 +30,7 @@ unit VisualUtils;
  *
  *)
 
-{ $Id: VisualUtils.pas,v 1.2 2005/12/30 00:46:42 ranametal Exp $ }
+{ $Id: VisualUtils.pas,v 1.3 2006/02/11 00:39:16 ranametal Exp $ }
 
 interface
 
@@ -100,7 +100,9 @@ function SaveBitmapAsPNG(Bitmap: TBitmap; Stream: TStream): string; overload
 
 
 procedure TranslateActionList(ActionList: TActionList);
+procedure TranslateMenuItem(MenuItem: TMenuItem);
 procedure TranslateTopMenu(Menu: TMenu);
+procedure TranslePopupMenu(Menu: TPopupMenu);
 procedure TranslateControls(AOwner: TWinControl);
 
 function IsShiftPressed: Boolean;
@@ -307,29 +309,33 @@ begin
   end;
 end;
 
-procedure TranslateTopMenu(Menu: TMenu);
-
-  procedure TranslateMenuItem(MenuItem: TMenuItem);
-  var
-    C: Integer;
-    STmp: string;
+procedure TranslateMenuItem(MenuItem: TMenuItem);
+var
+  C: Integer;
+  STmp: string;
+begin
+  if not MenuItem.IsLine and (MenuItem.Action = nil) then
   begin
-    if not MenuItem.IsLine and (MenuItem.Action = nil) then
-    begin
-      sTmp := LangStr(MenuItem.Name, MenuItem.Caption);
-      MenuItem.Caption := ExtractStr(sTmp, '|');
-      MenuItem.ShortCut := TextToShortCut(ExtractStr(sTmp, '|'));
-      MenuItem.Hint := ExtractStr(sTmp, '|');
-    end;
-    for C := 0 to MenuItem.Count - 1 do
-      TranslateMenuItem(MenuItem.Items[C]);
+    sTmp := LangStr(MenuItem.Name, MenuItem.Caption);
+    MenuItem.Caption := ExtractStr(sTmp, '|');
+    MenuItem.ShortCut := TextToShortCut(ExtractStr(sTmp, '|'));
+    MenuItem.Hint := ExtractStr(sTmp, '|');
   end;
+  for C := 0 to MenuItem.Count - 1 do
+    TranslateMenuItem(MenuItem.Items[C]);
+end;
 
+procedure TranslateTopMenu(Menu: TMenu);
 var
   C: Integer;
 begin
   for C := 0 to Menu.Items.Count - 1 do
     TranslateMenuItem(Menu.Items[C]);
+end;
+
+procedure TranslePopupMenu(Menu: TPopupMenu);
+begin
+  TranslateMenuItem(Menu.Items);
 end;
 
 procedure TranslateActionList(ActionList: TActionList);

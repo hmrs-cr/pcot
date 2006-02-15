@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.5 2006/02/06 21:04:14 ranametal Exp $ }
+; { $Id: server.nsi,v 1.6 2006/02/08 02:49:10 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -112,7 +112,7 @@ Function ConfigPage2
   !insertmacro MUI_HEADER_TEXT "$(PCOT_CONGIG_PAGE_TITLE)" "$(PCOT_CONFIG_PAGE_SUBTITLE)"
   !insertmacro MUI_INSTALLOPTIONS_EXTRACT "server-config-page2.ini"
 
-  ReadINIStr $R0 "$INSTDIR\Work\pcot-ui.ini" "Misc" "MainWindowCaption"
+  ReadINIStr $R0 "$INSTDIR\pcot.ini" "GUI" "DefaultMainWindowCaption"
   IfErrors 0 +2
     StrCpy $R0 "HM PCOT (server)"
   !insertmacro MUI_INSTALLOPTIONS_WRITE "server-config-page2.ini" "Field 6" "State" "$R0"
@@ -132,7 +132,7 @@ FunctionEnd
 
 Function ConfigPageLeave2
   !insertmacro MUI_INSTALLOPTIONS_READ $R0 "server-config-page2.ini" "Field 6" "State"
-  WriteINIStr "$INSTDIR\Work\pcot-ui.ini" "Misc" "MainWindowCaption" $R0
+  WriteINIStr "$INSTDIR\Work\pcot.ini" "GUI" "DefaultMainWindowCaption" $R0
 
   !insertmacro MUI_INSTALLOPTIONS_READ $R0 "server-config-page2.ini" "Field 7" "State"
   WriteINIStr "$INSTDIR\tarifas.ini" "Default" "MontoXHora" $R0
@@ -214,7 +214,7 @@ Section -Post
   ExecWait '"$INSTDIR\pcots.exe" -setupacls'
   ExecWait '"$INSTDIR\pcots.exe" -setup-userkey'
   SetDetailsPrint lastused
-  WriteINIStr "$INSTDIR\Work\pcot-ui.ini" "Misc" "Language" "$(PCOT_LANG_NAME)"
+  WriteINIStr "$INSTDIR\Work\pcot.ini" "GUI" "DefaultLang" "$(PCOT_LANG_NAME)"
 SectionEnd
 
 
@@ -250,9 +250,11 @@ Section Uninstall
   Delete "$INSTDIR\pcot.ini"
   Delete "$INSTDIR\Work\pcot-ui.ini"
   Delete "$INSTDIR\Work\exception.log"
+  Delete "$INSTDIR\Work\pcots.status"
 
   RMDir /r "$INSTDIR\Work\screenshots"
   RMDir /r "$INSTDIR\Work\data"
+  RMDir /r "$INSTDIR\Work\Labs"
   RMDir "$INSTDIR\Work"
   RMDir "$INSTDIR\Lang"
   RMDir "$INSTDIR"

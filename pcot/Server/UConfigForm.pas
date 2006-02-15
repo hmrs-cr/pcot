@@ -3,7 +3,7 @@ unit UConfigForm;
  *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
  *
  *******************************************************************************
- *   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+ *   Copyright (c) 2004-2006  Hector Mauricio Rodríguez Segura
  *   ranametal at users dot sourceforge dot net
  *
  *   This software is provided 'as-is', without any express or implied warranty.
@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.2 2006/02/14 00:41:35 ranametal Exp $ }
 
 interface
 
@@ -146,7 +146,7 @@ begin
   PageControl1.ActivePageIndex := 0;
   TreeViewChange(TreeView, TreeView.Items[PageControl1.ActivePageIndex]);
   InitFont(Self);
-  Caption := LangStr('ConfigFormCaption', Caption);
+  Caption := LangStr('ConfigFormCaption', Caption) + Format(' - [%s]', [ActiveLab.LabName]);
 end;
 
 procedure TConfigForm.TreeViewChange(Sender: TObject; Node: TTreeNode);

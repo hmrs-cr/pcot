@@ -1,6 +1,6 @@
 object ServerMainForm: TServerMainForm
-  Left = 35
-  Top = 50
+  Left = 361
+  Top = 9
   Width = 907
   Height = 645
   Caption = 'HM PCOT Server'
@@ -469,7 +469,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.575267465270000000
+              Date = 38481.547214988420000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -485,7 +485,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.575267650460000000
+              Date = 38481.547214988420000000
             end
           end
           object DBGrid: THMDBGrid
@@ -723,6 +723,7 @@ object ServerMainForm: TServerMainForm
     Align = alLeft
     BevelInner = bvLowered
     BevelOuter = bvNone
+    PopupMenu = TabControlPopupMenu
     TabOrder = 2
     object IconViewTabControl: TTabControl
       Left = 1
@@ -730,6 +731,8 @@ object ServerMainForm: TServerMainForm
       Width = 183
       Height = 578
       Align = alClient
+      HotTrack = True
+      PopupMenu = TabControlPopupMenu
       TabOrder = 0
       OnChange = IconViewTabControlChange
     end
@@ -2545,6 +2548,37 @@ object ServerMainForm: TServerMainForm
     end
     object tblRegistroVentasPRECIO: TFloatField
       FieldName = 'PRECIO'
+    end
+  end
+  object TabControlPopupMenu: TPopupMenu
+    Left = 361
+    Top = 385
+    object ConfigLabMenuItem: TMenuItem
+      OnClick = ShowOptionsMenuItemClick
+    end
+    object N9: TMenuItem
+      Caption = '-'
+    end
+    object TabPositionMenuItem: TMenuItem
+      object TabPosTopMenuItem: TMenuItem
+        RadioItem = True
+        OnClick = TabPosMenuItemClick
+      end
+      object TabPosBottomMenuItem: TMenuItem
+        Tag = 1
+        RadioItem = True
+        OnClick = TabPosMenuItemClick
+      end
+      object TabPosLeftMenuItem: TMenuItem
+        Tag = 2
+        RadioItem = True
+        OnClick = TabPosMenuItemClick
+      end
+      object TabPosRightMenuItem: TMenuItem
+        Tag = 3
+        RadioItem = True
+        OnClick = TabPosMenuItemClick
+      end
     end
   end
 end

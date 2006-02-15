@@ -30,7 +30,7 @@ unit Labs;
  *
  *)
 
-{ $Id: Labs.pas,v 1.2 2006/02/14 01:48:52 ranametal Exp $ }
+{ $Id: Labs.pas,v 1.3 2006/02/14 19:51:07 ranametal Exp $ }
 
 interface
 
@@ -39,9 +39,9 @@ interface
 uses
   Classes, SysUtils, Controls, IniFiles,
 {$IFDEF PCOT_USE_CLX}
-  QComCtrls,
+  QMenus, QComCtrls,
 {$ELSE}
-  ComCtrls
+  Menus, ComCtrls
 {$ENDIF} ;
 
 type
@@ -54,9 +54,11 @@ type
     FConfigFile: TIniFile;
     FMustGetStatus: Boolean;
     FLabName: string;
+    FLabViewMenuItem: TMenuItem;
+    procedure SetLabName(const Value: string);
   public
     property ListView: TPCOTListView read FListView;
-    property LabName: string read FLabName;
+    property LabName: string read FLabName write SetLabName;
     property ConfigFile: TIniFile read FConfigFile;
     constructor Create(const ConfigFileName: string);
     destructor Destroy; override;
@@ -68,6 +70,9 @@ var
   LabList: TList = nil;
   ActiveLab: TLab;
 
+const
+  sLabNameDefault = 'Default';
+
 function FindLab(const LabName: string): TLab;
 procedure CreateLabs;
 implementation
@@ -76,6 +81,9 @@ uses
 {$IFDEF MSWINDOWS}
    ShellAPI, ShlObj
 {$ENDIF} ;
+
+var
+  gLabViewSeparatorMenuItem: TMenuItem = nil;
 
 function FindLab(const LabName: string): TLab;
 var
@@ -99,14 +107,22 @@ begin
   WorkPath := GetWorkPath + 'Labs' + PathDelim;
   aResult := FindFirst(WorkPath + '*', faDirectory, SR);
   try
-    while aResult = 0 do
+    if ServerMainForm.Config.ReadBool('GUI', 'AllowMultyLabs', True) then
     begin
-      if (SR.Name <> '.') and (SR.Name <> '..') and DirectoryExists(WorkPath + SR.Name) then
-        TLab.Create(IncludeTrailingPathDelimiter(WorkPath + SR.Name) + 'config.ini');
-      aResult := FindNext(SR);
+      while aResult = 0 do
+      begin
+        if (SR.Name <> '.') and (SR.Name <> '..') and DirectoryExists(WorkPath + SR.Name) then
+          TLab.Create(IncludeTrailingPathDelimiter(WorkPath + SR.Name) + 'config.ini');
+        aResult := FindNext(SR);
+      end;
     end;
     if (LabList = nil) or (LabList.Count = 0) then
-      TLab.Create(GetConfigFileName);
+    with TLab.Create(GetConfigFileName) do
+    begin
+      LabName := sLabNameDefault;
+      FreeAndNil(FLabViewMenuItem);
+      FreeAndNil(gLabViewSeparatorMenuItem);
+    end;
   finally
     FindClose(SR);
   end;
@@ -141,6 +157,7 @@ begin
   FListView.OnCompare := ServerMainForm.ListViewCompare;
   FListView.OnInfoTip := ServerMainForm.ListViewInfoTip;
   FListView.OnCustomDrawItem := ServerMainForm.ListViewCustomDrawItem;
+  FListView.HideSelection := False;
 {$ENDIF}
   FListView.OnSelectItem := ServerMainForm.ListViewSelectItem;
   FListView.OnDragOver := ServerMainForm.ListViewDragOver;
@@ -149,10 +166,25 @@ begin
   // Check this ********
   FListView.OnDblClick := ServerMainForm.ListViewDblClick;
 {$ENDIF}
+
   FLabName := FConfigFile.ReadString('Options', 'LabName',
      ExtractFileName(ExtractFileDir(ConfigFileName)));
   ServerMainForm.IconViewTabControl.Tabs.AddObject(FLabName, Self);
   FListView.Items.Clear;
+
+  if gLabViewSeparatorMenuItem = nil then
+  begin
+    gLabViewSeparatorMenuItem := TMenuItem.Create(ServerMainForm);
+    gLabViewSeparatorMenuItem.Caption := '-';
+    ServerMainForm.ShowMenu.Add(gLabViewSeparatorMenuItem);
+  end;
+
+  FLabViewMenuItem := TMenuItem.Create(ServerMainForm);
+  FLabViewMenuItem.Caption := FLabName;
+  FLabViewMenuItem.RadioItem := True;
+  FLabViewMenuItem.Tag := Integer(Self);
+  FLabViewMenuItem.OnClick := ServerMainForm.ViewLabMenuItemClick;
+  ServerMainForm.ShowMenu.Add(FLabViewMenuItem);
 end;
 
 destructor TLab.Destroy;
@@ -230,10 +262,26 @@ begin
     GetAllMachinesStatus;
     FMustGetStatus := False;
   end;
+  if FLabViewMenuItem <> nil then
+    FLabViewMenuItem.Checked := True;
 {$IFNDEF PCOT_USE_CLX}
   ListView.Arrange(arAlignTop);
   ListView.CustomSort(nil, 0);
 {$ENDIF}
+end;
+
+procedure TLab.SetLabName(const Value: string);
+var
+  I: Integer;
+begin
+  if Value <> FLabName then
+  begin
+    I := ServerMainForm.IconViewTabControl.Tabs.IndexOf(FLabName);
+    if I <> -1 then
+      ServerMainForm.IconViewTabControl.Tabs[I] := Value;
+    FLabViewMenuItem.Caption := Value;  
+    FLabName := Value;
+  end;
 end;
 
 initialization
