@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.7 2006/02/15 23:03:31 ranametal Exp $ }
+; { $Id: server.nsi,v 1.8 2006/02/16 03:13:40 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -193,6 +193,7 @@ Section "main" SEC01
   SetOverwrite ifnewer
   File "..\..\Server\pcots.exe"
   File "..\..\Server\pcotsc.exe"
+  File "..\..\Server\manual-pdf.pdf"
   CreateShortCut "$DESKTOP\HMPC OverTime.lnk" "$INSTDIR\pcots.exe"
   SetOverwrite off
   File /oname=pcot.ini "..\..\Server\default-config.ini"
@@ -246,6 +247,7 @@ Section Uninstall
   Delete "$INSTDIR\Lang\*.lng"
   Delete "$INSTDIR\pcots.exe"
   Delete "$INSTDIR\pcotsc.exe"
+  Delete "$INSTDIR\manual-pdf.pdf"
   Delete "$DESKTOP\HMPC OverTime.lnk"
   Delete "$INSTDIR\pcot.ini"
   Delete "$INSTDIR\Work\pcot-ui.ini"

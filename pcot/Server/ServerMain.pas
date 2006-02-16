@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.23 2006/02/16 03:13:40 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.24 2006/02/16 03:34:16 ranametal Exp $ }
 
 interface
 
@@ -216,6 +216,8 @@ type
     TabPosRightMenuItem: TMenuItem;
     N9: TMenuItem;
     ConfigLabMenuItem: TMenuItem;
+    N10: TMenuItem;
+    ManualMenuItem: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -276,6 +278,7 @@ type
     procedure SlowUpdateClientStatusCmdExecute(Sender: TObject);
     procedure IconViewTabControlChange(Sender: TObject);
     procedure TabPosMenuItemClick(Sender: TObject);
+    procedure ManualMenuItemClick(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -1834,10 +1837,10 @@ end;
 procedure TServerMainForm.ClientSysInfoLabelsSetUknow;
 begin
   OSLabel.Caption := LangStr('Unknow');
-  UsrLabel.Caption := LangStr('Unknow');
-  Memlabel.Caption := LangStr('Unknow');
-  ResourceLabel.Caption := LangStr('Unknow');
-  ProcLabel.Caption := LangStr('Unknow');
+  UsrLabel.Caption := OSLabel.Caption;
+  Memlabel.Caption := OSLabel.Caption;
+  ResourceLabel.Caption := OSLabel.Caption;
+  ProcLabel.Caption := OSLabel.Caption;
 end;
 
 procedure TServerMainForm.UpdateClientSysInfoLabels;
@@ -1914,6 +1917,15 @@ begin
   IconViewTabControl.TabIndex :=IconViewTabControl.Tabs.IndexOf(TLab(TMenuItem(Sender).Tag).LabName);
   IconViewTabControlChange(IconViewTabControl);
 end;
+
+procedure TServerMainForm.ManualMenuItemClick(Sender: TObject);
+begin
+{$IFDEF MSWINDOWS}
+  ShellExecute(Handle, nil, PChar(ExtractFilePath(ParamStr(0)) +
+    'manual-pdf.pdf'), nil, nil, SW_NORMAL);
+{$ENDIF}
+end;
+
 
 {$IFDEF LINUX}
 var

@@ -469,7 +469,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.547214988420000000
+              Date = 38481.564403391200000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -485,7 +485,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.547214988420000000
+              Date = 38481.564403564810000000
             end
           end
           object DBGrid: THMDBGrid
@@ -801,6 +801,12 @@ object ServerMainForm: TServerMainForm
     end
     object HelpMenu: TMenuItem
       Caption = 'Ayuda'
+      object ManualMenuItem: TMenuItem
+        OnClick = ManualMenuItemClick
+      end
+      object N10: TMenuItem
+        Caption = '-'
+      end
       object AboutMenuItem: TMenuItem
         Caption = 'Acerca de...'
         OnClick = AboutMenuItemClick
