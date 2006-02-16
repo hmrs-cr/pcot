@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.6 2006/02/08 02:49:10 ranametal Exp $ }
+; { $Id: server.nsi,v 1.7 2006/02/15 23:03:31 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -132,7 +132,7 @@ FunctionEnd
 
 Function ConfigPageLeave2
   !insertmacro MUI_INSTALLOPTIONS_READ $R0 "server-config-page2.ini" "Field 6" "State"
-  WriteINIStr "$INSTDIR\Work\pcot.ini" "GUI" "DefaultMainWindowCaption" $R0
+  WriteINIStr "$INSTDIR\pcot.ini" "GUI" "DefaultMainWindowCaption" $R0
 
   !insertmacro MUI_INSTALLOPTIONS_READ $R0 "server-config-page2.ini" "Field 7" "State"
   WriteINIStr "$INSTDIR\tarifas.ini" "Default" "MontoXHora" $R0
@@ -214,7 +214,7 @@ Section -Post
   ExecWait '"$INSTDIR\pcots.exe" -setupacls'
   ExecWait '"$INSTDIR\pcots.exe" -setup-userkey'
   SetDetailsPrint lastused
-  WriteINIStr "$INSTDIR\Work\pcot.ini" "GUI" "DefaultLang" "$(PCOT_LANG_NAME)"
+  WriteINIStr "$INSTDIR\pcot.ini" "GUI" "DefaultLang" "$(PCOT_LANG_NAME)"
 SectionEnd
 
 

@@ -30,7 +30,7 @@ unit Labs;
  *
  *)
 
-{ $Id: Labs.pas,v 1.3 2006/02/14 19:51:07 ranametal Exp $ }
+{ $Id: Labs.pas,v 1.4 2006/02/15 23:05:05 ranametal Exp $ }
 
 interface
 
@@ -119,9 +119,9 @@ begin
     if (LabList = nil) or (LabList.Count = 0) then
     with TLab.Create(GetConfigFileName) do
     begin
-      LabName := sLabNameDefault;
       FreeAndNil(FLabViewMenuItem);
       FreeAndNil(gLabViewSeparatorMenuItem);
+      LabName := sLabNameDefault;
     end;
   finally
     FindClose(SR);
@@ -279,7 +279,8 @@ begin
     I := ServerMainForm.IconViewTabControl.Tabs.IndexOf(FLabName);
     if I <> -1 then
       ServerMainForm.IconViewTabControl.Tabs[I] := Value;
-    FLabViewMenuItem.Caption := Value;  
+    if FLabViewMenuItem <> nil then
+      FLabViewMenuItem.Caption := Value;  
     FLabName := Value;
   end;
 end;

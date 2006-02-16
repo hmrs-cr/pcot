@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.21 2006/02/14 19:51:07 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.22 2006/02/15 23:05:05 ranametal Exp $ }
 
 interface
 
@@ -571,25 +571,6 @@ procedure TServerMainForm.FormCreate(Sender: TObject);
   end;
 
 {$IFNDEF PCOT_USE_CLX}
-  procedure FixXPToolBarButtons(Component: TComponent);
-  var
-    X, C: Integer;
-  begin
-    if not IsWinXP then Exit;
-    // Esto es para arreglar un "bug" en los botones de la barra de heramientas que
-    // es causado por la VCL cuando se usa en WinXP
-    for C := 0 to Component.ComponentCount - 1 do
-      if Component.Components[C] is TToolbar then
-      with TToolbar(Component.Components[C]) do
-      for X := 0 to ButtonCount - 1 do
-      begin
-        // Si el boton tiene el estilo tbsDropDown y se quita csCaptureMouse por
-        // algun estraño motivo no se ejecuta el evento OnClick del boton.
-        if Buttons[X].Style <> tbsDropDown then
-          Buttons[X].ControlStyle := Buttons[X].ControlStyle - [csCaptureMouse];
-      end;
-  end;
-
 var
   SHInfo: TSHFileInfo;
 {$ELSE}
@@ -612,13 +593,8 @@ begin
     RexecServer.Bindings.Items[0].Port := Config.ReadInteger('Bind', 'Port', 5121);
     RexecServer.DefaultPort := RexecServer.Bindings.Items[0].Port;
 
-    try
-      if not DebugMode then
-        RexecServer.Active := True;
-    except
-      Application.HandleException(Self);
-      Application.Terminate;
-    end;
+    if not DebugMode then
+      RexecServer.Active := True;
 
     LangFileName := GetLangPath + UIConfig.ReadString('Config', 'Language',
       Config.ReadString('GUI', 'DefaultLang', 'Español')) + '.lng';
@@ -630,13 +606,12 @@ begin
       Enabled := True;
     end;
 
-  {$IFNDEF PCOT_USE_CLX}
+{$IFNDEF PCOT_USE_CLX}
     SysImageList.Handle := SHGetFileInfo('', 0, SHInfo, SizeOf(TSHFileInfo),
       SHGFI_SYSICONINDEX or SHGFI_LARGEICON);
-  {$ENDIF}
+{$ENDIF}
 
     CreateLabs;
-
     try
       IconViewTabControl.TabPosition := TTabPosition(UIConfig.ReadInteger('Status',
         'IconViewTabPosition', Ord(tpBottom)));
@@ -674,11 +649,7 @@ begin
     Memo1.Width := UIConfig.ReadInteger('Status', 'NotesWidth', Memo1.Width);
     Panel1.Height := UIConfig.ReadInteger('Status', 'AddPanelHeight',Panel1.Height);
 
-    Splitter1Moved(nil);
-
-{$IFNDEF PCOT_USE_CLX}
-    FixXPToolBarButtons(Self);
-{$ENDIF}
+    Splitter1Moved(Splitter1);
 
     InitFont(Self);
     TranslateActionList(ControlActionList);
@@ -691,13 +662,10 @@ begin
     if S <> 'SystemDefault' then
       CurrencyString := S;
 
-  {$IFDEF PCOT_USE_CLX}
-  {$IFDEF LINUX}
-    // TApplication.Effects no existe en la CLX de Delphi 6 pero si en la
-    // de Kylix 3
+{$IFDEF PCOT_USE_CLX}
     Application.Effects := [UIEffect_UI_AnimateMenu, {UIEffect_UI_FadeMenu,}
       UIEffect_UI_AnimateCombo, UIEffect_UI_AnimateTooltip];
-  {$ENDIF}
+      
     Estilo1 := TMenuItem.Create(Self);
     Estilo1.Caption := '-';
     ShowMenu.Add(Estilo1);
@@ -717,9 +685,9 @@ begin
       if UIConfig.ReadString('Status', 'GUIStyle', 'dsWindows') = MenuItem.Caption then
         CambiarEstilo(MenuItem);
     end;
-  {$ENDIF}
+{$ENDIF}
 
-  {$IFDEF LINUX}
+{$IFDEF LINUX}
     S := IntToStr(getpid);
     with TFileStream.Create(PIDFileName, fmCreate) do
     try
@@ -727,11 +695,11 @@ begin
     finally
       Free;
     end;
-  {$ENDIF}
+{$ENDIF}
 
-  {$IFDEF PCOT_USE_KASSANDRA}
+{$IFDEF PCOT_USE_KASSANDRA}
     try StartKassandraServer; except end;
-  {$ENDIF}
+{$ENDIF}
 
     ControlTabSheet.TabVisible := Config.ReadBool('GUI', 'ControlButtonVisible', True);
     ScreenShotTabSheet.TabVisible := Config.ReadBool('GUI', 'ScreenButtonVisible', False);
