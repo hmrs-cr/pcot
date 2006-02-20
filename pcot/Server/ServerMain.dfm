@@ -1,6 +1,6 @@
 object ServerMainForm: TServerMainForm
-  Left = 361
-  Top = 9
+  Left = 35
+  Top = 19
   Width = 907
   Height = 645
   Caption = 'HM PCOT Server'
@@ -469,7 +469,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.564403391200000000
+              Date = 38481.689264675920000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -485,7 +485,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.564403564810000000
+              Date = 38481.689264675920000000
             end
           end
           object DBGrid: THMDBGrid
