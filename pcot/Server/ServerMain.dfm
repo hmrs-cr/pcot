@@ -121,6 +121,7 @@ object ServerMainForm: TServerMainForm
           Align = alClient
           BevelOuter = bvLowered
           Caption = '00:55:22'
+          FullRepaint = False
           Font.Charset = ANSI_CHARSET
           Font.Color = clMaroon
           Font.Height = -64
@@ -469,7 +470,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.689264675920000000
+              Date = 38481.830727534730000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -485,7 +486,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.689264675920000000
+              Date = 38481.830727534730000000
             end
           end
           object DBGrid: THMDBGrid
@@ -723,6 +724,7 @@ object ServerMainForm: TServerMainForm
     Align = alLeft
     BevelInner = bvLowered
     BevelOuter = bvNone
+    FullRepaint = False
     PopupMenu = TabControlPopupMenu
     TabOrder = 2
     object IconViewTabControl: TTabControl

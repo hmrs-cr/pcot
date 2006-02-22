@@ -30,7 +30,7 @@ unit UMain;
  *   También en este archivo se encuentra la mayor parte del cuerpo del programa.
  *)
 
-{ $Id: UMain.pas,v 1.6 2006/02/07 20:35:35 ranametal Exp $ }
+{ $Id: UMain.pas,v 1.7 2006/02/09 02:12:31 ranametal Exp $ }
 
 interface
 
@@ -597,13 +597,13 @@ begin
 
   HostNameLabel.Font.Size := 22;
 
-  Application.Title := sVersionStr + ' (client)';
+  Application.Title := '';
 {$IFNDEF PCOT_USE_CLX}
   with FNotifyIconData do
   begin
     cbSize := SizeOf(TNotifyIconData);
     hIcon := Application.Icon.Handle;
-    StrPCopy(szTip, Application.Title);
+    StrPCopy(szTip, sVersionStr + ' (client)');
     Wnd := Handle;
     uCallbackMessage := WM_ICONTRAY;
     uID := 1;

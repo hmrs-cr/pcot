@@ -30,7 +30,7 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.6 2006/02/08 22:58:09 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.7 2006/02/14 01:48:52 ranametal Exp $ }
 
 interface
 uses
@@ -106,6 +106,8 @@ function AddPeriod(const S: string): string;
 
 function StreamIsPNGImage(Stream: TStream): Boolean;
 procedure ShowURL(const URL: string);
+
+//procedure EjectCDTray(Close: Boolean = False);
 implementation
 
 uses
@@ -114,7 +116,7 @@ uses
   , Libc
 {$ENDIF}
 {$IFDEF MSWINDOWS}
-  , Registry, ShellAPI
+  , Registry, ShellAPI, //MMSystem
 {$ENDIF}
 ;
 
@@ -135,6 +137,52 @@ begin
     { nada }
   end;
 end;
+
+
+(*
+type
+   TVolumeRec = record
+     case Integer of
+       0: (LongVolume: Longint) ;
+       1: (LeftVolume, RightVolume : Word) ;
+     end;
+
+const DeviceIndex=5
+       {0:Wave
+        1:MIDI
+        2:CDAudio
+        3:Line-In
+        4:Microphone
+        5:Master
+        6:PC-loudspeaker}
+
+procedure SetVolume(aVolume:Byte) ;
+var Vol: TVolumeRec;
+begin
+   Vol.LeftVolume := aVolume shl 8;
+   Vol.RightVolume:= Vol.LeftVolume;
+   auxSetVolume(UINT(DeviceIndex), Vol.LongVolume) ;
+end;
+
+function GetVolume:Cardinal;
+var Vol: TVolumeRec;
+begin
+   AuxGetVolume(UINT(DeviceIndex),@Vol.LongVolume) ;
+   Result:=(Vol.LeftVolume + Vol.RightVolume) shr 9;
+end;
+
+procedure EjectCDTray(Close: Boolean = False);
+begin
+{$IFDEF MSWINDOWS}
+  if Close then
+    mciSendString('Set cdaudio door closed wait', nil, 0, GetForegroundWindow)
+  else
+    mciSendString('Set cdaudio door open wait', nil, 0, GetForegroundWindow);
+{$ENDIF}
+{$IFDEF LINUX}
+  { TODO: Implementar }
+{$ENDIF}
+end; *)
 
 // Muestra la URL especificada en el explorador web (Mozilla, Konqueror o Galeon)
 procedure ShowURL(const URL: string);
