@@ -116,7 +116,7 @@ uses
   , Libc
 {$ENDIF}
 {$IFDEF MSWINDOWS}
-  , Registry, ShellAPI, //MMSystem
+  , Registry, ShellAPI//, MMSystem
 {$ENDIF}
 ;
 
