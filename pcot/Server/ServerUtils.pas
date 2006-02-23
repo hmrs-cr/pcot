@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.5 2005/05/28 20:17:04 hm Exp $ }
+{ $Id: ServerUtils.pas,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
 
 interface
 
@@ -47,13 +47,14 @@ uses
 
 function GetScreenShotFileName(const HostName: string): string;
 const
-  sFormatScreeenshotFileName = '"screen-%s-"mm"-"dd"-"yyyy"-"hh"-"nn"-"ss".jpg"';
+  sFormatScreeenshotFileName = '"%s-"dd"-"mm"-"yyyy"-"hh"-"nn"-"ss".jpg"';
 begin
-  Result := GetWorkPath + Format('screenshots%s%s', [PathDelim, HostName]);
+  Result := GetWorkPath + Format('screenshots%s%s%s', [PathDelim, HostName, PathDelim]) +
+    FormatDateTime('dd"-"mm"-"yyyy', Date);
   if not DirectoryExists(Result) then
     ForceDirectories(Result);
   Result := IncludeTrailingPathDelimiter(Result) +
-    Format(FormatDateTime(sFormatScreeenshotFileName, Now), [HostName]);
+    Format(FormatDateTime(sFormatScreeenshotFileName, Now), [ExtractFileName(HostName)]);
 end;
 
 procedure RexecServerProcessCommand(RexecServer: TIdRexecServer; AThread: TIdContext;
