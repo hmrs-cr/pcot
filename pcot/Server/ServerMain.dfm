@@ -470,7 +470,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.830727534730000000
+              Date = 38481.572840162040000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -486,7 +486,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.830727534730000000
+              Date = 38481.572840162040000000
             end
           end
           object DBGrid: THMDBGrid
@@ -2401,11 +2401,13 @@ object ServerMainForm: TServerMainForm
     end
   end
   object ListViewPopupMenu: TPopupMenu
+    Images = ImageList1
     OnPopup = ListViewPopupMenuPopup
     Left = 328
     Top = 352
     object Vertipodesistema1: TMenuItem
       Action = ShowSistemInfoCmd
+      ImageIndex = 5
     end
     object Versindelcliente1: TMenuItem
       Action = GetVersionCmd
@@ -2424,6 +2426,7 @@ object ServerMainForm: TServerMainForm
     end
     object omarpantalla1: TMenuItem
       Caption = 'Tomar pantalla'
+      ImageIndex = 6
       OnClick = UpdateSSBtnClick
     end
     object Congelarpantalla1: TMenuItem
@@ -2439,21 +2442,26 @@ object ServerMainForm: TServerMainForm
     end
     object Modificartiempo1: TMenuItem
       Action = ModifyTimeCmd
+      ImageIndex = -2
     end
     object Enviarmensaje1: TMenuItem
       Action = SendMessageCmd
+      ImageIndex = -2
     end
     object Detenerybloquear1: TMenuItem
       Action = StopLockCmd
+      ImageIndex = -2
     end
     object N7: TMenuItem
       Caption = '-'
     end
     object Reiniciar1: TMenuItem
       Action = RestartCmd
+      ImageIndex = 1
     end
     object Apagar1: TMenuItem
       Action = PowerOffCmd
+      ImageIndex = 2
     end
   end
   object AdDataSetTmp: TDbf

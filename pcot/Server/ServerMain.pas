@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.24 2006/02/16 03:34:16 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.25 2006/02/16 20:11:44 ranametal Exp $ }
 
 interface
 
@@ -62,6 +62,7 @@ const
 {$ELSE}
   HM_SHOW_COBRAR_FORM = WM_USER + 1;
   HM_SHOW_WINDOW = WM_USER + 2;
+  HM_HALT_APP = WM_USER + 3;
 {$ENDIF}
 
   sMainClassName = 'HMPCOT-Server-ddf4d4b17879d3d18c0275fcfe4d494a';
@@ -289,6 +290,7 @@ type
 {$IFNDEF PCOT_USE_CLX}
     procedure HMShowCobrarForm(var Msg: TMessage); message HM_SHOW_COBRAR_FORM;
     procedure HMShowWindow(var Msg: TMessage); message HM_SHOW_WINDOW;
+    procedure HMHaltApp(var Msg: TMessage); message HM_HALT_APP;
 {$ENDIF}
     procedure CheckIfYaCobrada;
     procedure UpdateInfoPageValues;
@@ -1145,7 +1147,7 @@ var
 begin
   S := sVersionStr + ' (c) 2004-2006 Hector Mauricio Rodriguez Segura';
 {$IFDEF PCOT_USE_KASSANDRA}
-  S := S + #13 + 'Build with kASS technology';
+  S := S + #13 + 'Build with kASS debug technology';
 {$ENDIF}
   ShowMessage(S);
 end;
@@ -1615,6 +1617,11 @@ begin
     Application.BringToFront;
     ForceForegroundWindow(Application.Handle);
   end;
+end;
+
+procedure TServerMainForm.HMHaltApp(var Msg: TMessage);
+begin
+  Halt(6);
 end;
 {$ENDIF}
 

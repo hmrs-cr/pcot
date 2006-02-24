@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.8 2006/02/16 03:13:40 ranametal Exp $ }
+; { $Id: server.nsi,v 1.9 2006/02/16 20:11:42 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -194,7 +194,9 @@ Section "main" SEC01
   File "..\..\Server\pcots.exe"
   File "..\..\Server\pcotsc.exe"
   File "..\..\Server\manual-pdf.pdf"
-  CreateShortCut "$DESKTOP\HMPC OverTime.lnk" "$INSTDIR\pcots.exe"
+  SetShellVarContext all
+  CreateShortCut "$DESKTOP\HM-PCOT.lnk" "$INSTDIR\pcots.exe"
+  SetShellVarContext current
   SetOverwrite off
   File /oname=pcot.ini "..\..\Server\default-config.ini"
   SetOverwrite lastused
@@ -225,6 +227,8 @@ Function un.onUninstSuccess
 FunctionEnd
 
 Function un.onInit
+  IfSilent start_uninstall
+
   UserInfo::GetAccountType
   Pop $R0
   StrCmp $R0 "Admin" find_window
@@ -238,21 +242,27 @@ find_window:
     Abort
 
 start:
-  MessageBox MB_ICONQUESTION|MB_YESNO|MB_DEFBUTTON2 "¿Está completamente seguro que desea desinstalar $(^Name) junto con todos sus componentes?" IDYES +2
+  MessageBox MB_ICONQUESTION|MB_YESNO|MB_DEFBUTTON2 "¿Está completamente seguro que desea desinstalar $(^Name) junto con todos sus componentes?" IDYES start_uninstall
   Abort
+start_uninstall:
+  FindWindow $R0 "${WIN_CLASS_NAME}"
+  IsWindow $R0 0 +2
+  SendMessage $R0 1027
 FunctionEnd
 
 Section Uninstall
-  Delete "$INSTDIR\uninst.exe"
-  Delete "$INSTDIR\Lang\*.lng"
-  Delete "$INSTDIR\pcots.exe"
-  Delete "$INSTDIR\pcotsc.exe"
-  Delete "$INSTDIR\manual-pdf.pdf"
-  Delete "$DESKTOP\HMPC OverTime.lnk"
-  Delete "$INSTDIR\pcot.ini"
-  Delete "$INSTDIR\Work\pcot-ui.ini"
-  Delete "$INSTDIR\Work\exception.log"
-  Delete "$INSTDIR\Work\pcots.status"
+  Delete /REBOOTOK "$INSTDIR\uninst.exe"
+  Delete /REBOOTOK "$INSTDIR\Lang\*.lng"
+  Delete /REBOOTOK "$INSTDIR\pcots.exe"
+  Delete /REBOOTOK "$INSTDIR\pcotsc.exe"
+  Delete /REBOOTOK "$INSTDIR\manual-pdf.pdf"
+  SetShellVarContext all
+  Delete /REBOOTOK "$DESKTOP\HM-PCOT.lnk"
+  SetShellVarContext current
+  Delete /REBOOTOK "$INSTDIR\pcot.ini"
+  Delete /REBOOTOK "$INSTDIR\Work\pcot-ui.ini"
+  Delete /REBOOTOK "$INSTDIR\Work\exception.log"
+  Delete /REBOOTOK "$INSTDIR\Work\pcots.status"
 
   RMDir /r "$INSTDIR\Work\screenshots"
   RMDir /r "$INSTDIR\Work\data"
