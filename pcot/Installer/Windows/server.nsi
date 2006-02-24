@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.9 2006/02/16 20:11:42 ranametal Exp $ }
+; { $Id: server.nsi,v 1.10 2006/02/24 20:06:31 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -247,7 +247,7 @@ start:
 start_uninstall:
   FindWindow $R0 "${WIN_CLASS_NAME}"
   IsWindow $R0 0 +2
-  SendMessage $R0 1027
+  SendMessage $R0 1027 0 0
 FunctionEnd
 
 Section Uninstall
