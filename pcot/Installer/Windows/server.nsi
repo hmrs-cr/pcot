@@ -9,15 +9,17 @@
  *
  */
 
-; { $Id: server.nsi,v 1.10 2006/02/24 20:06:31 ranametal Exp $ }
+; { $Id: server.nsi,v 1.11 2006/02/24 20:09:08 ranametal Exp $ }
 
 !system "compress.bat"
 
 !define HMPCOT_SERVER
 !include "config.nsh"
+!ifndef HM_PCOT_NO_USE_MG
 !include /NONFATAL "mg.nsh"
+!endif
 
-!define PRODUCT_NAME "HM PC Over Time (server)"
+!define PRODUCT_NAME "HM-PCOT (server)"
 !define PRODUCT_VERSION "${VER_MAY}.${VER_MIN}.${VER_REV}"
 !define PRODUCT_PUBLISHER "HM Software"
 !define PRODUCT_DIR_REGKEY "Software\Microsoft\Windows\CurrentVersion\App Paths\pcots.exe"
@@ -61,9 +63,14 @@ Page custom ConfigPage2 ConfigPageLeave2
 
 ; MUI end ------
 
+!ifdef HM_PCOT_MG
+!define OUTPUT_EXE_NAME "..\pcot-server-mg-${VER_MAY}-${VER_MIN}-${VER_REV}.exe"
+!else
+!define OUTPUT_EXE_NAME "..\pcot-server-${VER_MAY}-${VER_MIN}-${VER_REV}.exe"
+!endif
 
 Name "${PRODUCT_NAME} ${PRODUCT_VERSION}"
-OutFile "..\pcot-server-${VER_MAY}-${VER_MIN}-${VER_REV}.exe"
+OutFile "${OUTPUT_EXE_NAME}"
 InstallDir "$PROGRAMFILES\HMSoft\pcots"
 InstallDirRegKey HKLM "${PRODUCT_DIR_REGKEY}" ""
 ShowInstDetails show

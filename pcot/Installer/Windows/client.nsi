@@ -9,12 +9,12 @@
  *
  */
 
-; { $Id: client.nsi,v 1.2 2006/01/06 19:52:45 ranametal Exp $ }
+; { $Id: client.nsi,v 1.3 2006/02/08 22:58:48 ranametal Exp $ }
 
 !define HMPCOT_CLIENT
 !include "config.nsh"
 
-!define PRODUCT_NAME "HM PC Over Time (client)"
+!define PRODUCT_NAME "HM-PCOT (client)"
 !define PRODUCT_VERSION "${VER_MAY}.${VER_MIN}.${VER_REV}"
 !define PRODUCT_PUBLISHER "HM Software"
 !define PRODUCT_DIR_REGKEY "Software\Microsoft\Windows\CurrentVersion\App Paths\pcotc.exe"
@@ -207,7 +207,7 @@ Function un.onUninstSuccess
     Reboot
 
 uninstsuccess:
-  MessageBox MB_ICONINFORMATION|MB_OK "La desinstalación de VClub finalizó satisfactoriamente."
+  MessageBox MB_ICONINFORMATION|MB_OK "La desinstalación de ${PRODUCT_NAME} finalizó satisfactoriamente."
 
 uninstsuccess_end:
 FunctionEnd

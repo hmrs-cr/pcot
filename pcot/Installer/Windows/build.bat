@@ -11,7 +11,7 @@ REM  *  Script para compilar los paquetes de instalación (Windows)
 REM  *
 REM  */
 
-REM { $Id: build.bat,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
+REM { $Id: build.bat,v 1.2 2006/02/08 22:59:48 ranametal Exp $ }
 
 REM Cambiar esto en caso de haber instalado NSIS en otro directorio
 REM NSIS puede ser obtenido de http://nsis.sourceforge.net/ tamnien se
@@ -27,5 +27,20 @@ StripReloc ..\..\Client\pcotc.exe ..\..\Server\pcots.exe ..\..\Server\pcotsc.exe
 
 echo Compilando el paquete instalador (Servidor)
 %NSIS% server.nsi
+if errorlevel 1 goto failed
+%NSIS% /DHM_PCOT_NO_USE_MG server.nsi
+if errorlevel 1 goto failed
+
 echo Compilando el paquete instalador (Cliente)
 %NSIS% client.nsi
+if errorlevel 1 goto failed
+
+echo Listo!!!
+pause
+goto exit
+
+:failed
+echo Error al compilar los instaladores
+exit /b 1
+
+:exit

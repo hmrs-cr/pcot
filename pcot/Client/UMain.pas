@@ -30,7 +30,7 @@ unit UMain;
  *   También en este archivo se encuentra la mayor parte del cuerpo del programa.
  *)
 
-{ $Id: UMain.pas,v 1.7 2006/02/09 02:12:31 ranametal Exp $ }
+{ $Id: UMain.pas,v 1.8 2006/02/22 21:19:24 ranametal Exp $ }
 
 interface
 
@@ -620,6 +620,12 @@ begin
 
   ResetOldCursorPos;
 
+  if IsShiftPressed then
+  begin
+    MustLockScreen := False;
+    ForceLockScreen := False;
+  end;
+
   if ForceLockScreen then
     LockScreen
   else if MustLockScreen and Config.ReadBool('Misc', 'StartBloqued', True) then
@@ -1072,10 +1078,11 @@ begin
 {$ENDIF}
 
   SetFocus;
-  
+
   TimerFrm.Hide;
   TimerFrm.SaveStatusFile;
   CopyRighLabel.Visible := True;
+  HostNameLabel.Visible := True;
   Image.Transparent := True;
 end;
 
@@ -1394,6 +1401,7 @@ begin
             Image.Center := False;
             ScreenFreezed := True;
             CopyRighLabel.Visible := False;
+            HostNameLabel.Visible := False;
           end;
       end;
   end;
