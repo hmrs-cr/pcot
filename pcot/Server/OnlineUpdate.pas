@@ -31,7 +31,7 @@ unit OnlineUpdate;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.15 2006/02/07 20:26:13 ranametal Exp $ }
+{ $Id: OnlineUpdate.pas,v 1.1 2006/02/08 22:58:10 ranametal Exp $ }
 
 interface
 
@@ -111,8 +111,6 @@ begin
 end;
 {$ENDIF}
 function DownloadFileToStream(const sURL: string; Stream: TStream): DWord;
-var
-  IsConnected: Boolean;
 
   function GetAgentName: string;
   const
@@ -120,7 +118,7 @@ var
   begin
     Result := '(Mozilla compatible)' + Trim(StringReplace(GetCurrentVersionInfo('ProductName'),
      sMacroShit, '',  [rfReplaceAll, rfIgnoreCase])) + ' - ' + GetCurrentVersionInfo('RegisteredOrganization') +
-      ' - ' + GetCurrentVersionInfo('RegisteredOwner');
+      ' - ' + GetCurrentVersionInfo('RegisteredOwner') + ' - ' + ServerMainForm.Caption;
   end;
 
 
@@ -166,7 +164,7 @@ const
 var
   InternetHandle, UrlHandle: HINTERNET;
   Buffer: array[0..BuffSize] of Byte;
-  Flags, BytesRead: DWord;
+  BytesRead: DWord;
 begin
   Result := 0;
 
@@ -254,6 +252,7 @@ begin
   finally
     Strings.Free;
   end;
+  Result := FAlse;
 end;
 
 end.

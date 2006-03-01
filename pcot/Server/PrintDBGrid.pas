@@ -28,7 +28,7 @@ unit PrintDBGrid;
  *
  *)
 
-{ $Id: PrintDBGrid.pas,v 1.9 2005/05/29 18:21:50 hm Exp $ }
+{ $Id: PrintDBGrid.pas,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
 
 interface
 
@@ -103,6 +103,7 @@ function GetPrintClass(const I: Integer): TPrintDBGridClass;
 procedure RegisterPrintClasses(PrintDBGridClasses: array of TPrintDBGridClass);
 procedure RegisterPrintClass(PrintDBGridClass: TPrintDBGridClass);
 procedure UnregisterPrintClass(PrintDBGridClass: TPrintDBGridClass);
+function GetStyleSheet: string;
 implementation
 uses
 {$IFDEF LINUX}
@@ -305,37 +306,36 @@ begin
   ShowURL('file://' + FFileName);
 end;
 
+function GetStyleSheet: string;
+begin
+  Result :=
+    '  <style type="text/css" title="Screen">' + sLineBreak +
+    '    <!--' + sLineBreak +
+    '    body { color: #000000; font-family: Verdana, Arial, Helvetica, sans-serif; font-size: 13px; font-weight: normal; height: 100%; text-align: left}' + sLineBreak +
+    '    a { color: #294F75; text-decoration: none; }' + sLineBreak +
+    '    a:active { color: #294F75; text-decoration: none; }' + sLineBreak +
+    '    a:hover { color: #294F75; text-decoration: underline }' + sLineBreak +
+    '    p { font-size: 13px }' + sLineBreak +
+    '    th {background-color: #CCCCCC; font-weight: bold;}' + sLineBreak +
+    '    table { margin: auto; text-align: left; width: 100%;}' + sLineBreak +
+    '    tr {background-color: #EEEEEE; }' + sLineBreak +
+    '    th { font-size: 13px; width: auto; } ' + sLineBreak +
+    '    td { font-size: 13px; width: auto; }' + sLineBreak +
+    '    .aright {text-align: right }' + sLineBreak +
+    '    .acenter {text-align: center }' + sLineBreak +
+    '    -->' + sLineBreak +
+    '  </style>' + sLineBreak +
+    '  <style type="text/css" title="Printer">' + sLineBreak +
+    '    <!--' + sLineBreak +
+    '    table { margin: auto; text-align: left; width: 100%;}' + sLineBreak +
+    '    td { width: auto; }' + sLineBreak +
+    '    .aright {text-align: right }' + sLineBreak +
+    '    .acenter {text-align: center }' + sLineBreak +
+    '    -->' + sLineBreak +
+    '  </style>' + sLineBreak;
+end;
+
 procedure THTMLPrintDBGrid.DoBeforePrint;
-
-  function GetStyleSheet: string;
-  begin
-    Result :=
-      '  <style type="text/css" title="Screen">' + sLineBreak +
-      '    <!--' + sLineBreak +
-      '    body { color: #000000; font-family: Verdana, Arial, Helvetica, sans-serif; font-size: 13px; font-weight: normal; height: 100%; text-align: left}' + sLineBreak +
-      '    a { color: #294F75; text-decoration: none; }' + sLineBreak +
-      '    a:active { color: #294F75; text-decoration: none; }' + sLineBreak +
-      '    a:hover { color: #294F75; text-decoration: underline }' + sLineBreak +
-      '    p { font-size: 13px }' + sLineBreak +
-      '    th {background-color: #CCCCCC; font-weight: bold;}' + sLineBreak +
-      '    table { margin: auto; text-align: left; width: 100%;}' + sLineBreak +
-      '    tr {background-color: #EEEEEE; }' + sLineBreak +
-      '    th { font-size: 13px; width: auto; } ' + sLineBreak +
-      '    td { font-size: 13px; width: auto; }' + sLineBreak +
-      '    .aright {text-align: right }' + sLineBreak +
-      '    .acenter {text-align: center }' + sLineBreak +
-      '    -->' + sLineBreak +
-      '  </style>' + sLineBreak +
-      '  <style type="text/css" title="Printer">' + sLineBreak +
-      '    <!--' + sLineBreak +
-      '    table { margin: auto; text-align: left; width: 100%;}' + sLineBreak +
-      '    td { width: auto; }' + sLineBreak +
-      '    .aright {text-align: right }' + sLineBreak +
-      '    .acenter {text-align: center }' + sLineBreak +
-      '    -->' + sLineBreak +
-      '  </style>' + sLineBreak;
-  end;
-
 begin
   inherited DoBeforePrint;
   FFileName := GetTempPath + 'hmpcot-report.html';

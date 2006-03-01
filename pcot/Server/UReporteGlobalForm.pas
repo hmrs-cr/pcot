@@ -28,7 +28,7 @@ unit UReporteGlobalForm;
  *
  *)
 
-{ $Id: UReporteGlobalForm.pas,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
+{ $Id: UReporteGlobalForm.pas,v 1.2 2006/02/14 00:41:35 ranametal Exp $ }
 
 interface
 
@@ -74,6 +74,7 @@ type
     DBGrid2: TDBGrid;
     CheckBox1: TCheckBox;
     CheckBox2: TCheckBox;
+    CheckBox3: TCheckBox;
     procedure OkBtnClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure DataSetCalcFields(DataSet: TDataSet);
@@ -81,8 +82,9 @@ type
     procedure DataSet2CalcFields(DataSet: TDataSet);
     procedure DataSet2FilterRecord(DataSet: TDataSet; var Accept: Boolean);
     procedure CheckBox1Click(Sender: TObject);
+    procedure CheckBox3Click(Sender: TObject);
   private
-    { Private declarations }
+    procedure PrintSingleReport;
   public
     { Public declarations }
   end;
@@ -102,7 +104,7 @@ uses
 {$ENDIF}
 
 
-function SumarCampo(Field: TFloatField): Double;
+function SumarCampo(Field: TFloatField): Double; overload;
 var
   DataSet: TDataset;
 begin
@@ -113,7 +115,26 @@ begin
     DataSet.First;
     while not DataSet.Eof do
     begin
-      Result := Result + Field.Value; 
+      Result := Result + Field.Value;
+      DataSet.Next;
+    end;
+  finally
+    DataSet.EnableControls;
+  end;
+end;
+
+function SumarCampo(Field: TIntegerField): Integer; overload;
+var
+  DataSet: TDataset;
+begin
+  Result := 0;
+  DataSet := Field.DataSet;
+  DataSet.DisableControls;
+  try
+    DataSet.First;
+    while not DataSet.Eof do
+    begin
+      Result := Result + Field.Value;
       DataSet.Next;
     end;
   finally
@@ -147,6 +168,8 @@ type
 
 constructor THTMLPrintMultiDBGrid.Create;
 begin
+  FTotalGlobalSegundos := 0;
+  FTotalGlobalSegundos := 0;
   inherited Create(nil);
 end;
 
@@ -178,8 +201,6 @@ begin
   finally
     FDataSet.FreeBookmark(SaveCurrent);
   end;
-  FTotalGlobalSegundos := FTotalGlobalSegundos + FTotalSegundos;
-  FTotalGlobalDinero := FTotalGlobalDinero + FTotalDinero;
 end;
 
 procedure THTMLPrintMultiDBGrid.EndPrint;
@@ -251,6 +272,12 @@ var
 begin
   Hide;
   try
+    if not CheckBox3.Checked then
+    begin
+      PrintSingleReport;
+      Exit;
+    end;
+
     if Trunc(DatePicker1.Date) = Trunc(DatePicker2.Date) then
       aTitle := LangStrFormat('FormatTitle1', [DateToStr(DatePicker1.Date)])
     else
@@ -269,6 +296,8 @@ begin
         begin
           OpenDataSet(Self.DataSet, Client.GetFullNameLab(PathDelim), sRecordTableName);
           PrintGrid(LangStr('RepTit1', 'Tiempo uso ') + Client.HostName, DBGrid, DataSetMontoCobrado, DataSetTiempoUso);
+          FTotalGlobalSegundos := FTotalGlobalSegundos + FTotalSegundos;
+          FTotalGlobalDinero := FTotalGlobalDinero + FTotalDinero;
         end;
         if CheckBox2.Checked then
         begin
@@ -336,6 +365,82 @@ end;
 procedure TReporteGlobalForm.CheckBox1Click(Sender: TObject);
 begin
   OkBtn.Enabled := CheckBox1.Checked or CheckBox2.Checked;
+end;
+
+procedure TReporteGlobalForm.PrintSingleReport;
+var
+  C, Rc: Integer;
+  Client: TClient;
+  TotalUso, TmpTotalUso: Integer;
+  TotalMontoCobrado, TmpTotalMontoCobrado: Double;
+  TotalOtros, TmpTotalOtros: Double;
+  aTitle: string;
+begin
+  TotalUso := 0;
+  TotalMontoCobrado := 0;
+  TotalOtros := 0;
+  Rc := 0;
+  if Trunc(DatePicker1.Date) = Trunc(DatePicker2.Date) then
+    aTitle := LangStrFormat('FormatTitle1', [DateToStr(DatePicker1.Date)])
+  else
+    aTitle :=  LangStrFormat('FormatTitle2',
+      [DateToStr(DatePicker1.Date), DateToStr(DatePicker2.Date)]);
+  with TStringList.Create do
+  try
+    Add('<html>');
+    Add('<header>');
+    Add(Format('  <title>%s</title>', [aTitle]));
+    Add('  <meta name="generator" content="HM-PCOT v0.1.15" />');
+    Add(GetStyleSheet);
+    Add('</header>');
+    Add('<body>');
+    Add(Format('<h1>%s</h1><hr><table>', [aTitle]));
+    for C := 0 to ClientList.Count - 1 do
+    begin
+     Client := TClient(ClientList[C]);
+     OpenDataSet(Self.DataSet, Client.GetFullNameLab(PathDelim), sRecordTableName);
+     TmpTotalUso := SumarCampo(DataSetTiempoUso);
+     TotalUso := TotalUso + TmpTotalUso;
+     TmpTotalMontoCobrado := SumarCampo(DataSetMontoCobrado);
+     TotalMontoCobrado := TotalMontoCobrado + TmpTotalMontoCobrado;
+
+     OpenDataSet(Self.DataSet2, Client.GetFullNameLab(PathDelim), sRecordOtrTableName);
+     TmpTotalOtros := SumarCampo(DataSet2Total);
+     TotalOtros := TotalOtros + TmpTotalOtros;
+
+     if Rc = 0 then
+       Add('<tr>');
+     Add('<td>');
+     Add(Format('<b style="font-size: 16px">%s:</b><br>', [Client.HostName]));
+     Add(Format('<b>Tiempo de uso:</b> %s<br>', [SecToStr(TmpTotalUso)]));
+     Add(Format('<b>Total recaudado:</b> %s<br>', [FormatCurr(TmpTotalMontoCobrado)]));
+     Add(Format('<b>Total otros:</b> %s<br><br>', [FormatCurr(TmpTotalOtros)]));
+     Add('</td>');
+     Inc(Rc);
+     if Rc = 3 then
+     begin
+       Add('</tr>');
+       Rc := 0;
+     end;
+    end;
+    Add('</table>');
+    Add(Format('<p class=aright><b>Tiempo total de uso: </b>%s<br>', [SecToStr(TotalUso)]));
+    Add(Format('<b>Total global recaudado: </b>%s</p>', [FormatCurr(TotalMontoCobrado)]));
+    Add(Format('<p class=aright><b>Total otros: </b>%s</p>', [FormatCurr(TotalOtros)]));
+    Add(Format('<p class=aright><b>Total neto: </b>%s</p>',[FormatCurr(TotalMontoCobrado + TotalOtros)]));
+    Add(Format('<hr><p class=acenter>Reporte generado por %s</p><br>', [sVersionStr]));
+    Add('</body></html>');
+    SaveToFile(GetTempPath + 'pcot-report.html');
+  finally
+    Free;
+  end;
+  ShowURL(GetTempPath + 'pcot-report.html');
+end;
+
+procedure TReporteGlobalForm.CheckBox3Click(Sender: TObject);
+begin
+  CheckBox1.Enabled := CheckBox3.Checked;
+  CheckBox2.Enabled := CheckBox3.Checked;
 end;
 
 end.

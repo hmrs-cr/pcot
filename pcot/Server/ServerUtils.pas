@@ -29,21 +29,24 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.2 2006/02/23 20:06:36 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.3 2006/03/01 19:08:37 ranametal Exp $ }
 
 interface
 
 {$I config.inc}
 
 uses
-  SysUtils, Classes, IdRexecServer, IdContext, IdTCPClient;
+  SysUtils, Classes, IdRexecServer, IdContext, IdTCPClient, SyncObjs;
 
-function GetScreenShotFileName(const HostName: string): string;  
+function GetScreenShotFileName(const HostName: string): string;
 procedure RexecServerProcessCommand(RexecServer: TIdRexecServer; AThread: TIdContext;
   AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
 implementation
 uses
   IdcoderMIME, IdStreamVCL, Utils, ClientObject, Commands;
+
+var
+  CS: TCriticalSection;
 
 function GetScreenShotFileName(const HostName: string): string;
 const
@@ -103,74 +106,83 @@ procedure RexecServerProcessCommand(RexecServer: TIdRexecServer; AThread: TIdCon
 var
   Client: TClient;
 begin
-  if (AUserName <> cmdRexecClientUserName) or (APassword <> cmdRexecClientPassword) then
-  begin
-    SendError(cmdInvalidUserNamePassword);
-    Exit;
-  end;
+  CS.Enter;
+  try
+    if (AUserName <> cmdRexecClientUserName) or (APassword <> cmdRexecClientPassword) then
+    begin
+      SendError(cmdInvalidUserNamePassword);
+      Exit;
+    end;
 
-  if IsCommand(cmdClientGetStatus) then
-  begin
-    Client := FindHostName(GetCommandParams(cmdClientGetStatus));
-    if Client = nil then
-      SendError(cmdHelloErrorNoPC)
-    else if Client.Status = csFreeTime then
-      SendResults(cmdClientGetStatusResponseFreeTime + IntToStr(Client.Time))
-    else if Client.Status = csCountDown then
-      SendResults(cmdClientGetStatusResponseRemainderTime +
-        IntToStr(Client.Time) + ';' + IntToStr(Client.AllowedTime))
-    else begin
-      Client.StopTimer(False);
-      SendResults(cmdClientGetStatusResponseVacant);
-    end;
-  end else
-  if IsCommand(cmdClientShutDown) then
-  begin
-    Client := FindHostName(GetCommandParams(cmdClientShutDown));
-    if Client = nil then
-      SendError(cmdHelloErrorNoPC)
-    else if Client.Status <> csUnknow then
-    { TODO: Fix this }
-      SendError(cmdHelloErrorAlreadyRunning)
-    else begin
-      //PCPanel.Shutdown; { TODO: Fix this }
-      SendResults(cmdClientShutDownResponse);
-    end;
-  end else
-  if IsCommand(cmdClientMachineShutDown) then
-  begin
-    // Por el momento no se hace nada.
-    SendResults(cmdClientMachineShutDownResponse);
-    {Client := FindHostName(GetCommandParams(sClientShutDown));
-    if Client = nil then
-      SendError(sHelloErrorNoPC)
-    else begin
-      Client.SetWithoutResponse;
-      ListView.Repaint;
-      SendResults(sClientMachineShutDownResponse);
-    end;}
-  end else
-  if IsCommand(cmdGetFileContends) then
-  begin
-    SendResults(GetFileContends64(GetCommandParams(cmdGetFileContends)));
-  end else
-  if IsCommand(cmdInputOnClient) then
-  begin
-     Client := FindHostName(GetCommandParams(cmdInputOnClient));
-     if Client = nil then
-       SendError(cmdError)
-     else
-       Client.NotifyInput;
-  end else
-  if IsCommand(cmdClientStartTimerManual) then
-  begin
-    Client := FindHostName(GetCommandParams(cmdClientStartTimerManual));
-     if Client = nil then
-       SendError(cmdError)
-     else
-       Client.StartTimer(0, True);
-  end else
-    SendError(cmdNoValidCommand);
+    if IsCommand(cmdClientGetStatus) then
+    begin
+      Client := FindHostName(GetCommandParams(cmdClientGetStatus));
+      if Client = nil then
+        SendError(cmdHelloErrorNoPC)
+      else if Client.Status = csFreeTime then
+        SendResults(cmdClientGetStatusResponseFreeTime + IntToStr(Client.Time))
+      else if Client.Status = csCountDown then
+        SendResults(cmdClientGetStatusResponseRemainderTime +
+          IntToStr(Client.Time) + ';' + IntToStr(Client.AllowedTime))
+      else begin
+        Client.StopTimer(False);
+        SendResults(cmdClientGetStatusResponseVacant);
+      end;
+    end else
+    if IsCommand(cmdClientShutDown) then
+    begin
+      Client := FindHostName(GetCommandParams(cmdClientShutDown));
+      if Client = nil then
+        SendError(cmdHelloErrorNoPC)
+      else if Client.Status <> csUnknow then
+      { TODO: Fix this }
+        SendError(cmdHelloErrorAlreadyRunning)
+      else begin
+        //PCPanel.Shutdown; { TODO: Fix this }
+        SendResults(cmdClientShutDownResponse);
+      end;
+    end else
+    if IsCommand(cmdClientMachineShutDown) then
+    begin
+      // Por el momento no se hace nada.
+      SendResults(cmdClientMachineShutDownResponse);
+      {Client := FindHostName(GetCommandParams(sClientShutDown));
+      if Client = nil then
+        SendError(sHelloErrorNoPC)
+      else begin
+        Client.SetWithoutResponse;
+        ListView.Repaint;
+        SendResults(sClientMachineShutDownResponse);
+      end;}
+    end else
+    if IsCommand(cmdGetFileContends) then
+    begin
+      SendResults(GetFileContends64(GetCommandParams(cmdGetFileContends)));
+    end else
+    if IsCommand(cmdInputOnClient) then
+    begin
+       Client := FindHostName(GetCommandParams(cmdInputOnClient));
+       if Client = nil then
+         SendError(cmdError)
+       else
+         Client.NotifyInput;
+    end else
+    if IsCommand(cmdClientStartTimerManual) then
+    begin
+      Client := FindHostName(GetCommandParams(cmdClientStartTimerManual));
+       if Client = nil then
+         SendError(cmdError)
+       else
+         Client.StartTimer(0, True, False, False);
+    end else
+      SendError(cmdNoValidCommand);
+  finally
+    CS.Leave;
+  end;
 end;
 
+initialization
+  CS := TCriticalSection.Create;
+finalization
+  CS.Free;
 end.

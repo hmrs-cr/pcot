@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.25 2006/02/16 20:11:44 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.26 2006/02/24 20:06:32 ranametal Exp $ }
 
 interface
 
@@ -375,7 +375,7 @@ uses
   Utils, ULimit, IdStack, Commands,
   UCobrarForm, PrintDBGrid, UEnviarMsgForm, IdStreamVCL, IdCoderMIME,
   UFullScreenSSForm, UReporteGlobalForm, UConfigForm, Threads,
-  VisualUtils, ServerUtils, TypInfo, OnlineUpdate, Labs;
+  VisualUtils, ServerUtils, TypInfo, OnlineUpdate, Labs, Math;
 
 
 
@@ -507,6 +507,7 @@ begin
   begin
     TimePanel.Caption := SecToStr(TClient(Sender).Time);
     TimeLbl.Caption := LangStr('UsageTime');
+    TThread.Synchronize(nil, TClient(Sender).InternalStartTimer);
   end;
   ActiveLab.ListView.Repaint;
   UpdateIconImageIndex(TClient(Sender));

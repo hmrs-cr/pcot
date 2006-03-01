@@ -3,7 +3,7 @@ object ReporteGlobalForm: TReporteGlobalForm
   Top = 159
   BorderStyle = bsDialog
   Caption = 'Imprimir reporte global'
-  ClientHeight = 195
+  ClientHeight = 221
   ClientWidth = 314
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -42,14 +42,14 @@ object ReporteGlobalForm: TReporteGlobalForm
       Top = 40
       Width = 186
       Height = 21
-      Date = 38483.665198923610000000
+      Date = 38483.642325115740000000
     end
     object DatePicker2: THMDatePicker
       Left = 8
       Top = 88
       Width = 186
       Height = 21
-      Date = 38483.665198923610000000
+      Date = 38483.642325300930000000
     end
   end
   object OkBtn: TButton
@@ -102,25 +102,36 @@ object ReporteGlobalForm: TReporteGlobalForm
   end
   object CheckBox1: TCheckBox
     Left = 8
-    Top = 144
+    Top = 168
     Width = 209
     Height = 17
     Caption = 'Imprimir tiempo de uso'
     Checked = True
+    Enabled = False
     State = cbChecked
     TabOrder = 5
     OnClick = CheckBox1Click
   end
   object CheckBox2: TCheckBox
     Left = 8
-    Top = 168
+    Top = 192
     Width = 209
     Height = 17
     Caption = 'Imprimir otros'
     Checked = True
+    Enabled = False
     State = cbChecked
     TabOrder = 6
     OnClick = CheckBox1Click
+  end
+  object CheckBox3: TCheckBox
+    Left = 8
+    Top = 144
+    Width = 217
+    Height = 17
+    Caption = 'Imprimir detalles'
+    TabOrder = 7
+    OnClick = CheckBox3Click
   end
   object DataSet: TDbf
     IndexDefs = <>
