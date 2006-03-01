@@ -29,7 +29,7 @@ unit Commands;
  *  Definición de los comandos admitidos por el Cliente y el Servidor
  *)
  
-{ $Id: Commands.pas,v 1.1 2005/12/15 20:26:13 ranametal Exp $ }
+{ $Id: Commands.pas,v 1.2 2006/01/05 19:38:34 ranametal Exp $ }
 
 interface
 
@@ -180,6 +180,8 @@ const
   cmdUnFreezyScreen = 'UNFREEZYSCREEN';
 
   cmdInputOnClient = 'INPUTONCLIENT: ';
+
+  cmdClientStartTimerManual = 'CLIENTSTARTTIMERMANUAL: ';
 
   // ...
   cmdHello = 'HELLO';

@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.2 2006/02/23 20:06:36 ranametal Exp $ }
 
 interface
 
@@ -161,6 +161,14 @@ begin
        SendError(cmdError)
      else
        Client.NotifyInput;
+  end else
+  if IsCommand(cmdClientStartTimerManual) then
+  begin
+    Client := FindHostName(GetCommandParams(cmdClientStartTimerManual));
+     if Client = nil then
+       SendError(cmdError)
+     else
+       Client.StartTimer(0, True);
   end else
     SendError(cmdNoValidCommand);
 end;

@@ -30,7 +30,7 @@ unit UMain;
  *   También en este archivo se encuentra la mayor parte del cuerpo del programa.
  *)
 
-{ $Id: UMain.pas,v 1.8 2006/02/22 21:19:24 ranametal Exp $ }
+{ $Id: UMain.pas,v 1.9 2006/02/28 19:46:15 ranametal Exp $ }
 
 interface
 
@@ -1179,6 +1179,7 @@ begin
 {$ENDIF};
                  if FCanClose then
                  begin
+                   try Rexec.Execute(cmdClientStartTimerManual + GStack.HostName) except end;
                    TimerFrm.StartTimer(0);
                  end;
                end;
