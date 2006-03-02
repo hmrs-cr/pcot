@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.6 2006/01/07 17:20:45 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.7 2006/02/14 00:41:35 ranametal Exp $ }
 
 interface
 
@@ -80,6 +80,7 @@ type
      FMustCobrar: Boolean;
      FThread: TThread;
      FPreConfigIPAddress: string;
+     FStartTime: TDateTime;
 {$IFNDEF CONSOLE}
      procedure TimerOnTimer(Sender: TObject);
 {$ENDIF}
@@ -107,6 +108,7 @@ type
      property ClientId: INteger read FClientId write FClientId;
      property PreConfigIPAddress: string read FPreConfigIPAddress write FPreConfigIPAddress;
      property Lab: TLab read FLab;
+     property StartTime: TDateTime read FStartTime write FStartTime;
      // Metodos
      constructor Create(const AHostName: string; aLab: TLab);
      destructor Destroy; override;
@@ -172,6 +174,7 @@ uses
 
 const
   sStatus = 'Status';
+  sStartTime = 'StartTime';
 
 var
   GStatusFile: TIniFile = nil;
@@ -187,12 +190,16 @@ begin
   Result := True;
   try
     CreateStatusFile;
+    GStatusFile.WriteDateTime(Client.HostName, sStartTime, Client.StartTime);
     if Client.Status = csFreeTime then
       GStatusFile.WriteInteger(Client.HostName, sStatus, Client.GetElapsedTime)
     else if Client.Status = csCountDown then
       GStatusFile.WriteInteger(Client.HostName, sStatus, 0 - Client.GetTime)
-    else
+    else begin
       GStatusFile.WriteInteger(Client.HostName, sStatus, 0);
+      GStatusFile.WriteDateTime(Client.HostName, sStartTime, -1);
+    end;
+
   except
     Result := False;
   end;
@@ -202,6 +209,7 @@ function ReadStatusFile(Client: TClient): Integer;
 begin
   CreateStatusFile;
   Result := GStatusFile.ReadInteger(Client.HostName, sStatus, 0);
+  Client.StartTime := GStatusFile.ReadDateTime(Client.HostName, sStartTime, Now);
 end;
 
 

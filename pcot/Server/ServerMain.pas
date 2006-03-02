@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.26 2006/02/24 20:06:32 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.27 2006/03/01 23:25:19 ranametal Exp $ }
 
 interface
 
@@ -142,7 +142,7 @@ type
     ControlTabSheet: TTabSheet;
     Splitter2: TSplitter;
     TimePanel: TPanel;
-    TimeLbl: TLabel;
+    StartTimeLbl: TLabel;
     ToolBar2: TToolBar;
     ModTimeBtn: TToolButton;
     SendMsgBtn: TToolButton;
@@ -219,6 +219,7 @@ type
     ConfigLabMenuItem: TMenuItem;
     N10: TMenuItem;
     ManualMenuItem: TMenuItem;
+    TimeLbl: TLabel;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -503,10 +504,13 @@ end;
 
 procedure TServerMainForm.ClientStartTimer(Sender: TObject);
 begin
+  if TClient(Sender).StartTime = -1 then
+    TClient(Sender).StartTime := Now;
   if Sender = CurrentClient then
   begin
     TimePanel.Caption := SecToStr(TClient(Sender).Time);
     TimeLbl.Caption := LangStr('UsageTime');
+    StartTimeLbl.Caption := LangStr('StartTime', 'Hora de inicio: ') + TimeToStr(TClient(Sender).StartTime);
     TThread.Synchronize(nil, TClient(Sender).InternalStartTimer);
   end;
   ActiveLab.ListView.Repaint;
@@ -519,12 +523,14 @@ begin
   begin
     TimePanel.Caption := LangStr('Available');
     TimeLbl.Caption := '';
+    StartTimeLbl.Caption := '';
     if CurrentClient.MustCobrar then
     begin
       if Cobrar(CurrentClient.AllowedTime, CurrentClient.GetFullName) then
         CurrentClient.MustCobrar := False;
     end;
   end;
+  TClient(Sender).StartTime := -1;
   ActiveLab.ListView.Repaint;
   UpdateIconImageIndex(TClient(Sender));
 end;
@@ -808,6 +814,7 @@ begin
   if CurrentClient.Status = csVacant then
   begin
     TimeLbl.Caption := '';
+    StartTimeLbl.Caption := '';
     TimePanel.Caption := LangStr('Available');
     if CurrentClient.MustCobrar then
     begin
@@ -822,11 +829,13 @@ begin
   if CurrentClient.Status = csUnknow then
   begin
     TimeLbl.Caption := '';
+    StartTimeLbl.Caption := '';
     TimePanel.Caption := LangStr('DontRespond');
   end else
   begin
     ClientUpdateTimer(CurrentClient);
     TimeLbl.Caption := LangStr('UsageTime');
+    StartTimeLbl.Caption := LangStr('StartTime', 'Hora de inicio: ') + TimeToStr(CurrentClient.StartTime);
   end;
   if PageControl.ActivePage = ScreenShotTabSheet then
     UpdateClientScreenShotImage

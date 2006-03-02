@@ -129,6 +129,22 @@ object ServerMainForm: TServerMainForm
           Font.Style = [fsBold]
           ParentFont = False
           TabOrder = 0
+          object StartTimeLbl: TLabel
+            Left = 1
+            Top = 176
+            Width = 697
+            Height = 44
+            Align = alBottom
+            Alignment = taCenter
+            AutoSize = False
+            Caption = 'Hora de inicio: '
+            Font.Charset = ANSI_CHARSET
+            Font.Color = clWindowText
+            Font.Height = -24
+            Font.Name = 'Courier New'
+            Font.Style = [fsBold]
+            ParentFont = False
+          end
           object TimeLbl: TLabel
             Left = 1
             Top = 1
@@ -470,7 +486,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.572840162040000000
+              Date = 38481.860243414360000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -486,7 +502,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.572840162040000000
+              Date = 38481.860243587970000000
             end
           end
           object DBGrid: THMDBGrid
