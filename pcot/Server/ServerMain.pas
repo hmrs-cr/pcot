@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.27 2006/03/01 23:25:19 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.28 2006/03/02 02:59:52 ranametal Exp $ }
 
 interface
 
@@ -281,6 +281,7 @@ type
     procedure IconViewTabControlChange(Sender: TObject);
     procedure TabPosMenuItemClick(Sender: TObject);
     procedure ManualMenuItemClick(Sender: TObject);
+    procedure StartTimeLblMouseEnter(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -376,7 +377,7 @@ uses
   Utils, ULimit, IdStack, Commands,
   UCobrarForm, PrintDBGrid, UEnviarMsgForm, IdStreamVCL, IdCoderMIME,
   UFullScreenSSForm, UReporteGlobalForm, UConfigForm, Threads,
-  VisualUtils, ServerUtils, TypInfo, OnlineUpdate, Labs, Math;
+  VisualUtils, ServerUtils, TypInfo, OnlineUpdate, Labs, Math, DateUtils;
 
 
 
@@ -1943,6 +1944,11 @@ begin
 {$ENDIF}
 end;
 
+procedure TServerMainForm.StartTimeLblMouseEnter(Sender: TObject);
+begin
+  StartTimeLbl.Hint := 'Tiempo de uso real: ' +
+    SecToStr(SecondsBetween(Now, CurrentClient.StartTime));
+end;
 
 {$IFDEF LINUX}
 var

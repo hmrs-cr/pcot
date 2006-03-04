@@ -29,7 +29,7 @@ unit UTimer;
  *   Ventana del reloj. Muestra el tiempo de uso de la PC.
  *)
 
-{ $Id: UTimer.pas,v 1.1 2005/12/15 20:11:53 ranametal Exp $ }
+{ $Id: UTimer.pas,v 1.2 2006/01/25 20:16:47 ranametal Exp $ }
 
 interface
 
@@ -150,18 +150,19 @@ end;
 
 procedure TTimerFrm.ContinueFreeTimer(const Seconds: Cardinal);
 begin
-  Timer.Enabled := True;
-  FSecondCount := Seconds;
-  FStartTickCount := IdGlobal.Ticks - FSecondCount * 1000;
+  FSecondCount := 0;
+  FStartTickCount := IdGlobal.Ticks - Seconds * 1000;
   FFreeTime := True;
-  TimerPanel.Caption := SecToStr(FSecondCount);
   if ClientMainForm.Visible then
     ClientMainForm.UnLockScreen;
-  Show;  
+  Show;
 {$IFNDEF PCOT_USE_CLX}
   SetForegroundWindow(Handle);
 {$ENDIF}
+  UpdateTimer;
+  TimerPanel.Caption := SecToStr(FSecondCount);
   FormShow(Self);
+  Timer.Enabled := True;
 end;
 
 procedure TTimerFrm.UpdateTimer;

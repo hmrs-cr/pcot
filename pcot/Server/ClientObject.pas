@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.7 2006/02/14 00:41:35 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.8 2006/03/02 02:59:52 ranametal Exp $ }
 
 interface
 
@@ -743,6 +743,7 @@ begin
   FStartTickCount := SourceCliente.FStartTickCount;
   FAllowedTime := SourceCliente.FAllowedTime;
   FAllowedTimeClient := SourceCliente.FAllowedTimeClient;
+  FStartTime := SourceCliente.StartTime;
   SourceCliente.StopTimer;
 end;
 
