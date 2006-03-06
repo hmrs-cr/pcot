@@ -11,7 +11,7 @@ REM  *  Script para compilar los paquetes de instalación (Windows)
 REM  *
 REM  */
 
-REM { $Id: build.bat,v 1.2 2006/02/08 22:59:48 ranametal Exp $ }
+REM { $Id: build.bat,v 1.3 2006/02/28 19:46:16 ranametal Exp $ }
 
 REM Cambiar esto en caso de haber instalado NSIS en otro directorio
 REM NSIS puede ser obtenido de http://nsis.sourceforge.net/ tamnien se
@@ -30,9 +30,14 @@ echo Compilando el paquete instalador (Servidor)
 if errorlevel 1 goto failed
 %NSIS% /DHM_PCOT_NO_USE_MG server.nsi
 if errorlevel 1 goto failed
+%NSIS% server-updater.nsi
+if errorlevel 1 goto failed
 
 echo Compilando el paquete instalador (Cliente)
 %NSIS% client.nsi
+if errorlevel 1 goto failed
+
+%NSIS% client-updater.nsi
 if errorlevel 1 goto failed
 
 echo Listo!!!

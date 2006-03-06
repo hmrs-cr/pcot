@@ -30,7 +30,7 @@ unit UMain;
  *   También en este archivo se encuentra la mayor parte del cuerpo del programa.
  *)
 
-{ $Id: UMain.pas,v 1.9 2006/02/28 19:46:15 ranametal Exp $ }
+{ $Id: UMain.pas,v 1.10 2006/03/01 19:08:36 ranametal Exp $ }
 
 interface
 
@@ -68,6 +68,7 @@ const
   // Mensajes de Windows
   WM_ICONTRAY = WM_USER + 1;
   HM_COMMAND = WM_USER + 4;
+  HM_SHOUTDOW_WARNING = WM_USER + 6;
 {$ENDIF}
 
   // Comandos admitidos por TClientMainForm.PostCommand
@@ -183,6 +184,7 @@ type
 {$IFNDEF PCOT_USE_CLX}
     procedure WMIconTray(var Msg: TMessage); message WM_ICONTRAY;
     procedure HMCommand(var Msg: TMessage); message HM_COMMAND;
+    procedure HMShoutdowWarning(var Msg: TMessage); message HM_SHOUTDOW_WARNING;
     procedure WMQueryEndSession(var Msg: TWMQueryEndSession); message WM_QUERYENDSESSION;
 {$ENDIF}
     procedure StopPasswordTimer;
@@ -1150,7 +1152,7 @@ begin
   if (not gShuttingDown) and (Msg.Source = 0) then
   begin
     gShuttingDown := True;
-    WarningDlg('Por favor no apague la computadora.');
+    PostMessage(Handle, HM_SHOUTDOW_WARNING, 0, 0);
     Msg.Result := Ord(False);
   end;
   gShuttingDown := False;
@@ -1362,6 +1364,11 @@ begin
   Result := inherited EventFilter(Sender, Event);
 end;
 {$ELSE}
+procedure TClientMainForm.HMShoutdowWarning(var Msg: TMessage);
+begin
+  WarningDlg('Por favor no apague la computadora.');
+end;
+
 procedure TClientMainForm.HMCommand(var Msg: TMessage);
 var
   Secs, At: Cardinal;

@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.11 2006/02/24 20:09:08 ranametal Exp $ }
+; { $Id: server.nsi,v 1.12 2006/02/28 19:46:16 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -192,7 +192,9 @@ find_window:
     Abort
 start:
   !insertmacro MUI_LANGDLL_DISPLAY
+!ifdef HM_PCOT_MG
   SetSilent normal
+!endif
 FunctionEnd
 
 Section "main" SEC01
