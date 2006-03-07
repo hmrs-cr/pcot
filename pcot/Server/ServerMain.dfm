@@ -487,7 +487,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.555301458340000000
+              Date = 38481.785038692130000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -503,7 +503,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.555301643510000000
+              Date = 38481.785038692130000000
             end
           end
           object DBGrid: THMDBGrid
@@ -757,11 +757,11 @@ object ServerMainForm: TServerMainForm
     end
   end
   object MainMenu1: TMainMenu
-    Images = ImageList1
     Left = 200
     Top = 320
     object FileMenu: TMenuItem
       Caption = 'Archivo'
+      SubMenuImages = ImageList1
       object SendMsgAllMenuItem: TMenuItem
         Caption = 'Enviar mensaje a todas...'
         ImageIndex = 3
@@ -795,6 +795,7 @@ object ServerMainForm: TServerMainForm
     end
     object ShowMenu: TMenuItem
       Caption = 'Ver'
+      SubMenuImages = ImageList1
       OnClick = ShowMenuClick
       object ShowStatusBarMenuItem: TMenuItem
         AutoCheck = True
@@ -820,6 +821,7 @@ object ServerMainForm: TServerMainForm
     end
     object HelpMenu: TMenuItem
       Caption = 'Ayuda'
+      SubMenuImages = ImageList1
       object ManualMenuItem: TMenuItem
         OnClick = ManualMenuItemClick
       end

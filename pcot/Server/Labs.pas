@@ -30,7 +30,7 @@ unit Labs;
  *
  *)
 
-{ $Id: Labs.pas,v 1.4 2006/02/15 23:05:05 ranametal Exp $ }
+{ $Id: Labs.pas,v 1.5 2006/02/16 03:13:40 ranametal Exp $ }
 
 interface
 
@@ -53,6 +53,7 @@ type
     FListView: TPCOTListView;
     FConfigFile: TIniFile;
     FMustGetStatus: Boolean;
+    FLastCoborIndex: Integer;
     FLabName: string;
     FLabViewMenuItem: TMenuItem;
     procedure SetLabName(const Value: string);
@@ -60,6 +61,7 @@ type
     property ListView: TPCOTListView read FListView;
     property LabName: string read FLabName write SetLabName;
     property ConfigFile: TIniFile read FConfigFile;
+    property LastCoborIndex: Integer read FLastCoborIndex write FLastCoborIndex;
     constructor Create(const ConfigFileName: string);
     destructor Destroy; override;
     procedure GetAllMachinesStatus;

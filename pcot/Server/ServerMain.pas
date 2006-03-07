@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.28 2006/03/02 02:59:52 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.29 2006/03/04 00:05:10 ranametal Exp $ }
 
 interface
 
@@ -1651,7 +1651,10 @@ begin
   CheckIfYaCobrada;
   Time := GetTime(ClientIdPanel.Caption);
   if (Time <> LimitFrmCanceled) and CheckIfAlreadyInUse then
+  begin
+    CurrentClient.ClearAllowedTimeClient;
     CurrentClient.StartTimer(Time);
+  end;
 end;
 
 procedure TServerMainForm.SendMessageCmdExecute(Sender: TObject);

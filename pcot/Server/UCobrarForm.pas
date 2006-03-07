@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.4 2006/01/17 01:39:08 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.5 2006/02/14 00:41:35 ranametal Exp $ }
 
 interface
 
@@ -113,9 +113,6 @@ uses
 {$R *.xfm}
 {$ENDIF}
 
-var
-  FLastTarifaIndex: Integer = 0;
-
 
 function GetTarifasConfigFile(Lab: TLab): string;
 begin
@@ -133,7 +130,7 @@ begin
     CobrarForm.FTiempoUso := TiempoUso;
     CobrarForm.TiempoUsoLbl.Caption := SecToStr(TiempoUso);
     CobrarForm.ReadTarifas;
-    CobrarForm.TarifasCombo.ItemIndex := FLastTarifaIndex;
+    CobrarForm.TarifasCombo.ItemIndex := ActiveLab.LastCoborIndex;
     CobrarForm.CalcularCobro;
     Result := CobrarForm.ShowModal in [mrYes, mrOk];
     if Result then
@@ -374,7 +371,7 @@ end;
 procedure TCobrarForm.TarifasComboChange(Sender: TObject);
 begin
   CalcularCobro;
-  FLastTarifaIndex := TarifasCombo.ItemIndex;
+  ActiveLab.LastCoborIndex := TarifasCombo.ItemIndex;
 end;
 
 { TTarifasObject }

@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.8 2006/03/02 02:59:52 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.9 2006/03/04 00:05:10 ranametal Exp $ }
 
 interface
 
@@ -145,6 +145,7 @@ type
        ForceFreeTime: Boolean = False; AInternalStartTimer: Boolean = True);
     procedure UpdateTimer(CallEvent: Boolean = True);
     procedure StopTimer(SendRemoteCommand: Boolean = True);
+    procedure ClearAllowedTimeClient;
     //  Similar a TPersistent.Assign
     procedure TranslateData(SourceCliente: TClient);
     function GetFullNameLab(const Delim: string = '.'): string;
@@ -252,6 +253,7 @@ begin
   FRexecClient := nil;
   FStatus := csUnknow;
   FLab := aLab;
+  FStartTime := -1;
   FAllowedTimeClient := 0;
   if ClientList = nil then
     ClientList := TList.Create;
@@ -711,11 +713,15 @@ begin
   if SendRemoteCommand then
     try CheckResponse(SendCommand(cmdStopTimer)); except { nada } end;
   InternalStopTimer;
-  FStatus := csVacant;
-  FAllowedTimeClient := 0;
-  SaveStatusFile(Self);
   if Assigned(FOnStopTimer) then
     FOnStopTimer(Self);
+  FStatus := csVacant;
+  SaveStatusFile(Self);
+end;
+
+procedure TClient.ClearAllowedTimeClient;
+begin
+  FAllowedTimeClient := 0;
 end;
 
 {$IFNDEF CONSOLE}
@@ -733,7 +739,7 @@ procedure TClient.TranslateData(SourceCliente: TClient);
 var
   S: string;
 begin
-  if FFreeTime then
+  if SourceCliente.FFreeTime then
     S := SendCommand(cmdContinueFreeTimer + IntToStr(SourceCliente.FTime))
   else
     S := SendCommand(cmdContinueCountDown + IntToStr(SourceCliente.FTime) + ';' +
