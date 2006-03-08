@@ -30,7 +30,7 @@ unit UMain;
  *   También en este archivo se encuentra la mayor parte del cuerpo del programa.
  *)
 
-{ $Id: UMain.pas,v 1.10 2006/03/01 19:08:36 ranametal Exp $ }
+{ $Id: UMain.pas,v 1.11 2006/03/06 19:04:08 ranametal Exp $ }
 
 interface
 
@@ -196,6 +196,7 @@ type
   public
     Config: TIniFile;
     ScreenFreezed: Boolean;
+    ScreenLocked: Boolean;
 {$IFDEF PCOT_USE_CLX}
     function EventFilter(Sender: QObjectH; Event: QEventH): Boolean; override;
 {$ENDIF}
@@ -810,7 +811,7 @@ begin
     end else
     if IsCommand(cmdClientGetStatus) then
     begin
-      if Visible then
+      if ScreenLocked and (not ScreenFreezed) then
         SendResults(cmdClientGetStatusResponseVacant + IntToStr(TimerFrm.AllowedTime))
       else begin
         if TimerFrm.FreeTime then
@@ -1086,6 +1087,7 @@ begin
   CopyRighLabel.Visible := True;
   HostNameLabel.Visible := True;
   Image.Transparent := True;
+  ScreenLocked := True;
 end;
 
 
@@ -1125,6 +1127,7 @@ begin
   Image.Picture.Graphic := nil; // livera reursos
   TimerFrm.Show;
   TimerFrm.SaveStatusFile;
+  ScreenLocked := False;
 end;
 
 procedure TClientMainForm.ResetOldCursorPos;

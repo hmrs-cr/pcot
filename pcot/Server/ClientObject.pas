@@ -3,7 +3,7 @@ unit ClientObject;
  *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
  *
  *******************************************************************************
- *   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+ *   Copyright (c) 2004-2006  Hector Mauricio Rodríguez Segura
  *   ranametal at users dot sourceforge dot net
  *
  *   This software is provided 'as-is', without any express or implied warranty.
@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.9 2006/03/04 00:05:10 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.10 2006/03/07 19:32:00 ranametal Exp $ }
 
 interface
 
@@ -68,7 +68,6 @@ type
      FLab: TLab;
 {$IFNDEF CONSOLE}
      NotifyInputTimerCounter: Cardinal;
-     FTimer: TTimer;
      FNotifyInputTimer: TTimer;
 {$ENDIF}
      FOnStartTimer: TNotifyEvent;
@@ -81,9 +80,6 @@ type
      FThread: TThread;
      FPreConfigIPAddress: string;
      FStartTime: TDateTime;
-{$IFNDEF CONSOLE}
-     procedure TimerOnTimer(Sender: TObject);
-{$ENDIF}
      procedure NotifyInputTimerTimer(Sender: TObject);
      function GetElapsedTime: Cardinal;
      function GetAllowedTime: Cardinal;
@@ -105,7 +101,7 @@ type
      property AllowedTime: Cardinal read GetAllowedTime;
      property MustCobrar: Boolean read FMustCobrar write FMustCobrar;
      property Thread: TThread read FThread write FThread;
-     property ClientId: INteger read FClientId write FClientId;
+     property ClientId: Integer read FClientId write FClientId;
      property PreConfigIPAddress: string read FPreConfigIPAddress write FPreConfigIPAddress;
      property Lab: TLab read FLab;
      property StartTime: TDateTime read FStartTime write FStartTime;
@@ -126,9 +122,6 @@ type
      function GetScreenShot(Picture: TBitmap;
        const SaveFileName: string = ''): Boolean;
 {$ENDIF}
-     // Timer functions
-     procedure InternalStartTimer;
-     procedure InternalStopTimer;
      function PowerOffClient: Boolean;
      function RestartClient: Boolean;
      function SendMessage(const AMessage: string): string;
@@ -269,7 +262,6 @@ begin
   if ClientList.Count = 0 then
     FreeAndNil(ClientList);
   FRexecClient.Free;
-  InternalStopTimer;
   SaveStatusFile(Self);
   inherited Destroy;
 end;
@@ -657,24 +649,6 @@ begin
   CheckResponse(SendCommand(cmdShowTimerForm));
 end;
 
-procedure TClient.InternalStartTimer;
-begin
-{$IFNDEF CONSOLE}
-  if FTimer = nil then
-    FTimer := TTimer.Create(nil);
-  FTimer.Interval := 1000;
-  FTimer.OnTimer := TimerOnTimer;
-  FTimer.Enabled := True;
-{$ENDIF}
-end;
-
-procedure TClient.InternalStopTimer;
-begin
-{$IFNDEF CONSOLE}
-  FreeAndNil(FTimer);
-{$ENDIF}
-end;
-
 procedure TClient.StartTimer(const ATime: Cardinal = 0; DontSendCommand: Boolean = False;
    ForceFreeTime: Boolean = False; AInternalStartTimer: Boolean = True);
 (*
@@ -693,8 +667,6 @@ begin
   FFreeTime := (FTime = 0) or ForceFreeTime;
   if FFreeTime and (FTime = 0) then
     FTime := 1;
-  if AInternalStartTimer or (not FFreeTime)then
-    InternalStartTimer;
   if FFreeTime then
     FStatus := csFreeTime
   else
@@ -712,10 +684,9 @@ procedure TClient.StopTimer(SendRemoteCommand: Boolean = True);
 begin
   if SendRemoteCommand then
     try CheckResponse(SendCommand(cmdStopTimer)); except { nada } end;
-  InternalStopTimer;
+  FStatus := csVacant;
   if Assigned(FOnStopTimer) then
     FOnStopTimer(Self);
-  FStatus := csVacant;
   SaveStatusFile(Self);
 end;
 
@@ -723,13 +694,6 @@ procedure TClient.ClearAllowedTimeClient;
 begin
   FAllowedTimeClient := 0;
 end;
-
-{$IFNDEF CONSOLE}
-procedure TClient.TimerOnTimer(Sender: TObject);
-begin
-  UpdateTimer;
-end;
-{$ENDIF}
 
 procedure TClient.TranslateData(SourceCliente: TClient);
 (*

@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.29 2006/03/04 00:05:10 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.30 2006/03/07 19:32:00 ranametal Exp $ }
 
 interface
 
@@ -287,7 +287,8 @@ type
     CurrentClient: TClient;
     CS: TCriticalSection;
     FCountDownList: string;
-    procedure SaveStatusFileTimer(Sender: TObject);
+    FSaveStatusFileCount: Integer;
+    procedure TimerOnTimer(Sender: TObject);
     procedure UpdateClientScreenShotImage;
 {$IFNDEF PCOT_USE_CLX}
     procedure HMShowCobrarForm(var Msg: TMessage); message HM_SHOW_COBRAR_FORM;
@@ -512,7 +513,6 @@ begin
     TimePanel.Caption := SecToStr(TClient(Sender).Time);
     TimeLbl.Caption := LangStr('UsageTime');
     StartTimeLbl.Caption := LangStr('StartTime', 'Hora de inicio: ') + TimeToStr(TClient(Sender).StartTime);
-    TThread.Synchronize(nil, TClient(Sender).InternalStartTimer);
   end;
   ActiveLab.ListView.Repaint;
   UpdateIconImageIndex(TClient(Sender));
@@ -614,8 +614,8 @@ begin
 
     with TTimer.Create(Self) do
     begin
-      OnTimer := SaveStatusFileTimer;
-      Interval := 60 * 1000;
+      OnTimer := TimerOnTimer;
+      Interval := 1000;
       Enabled := True;
     end;
 
@@ -789,23 +789,11 @@ end;
 
 procedure TServerMainForm.ListViewSelectItem(Sender: TObject;
   Item: {$IFDEF PCOT_USE_CLX}TIconViewItem{$ELSE}TListItem{$ENDIF}; Selected: Boolean);
-var
-  Client: TClient;
 begin
-  if Item.Data = nil then
+  if (Item.Data = nil) or (not Selected) then
     Exit;
-
-  if not Selected then
-  begin
-    Client := TClient(Item.Data);
-    if Client.Status <> csCountDown then
-      Client.InternalStopTimer;
-    Exit;
-  end;
 
   CurrentClient := TClient(Item.Data);
-  if CurrentClient.Status in csInUse then
-    CurrentClient.InternalStartTimer;
   if DebugMode or IsShiftPressed or (CurrentClient.Status = csUnknow) then
     ClientIdPanel.Caption := CurrentClient.HostName
   else
@@ -1830,9 +1818,24 @@ begin
     SaveStatusFile(TClient(ClientList[C]));
 end;
 
-procedure TServerMainForm.SaveStatusFileTimer(Sender: TObject);
+procedure TServerMainForm.TimerOnTimer(Sender: TObject);
+var
+  C: Integer;
+  Client: TClient;
 begin
-  SaveAllClientsStatus;
+  for C := 0 to ClientList.Count - 1 do
+  begin
+    Client := TClient(ClientList[C]);
+    if ((Client = CurrentClient) and (Client.Status in csInUse)) or
+      (Client.Status = csCountDown) then
+        Client.UpdateTimer;
+  end;
+  Inc(FSaveStatusFileCount);
+  if FSaveStatusFileCount = 60 then
+  begin
+    FSaveStatusFileCount := 0;
+    SaveAllClientsStatus;
+  end;
 end;
 
 

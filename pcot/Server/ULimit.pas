@@ -27,7 +27,7 @@ unit ULimit;
  ********************************************************************************
  *)
 
-{ $Id: ULimit.pas,v 1.6 2005/05/24 19:50:50 hm Exp $ }
+{ $Id: ULimit.pas,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
 
 interface
 
@@ -69,7 +69,7 @@ function GetTime(const Title: string = ''): Cardinal;
 implementation
 
 uses
-  Utils, VisualUtils;
+  Utils, VisualUtils, ServerMain;
   
 {$IFNDEF PCOT_USE_CLX}
 {$R *.dfm}
@@ -98,8 +98,12 @@ const
     60*45, 60*50);
 begin
   if LimitRadio.Checked then
-    Result := Cardinal(HorasCombo.ItemIndex * SpH) + MinutsSecs[MinutosCombo.ItemIndex]
-  else
+  begin
+    if DebugMode and IsShiftPressed then
+      Result := 30
+    else
+      Result := Cardinal(HorasCombo.ItemIndex * SpH) + MinutsSecs[MinutosCombo.ItemIndex]
+  end else
     Result := 0;
 end;
 
