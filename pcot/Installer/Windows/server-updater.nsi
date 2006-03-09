@@ -1,6 +1,8 @@
 !define HMPCOT_SERVER
 !include "config.nsh"
 
+SetCompressor /SOLID lzma
+
 !define PRODUCT_NAME "HM-PCOT (server)"
 !define PRODUCT_VERSION "${VER_MAY}.${VER_MIN}.${VER_REV}"
 !define PRODUCT_DIR_REGKEY "Software\Microsoft\Windows\CurrentVersion\App Paths\pcots.exe"
@@ -65,12 +67,13 @@ start:
 FunctionEnd
 
 Section "Main" SEC01
-  InitPluginsDir
-  SetOutPath $PLUGINSDIR
-  File /oname=pcot-server-update-bin "..\pcot-server-${VER_MAY}-${VER_MIN}-${VER_REV}.exe"
-  ExecWait '"$PLUGINSDIR\pcot-server-update-bin" /S' $R0
-  StrCmp $R0 "0" +3
+  Delete "$INSTDIR\Work\pcots.status"
+  SetOutPath "$INSTDIR"
+  SetOverwrite ifnewer
+  File "..\..\Server\pcots.exe"
+  IfErrors 0 +3
   MessageBox MB_OK|MB_ICONSTOP "Actualización FALLIDA"
   Abort
   MessageBox MB_OK|MB_ICONINFORMATION "Actualización exitoza!"
+  Exec "$INSTDIR\pcots.exe"
 SectionEnd

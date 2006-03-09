@@ -1,6 +1,8 @@
 !define HMPCOT_CLIENT
 !include "config.nsh"
 
+SetCompressor /SOLID lzma
+
 !define PRODUCT_NAME "HM-PCOT (client)"
 !define PRODUCT_VERSION "${VER_MAY}.${VER_MIN}.${VER_REV}"
 !define PRODUCT_DIR_REGKEY "Software\Microsoft\Windows\CurrentVersion\App Paths\pcotc.exe"
@@ -65,12 +67,13 @@ start:
 FunctionEnd
 
 Section "Main" SEC01
-  InitPluginsDir
-  SetOutPath $PLUGINSDIR
-  File /oname=pcot-client-update-bin "..\pcot-client-${VER_MAY}-${VER_MIN}-${VER_REV}.exe"
-  ExecWait '"$PLUGINSDIR\pcot-client-update-bin" /S' $R0
-  StrCmp $R0 "0" +3
+  Delete "$INSTDIR\Work\pcotc.status"
+  SetOutPath "$INSTDIR"
+  SetOverwrite ifnewer
+  File "..\..\Client\pcotc.exe"
+  IfErrors 0 +3
   MessageBox MB_OK|MB_ICONSTOP "Actualización FALLIDA"
   Abort
   MessageBox MB_OK|MB_ICONINFORMATION "Actualización exitoza!"
+  Exec "$INSTDIR\pcotc.exe"
 SectionEnd
