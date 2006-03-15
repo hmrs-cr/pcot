@@ -30,7 +30,7 @@ unit UMain;
  *   También en este archivo se encuentra la mayor parte del cuerpo del programa.
  *)
 
-{ $Id: UMain.pas,v 1.12 2006/03/08 23:10:22 ranametal Exp $ }
+{ $Id: UMain.pas,v 1.13 2006/03/15 18:01:41 ranametal Exp $ }
 
 interface
 
@@ -445,7 +445,7 @@ begin
 {$IFDEF MSWINDOWS}
   RootWindow := GetDesktopWindow;//<-No creo que esto funcione así en Windows y Qt
 {$ENDIF}
-   QPixmap_grabWindow(Bm.Handle, RootWindow, X, Y, Width, Height);
+  QPixmap_grabWindow(Bm.Handle, RootWindow, X, Y, Width, Height);
 {$ELSE}
 // This ScrenShot code taken from the frequent usenet postings of
 // Joe C. Hecht <joehecht@gte.net>  http://home1.gte.net/joehecht/index.htm
@@ -1005,8 +1005,14 @@ function LowLevelKeyboardProc(nCode: Integer;  wParam: WPARAM;
 begin
   if ClientMainForm.PasswordTimer.Enabled or (not ClientMainForm.Visible) then
     Result := 0
-  else
+  else begin
+    try
+      ClientMainForm.SendInputNotification;
+    except
+    
+    end;
     Result := 1;
+  end;
 end;
 {$ENDIF}
 
@@ -1184,8 +1190,8 @@ begin
 {$ENDIF};
                  if FCanClose then
                  begin
-                   try Rexec.Execute(cmdClientStartTimerManual + GStack.HostName) except end;
                    TimerFrm.StartTimer(0);
+                   try Rexec.Execute(cmdClientStartTimerManual + GStack.HostName) except end;
                  end;
                end;
    KeyEscape: StopPasswordTimer;
@@ -1206,7 +1212,7 @@ begin
   PasswordEdt.Text := '';
   PasswordEdt.Enabled := True;
   PasswordEdt.Visible := True;
-  FPasswordTimer := 5;
+  FPasswordTimer := 10;
   PasswordTimer.Enabled := True;
   PasswordEdt.SetFocus;
 end;
@@ -1461,11 +1467,10 @@ begin
 end;
 
 procedure TClientMainForm.SendInputNotification;
-const
-  SendInputTimeTimeOut: Cardinal = 1000 * 5;
-
+{const
+  SendInputTimeTimeOut: Cardinal = 1000 * 5;}
 begin
-  if FSendingInput then
+{  if PasswordTimer.Enabled or IsShiftPressed or FSendingInput then
     Exit;
 
   if (GetTickCount - FLastSendInputTime) > SendInputTimeTimeOut then
@@ -1485,7 +1490,7 @@ begin
     end;
   finally
     FSendingInput := False;
-  end;
+  end;}
 end;
 
 
