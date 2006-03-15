@@ -30,7 +30,7 @@ unit VisualUtils;
  *
  *)
 
-{ $Id: VisualUtils.pas,v 1.3 2006/02/11 00:39:16 ranametal Exp $ }
+{ $Id: VisualUtils.pas,v 1.4 2006/02/15 23:03:31 ranametal Exp $ }
 
 interface
 
@@ -59,7 +59,7 @@ const
   mbInfo = MB_ICONINFORMATION or MB_OK;
   mbInfoQuestion = MB_ICONINFORMATION or MB_YESNO;
   drYes = mrYes;
-  drNo = mrYes;
+  drNo = mrNo;
 {$ENDIF}
 
 

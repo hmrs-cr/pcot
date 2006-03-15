@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.30 2006/03/07 19:32:00 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.31 2006/03/08 23:10:23 ranametal Exp $ }
 
 interface
 
@@ -1566,12 +1566,14 @@ var
 begin
   if Config.ReadBool('GUI', 'NoConfigDialog', True) then
   begin
-    ErrorDlg('NoConfigDialogMsg', [GetConfigFileName]);
+    if QuestionDlg('NoConfigDialogMsg', [GetConfigFileName]) = drNo then
+    begin
 {$IFDEF MSWINDOWS}
-    if IsShiftPressed then
-      ShellExecute(Handle, nil, PChar(GetConfigFileName), nil, nil, SW_SHOW);
-{$ENDIF}      
-    Abort;
+      if IsShiftPressed then
+        ShellExecute(Handle, nil, PChar(GetConfigFileName), nil, nil, SW_SHOW);
+{$ENDIF}
+      Abort;
+    end;
   end;
   with TConfigForm.Create(Self) do
   try
