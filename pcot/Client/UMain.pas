@@ -30,7 +30,7 @@ unit UMain;
  *   También en este archivo se encuentra la mayor parte del cuerpo del programa.
  *)
 
-{ $Id: UMain.pas,v 1.11 2006/03/06 19:04:08 ranametal Exp $ }
+{ $Id: UMain.pas,v 1.12 2006/03/08 23:10:22 ranametal Exp $ }
 
 interface
 
@@ -1288,7 +1288,7 @@ end;
 
 procedure TClientMainForm.AboutCmdExecute(Sender: TObject);
 const
-  sAcercade = sVersionStr + ' (c)2004-2005 HM Software - Costa Rica';
+  sAcercade = sVersionStr + ' (c)2004-2006 HM Software - Costa Rica';
 begin
   InternalInfoDlg(sAcercade);
 end;
