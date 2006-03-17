@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.5 2006/02/14 00:41:35 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.6 2006/03/07 19:32:00 ranametal Exp $ }
 
 interface
 
@@ -153,7 +153,7 @@ type
   public
     constructor Create(const TarifaId: string);
     destructor Destroy; override;
-    function CalcularCobro(const Horas, Minutos: Cardinal): Double;
+    function CalcularCobro(const Segundos: Cardinal): Double;
   end;
 
   TMinRangs = class(TObject)
@@ -170,26 +170,30 @@ type
 
 { TTarifasObject }
 
-function TTarifasObject.CalcularCobro(const Horas,
-  Minutos: Cardinal): Double;
+function TTarifasObject.CalcularCobro(const Segundos: Cardinal): Double;
 var
   S: String;
   MontoXHora: Double;
 
-  function CalcularSinRedondeo: Double;
+  function CalcularSinRedondeo(const Mins: Cardinal): Double;
   begin
-    Result := ((Minutos / 60) * MontoXHora);
+    Result := ((Mins / 60) * MontoXHora);
   end;
 
 var
   MinRangs: TMinRangs;
+  Horas: Cardinal;
+  Minutos: Cardinal;
+  MinsAH: Cardinal;
   S2: String;
 begin
   MontoXHora := Config.ReadFloat(FTarifaId, sMontoXHora, 300);
+  Horas := HorasEsactas(Segundos);
+  Minutos := Segundos div 60;
   Result := MontoXHora * Horas;
   S := Config.ReadString(FTarifaId, sRedondeo, '');
   if S = '' then
-    Result := Result + CalcularSinRedondeo
+    Result := CalcularSinRedondeo(Minutos)
   else begin
     while S <> '' do
     begin
@@ -198,6 +202,27 @@ begin
       try
         if MinRangs.IsInRange(Minutos) then
         begin
+          Result := MinRangs.GetMonto;
+          Exit;
+        end;
+      finally
+        MinRangs.Free;
+      end;
+    end;
+  end;
+
+  MinsAH := SecToMinutos(Segundos);
+  // Se repite la misma pus....
+  S := Config.ReadString(FTarifaId, sRedondeo, '');
+  if S <> '' then
+  begin
+    while S <> '' do
+    begin
+      S2 := ExtractStr(S, ';');
+      MinRangs := TMinRangs.Create(S2);
+      try
+        if MinRangs.IsInRange(MinsAH) then
+        begin
           Result := Result + MinRangs.GetMonto;
           Exit;
         end;
@@ -205,8 +230,9 @@ begin
         MinRangs.Free;
       end;
     end;
-    Result := Result + CalcularSinRedondeo
-  end;
+    Result := Result + CalcularSinRedondeo(MinsAH);
+  end else
+    Result := Result + CalcularSinRedondeo(MinsAH);
 end;
 
 constructor TTarifasObject.Create(const TarifaId: string);
@@ -246,17 +272,12 @@ begin
 end;
 
 procedure TCobrarForm.CalcularCobro;
-const
-  SecsHora = 3600;
 var
-  HorasComp: Integer;
-  MinutosExtra: Integer;
   Tarifa: Double;
+  TarifaObj: TTarifasObject;
 begin
-  HorasComp := HorasEsactas(FTiempoUso); // Horas de uso sin contar minutos despues de la hora
-  MinutosExtra := SecToMinutos(FTiempoUso); // Minutos despues de la hora
-
-  Tarifa := TTarifasObject(TarifasCombo.Items.Objects[TarifasCombo.ItemIndex]).CalcularCobro(HorasComp, MinutosExtra);
+  TarifaObj := TTarifasObject(TarifasCombo.Items.Objects[TarifasCombo.ItemIndex]);
+  Tarifa := TarifaObj.CalcularCobro(FTiempoUso);
   MontoPCEdt.Text := FloatToStr(Tarifa);
   MontoExtrasEdt.Text := IntToStr(Round(ServerMainForm.CalcularAddTotal));
   SumarCobros;
