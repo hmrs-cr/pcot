@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.5 2006/02/02 19:40:33 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.6 2006/02/14 00:41:35 ranametal Exp $ }
 
 interface
 
@@ -128,7 +128,10 @@ begin
 {$ENDIF}
   end;
   if not GetStatusResult then
-    GlobalStatus := ReadStatusFile(FClient);
+    GlobalStatus := ReadStatusFile(FClient)
+  else
+    { TODO: encontrar una manera inteligente de solucionar esto }
+    ReadStatusFile(FClient);
 
   if GlobalStatus < 0 then
   begin
