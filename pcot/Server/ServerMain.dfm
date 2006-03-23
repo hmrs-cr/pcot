@@ -487,7 +487,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.785038692130000000
+              Date = 38481.620300011570000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -503,7 +503,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.785038692130000000
+              Date = 38481.620300196760000000
             end
           end
           object DBGrid: THMDBGrid
@@ -773,6 +773,9 @@ object ServerMainForm: TServerMainForm
       end
       object N2: TMenuItem
         Caption = '-'
+      end
+      object PowerOffAllAvaliableMenuItem: TMenuItem
+        OnClick = PowerOffAllMenuItemClick
       end
       object PowerOffAllMenuItem: TMenuItem
         Caption = 'Apagar todas'

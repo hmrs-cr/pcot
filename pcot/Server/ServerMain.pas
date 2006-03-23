@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.31 2006/03/08 23:10:23 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.32 2006/03/15 18:45:36 ranametal Exp $ }
 
 interface
 
@@ -220,6 +220,7 @@ type
     N10: TMenuItem;
     ManualMenuItem: TMenuItem;
     TimeLbl: TLabel;
+    PowerOffAllAvaliableMenuItem: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -1415,19 +1416,26 @@ end;
 
 procedure TServerMainForm.PowerOffAllMenuItemClick(Sender: TObject);
 var
-  C: Integer;
   Client: TClient;
+  C: Integer;
+  PowerOffAvaliable: Boolean;
+  CStatus: Set of TClientStatus;
 begin
+  PowerOffAvaliable := Sender = PowerOffAllAvaliableMenuItem;
   if (QuestionDlg('PowerOffAllPrompt') = drYes) and
-    (QuestionDlg('PowerOffAllWarning') = drYes) then
+    (PowerOffAvaliable or (QuestionDlg('PowerOffAllWarning') = drYes)) then
     begin
+      if PowerOffAvaliable then
+        CStatus := [csUnknow] + csInUse
+      else
+        CStatus := [csUnknow];
       Screen.Cursor := crHourGlass;
       try
         for C := 0 to ActiveLab.ListView.Items.Count - 1 do
         begin
           try
             Client := TClient(ActiveLab.ListView.Items[C].Data);
-            if Client.Status <> csUnknow then
+            if not (Client.Status in CStatus) then
             begin
               StatusBar.Panels[1].Text := LangStrFormat('PowerOffing', [Client.GetFullName]);
               Application.ProcessMessages;
