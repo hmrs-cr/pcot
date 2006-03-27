@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.11 2006/03/08 23:10:23 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.12 2006/03/23 20:52:32 ranametal Exp $ }
 
 interface
 
@@ -203,6 +203,7 @@ function ReadStatusFile(Client: TClient): Integer;
 begin
   CreateStatusFile;
   Result := GStatusFile.ReadInteger(Client.HostName, sStatus, 0);
+  Client.StartTime := GStatusFile.ReadDateTime(Client.HostName, sStartTime, Now);
 end;
 
 
