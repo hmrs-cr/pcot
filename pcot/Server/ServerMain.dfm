@@ -487,7 +487,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.571441689810000000
+              Date = 38481.677095625000000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -503,7 +503,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.571441689810000000
+              Date = 38481.677095625000000000
             end
           end
           object DBGrid: THMDBGrid
@@ -768,7 +768,11 @@ object ServerMainForm: TServerMainForm
         OnClick = SendMsgAllMenuItemClick
       end
       object SetBackgroundAllMenuItem: TMenuItem
-        Caption = 'Cambiar fondo de todas...'
+        Caption = 'Cambiar fondo a todas...'
+        OnClick = SetBackgroundAllMenuItemClick
+      end
+      object SetDesctopWallpaperAllMenuItem: TMenuItem
+        Caption = 'Cambiar fondo de escritorio a todas...'
         OnClick = SetBackgroundAllMenuItemClick
       end
       object N2: TMenuItem
@@ -2460,6 +2464,20 @@ object ServerMainForm: TServerMainForm
     object Descongelarpantall1: TMenuItem
       Caption = 'Descongelar pantalla'
       OnClick = Descongelarpantall1Click
+    end
+    object N11: TMenuItem
+      Caption = '-'
+    end
+    object Cambiarfondo1: TMenuItem
+      Caption = 'Cambiar fondo'
+      object BlockedBackGroundMenuItem: TMenuItem
+        Caption = 'Fondo bloqueado'
+        OnClick = BlockedBackGroundMenuItemClick
+      end
+      object DesktopBackgroundMenuItem: TMenuItem
+        Caption = 'Fondo de escritorio'
+        OnClick = BlockedBackGroundMenuItemClick
+      end
     end
     object N8: TMenuItem
       Caption = '-'

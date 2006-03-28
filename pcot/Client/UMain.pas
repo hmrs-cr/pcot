@@ -30,7 +30,7 @@ unit UMain;
  *   También en este archivo se encuentra la mayor parte del cuerpo del programa.
  *)
 
-{ $Id: UMain.pas,v 1.13 2006/03/15 18:01:41 ranametal Exp $ }
+{ $Id: UMain.pas,v 1.14 2006/03/15 20:50:28 ranametal Exp $ }
 
 interface
 
@@ -45,7 +45,7 @@ uses
 {$ENDIF}
 {$IFNDEF PCOT_USE_CLX}
   Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs, Menus,
-  ExtCtrls, StdCtrls, ActnList, PNGImage,
+  ExtCtrls, StdCtrls, ActnList, PNGImage, JPEG,
 {$ELSE}
   SysUtils, Classes, Types, QGraphics, QControls, QForms, QDialogs, QMenus,
   QExtCtrls, QStdCtrls, QActnList, QTypes, Qt,
@@ -726,6 +726,56 @@ begin
   end;
 end;
 
+
+{
+  var
+    X, Y: Integer;
+  begin
+    X := Screen.Width;
+    Y := Screen.Height;
+    Image.Align := alNone;
+    Image.Stretch := True;
+    if Image.Picture.Width > Image.Picture.Height then
+      Y := MulDiv(Image.Picture.Height, X, Image.Picture.Width)
+    else
+      X := MulDiv(Image.Picture.Width, Y, Image.Picture.Height);
+    Image.SetBounds((Screen.Width - X) div 2, (Screen.Height - Y) div 2, X, Y);
+}
+procedure SetStreamAsDesktopWallPaper(Stream: TStream);
+var
+  Graphic: TGraphic;
+  Bitmap: TBitmap;
+  X, Y: Integer;
+begin
+  if StreamIsPNGImage(Stream) then
+    Graphic := TPNGObject.Create
+  else
+    Graphic := TJPEGImage.Create;
+  try
+    Graphic.LoadFromStream(Stream);
+    Bitmap := TBitmap.Create;
+    try
+      X := Screen.Width;
+      Y := Screen.Height;
+      if Graphic.Width > Graphic.Height then
+        Y := MulDiv(Graphic.Height, X, Graphic.Width)
+      else
+        X := MulDiv(Graphic.Width, Y, Graphic.Height);
+
+      Bitmap.Height := Screen.Height;
+      Bitmap.Width := Screen.Width;
+      Bitmap.Canvas.StretchDraw(Rect((Screen.Width - X) div 2, (Screen.Height - Y) div 2, X, Y), Graphic);
+      Bitmap.SaveToFile(GetWorkPath + 'wallpaper.bmp');
+    finally
+      Bitmap.Free;
+    end;
+  finally
+    Graphic.Free;
+  end;
+  SystemParametersInfo(SPI_SETDESKWALLPAPER, 0, PChar(GetWorkPath + 'wallpaper.bmp'),
+    SPIF_UPDATEINIFILE or SPIF_SENDCHANGE);
+end;
+
 procedure TClientMainForm.RexecServerCommand(AThread: TIdContext;
   AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
 
@@ -956,6 +1006,38 @@ begin
     if IsCommand(cmdUnFreezyScreen) then
     begin
       PostCommand(hmcFreezyScreen, stcFalse);
+    end else
+    if IsCommand(cmdSetWallDesktopWallpaper) then
+    begin
+      try
+        S := GetCommandParams(cmdSetWallDesktopWallpaper);
+        S := Rexec.Execute(cmdGetFileContends + S);
+        Stream := TMemoryStream.Create;
+        try
+          IdStream := TIdStreamVCL.Create(Stream);
+          try
+            with TIdDecoderMIME.Create(Self) do
+            try
+              DecodeBegin(IdStream);
+              Decode(S);
+              DecodeEnd;
+              S := ''; // libera memoria inmediatamente
+            finally
+              Free;
+            end;
+          finally
+            IdStream.Free;
+          end;
+
+          Stream.Position := 0;
+          SetStreamAsDesktopWallPaper(Stream);
+        finally
+          Stream.Free;
+        end;
+        SendResults(cmdOk);
+      except
+        SendError(cmdError);
+      end;
     end else
       SendError(cmdNoValidCommand);
   finally

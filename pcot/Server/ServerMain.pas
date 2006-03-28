@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.32 2006/03/15 18:45:36 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.33 2006/03/23 20:57:04 ranametal Exp $ }
 
 interface
 
@@ -221,6 +221,11 @@ type
     ManualMenuItem: TMenuItem;
     TimeLbl: TLabel;
     PowerOffAllAvaliableMenuItem: TMenuItem;
+    N11: TMenuItem;
+    Cambiarfondo1: TMenuItem;
+    BlockedBackGroundMenuItem: TMenuItem;
+    DesktopBackgroundMenuItem: TMenuItem;
+    SetDesctopWallpaperAllMenuItem: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -283,11 +288,11 @@ type
     procedure TabPosMenuItemClick(Sender: TObject);
     procedure ManualMenuItemClick(Sender: TObject);
     procedure StartTimeLblMouseEnter(Sender: TObject);
+    procedure BlockedBackGroundMenuItemClick(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
     CS: TCriticalSection;
-    FCountDownList: string;
     FSaveStatusFileCount: Integer;
     procedure TimerOnTimer(Sender: TObject);
     procedure UpdateClientScreenShotImage;
@@ -307,7 +312,6 @@ type
   public
     Config: TCustomIniFile;
     UIConfig: TCustomIniFile;
-    property CountDownList: string read FCountDownList;
     procedure ListViewDragOver(Sender, Source: TObject; X, Y: Integer;
       State: TDragState; var Accept: Boolean);
     procedure ListViewDragDrop(Sender, Source: TObject; X, Y: Integer);
@@ -738,7 +742,6 @@ procedure TServerMainForm.FormDestroy(Sender: TObject);
 begin
   CS.Free;
 
-  UIConfig.WriteString('Status', 'CountDownList', FCountDownList);
   UIConfig.WriteInteger('Status', 'NotesWidth', Memo1.Width);
   UIConfig.WriteInteger('Status', 'AddPanelHeight',Panel1.Height);
 
@@ -1493,7 +1496,7 @@ begin
   OpenPictureDlg := TOpenDialog.Create(Self);
 {$IFDEF LINUX}
   OpenPictureDlg.Options := OpenPictureDlg.Options + [ofPreview, ofAutoPreview];
-{$ENDIF}  
+{$ENDIF}
 {$ELSE}
   OpenPictureDlg := TOpenPictureDialog.Create(Self);
 {$ENDIF}
@@ -1511,7 +1514,10 @@ begin
             begin
               StatusBar.Panels[1].Text := LangStrFormat('ChangingBackground', [Client.GetFullName]);
               Application.ProcessMessages;
-              Client.SetBackGrount(OpenPictureDlg.FileName);
+              if Sender = SetDesctopWallpaperAllMenuItem then
+                Client.SetDesktopWallpaper(OpenPictureDlg.FileName)
+              else
+                Client.SetBackGrount(OpenPictureDlg.FileName);
             end;
           except
             Application.HandleException(Self);
@@ -1965,6 +1971,33 @@ begin
   StartTimeLbl.Hint := 'Tiempo de uso real: ' +
     SecToStr(SecondsBetween(Now, CurrentClient.StartTime));
 end;
+
+procedure TServerMainForm.BlockedBackGroundMenuItemClick(Sender: TObject);
+var
+  OpenPictureDlg: TOpenPictureDialog;
+begin
+{$IFDEF PCOT_USE_CLX}
+  OpenPictureDlg := TOpenDialog.Create(Self);
+{$IFDEF LINUX}
+  OpenPictureDlg.Options := OpenPictureDlg.Options + [ofPreview, ofAutoPreview];
+{$ENDIF}
+{$ELSE}
+  OpenPictureDlg := TOpenPictureDialog.Create(Self);
+{$ENDIF}
+  try
+    OpenPictureDlg.Filter := GetLangFileFilter(['AllImagesFilter', 'JPGFilter', 'PNGFileFilter']) ;
+    if OpenPictureDlg.Execute then
+    begin
+      if Sender = DesktopBackgroundMenuItem then
+        CurrentClient.SetDesktopWallpaper(OpenPictureDlg.FileName)
+      else
+        CurrentClient.SetBackGrount(OpenPictureDlg.FileName);
+    end;
+  finally
+    OpenPictureDlg.Free;
+  end;
+end;
+
 
 {$IFDEF LINUX}
 var

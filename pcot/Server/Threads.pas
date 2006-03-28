@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.7 2006/03/23 20:52:32 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.8 2006/03/27 21:16:35 ranametal Exp $ }
 
 interface
 
@@ -100,23 +100,8 @@ begin
 end;
 
 procedure TAddClientThread.AddClientIcon;
-
-  function WasInCountDown: Boolean;
-  var
-    TempCountDownList: string;
-    S: string;
-  begin
-    Result := True;
-    TempCountDownList := ServerMainForm.CountDownList;
-    while TempCountDownList <> '' do
-    begin
-      S := ExtractStr(TempCountDownList, ';');
-      if SameText(FClient.HostName,  S) then
-        Exit;
-    end;
-    Result := False;
-  end;
-
+var
+  SavedStatus: Integer;
 begin
   with FLab.ListView.Items.Add do
   begin
@@ -128,11 +113,9 @@ begin
 {$ENDIF}
   end;
 
+  SavedStatus := ReadStatusFile(FClient);
   if not GetStatusResult then
-    GlobalStatus := ReadStatusFile(FClient)
-  else
-    { TODO: encontrar una manera inteligente de solucionar esto }
-    ReadStatusFile(FClient);
+    GlobalStatus := SavedStatus;
 
   if GlobalStatus < 0 then
   begin
@@ -144,7 +127,7 @@ begin
     FClient.UpdateStartTickCount(GlobalStatus);
   end else
   begin
-    if WasInCountDown then
+    if SavedStatus < 0 then
       FClient.MustCobrar := True;
   end;
 

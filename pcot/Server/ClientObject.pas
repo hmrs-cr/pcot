@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.12 2006/03/23 20:52:32 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.13 2006/03/27 21:16:35 ranametal Exp $ }
 
 interface
 
@@ -128,6 +128,7 @@ type
      function GetStatus(var Status: Integer; AutoStartTimer: Boolean = True): Boolean;
      function GetIPAddress: string;
      function GetFullName: string;
+     procedure SetDesktopWallpaper(const FileName: string);
      procedure SetBackGrount(const FileName: string);
      function GetOSInfo: string;
      procedure HideTimerForm;
@@ -169,6 +170,7 @@ uses
 const
   sStatus = 'Status';
   sStartTime = 'StartTime';
+  sWasInCountDown = 'WasInCountDown';
 
 var
   GStatusFile: TIniFile = nil;
@@ -205,7 +207,6 @@ begin
   Result := GStatusFile.ReadInteger(Client.HostName, sStatus, 0);
   Client.StartTime := GStatusFile.ReadDateTime(Client.HostName, sStartTime, Now);
 end;
-
 
 function FindHostName(const Host: string): TClient;
 var
@@ -625,6 +626,11 @@ begin
   CheckResponse(Result);
 end;
 
+procedure TClient.SetDesktopWallpaper(const FileName: string);
+begin
+  CheckResponse(SendCommand(cmdSetWallDesktopWallpaper + FileName));
+end;
+
 procedure TClient.SetBackGrount(const FileName: string);
 (*
  * Cambia la imagen de fondo de la pantalla bloqueadora del cliente.
@@ -682,9 +688,9 @@ procedure TClient.StopTimer(SendRemoteCommand: Boolean = True);
  *  de este.
  *)
 begin
+  FStatus := csVacant;
   if SendRemoteCommand then
     try CheckResponse(SendCommand(cmdStopTimer)); except { nada } end;
-  FStatus := csVacant;
   if Assigned(FOnStopTimer) then
     FOnStopTimer(Self);
   SaveStatusFile(Self);
