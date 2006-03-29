@@ -30,7 +30,7 @@ unit Labs;
  *
  *)
 
-{ $Id: Labs.pas,v 1.5 2006/02/16 03:13:40 ranametal Exp $ }
+{ $Id: Labs.pas,v 1.6 2006/03/07 19:32:00 ranametal Exp $ }
 
 interface
 
@@ -142,6 +142,7 @@ begin
   FConfigFile := TIniFile.Create(ConfigFileName);
   FListView := TPCOTListView.Create(ServerMainForm);
   FListView.Visible := False;
+  FListView.MultiSelect := True;
 
   FListView.Parent := ServerMainForm.IconViewTabControl;
   FListView.Align := alClient;

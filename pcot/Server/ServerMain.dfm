@@ -487,7 +487,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.677095625000000000
+              Date = 38481.610793356480000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -503,7 +503,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.677095625000000000
+              Date = 38481.610793356480000000
             end
           end
           object DBGrid: THMDBGrid
@@ -2468,7 +2468,7 @@ object ServerMainForm: TServerMainForm
     object N11: TMenuItem
       Caption = '-'
     end
-    object Cambiarfondo1: TMenuItem
+    object SetBackgroundMenuItem: TMenuItem
       Caption = 'Cambiar fondo'
       object BlockedBackGroundMenuItem: TMenuItem
         Caption = 'Fondo bloqueado'

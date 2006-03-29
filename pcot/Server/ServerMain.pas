@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.33 2006/03/23 20:57:04 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.34 2006/03/28 22:23:39 ranametal Exp $ }
 
 interface
 
@@ -222,7 +222,7 @@ type
     TimeLbl: TLabel;
     PowerOffAllAvaliableMenuItem: TMenuItem;
     N11: TMenuItem;
-    Cambiarfondo1: TMenuItem;
+    SetBackgroundMenuItem: TMenuItem;
     BlockedBackGroundMenuItem: TMenuItem;
     DesktopBackgroundMenuItem: TMenuItem;
     SetDesctopWallpaperAllMenuItem: TMenuItem;
@@ -301,10 +301,10 @@ type
     procedure HMShowWindow(var Msg: TMessage); message HM_SHOW_WINDOW;
     procedure HMHaltApp(var Msg: TMessage); message HM_HALT_APP;
 {$ENDIF}
-    procedure CheckIfYaCobrada;
+    procedure CheckIfYaCobrada(aClient: TClient = nil);
     procedure UpdateInfoPageValues;
     procedure ResetDatePickerValues;
-    procedure CheckIfResponde;
+    procedure CheckIfResponde(aClient: TClient = nil);
   protected
 {$IFNDEF PCOT_USE_CLX}
     procedure CreateParams(var Params: TCreateParams); override;
@@ -1259,14 +1259,16 @@ begin
 {$ENDIF}
 end;
 
-procedure TServerMainForm.CheckIfYaCobrada;
+procedure TServerMainForm.CheckIfYaCobrada(aClient: TClient = nil);
 begin
-  if CurrentClient.MustCobrar then
-    if not Cobrar(CurrentClient.AllowedTime, CurrentClient.GetFullName) then
+  if aClient = nil then
+    aClient := CurrentClient;
+  if aClient.MustCobrar then
+    if not Cobrar(aClient.AllowedTime, aClient.GetFullName) then
       SysUtils.Abort;
-  CurrentClient.MustCobrar := False;
+  aClient.MustCobrar := False;
   ActiveLab.ListView.Repaint;
-  UpdateIconImageIndex(CurrentClient);    
+  UpdateIconImageIndex(aClient);
 end;
 
 procedure TServerMainForm.DataSetCalcFields(DataSet: TDataSet);
@@ -1543,17 +1545,19 @@ begin
   end;
 end;
 
-procedure TServerMainForm.CheckIfResponde;
+procedure TServerMainForm.CheckIfResponde(aClient: TClient = nil);
 var
   aStatus: Integer;
 begin
   if IsShiftPressed then
     Exit;
-  if CurrentClient.Status = csUnknow then
+  if aClient = nil then
+    aClient := CurrentClient;
+  if aClient.Status = csUnknow then
   begin
-    if not CurrentClient.GetStatus(aStatus) then
+    if not aClient.GetStatus(aStatus) then
     begin
-      ErrorDlg('DontRespond2', [CurrentClient.GetFullName]);
+      ErrorDlg('DontRespond2', [aClient.HostName]);
       if UIConfig.ReadBool('Config', 'AbortOnNoResponce', False) then
         SysUtils.Abort;
     end;
@@ -1640,71 +1644,213 @@ begin
 end;
 {$ENDIF}
 
+function NStations(const NSt: Integer): string;
+begin
+  Result := Format('%d estaciones', [Nst]);
+end;
+
 procedure TServerMainForm.ModifyTimeCmdExecute(Sender: TObject);
 
-  function CheckIfAlreadyInUse: Boolean;
+  function CheckIfAlreadyInUse(aClient: TClient = nil): Boolean;
   begin
-    Result := (not (CurrentClient.Status in csInUse)) or ((CurrentClient.Status in csInUse) and
-      (QuestionDlg('AlreadyInUsePrompt') = drYes));
+    if aClient = nil then
+      aClient := CurrentClient;
+    Result := (not (aClient.Status in csInUse)) or ((aClient.Status in csInUse) and
+      (QuestionDlg('AlreadyInUsePrompt', [aClient.HostName]) = drYes));
   end;
 
 var
   Time: Cardinal;
+  C: Integer;
+  Client: TClient;
 begin
-  CheckIfResponde;
-  CheckIfYaCobrada;
-  Time := GetTime(ClientIdPanel.Caption);
-  if (Time <> LimitFrmCanceled) and CheckIfAlreadyInUse then
+  if ActiveLab.ListView.SelCount = 1 then
   begin
-    CurrentClient.ClearAllowedTimeClient;
-    CurrentClient.StartTimer(Time);
+    CheckIfResponde;
+    CheckIfYaCobrada;
+    Time := GetTime(ClientIdPanel.Caption);
+    if (Time <> LimitFrmCanceled) and CheckIfAlreadyInUse then
+    begin
+      CurrentClient.ClearAllowedTimeClient;
+      CurrentClient.StartTimer(Time);
+    end;
+    Exit;
   end;
+
+  Time := GetTime(NStations(ActiveLab.ListView.SelCount));
+  if (Time <> LimitFrmCanceled) then
+    for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+      if ActiveLab.ListView.Items[C].Selected then
+      try
+        Client := TClient(ActiveLab.ListView.Items[C].Data);
+        if Client.Status <> csUnknow then
+        begin
+          CheckIfYaCobrada(Client);
+          StatusBar.Panels[1].Text := LangStr('SettingTime',
+            'Cambiando tiempo de ' + Client.HostName);
+          Application.ProcessMessages;
+          if CheckIfAlreadyInUse(Client) then
+          begin
+            Client.ClearAllowedTimeClient;
+            Client.StartTimer(Time);
+          end;
+        end;
+      except
+        Application.HandleException(Self);
+      end;
 end;
 
 procedure TServerMainForm.SendMessageCmdExecute(Sender: TObject);
 var
   S: string;
+  C: Integer;
+  Client: TClient;
 begin
-  CheckIfResponde;
   S := '';
-  if EnviarMensaje(CurrentClient.GetFullName, S) and (S <> '') then
-      CurrentClient.SendMessage(S);
+  if ActiveLab.ListView.SelCount = 1 then
+  begin
+    CheckIfResponde;
+    if EnviarMensaje(CurrentClient.GetFullName, S) and (S <> '') then
+        CurrentClient.SendMessage(S);
+    Exit;
+  end;
+
+  if EnviarMensaje(NStations(ActiveLab.ListView.SelCount), S) and (S <> '') then
+    for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+      if ActiveLab.ListView.Items[C].Selected then
+      try
+        Client := TClient(ActiveLab.ListView.Items[C].Data);
+        StatusBar.Panels[1].Text := LangStr('SendingMessageTo',
+          'Enviando mensaje a ' + Client.HostName);
+        Application.ProcessMessages;
+        if Client.Status <> csUnknow then
+          Client.SendMessage(S);
+      except
+        Application.HandleException(Self);
+      end;
 end;
 
 procedure TServerMainForm.StopLockCmdExecute(Sender: TObject);
+var
+  C: Integer;
+  Client: TClient;
 begin
-  if CurrentClient.Status = csVacant then
-    Exit;
   if IsShiftPressed then
   begin
-    CurrentClient.StopTimer;
+    for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+      if ActiveLab.ListView.Items[C].Selected then
+      try
+        Client := TClient(ActiveLab.ListView.Items[C].Data);
+        StatusBar.Panels[1].Text := LangStr('StopingTimeOf',
+          'Deteniendo tiempo de ' + Client.HostName);
+        Application.ProcessMessages;
+        if Client.Status <> csUnknow then
+          Client.StopTimer;
+      except
+        Application.HandleException(Self);
+      end;
     Exit;
   end;
+
+  if CurrentClient.Status = csVacant then
+    Exit;
   CheckIfResponde;
   if Cobrar(CurrentClient.ElapsedTime, CurrentClient.GetFullName) then
     CurrentClient.StopTimer;
 end;
 
 procedure TServerMainForm.RestartCmdExecute(Sender: TObject);
+
+  function CheckIfInUse(aClient: TClient = nil): Boolean;
+  begin
+     Result := True;
+     if aClient = nil then
+       aClient := CurrentClient;
+     if (aClient.Status in csInUse) then
+       Result := (QuestionDlg(aClient.HostName + ' se encuentra en uso. ¿Está seguro que desea reiniciar ' +
+         aClient.HostName + '?') = drYes);
+  end;
+
+var
+  C: Integer;
+  Client: TClient;
 begin
-  CheckIfResponde;
-  if (QuestionDlg('RestartPrompt', [CurrentClient.HostName]) = drYes) and
-    CurrentClient.RestartClient then
-    begin
-      ActiveLab.ListView.Repaint;
-      UpdateIconImageIndex(CurrentClient);
+  if ActiveLab.ListView.SelCount = 1 then
+  begin
+    CheckIfResponde;
+    if (QuestionDlg('RestartPrompt', [CurrentClient.HostName]) = drYes) and
+      CheckIfInUse and CurrentClient.RestartClient then
+      begin
+        ActiveLab.ListView.Repaint;
+        UpdateIconImageIndex(CurrentClient);
+      end;
+    Exit;
+  end;
+
+  if (QuestionDlg('¿Está seguro que desea reiniciar ' +
+    NStations(ActiveLab.ListView.SelCount) + '?') = drYes) then
+  for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+    if ActiveLab.ListView.Items[C].Selected then
+    try
+      Client := TClient(ActiveLab.ListView.Items[C].Data);
+      StatusBar.Panels[1].Text := LangStr('Restarting',
+        'Reiniciando ' + Client.HostName);
+      Application.ProcessMessages;
+      if (Client.Status <> csUnknow) and CheckIfInUse(Client) then
+        Client.RestartClient;
+    except
+      Application.HandleException(Self);
     end;
+
+  ActiveLab.ListView.Repaint;
+  UpdateIconImageIndex(CurrentClient);
 end;
 
 procedure TServerMainForm.PowerOffCmdExecute(Sender: TObject);
+
+  function CheckIfInUse(aClient: TClient = nil): Boolean;
+  begin
+     Result := True;
+     if aClient = nil then
+       aClient := CurrentClient;
+     if (aClient.Status in csInUse) then
+       Result := (QuestionDlg(aClient.HostName + ' se encuentra en uso. ¿Está seguro que desea apagar ' +
+         aClient.HostName + '?') = drYes);
+  end;
+
+var
+  C: Integer;
+  Client: TClient;
 begin
-  CheckIfResponde;
-  if (QuestionDlg('PowerOffPrompt', [CurrentClient.HostName]) = drYes) and
-    CurrentClient.PowerOffClient then
-    begin
-      ActiveLab.ListView.Repaint;
-      UpdateIconImageIndex(CurrentClient);
+  if ActiveLab.ListView.SelCount = 1 then
+  begin
+    CheckIfResponde;
+    if (QuestionDlg('PowerOffPrompt', [CurrentClient.HostName]) = drYes) and
+      CheckIfInUse and CurrentClient.PowerOffClient then
+      begin
+        ActiveLab.ListView.Repaint;
+        UpdateIconImageIndex(CurrentClient);
+      end;
+    Exit;
+  end;
+
+  if (QuestionDlg('¿Está seguro que desea apagar ' +
+    NStations(ActiveLab.ListView.SelCount) + '?') = drYes) then
+  for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+    if ActiveLab.ListView.Items[C].Selected then
+    try
+      Client := TClient(ActiveLab.ListView.Items[C].Data);
+      StatusBar.Panels[1].Text := LangStr('Powerofing',
+        'Apagando ' + Client.HostName);
+      Application.ProcessMessages;
+      if (Client.Status <> csUnknow) and CheckIfInUse(Client) then
+        Client.PowerOffClient;
+    except
+      Application.HandleException(Self);
     end;
+    
+  ActiveLab.ListView.Repaint;
+  UpdateIconImageIndex(CurrentClient);
 end;
 
 procedure TServerMainForm.ShowSistemInfoCmdExecute(Sender: TObject);
@@ -1975,6 +2121,8 @@ end;
 procedure TServerMainForm.BlockedBackGroundMenuItemClick(Sender: TObject);
 var
   OpenPictureDlg: TOpenPictureDialog;
+  C: Integer;
+  Client: TClient;
 begin
 {$IFDEF PCOT_USE_CLX}
   OpenPictureDlg := TOpenDialog.Create(Self);
@@ -1988,10 +2136,25 @@ begin
     OpenPictureDlg.Filter := GetLangFileFilter(['AllImagesFilter', 'JPGFilter', 'PNGFileFilter']) ;
     if OpenPictureDlg.Execute then
     begin
-      if Sender = DesktopBackgroundMenuItem then
-        CurrentClient.SetDesktopWallpaper(OpenPictureDlg.FileName)
-      else
-        CurrentClient.SetBackGrount(OpenPictureDlg.FileName);
+      for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+      try
+        if ActiveLab.ListView.Items[C].Selected then
+        begin
+          Client := TClient(ActiveLab.ListView.Items[C].Data);
+          if Client.Status <> csUnknow then
+          begin
+            StatusBar.Panels[1].Text := LangStr('SettingBackground',
+              'Cambiando fondo de ' + Client.HostName);
+            Application.ProcessMessages;
+            if Sender = DesktopBackgroundMenuItem then
+              Client.SetDesktopWallpaper(OpenPictureDlg.FileName)
+            else
+              Client.SetBackGrount(OpenPictureDlg.FileName);
+          end;
+        end;
+      except
+        Application.HandleException(Self);
+      end;
     end;
   finally
     OpenPictureDlg.Free;
