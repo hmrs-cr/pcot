@@ -487,14 +487,14 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.610793356480000000
+              Date = 38481.626251261570000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
               Left = 258
               Top = 0
               Width = 41
-              Height = 13
+              Height = 22
               Caption = '  hasta:  '
               Layout = tlCenter
             end
@@ -503,7 +503,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.610793356480000000
+              Date = 38481.626251446760000000
             end
           end
           object DBGrid: THMDBGrid
@@ -2554,14 +2554,6 @@ object ServerMainForm: TServerMainForm
     Left = 232
     Top = 384
   end
-  object tblVentas: TDbf
-    IndexDefs = <>
-    TableName = 'registroventas.dbf'
-    TableLevel = 4
-    UseFloatFields = True
-    Left = 264
-    Top = 384
-  end
   object dsVentas: TDataSource
     DataSet = tblVentas
     Left = 296
@@ -2637,6 +2629,49 @@ object ServerMainForm: TServerMainForm
         RadioItem = True
         OnClick = TabPosMenuItemClick
       end
+    end
+  end
+  object tblVentas: TDbf
+    IndexDefs = <>
+    OpenMode = omAutoCreate
+    StoreDefs = True
+    TableName = 'ventas.dbf'
+    TableLevel = 3
+    UseFloatFields = True
+    FieldDefs = <
+      item
+        Name = 'CANTIDAD'
+        DataType = ftSmallint
+      end
+      item
+        Name = 'DESCRIPCIO'
+        DataType = ftString
+        Size = 128
+      end
+      item
+        Name = 'PRECIO'
+        DataType = ftFloat
+      end>
+    AfterPost = AdDataSetTmpAfterPost
+    OnCalcFields = AdDataSetTmpCalcFields
+    Left = 264
+    Top = 384
+    object SmallintField1: TSmallintField
+      FieldName = 'CANTIDAD'
+    end
+    object StringField1: TStringField
+      FieldName = 'DESCRIPCIO'
+      Size = 128
+    end
+    object FloatField1: TFloatField
+      FieldName = 'PRECIO'
+      currency = True
+    end
+    object FloatField2: TFloatField
+      FieldKind = fkCalculated
+      FieldName = 'Total'
+      currency = True
+      Calculated = True
     end
   end
 end

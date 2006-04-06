@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.34 2006/03/28 22:23:39 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.35 2006/03/29 22:29:53 ranametal Exp $ }
 
 interface
 
@@ -133,7 +133,6 @@ type
     N8: TMenuItem;
     Congelarpantalla1: TMenuItem;
     Descongelarpantall1: TMenuItem;
-    tblVentas: TDbf;
     dsVentas: TDataSource;
     BasePanel: TPanel;
     ClientIdPanel: TPanel;
@@ -226,6 +225,11 @@ type
     BlockedBackGroundMenuItem: TMenuItem;
     DesktopBackgroundMenuItem: TMenuItem;
     SetDesctopWallpaperAllMenuItem: TMenuItem;
+    tblVentas: TDbf;
+    SmallintField1: TSmallintField;
+    StringField1: TStringField;
+    FloatField1: TFloatField;
+    FloatField2: TFloatField;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -1698,6 +1702,7 @@ begin
       except
         Application.HandleException(Self);
       end;
+  StatusBar.Panels[1].Text := '';
 end;
 
 procedure TServerMainForm.SendMessageCmdExecute(Sender: TObject);
@@ -1728,6 +1733,7 @@ begin
       except
         Application.HandleException(Self);
       end;
+  StatusBar.Panels[1].Text := '';
 end;
 
 procedure TServerMainForm.StopLockCmdExecute(Sender: TObject);
@@ -1749,6 +1755,7 @@ begin
       except
         Application.HandleException(Self);
       end;
+    StatusBar.Panels[1].Text := '';
     Exit;
   end;
 
@@ -1802,6 +1809,7 @@ begin
       Application.HandleException(Self);
     end;
 
+  StatusBar.Panels[1].Text := '';
   ActiveLab.ListView.Repaint;
   UpdateIconImageIndex(CurrentClient);
 end;
@@ -1848,7 +1856,8 @@ begin
     except
       Application.HandleException(Self);
     end;
-    
+
+  StatusBar.Panels[1].Text := '';
   ActiveLab.ListView.Repaint;
   UpdateIconImageIndex(CurrentClient);
 end;

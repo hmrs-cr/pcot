@@ -30,7 +30,7 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.15 2006/03/17 22:59:44 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.16 2006/03/23 20:52:28 ranametal Exp $ }
 
 interface
 uses
@@ -275,20 +275,14 @@ var
   GLangPath: string;
 function GetLangPath: string;
 begin
-{$IFDEF MSWINDOWS}
-  if GLangPath = '' then
-    GLangPath := ExtractFilePath(ParamStr(0)) + 'Lang\';
-{$ENDIF}
-{$IFDEF LINUX}
   if GLangPath = '' then
     with TSafeIniFile.CreateReadOnly(GetConfigFileName) do
     try
       GLangPath := IncludeTrailingPathDelimiter(ReadString('Paths',
-        'LangPath', ExtractFilePath(ParamStr(0)) + 'Lang/'));
+        'LangPath', ExtractFilePath(ParamStr(0)) + 'Lang'));
     finally
       Free;
     end;
-{$ENDIF}
   Result := GLangPath;
 end;
 
@@ -316,14 +310,20 @@ var
   GWorkPath: string = '';
 function GetWorkPath: string;
 begin
-{$IFDEF MSWINDOWS}
   if GWorkPath = '' then
-    GWorkPath := ExtractFilePath(ParamStr(0)) + 'Work\';
+    with TSafeIniFile.CreateReadOnly(GetConfigFileName) do
+    try
+      GWorkPath := IncludeTrailingPathDelimiter(ReadString('Paths',
+        'WorkPath',
+{$IFDEF MSWINDOWS}
+     ExtractFilePath(ParamStr(0)) + 'Work\'
 {$ENDIF}
 {$IFDEF LINUX}
-  if GWorkPath = '' then
-    GWorkPath := GetHomePath + '.hmpcot/';
-{$ENDIF}
+     GetHomePath + '.hmpcot/'
+{$ENDIF}  ));
+    finally
+      Free;
+    end;
   Result := GWorkPath;
   if not DirectoryExists(Result) then
     ForceDirectories(Result);
