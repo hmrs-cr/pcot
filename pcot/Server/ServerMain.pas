@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.35 2006/03/29 22:29:53 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.36 2006/04/06 20:00:57 ranametal Exp $ }
 
 interface
 
@@ -343,6 +343,7 @@ type
 {$ENDIF}
     procedure UpdateIconImageIndex(Client: TClient);
     procedure AddDatasetEntry(const TiempoUso: Cardinal; const MontoCobrado: Double);
+    procedure RepaintClientIcon(Client: TClient; UpdateLeftPanel: Boolean = True);
     { Client eventes }
     procedure ClientStartTimer(Sender: TObject);
     procedure ClientUpdateTimer(Sender: TObject);
@@ -513,6 +514,31 @@ end;
 
 { TServerMainForm }
 
+procedure TServerMainForm.RepaintClientIcon(Client: TClient;
+  UpdateLeftPanel: Boolean = True);
+var
+  Item: TListItem;
+  IconRect: TRect;
+  C: Integer;
+begin
+  Item := nil;
+  for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+    if Client = ActiveLab.ListView.Items[C].Data then
+    begin
+      Item := ActiveLab.ListView.Items[C];
+      Break;
+    end;
+
+   if Item = nil then
+     Exit;
+
+  IconRect := Item.DisplayRect(drLabel);
+  InvalidateRect(ActiveLab.ListView.Handle, @IconRect, True);
+
+  if UpdateLeftPanel then
+    ListViewSelectItem(ActiveLab.ListView, Item, True);  
+end;
+
 procedure TServerMainForm.ClientStartTimer(Sender: TObject);
 begin
   if TClient(Sender).StartTime = -1 then
@@ -523,7 +549,7 @@ begin
     TimeLbl.Caption := LangStr('UsageTime');
     StartTimeLbl.Caption := LangStr('StartTime', 'Hora de inicio: ') + TimeToStr(TClient(Sender).StartTime);
   end;
-  ActiveLab.ListView.Repaint;
+  RepaintClientIcon(TClient(Sender));
   UpdateIconImageIndex(TClient(Sender));
 end;
 
@@ -541,7 +567,7 @@ begin
     end;
   end;
   TClient(Sender).StartTime := -1;
-  ActiveLab.ListView.Repaint;
+  RepaintClientIcon(TClient(Sender));
   UpdateIconImageIndex(TClient(Sender));
 end;
 
@@ -1118,6 +1144,7 @@ begin
         end;
       end;
     end;
+    ActiveLab.ListView.Selected := nil;
     ActiveLab.ListView.Selected := Item;
     ListViewSelectItem(ActiveLab.ListView, ActiveLab.ListView.Selected, True);
   end;
@@ -1190,7 +1217,7 @@ begin
   if Cobrar(CurrentClient.AllowedTime, CurrentClient.GetFullName) then
   begin
     CurrentClient.MustCobrar := False;
-    ActiveLab.ListView.Repaint;
+    RepaintClientIcon(CurrentClient);
     UpdateIconImageIndex(CurrentClient);
   end;
 end;
@@ -1209,7 +1236,7 @@ begin
     if Cobrar(CurrentClient.AllowedTime, CurrentClient.GetFullName) then
     begin
       CurrentClient.MustCobrar := False;
-      ListView.Repaint;
+      RepaintClientIcon(CurrentClient);
       UpdateIconImageIndex(CurrentClient);
     end;
     Result := True;
@@ -1271,7 +1298,7 @@ begin
     if not Cobrar(aClient.AllowedTime, aClient.GetFullName) then
       SysUtils.Abort;
   aClient.MustCobrar := False;
-  ActiveLab.ListView.Repaint;
+  RepaintClientIcon(aClient);
   UpdateIconImageIndex(aClient);
 end;
 
@@ -1449,6 +1476,7 @@ begin
               StatusBar.Panels[1].Text := LangStrFormat('PowerOffing', [Client.GetFullName]);
               Application.ProcessMessages;
               Client.PowerOffClient;
+              RepaintClientIcon(Client, Client = CurrentClient);
             end;
           except
             Application.HandleException(Self);
@@ -1480,6 +1508,7 @@ begin
               StatusBar.Panels[1].Text := LangStrFormat('Restarting', [Client.GetFullName]);
               Application.ProcessMessages;
               Client.RestartClient;
+              RepaintClientIcon(Client, Client = CurrentClient);
             end;
           except
             Application.HandleException(Self);
@@ -1788,7 +1817,7 @@ begin
     if (QuestionDlg('RestartPrompt', [CurrentClient.HostName]) = drYes) and
       CheckIfInUse and CurrentClient.RestartClient then
       begin
-        ActiveLab.ListView.Repaint;
+        RepaintClientIcon(CurrentClient);
         UpdateIconImageIndex(CurrentClient);
       end;
     Exit;
@@ -1804,13 +1833,16 @@ begin
         'Reiniciando ' + Client.HostName);
       Application.ProcessMessages;
       if (Client.Status <> csUnknow) and CheckIfInUse(Client) then
+      begin
         Client.RestartClient;
+        RepaintClientIcon(Client, Client = CurrentClient);
+      end;
     except
       Application.HandleException(Self);
     end;
 
   StatusBar.Panels[1].Text := '';
-  ActiveLab.ListView.Repaint;
+  RepaintClientIcon(CurrentClient);
   UpdateIconImageIndex(CurrentClient);
 end;
 
@@ -1836,7 +1868,7 @@ begin
     if (QuestionDlg('PowerOffPrompt', [CurrentClient.HostName]) = drYes) and
       CheckIfInUse and CurrentClient.PowerOffClient then
       begin
-        ActiveLab.ListView.Repaint;
+        RepaintClientIcon(CurrentClient);
         UpdateIconImageIndex(CurrentClient);
       end;
     Exit;
@@ -1852,13 +1884,16 @@ begin
         'Apagando ' + Client.HostName);
       Application.ProcessMessages;
       if (Client.Status <> csUnknow) and CheckIfInUse(Client) then
+      begin
         Client.PowerOffClient;
+        RepaintClientIcon(Client, Client = CurrentClient);
+      end;
     except
       Application.HandleException(Self);
     end;
 
   StatusBar.Panels[1].Text := '';
-  ActiveLab.ListView.Repaint;
+  RepaintClientIcon(CurrentClient);
   UpdateIconImageIndex(CurrentClient);
 end;
 
@@ -2084,7 +2119,7 @@ begin
       StatusBar.Panels[1].Text := LangStr('GetingStatusClient', 'Geting status on ' + HostName);
       Application.ProcessMessages;
       GetStatus(aStatus);
-      ActiveLab.ListView.Repaint;
+      RepaintClientIcon(TClient(ClientList[C]));
     end;
   StatusBar.Panels[1].Text := '';
 end;
