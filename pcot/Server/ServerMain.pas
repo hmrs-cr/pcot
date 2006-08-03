@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.36 2006/04/06 20:00:57 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.37 2006/04/07 02:49:05 ranametal Exp $ }
 
 interface
 
@@ -2187,8 +2187,7 @@ begin
           Client := TClient(ActiveLab.ListView.Items[C].Data);
           if Client.Status <> csUnknow then
           begin
-            StatusBar.Panels[1].Text := LangStr('SettingBackground',
-              'Cambiando fondo de ' + Client.HostName);
+            StatusBar.Panels[1].Text := LangStrFormat('ChangingBackground', [Client.GetFullName]);
             Application.ProcessMessages;
             if Sender = DesktopBackgroundMenuItem then
               Client.SetDesktopWallpaper(OpenPictureDlg.FileName)
@@ -2199,6 +2198,7 @@ begin
       except
         Application.HandleException(Self);
       end;
+      StatusBar.Panels[1].Text := '';
     end;
   finally
     OpenPictureDlg.Free;
