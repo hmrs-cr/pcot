@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.37 2006/04/07 02:49:05 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.38 2006/08/03 20:16:55 ranametal Exp $ }
 
 interface
 
@@ -536,7 +536,14 @@ begin
   InvalidateRect(ActiveLab.ListView.Handle, @IconRect, True);
 
   if UpdateLeftPanel then
-    ListViewSelectItem(ActiveLab.ListView, Item, True);  
+  begin
+    if ActiveLab.ListView.SelCount = 1 then
+    begin
+      ActiveLab.ListView.Selected := nil;
+      ActiveLab.ListView.Selected := Item;
+    end;
+    ListViewSelectItem(ActiveLab.ListView, Item, True);
+  end;
 end;
 
 procedure TServerMainForm.ClientStartTimer(Sender: TObject);
