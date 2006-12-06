@@ -30,7 +30,7 @@ unit UMain;
  *   También en este archivo se encuentra la mayor parte del cuerpo del programa.
  *)
 
-{ $Id: UMain.pas,v 1.14 2006/03/15 20:50:28 ranametal Exp $ }
+{ $Id: UMain.pas,v 1.15 2006/03/28 22:23:38 ranametal Exp $ }
 
 interface
 
@@ -173,7 +173,6 @@ type
     FMachineShutDown: Boolean;
     FDebugOnCmdLine: Boolean;
     FAllowEndSession: Boolean;
-    FSendingInput: Boolean;
     FLastSendInputTime: Cardinal;
     procedure AcomodateBackground;
     procedure ResetOldCursorPos;
@@ -208,6 +207,8 @@ type
     procedure LockScreen(const LoadDefaultBackgraund: Boolean = True);
     procedure UnLockScreen;
     function MD5AdminPass: string;
+    procedure ActivateRexecServer;
+    function ReactivateRexecServer: Boolean;
   end;
 
 var
@@ -538,18 +539,10 @@ begin
   inherited Create(AOwner);
   TimerFrm := TTimerFrm.Create(Application);
 
-  with Config do
-  begin
-    Rexec.Host := ReadString('Server', 'Host', '192.168.0.1');
-    Rexec.Port := ReadInteger('Server', 'Port', 5121);
-    RexecServer.Bindings.Items[0].IP := ReadString('Bind', 'IP', GStack.LocalAddress);
-    if RexecServer.Bindings.Items[0].IP = '' then
-      RexecServer.Bindings.Items[0].IP := GStack.LocalAddress;
-    RexecServer.Bindings.Items[0].Port := ReadInteger('Bind', 'ServPort', 5120);
-    RexecServer.DefaultPort := RexecServer.Bindings.Items[0].Port;
-  end;
-  RexecServer.Active := True;
+  ActivateRexecServer;
 
+  Rexec.Host := Config.ReadString('Server', 'Host', '192.168.0.1');
+  Rexec.Port := Config.ReadInteger('Server', 'Port', 5121);
   Rexec.Username := cmdRexecClientUserName;
   Rexec.Password := cmdRexecClientPassword;
 
@@ -1067,6 +1060,7 @@ begin
     end;
   end;
 {$ENDIF}
+  ReactivateRexecServer;
 end;
 
 procedure TClientMainForm.DisableTimer;
@@ -1622,6 +1616,32 @@ procedure TClientMainForm.PopupMenuPopup(Sender: TObject);
 begin
    BS1.Visible := IsShiftPressed;
    BS1.Enabled := BS1.Visible;
+end;
+
+procedure TClientMainForm.ActivateRexecServer;
+begin
+  RexecServer.Active := False;
+  with Config do
+  begin
+    if RexecServer.Bindings.Count = 0 then
+      RexecServer.Bindings.Add;
+
+    RexecServer.Bindings.Items[0].IP := ReadString('Bind', 'IP', GStack.LocalAddress);
+    if RexecServer.Bindings.Items[0].IP = '' then
+      RexecServer.Bindings.Items[0].IP := GStack.LocalAddress;
+
+
+    RexecServer.Bindings.Items[0].Port := ReadInteger('Bind', 'ServPort', 5120);
+    RexecServer.DefaultPort := RexecServer.Bindings.Items[0].Port;
+  end;
+  RexecServer.Active := True;
+end;
+
+function TClientMainForm.ReactivateRexecServer: Boolean;
+begin
+  if (RexecServer.Bindings.Items[0].IP = '') or
+    (RexecServer.Bindings.Items[0].IP = '127.0.0.1') then
+      ActivateRexecServer;
 end;
 
 initialization

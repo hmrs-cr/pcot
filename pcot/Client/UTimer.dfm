@@ -11,7 +11,6 @@ object TimerFrm: TTimerFrm
   Font.Name = 'MS Sans Serif'
   Font.Style = []
   OldCreateOrder = False
-  PopupMenu = ClientMainForm.PopupMenu
   OnCreate = FormCreate
   OnDestroy = FormDestroy
   OnShow = FormShow

@@ -29,7 +29,7 @@ unit UTimer;
  *   Ventana del reloj. Muestra el tiempo de uso de la PC.
  *)
 
-{ $Id: UTimer.pas,v 1.3 2006/03/04 00:05:09 ranametal Exp $ }
+{ $Id: UTimer.pas,v 1.4 2006/03/28 22:23:38 ranametal Exp $ }
 
 interface
 
@@ -116,6 +116,7 @@ begin
   if (ClientMainForm.Visible) and (not ClientMainForm.ScreenFreezed) and
     Timer.Enabled then
       ClientMainForm.UnLockScreen;
+  ClientMainForm.ReactivateRexecServer;
 {$IFNDEF PCOT_USE_CLX}
   if IsWindowVisible(Application.Handle) then
     ShowWindow(Application.Handle, SW_HIDE);
