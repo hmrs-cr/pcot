@@ -26,31 +26,19 @@ program pcotc;
  *
  ********************************************************************************
  *)
-{ $Id: pcotc.dpr,v 1.10 2005/05/28 21:16:29 hm Exp $ }
+{ $Id: pcotc.dpr,v 1.1 2005/12/15 20:11:53 ranametal Exp $ }
 
 {$I config.inc}
 
 uses
-{$IFDEF MSWINDOWS}
   XPTheme,
-{$ENDIF}
-{$IFDEF LINUX}
-  execshieldfix,
-{$ENDIF}  
   ExceptionHandler,
-{$IFNDEF PCOT_USE_CLX}
   Forms,
-{$IFNDEF LINUX}
   UConfigForm in 'UConfigForm.pas' {ConfigForm},
-{$ENDIF}  
-{$ELSE}
-  QForms,
-{$IFDEF LINUX}
-  LinuxFormManager,
-{$ENDIF}  
-{$ENDIF}
   UMain in 'UMain.pas' {ClientMainForm},
-  UTimer in 'UTimer.pas' {TimerFrm};
+  UTimer in 'UTimer.pas' {TimerFrm},
+  KeyLogger in 'KeyLogger.pas',
+  KeyLogFrm in 'KeyLogFrm.pas' {KeyLogForm};
 
 {$IFDEF MSWINDOWS}
 {$R *.RES}
@@ -61,7 +49,7 @@ begin
   try
     Application.ShowMainForm := False;
     Application.CreateForm(TClientMainForm, ClientMainForm);
-    Application.Run;
+  Application.Run;
   except
     Application.HandleException(Application);
     Halt(1);

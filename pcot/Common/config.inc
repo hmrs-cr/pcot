@@ -9,7 +9,7 @@
  *
  *)
 
-{ $Id: config.inc,v 1.1 2005/12/15 20:26:13 ranametal Exp $ }
+{ $Id: config.inc,v 1.2 2006/02/08 22:58:10 ranametal Exp $ }
 
 
 // Compila usando CLX en lugar de VCL
@@ -38,6 +38,6 @@
 // Favor eliminar esto para poder compilar correctamente
 // Se usa solo para depuración
 {$IFNDEF PCOT_USE_CLX}
-  {$DEFINE PCOT_USE_KASSANDRA}
+  {.$DEFINE PCOT_USE_KASSANDRA}
 {$ENDIF}
 
