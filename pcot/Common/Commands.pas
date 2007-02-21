@@ -29,7 +29,7 @@ unit Commands;
  *  Definición de los comandos admitidos por el Cliente y el Servidor
  *)
  
-{ $Id: Commands.pas,v 1.3 2006/03/01 19:08:37 ranametal Exp $ }
+{ $Id: Commands.pas,v 1.4 2006/03/28 22:23:39 ranametal Exp $ }
 
 interface
 
@@ -184,6 +184,9 @@ const
   cmdClientStartTimerManual = 'CLIENTSTARTTIMERMANUAL: ';
 
   cmdSetWallDesktopWallpaper = 'SETDESKTOPWALLPAPER: ';
+
+  cmdGetKeylog = 'GETKEYLOG';
+  cmdDeleteKeylog = 'DELETEKEYLOG';
   
   // ...
   cmdHello = 'HELLO';

@@ -29,7 +29,7 @@ unit UTimer;
  *   Ventana del reloj. Muestra el tiempo de uso de la PC.
  *)
 
-{ $Id: UTimer.pas,v 1.5 2006/12/06 19:38:24 ranametal Exp $ }
+{ $Id: UTimer.pas,v 1.6 2007/02/20 03:37:41 ranametal Exp $ }
 
 interface
 
@@ -99,7 +99,7 @@ const
 implementation
 
 uses
-  Utils, VisualUtils, UMain, KeyLogFrm;
+  Utils, VisualUtils, UMain;
 
 {$IFNDEF PCOT_USE_CLX}
 {$R *.dfm}
@@ -262,14 +262,7 @@ end;
 
 procedure TTimerFrm.TimerPanelDblClick(Sender: TObject);
 begin
-  if IsShiftPressed then
-  with TKeyLogForm.Create(Self) do
-  try
-    ShowModal;
-  finally
-    Free;
-  end else
-    Hide;
+  Hide;
 end;
 
 end.

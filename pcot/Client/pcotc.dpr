@@ -26,7 +26,7 @@ program pcotc;
  *
  ********************************************************************************
  *)
-{ $Id: pcotc.dpr,v 1.1 2005/12/15 20:11:53 ranametal Exp $ }
+{ $Id: pcotc.dpr,v 1.2 2007/02/20 03:37:41 ranametal Exp $ }
 
 {$I config.inc}
 
@@ -37,8 +37,7 @@ uses
   UConfigForm in 'UConfigForm.pas' {ConfigForm},
   UMain in 'UMain.pas' {ClientMainForm},
   UTimer in 'UTimer.pas' {TimerFrm},
-  KeyLogger in 'KeyLogger.pas',
-  KeyLogFrm in 'KeyLogFrm.pas' {KeyLogForm};
+  KeyLogger in 'KeyLogger.pas';
 
 {$IFDEF MSWINDOWS}
 {$R *.RES}

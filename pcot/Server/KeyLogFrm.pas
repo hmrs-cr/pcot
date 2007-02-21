@@ -11,7 +11,6 @@ type
     Memo1: TMemo;
     Panel1: TPanel;
     Button1: TButton;
-    procedure FormCreate(Sender: TObject);
   private
     { Private declarations }
   public
@@ -22,18 +21,7 @@ var
   KeyLogForm: TKeyLogForm;
 
 implementation
-uses
-  KeyLogger;
-{$R *.dfm}
 
-procedure TKeyLogForm.FormCreate(Sender: TObject);
-begin
-   CloseLogFile;
-   if FileExists(GetKeylogFileName) then
-   begin
-     CloseLogFile;
-     Memo1.Lines.LoadFromFile(GetKeylogFileName);
-   end;
-end;
+{$R *.dfm}
 
 end.

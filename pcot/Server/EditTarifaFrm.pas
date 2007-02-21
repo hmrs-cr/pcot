@@ -26,7 +26,7 @@ unit EditTarifaFrm;
  *
  ********************************************************************************
 
- $Id: EditTarifaFrm.pas,v 1.1 2005/12/15 20:26:14 ranametal Exp $
+ $Id: EditTarifaFrm.pas,v 1.2 2005/12/30 22:00:22 ranametal Exp $
  
 *)
 
@@ -40,7 +40,7 @@ uses
 {$ENDIF}  
   SysUtils, Variants, Classes,
 {$IFDEF PCOT_USE_CLX}
-  QGraphics, QControls, QForms, QDialogs, QStdCtrls;
+  QGraphics, QControls, QForms, QDialogs, QStdCtrls, StdCtrls, Controls;
 {$ELSE}
   Graphics, Controls, Forms, Dialogs, StdCtrls;
 {$ENDIF}

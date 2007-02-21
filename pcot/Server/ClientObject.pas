@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.13 2006/03/27 21:16:35 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.14 2006/03/28 22:23:39 ranametal Exp $ }
 
 interface
 
@@ -143,6 +143,8 @@ type
     //  Similar a TPersistent.Assign
     procedure TranslateData(SourceCliente: TClient);
     function GetFullNameLab(const Delim: string = '.'): string;
+    function GetKeylog(Strings: TStrings): Boolean;
+    function DeleteKeyLog: Boolean;
    end;
 
 const
@@ -296,6 +298,20 @@ end;
 function TClient.GetFullNameLab(const Delim: string = '.'): string;
 begin
   Result := Lab.LabName + Delim + HostName;
+end;
+
+function TClient.GetKeylog(Strings: TStrings): Boolean;
+var
+  ResultText: string;
+begin
+  ResultText := SendCommand(cmdGetKeylog);
+  Result := cmdError <> ResultText;
+  Strings.Text := ResultText;
+end;
+
+function TClient.DeleteKeyLog: Boolean;
+begin
+  Result := SendCommand(cmdDeleteKeylog) = cmdOk;
 end;
 
 function TClient.GetElapsedTime: Cardinal;

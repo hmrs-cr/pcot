@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.38 2006/08/03 20:16:55 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.39 2006/08/04 20:55:47 ranametal Exp $ }
 
 interface
 
@@ -230,6 +230,10 @@ type
     StringField1: TStringField;
     FloatField1: TFloatField;
     FloatField2: TFloatField;
+    N12: TMenuItem;
+    Keylog1: TMenuItem;
+    VerKeylog1: TMenuItem;
+    Borrarkeylog1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -293,6 +297,8 @@ type
     procedure ManualMenuItemClick(Sender: TObject);
     procedure StartTimeLblMouseEnter(Sender: TObject);
     procedure BlockedBackGroundMenuItemClick(Sender: TObject);
+    procedure VerKeylog1Click(Sender: TObject);
+    procedure Borrarkeylog1Click(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -388,7 +394,8 @@ uses
   Utils, ULimit, IdStack, Commands,
   UCobrarForm, PrintDBGrid, UEnviarMsgForm, IdStreamVCL, IdCoderMIME,
   UFullScreenSSForm, UReporteGlobalForm, UConfigForm, Threads,
-  VisualUtils, ServerUtils, TypInfo, OnlineUpdate, Labs, Math, DateUtils;
+  VisualUtils, ServerUtils, TypInfo, OnlineUpdate, Labs, Math, DateUtils,
+  KeyLogFrm;
 
 
 
@@ -1920,6 +1927,9 @@ procedure TServerMainForm.ListViewPopupMenuPopup(Sender: TObject);
 begin
   if CurrentClient = nil then
    SysUtils.Abort;
+
+   N12.Visible := IsShiftPressed;
+   Keylog1.Visible := N12.Visible;
 end;
 
 procedure TServerMainForm.HideTimerCmdExecute(Sender: TObject);
@@ -2211,6 +2221,32 @@ begin
     OpenPictureDlg.Free;
   end;
 end;
+
+procedure TServerMainForm.VerKeylog1Click(Sender: TObject);
+begin
+  with TKeyLogForm.Create(Self) do
+  try
+    if not CurrentClient.GetKeylog(Memo1.Lines) then
+    begin
+      ErrorDlg('Error al obtener el Keylog de ' + CurrentClient.HostName);
+      Abort;
+    end;
+    ShowModal;
+  finally
+    Free;
+  end;
+end;
+
+procedure TServerMainForm.Borrarkeylog1Click(Sender: TObject);
+begin
+   if QuestionDlg('Seguro que desea borrar el Keylog de ' +
+     CurrentClient.HostName) = drYes then
+       if CurrentClient.DeleteKeyLog then
+         InfoDlg('Keylog de ' + CurrentClient.HostName + ' borrado con exito')
+       else
+         ErrorDlg('Error al borrar el Keylog de ' + CurrentClient.HostName);
+end;
+
 
 
 {$IFDEF LINUX}

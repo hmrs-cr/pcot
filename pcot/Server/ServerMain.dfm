@@ -487,7 +487,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.619789849540000000
+              Date = 38481.634327071760000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -503,7 +503,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.619790219900000000
+              Date = 38481.634327071760000000
             end
           end
           object DBGrid: THMDBGrid
@@ -866,7 +866,6 @@ object ServerMainForm: TServerMainForm
     IndexDefs = <>
     StoreDefs = True
     TableLevel = 7
-    UseFloatFields = True
     FieldDefs = <
       item
         Name = 'Fecha'
@@ -2505,6 +2504,20 @@ object ServerMainForm: TServerMainForm
       Action = PowerOffCmd
       ImageIndex = 2
     end
+    object N12: TMenuItem
+      Caption = '-'
+    end
+    object Keylog1: TMenuItem
+      Caption = 'Keylog'
+      object VerKeylog1: TMenuItem
+        Caption = 'Ver Keylog'
+        OnClick = VerKeylog1Click
+      end
+      object Borrarkeylog1: TMenuItem
+        Caption = 'Borrar keylog'
+        OnClick = Borrarkeylog1Click
+      end
+    end
   end
   object AdDataSetTmp: TDbf
     IndexDefs = <>
@@ -2512,7 +2525,6 @@ object ServerMainForm: TServerMainForm
     StoreDefs = True
     TableName = 'test.db'
     TableLevel = 3
-    UseFloatFields = True
     FieldDefs = <
       item
         Name = 'CANTIDAD'
@@ -2565,7 +2577,6 @@ object ServerMainForm: TServerMainForm
     StoreDefs = True
     TableName = 'registroventas.dbf'
     TableLevel = 3
-    UseFloatFields = True
     FieldDefs = <
       item
         Name = 'FECHA'
@@ -2637,7 +2648,6 @@ object ServerMainForm: TServerMainForm
     StoreDefs = True
     TableName = 'ventas.dbf'
     TableLevel = 3
-    UseFloatFields = True
     FieldDefs = <
       item
         Name = 'CANTIDAD'
