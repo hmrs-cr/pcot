@@ -28,7 +28,7 @@ unit PrintDBGrid;
  *
  *)
 
-{ $Id: PrintDBGrid.pas,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
+{ $Id: PrintDBGrid.pas,v 1.2 2006/03/01 23:25:19 ranametal Exp $ }
 
 interface
 
@@ -338,7 +338,7 @@ end;
 procedure THTMLPrintDBGrid.DoBeforePrint;
 begin
   inherited DoBeforePrint;
-  FFileName := GetTempPath + 'hmpcot-report.html';
+  FFileName := GetWorkPath + 'hmpcot-last-report.html';
   FFileStream := TFileStream.Create(FFileName, fmCreate);
   Write('<html>' + sLineBreak + '<header>' + sLineBreak +'  <title>' +
     FTitle + '</title>' + sLineBreak + '  <meta name="generator" content="' +

@@ -42,14 +42,14 @@ object ReporteGlobalForm: TReporteGlobalForm
       Top = 40
       Width = 186
       Height = 21
-      Date = 38483.642325115740000000
+      Date = 38483.799463252310000000
     end
     object DatePicker2: THMDatePicker
       Left = 8
       Top = 88
       Width = 186
       Height = 21
-      Date = 38483.642325300930000000
+      Date = 38483.799463252310000000
     end
   end
   object OkBtn: TButton
@@ -137,7 +137,6 @@ object ReporteGlobalForm: TReporteGlobalForm
     IndexDefs = <>
     StoreDefs = True
     TableLevel = 4
-    UseFloatFields = True
     FieldDefs = <
       item
         Name = 'Fecha'
@@ -154,7 +153,7 @@ object ReporteGlobalForm: TReporteGlobalForm
     Filtered = True
     OnCalcFields = DataSetCalcFields
     OnFilterRecord = DataSetFilterRecord
-    Left = 264
+    Left = 272
     Top = 72
     object DataSetFecha: TDateField
       FieldName = 'Fecha'
@@ -201,7 +200,6 @@ object ReporteGlobalForm: TReporteGlobalForm
     StoreDefs = True
     TableName = 'registroventas.dbf'
     TableLevel = 3
-    UseFloatFields = True
     FieldDefs = <
       item
         Name = 'FECHA'
@@ -223,7 +221,7 @@ object ReporteGlobalForm: TReporteGlobalForm
     Filtered = True
     OnCalcFields = DataSet2CalcFields
     OnFilterRecord = DataSet2FilterRecord
-    Left = 264
+    Left = 272
     Top = 112
     object DataSet2FECHA: TDateField
       DisplayLabel = 'Fecha'

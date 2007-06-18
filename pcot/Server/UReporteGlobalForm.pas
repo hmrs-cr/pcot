@@ -28,7 +28,7 @@ unit UReporteGlobalForm;
  *
  *)
 
-{ $Id: UReporteGlobalForm.pas,v 1.2 2006/02/14 00:41:35 ranametal Exp $ }
+{ $Id: UReporteGlobalForm.pas,v 1.3 2006/03/01 23:25:19 ranametal Exp $ }
 
 interface
 
@@ -430,11 +430,11 @@ begin
     Add(Format('<p class=aright><b>Total neto: </b>%s</p>',[FormatCurr(TotalMontoCobrado + TotalOtros)]));
     Add(Format('<hr><p class=acenter>Reporte generado por %s</p><br>', [sVersionStr]));
     Add('</body></html>');
-    SaveToFile(GetTempPath + 'pcot-report.html');
+    SaveToFile(GetWorkPath + 'hmpcot-last-report.html');
   finally
     Free;
   end;
-  ShowURL(GetTempPath + 'pcot-report.html');
+  ShowURL(GetWorkPath + 'hmpcot-last-report.html');
 end;
 
 procedure TReporteGlobalForm.CheckBox3Click(Sender: TObject);

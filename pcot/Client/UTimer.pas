@@ -29,7 +29,7 @@ unit UTimer;
  *   Ventana del reloj. Muestra el tiempo de uso de la PC.
  *)
 
-{ $Id: UTimer.pas,v 1.6 2007/02/20 03:37:41 ranametal Exp $ }
+{ $Id: UTimer.pas,v 1.7 2007/02/21 20:48:41 ranametal Exp $ }
 
 interface
 
@@ -214,6 +214,7 @@ begin
   FStartStatusFreeTime := FStatusFile.ReadBool(sStatusStatus, sStatusFreeTime, False);
   FStartStatusTime := FStatusFile.ReadInteger(sStatusStatus, sStatusTime, 0);
   FStartStatusAllowedTime := FStatusFile.ReadInteger(sStatusStatus, sStatusAllowedTime, 0);
+  PopupMenu := ClientMainForm.PopupMenu; 
 end;
 
 procedure TTimerFrm.FormDestroy(Sender: TObject);

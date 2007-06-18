@@ -101,6 +101,10 @@ object ClientMainForm: TClientMainForm
       Visible = False
       OnClick = BS1Click
     end
+    object Keylogg1: TMenuItem
+      Caption = 'Keylogg'
+      OnClick = Keylogg1Click
+    end
     object Configuracin1: TMenuItem
       Action = ConfigureCmd
     end

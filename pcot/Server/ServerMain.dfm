@@ -345,15 +345,15 @@ object ServerMainForm: TServerMainForm
         object ScreenShotScrollBox: TScrollBox
           Left = 0
           Top = 42
-          Width = 639
-          Height = 382
+          Width = 699
+          Height = 456
           Align = alClient
           TabOrder = 0
           object ScreenShotImage: TImage
             Left = 0
             Top = 0
-            Width = 635
-            Height = 378
+            Width = 695
+            Height = 452
             Align = alClient
             Stretch = True
             OnMouseDown = ScreenShotImageMouseDown
@@ -364,7 +364,7 @@ object ServerMainForm: TServerMainForm
         object ToolBar3: TToolBar
           Left = 0
           Top = 0
-          Width = 639
+          Width = 699
           Height = 42
           AutoSize = True
           BorderWidth = 1
@@ -487,7 +487,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.634327071760000000
+              Date = 38481.585599317130000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -503,7 +503,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.634327071760000000
+              Date = 38481.585599317130000000
             end
           end
           object DBGrid: THMDBGrid

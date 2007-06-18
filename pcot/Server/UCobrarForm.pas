@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.6 2006/03/07 19:32:00 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.7 2006/03/17 22:59:44 ranametal Exp $ }
 
 interface
 
@@ -285,11 +285,13 @@ end;
 
 procedure TCobrarForm.FormCreate(Sender: TObject);
 begin
+
   CurrencyStrLbl.Caption := CurrencyString;
   CurrencyStrLbl2.Caption := CurrencyStrLbl.Caption ;
   CurrencyStrLbl3.Caption := CurrencyString;
   CurrencyStrLbl4.Caption := CurrencyStrLbl.Caption ;
   FTarifa := ServerMainForm.Config.ReadFloat('Tarifas', 'Hora', 300);
+  StopWithoutCash.Visible := ServerMainForm.UIConfig.ReadBool('Config', 'BloquearSinCobrar', False);
   MontoHoraLbl.Caption := FormatCurr(FTarifa);
   InitFont(Self);
   Caption := LangStr('StopFormCaption', Caption);

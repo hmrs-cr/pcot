@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.12 2006/02/28 19:46:16 ranametal Exp $ }
+; { $Id: server.nsi,v 1.13 2006/03/06 19:04:08 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -202,7 +202,7 @@ Section "main" SEC01
   SetOverwrite ifnewer
   File "..\..\Server\pcots.exe"
   File "..\..\Server\pcotsc.exe"
-  File "..\..\Server\manual-pdf.pdf"
+  File /nonfatal "..\..\Server\manual-pdf.pdf"
   SetShellVarContext all
   CreateShortCut "$DESKTOP\HM-PCOT.lnk" "$INSTDIR\pcots.exe"
   SetShellVarContext current

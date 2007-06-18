@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.39 2006/08/04 20:55:47 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.40 2007/02/21 20:48:41 ranametal Exp $ }
 
 interface
 
@@ -1784,23 +1784,24 @@ var
   C: Integer;
   Client: TClient;
 begin
-  if IsShiftPressed then
-  begin
-    for C := 0 to ActiveLab.ListView.Items.Count - 1 do
-      if ActiveLab.ListView.Items[C].Selected then
-      try
-        Client := TClient(ActiveLab.ListView.Items[C].Data);
-        StatusBar.Panels[1].Text := LangStr('StopingTimeOf',
-          'Deteniendo tiempo de ' + Client.HostName);
-        Application.ProcessMessages;
-        if Client.Status <> csUnknow then
-          Client.StopTimer;
-      except
-        Application.HandleException(Self);
-      end;
-    StatusBar.Panels[1].Text := '';
-    Exit;
-  end;
+  if UIConfig.ReadBool('Config', 'BloquearSinCobrar', False) then
+    if IsShiftPressed then
+    begin
+      for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+        if ActiveLab.ListView.Items[C].Selected then
+        try
+          Client := TClient(ActiveLab.ListView.Items[C].Data);
+          StatusBar.Panels[1].Text := LangStr('StopingTimeOf',
+            'Deteniendo tiempo de ' + Client.HostName);
+          Application.ProcessMessages;
+          if Client.Status <> csUnknow then
+            Client.StopTimer;
+        except
+          Application.HandleException(Self);
+        end;
+      StatusBar.Panels[1].Text := '';
+      Exit;
+    end;
 
   if CurrentClient.Status = csVacant then
     Exit;
@@ -2226,11 +2227,12 @@ procedure TServerMainForm.VerKeylog1Click(Sender: TObject);
 begin
   with TKeyLogForm.Create(Self) do
   try
-    if not CurrentClient.GetKeylog(Memo1.Lines) then
+    if not CurrentClient.GetKeylog(Pad.Lines) then
     begin
       ErrorDlg('Error al obtener el Keylog de ' + CurrentClient.HostName);
       Abort;
     end;
+    Caption := Caption + ' - ' + CurrentClient.HostName;
     ShowModal;
   finally
     Free;
@@ -2238,13 +2240,44 @@ begin
 end;
 
 procedure TServerMainForm.Borrarkeylog1Click(Sender: TObject);
+var
+  C, I: Integer;
+  Errors: String;
+  Client: TClient;
 begin
-   if QuestionDlg('Seguro que desea borrar el Keylog de ' +
-     CurrentClient.HostName) = drYes then
-       if CurrentClient.DeleteKeyLog then
-         InfoDlg('Keylog de ' + CurrentClient.HostName + ' borrado con exito')
-       else
-         ErrorDlg('Error al borrar el Keylog de ' + CurrentClient.HostName);
+  if ActiveLab.ListView.SelCount = 1 then
+  begin
+    if QuestionDlg('¿Seguro que desea borrar el Keylog de ' +
+      CurrentClient.HostName + '?') = drYes then
+        if CurrentClient.DeleteKeyLog then
+          InfoDlg('Keylog de ' + CurrentClient.HostName + ' borrado con exito')
+        else
+          ErrorDlg('Error al borrar el Keylog de ' + CurrentClient.HostName);
+  end else
+  if QuestionDlg('¿Seguro que desea borrar el Keylog de las maquinas seleccionadas?') = drYes then
+  begin
+    Errors := '';
+    I := 0;
+    for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+      if ActiveLab.ListView.Items[C].Selected then
+      begin
+        Client := TClient(ActiveLab.ListView.Items[C].Data);
+        if Client.Status <> csUnknow then
+        try
+          if Client.DeleteKeyLog then
+            Inc(I)
+          else
+            Errors := Errors + '    ' + Client.HostName  + sLineBreak;
+        except
+          Errors := Errors + '    ' +  Client.HostName  + sLineBreak;
+        end;
+      end;
+    if Errors <> '' then
+      ErrorDlg('Error al borrar el Keylog de las siguientes maquinas:' +
+        sLineBreak + sLineBreak + Errors)
+    else
+      InfoDlg('Borrado con exito el Keylog de ' + IntToStr(I) + ' maquinas');
+  end;
 end;
 
 
