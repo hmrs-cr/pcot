@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.14 2006/03/28 22:23:39 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.15 2007/02/21 20:48:41 ranametal Exp $ }
 
 interface
 
@@ -629,6 +629,9 @@ begin
     end else}
       Result := cmdNoResponce;
   end;
+  // Fuerza a que se cree el cliente en cada commando
+  // Util cuando los clientes no responden
+  FreeAndNil(FRexecClient);
 end;
 
 function TClient.SendMessage(const AMessage: string): string;

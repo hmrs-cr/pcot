@@ -13,6 +13,7 @@ object ConfigForm: TConfigForm
   Font.Style = []
   OldCreateOrder = False
   Position = poScreenCenter
+  OnClose = FormClose
   OnCreate = FormCreate
   PixelsPerInch = 96
   TextHeight = 13
@@ -89,53 +90,117 @@ object ConfigForm: TConfigForm
         Caption = 'Cambiar clave'
         ImageIndex = 1
         TabVisible = False
-        object Label3: TLabel
+        object GroupBox1: TGroupBox
           Left = 8
-          Top = 24
-          Width = 62
-          Height = 13
-          Caption = '&Clave actual:'
-          FocusControl = ClaveActualEdit
-        end
-        object Label4: TLabel
-          Left = 8
-          Top = 56
-          Width = 64
-          Height = 13
-          Caption = '&Nueva clave:'
-          FocusControl = NuevaClaveEdit
-        end
-        object Label5: TLabel
-          Left = 8
-          Top = 88
-          Width = 109
-          Height = 13
-          Caption = 'C&onfirmar nueva clave:'
-          FocusControl = ConfirNuevaClaveEdit
-        end
-        object ClaveActualEdit: TEdit
-          Left = 128
-          Top = 24
-          Width = 169
-          Height = 21
-          PasswordChar = '*'
+          Top = 8
+          Width = 289
+          Height = 121
+          Caption = ' Clave administrador '
           TabOrder = 0
+          object Label3: TLabel
+            Left = 8
+            Top = 24
+            Width = 62
+            Height = 13
+            Caption = '&Clave actual:'
+            FocusControl = ClaveActualEdit
+          end
+          object Label4: TLabel
+            Left = 8
+            Top = 56
+            Width = 64
+            Height = 13
+            Caption = '&Nueva clave:'
+            FocusControl = NuevaClaveEdit
+          end
+          object Label5: TLabel
+            Left = 8
+            Top = 88
+            Width = 109
+            Height = 13
+            Caption = 'C&onfirmar nueva clave:'
+            FocusControl = ConfirNuevaClaveEdit
+          end
+          object ClaveActualEdit: TEdit
+            Left = 120
+            Top = 24
+            Width = 161
+            Height = 21
+            PasswordChar = '*'
+            TabOrder = 0
+          end
+          object NuevaClaveEdit: TEdit
+            Left = 120
+            Top = 56
+            Width = 161
+            Height = 21
+            PasswordChar = '*'
+            TabOrder = 1
+          end
+          object ConfirNuevaClaveEdit: TEdit
+            Left = 120
+            Top = 84
+            Width = 161
+            Height = 21
+            PasswordChar = '*'
+            TabOrder = 2
+          end
         end
-        object NuevaClaveEdit: TEdit
-          Left = 128
-          Top = 56
-          Width = 169
-          Height = 21
-          PasswordChar = '*'
+        object GroupBox2: TGroupBox
+          Left = 8
+          Top = 144
+          Width = 289
+          Height = 121
+          Caption = ' Clave desbloqueo '
           TabOrder = 1
-        end
-        object ConfirNuevaClaveEdit: TEdit
-          Left = 128
-          Top = 88
-          Width = 169
-          Height = 21
-          PasswordChar = '*'
-          TabOrder = 2
+          object Label6: TLabel
+            Left = 8
+            Top = 24
+            Width = 62
+            Height = 13
+            Caption = '&Clave actual:'
+            FocusControl = ClaveActualBlqEdit
+          end
+          object Label7: TLabel
+            Left = 8
+            Top = 56
+            Width = 64
+            Height = 13
+            Caption = '&Nueva clave:'
+            FocusControl = NuevaClaveBlqEdit
+          end
+          object Label8: TLabel
+            Left = 8
+            Top = 88
+            Width = 109
+            Height = 13
+            Caption = 'C&onfirmar nueva clave:'
+            FocusControl = ConfirNuevaClaveBlqEdit
+          end
+          object ClaveActualBlqEdit: TEdit
+            Left = 120
+            Top = 24
+            Width = 161
+            Height = 21
+            PasswordChar = '*'
+            TabOrder = 0
+          end
+          object NuevaClaveBlqEdit: TEdit
+            Left = 120
+            Top = 56
+            Width = 161
+            Height = 21
+            PasswordChar = '*'
+            TabOrder = 1
+          end
+          object ConfirNuevaClaveBlqEdit: TEdit
+            Left = 120
+            Top = 84
+            Width = 161
+            Height = 21
+            PasswordChar = '*'
+            TabOrder = 2
+          end
         end
       end
       object TabSheet1: TTabSheet

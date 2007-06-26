@@ -30,7 +30,7 @@ unit UConfigForm;
  *   Actualmente solo se usa para Windows.
  *)
 
-{ $Id: UConfigForm.pas,v 1.1 2005/12/15 20:11:53 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.2 2006/01/25 20:16:47 ranametal Exp $ }
 
 interface
 
@@ -64,25 +64,50 @@ type
     ServerPortEdit: TEdit;
     Label2: TLabel;
     TabSheet2: TTabSheet;
+    GroupBox1: TGroupBox;
     Label3: TLabel;
-    ClaveActualEdit: TEdit;
     Label4: TLabel;
-    NuevaClaveEdit: TEdit;
     Label5: TLabel;
+    ClaveActualEdit: TEdit;
+    NuevaClaveEdit: TEdit;
     ConfirNuevaClaveEdit: TEdit;
+    GroupBox2: TGroupBox;
+    Label6: TLabel;
+    Label7: TLabel;
+    Label8: TLabel;
+    ClaveActualBlqEdit: TEdit;
+    NuevaClaveBlqEdit: TEdit;
+    ConfirNuevaClaveBlqEdit: TEdit;
     procedure PaintBoxPaint(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure TreeViewChange(Sender: TObject; Node: TTreeNode);
     procedure TarifaHoraEditKeyPress(Sender: TObject; var Key: Char);
     procedure AceptarBtnClick(Sender: TObject);
+    procedure FormClose(Sender: TObject; var Action: TCloseAction);
   private
-    { Private declarations }
+    FNewAdminPass: string;
+    FNewBlqPass: string;
   public
     { Public declarations }
   end;
 
 var
   ConfigForm: TConfigForm;
+
+
+{
+
+Agregar a UMain.pas linea 1453 debajo de MD5AdminPass:
+
+function TClientMainForm.MD5BloqPass: string;
+begin
+  Result := Config.ReadString('Misc', 'PwdBlqMD5', sDefualtPassword);
+end;
+
+Cambiar en Umain.pas linea 1317 en evento PasswordEdtKeyDown:
+M6AdminPass por MD5BloqPass
+
+}
 
 function ConfigureDialog: Boolean;
 implementation
@@ -188,28 +213,48 @@ begin
 end;
 
 procedure TConfigForm.AceptarBtnClick(Sender: TObject);
-begin
-  if (NuevaClaveEdit.Text <> '') and (ConfirNuevaClaveEdit.Text <> '') and
-    (ClaveActualEdit.Text <> '') then
+
+  function CheckPasswords(PassEdit, NewPassEdit, ConfirmNewPassEdit: TEdit;
+    const Pass: string): string;
   begin
-    if NuevaClaveEdit.Text <> ConfirNuevaClaveEdit.Text then
+    if (NewPassEdit.Text <> '') and (ConfirmNewPassEdit.Text <> '') and
+      (PassEdit.Text <> '') then
     begin
-      ErrorDlg('Las claves escritas no coinciden. Escriba y confirme la clave de nuevo.');
-      NuevaClaveEdit.Show;
-      NuevaClaveEdit.SetFocus;
-    end else
-    if MD5OfString(ClaveActualEdit.Text) <> ClientMainForm.MD5AdminPass then
-    begin
-      ErrorDlg('InvalidPassword');
-      ClaveActualEdit.Show;
-      ClaveActualEdit.SetFocus;
-    end else
-    begin
-      ClientMainForm.Config.WriteString('Misc','PwdMD5', MD5OfString(NuevaClaveEdit.Text));
-      ModalResult := mrOk;
+      if NewPassEdit.Text <> ConfirmNewPassEdit.Text then
+      begin
+        ErrorDlg('Las claves escritas no coinciden. Escriba y confirme la clave de nuevo.');
+        NewPassEdit.Show;
+        NewPassEdit.SetFocus;
+        SysUtils.Abort;
+      end else
+      if MD5OfString(PassEdit.Text) <> Pass then
+      begin
+        ErrorDlg('InvalidPassword');
+        PassEdit.Show;
+        PassEdit.SetFocus;
+        SysUtils.Abort;
+      end else
+        Result := MD5OfString(NewPassEdit.Text);
     end;
-  end else
-    ModalResult := mrOk;
+  end;
+
+begin
+  FNewAdminPass := CheckPasswords(ClaveActualEdit, NuevaClaveEdit, ConfirNuevaClaveEdit,
+       ClientMainForm.MD5AdminPass);
+  FNewBlqPass := CheckPasswords(ClaveActualBlqEdit, NuevaClaveBlqEdit, ConfirNuevaClaveBlqEdit,
+    ClientMainForm.MD5BloqPass);
+  ModalResult := mrOk;
+end;
+
+procedure TConfigForm.FormClose(Sender: TObject; var Action: TCloseAction);
+begin
+  if ModalResult = mrOk then
+  begin
+    if FNewAdminPass <> '' then
+      ClientMainForm.Config.WriteString('Misc','PwdMD5', FNewAdminPass);
+    if FNewBlqPass <> '' then
+      ClientMainForm.Config.WriteString('Misc','PwdBlqMD5', FNewBlqPass);
+  end;
 end;
 
 end.

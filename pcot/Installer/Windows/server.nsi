@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.13 2006/03/06 19:04:08 ranametal Exp $ }
+; { $Id: server.nsi,v 1.14 2007/06/18 23:23:55 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -224,7 +224,7 @@ Section -Post
   DetailPrint "Cambiando permisos de archivo..."
   SetDetailsPrint none
   ExecWait '"$INSTDIR\pcots.exe" -setupacls'
-  ExecWait '"$INSTDIR\pcots.exe" -setup-userkey'
+  #ExecWait '"$INSTDIR\pcots.exe" -setup-userkey'
   SetDetailsPrint lastused
   WriteINIStr "$INSTDIR\pcot.ini" "GUI" "DefaultLang" "$(PCOT_LANG_NAME)"
 SectionEnd
