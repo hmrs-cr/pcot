@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.14 2007/06/18 23:23:55 ranametal Exp $ }
+; { $Id: server.nsi,v 1.15 2007/06/26 01:33:14 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -39,7 +39,7 @@ SetCompressor /SOLID lzma
 !ifdef HM_PCOT_MG
 !insertmacro HM_PCOT_PAGE_MG
 !endif
-!insertmacro MUI_PAGE_LICENSE "..\..\license.txt"
+;!insertmacro MUI_PAGE_LICENSE "..\..\license.txt"
 ; Directory page
 !insertmacro MUI_PAGE_DIRECTORY
 ; Instfiles page

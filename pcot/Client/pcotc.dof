@@ -94,7 +94,7 @@ OutputDir=
 UnitOutputDir=
 PackageDLLOutputDir=
 PackageDCPOutputDir=
-SearchPath=..\Common;..\Common\Componentes;..\Common\Componentes\pngimage143
+SearchPath=..\Common;..\Common\Componentes;..\Common\Componentes\pngimage143;C:\Documents and Settings\hm\Mis documentos\proyectos\Componentes\__Indy\Core;C:\Documents and Settings\hm\Mis documentos\proyectos\Componentes\__Indy\Protocols;C:\Documents and Settings\hm\Mis documentos\proyectos\Componentes\__Indy\System
 Packages=vcl;rtl;dbrtl;adortl;vcldb;vclx;bdertl;vcldbx;ibxpress;dsnap;cds;bdecds;qrpt;teeui;teedb;tee;dss;teeqr;visualclx;visualdbclx;dsnapcrba;dsnapcon;VclSmp;vclshlctrls;vclie;xmlrtl;inet;inetdbbde;inetdbxpress;nmfast;webdsnap;websnap;dbexpress;dbxcds;dclOffice2k;SynEdit_R6;MyComps_d6;MyDBComps_d6;Package1;SynEdit_D6_CLX;ClassBrowsing;tb2k_d6;tbx_d6;package;Indy60;inetdb
 Conditionals=
 DebugSourceDirs=
@@ -135,10 +135,11 @@ ProductName=
 ProductVersion=1.0.0.0
 Comments=
 [Excluded Packages]
-c:\archivos de programa\borland\delphi7\Bin\dclindy70.bpl=(Untitled)
+d:\archivos de programa\borland\delphi7\Bin\dclindy70.bpl=Internet Direct (Indy) for D7 Property and Component Editors
 [HistoryLists\hlUnitAliases]
 Count=1
 Item0=WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE;
 [HistoryLists\hlSearchPath]
-Count=1
-Item0=..\Common;..\Common\Componentes;..\Common\Componentes\pngimage143
+Count=2
+Item0=..\Common;..\Common\Componentes;..\Common\Componentes\pngimage143;C:\Documents and Settings\hm\Mis documentos\proyectos\Componentes\__Indy\Core;C:\Documents and Settings\hm\Mis documentos\proyectos\Componentes\__Indy\Protocols;C:\Documents and Settings\hm\Mis documentos\proyectos\Componentes\__Indy\System
+Item1=..\Common;..\Common\Componentes;..\Common\Componentes\pngimage143

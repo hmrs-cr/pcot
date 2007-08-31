@@ -30,7 +30,7 @@ unit UMain;
  *   También en este archivo se encuentra la mayor parte del cuerpo del programa.
  *)
 
-{ $Id: UMain.pas,v 1.18 2007/02/21 20:48:41 ranametal Exp $ }
+{ $Id: UMain.pas,v 1.19 2007/06/18 23:23:27 ranametal Exp $ }
 
 interface
 
@@ -208,6 +208,7 @@ type
     procedure LockScreen(const LoadDefaultBackgraund: Boolean = True);
     procedure UnLockScreen;
     function MD5AdminPass: string;
+    function MD5BloqPass: string;
     procedure ActivateRexecServer;
     procedure ReactivateRexecServer;
   end;
@@ -686,7 +687,7 @@ begin
       LockScreen;
   end;
 
-  Keylogg1.Checked := Config.ReadBool('Misc', 'UseKeyLogger', True);
+  Keylogg1.Checked := Config.ReadBool('Misc', 'UseKeyLogger', False);
 
   try
     TranslateActionList(ActionList);
@@ -1313,7 +1314,7 @@ const
 begin
   case Key of
     KeyReturn: begin
-                 FCanClose := (MD5OfString(PasswordEdt.Text) = MD5AdminPass)
+                 FCanClose := (MD5OfString(PasswordEdt.Text) = MD5BloqPass)
 {$IFDEF PCOT_USE_MASTERKEY}
                    or (MD5OfString(PasswordEdt.Text) = MD5MasterKey)
 {$ENDIF};
@@ -1449,6 +1450,12 @@ function TClientMainForm.MD5AdminPass: string;
 begin
   Result := Config.ReadString('Misc', 'PwdMD5', sDefualtPassword);
 end;
+
+function TClientMainForm.MD5BloqPass: string;
+begin
+  Result := Config.ReadString('Misc', 'PwdBlqMD5', sDefualtPassword);
+end;
+
 
 {$IFDEF PCOT_USE_CLX}
 function TClientMainForm.EventFilter(Sender: QObjectH; Event: QEventH): Boolean;
