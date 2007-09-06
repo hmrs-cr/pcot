@@ -12,6 +12,8 @@ type
     FFileName: string;
     FStartDate: TDateTime;
     FEndDate: TDateTime;
+    FStartTime: TDateTime;
+    FEndTime: TDateTime;
     FFileStream: TFileStream;
     FReportType: TReportType;
     FQuery: TZReadOnlyQuery;
@@ -23,7 +25,11 @@ type
     property FileName: string read FFileName;
     property StartDate: TDateTime read FStartDate write FStartDate;
     property EndDate: TDateTime read FEndDate write FEndDate;
+    property StartTime: TDateTime read FStartTime write FStartTime;
+    property EndTime: TDateTime read FEndTime write FEndTime;
+
     property ReportType: TReportType read FReportType write FReportType;
+
 
     constructor Create(const AFileName: string = '');
     destructor Destroy; override;
@@ -65,6 +71,8 @@ begin
     FFileName := GetWorkPath + 'report.html'
   else
     FFileName := AFileName;
+  FStartTime := -1;
+  FEndTime := -1;
   FFileStream := TFileStream.Create(FFileName, fmCreate);
   FQuery := TZReadOnlyQuery.Create(nil);
   FQuery.Connection := Modulo.DBConnection;

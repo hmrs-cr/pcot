@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.41 2007/06/18 23:23:28 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.42 2007/09/06 02:26:42 ranametal Exp $ }
 
 interface
 
@@ -72,8 +72,7 @@ type
     N2: TMenuItem;
     ShowStatusBarMenuItem: TMenuItem;
     SetBackgroundAllMenuItem: TMenuItem;
-    N3: TMenuItem;
-    ShowReportMenuItem: TMenuItem;
+    ShowReportDailyMenuItem: TMenuItem;
     ImageList1: TImageList;
     ImageList32x32: TImageList;
     N4: TMenuItem;
@@ -201,6 +200,8 @@ type
     Keylog1: TMenuItem;
     VerKeylog1: TMenuItem;
     Borrarkeylog1: TMenuItem;
+    Reportes1: TMenuItem;
+    ShowReportDateRangeMenuItem: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -228,7 +229,7 @@ type
     procedure PowerOffAllMenuItemClick(Sender: TObject);
     procedure RestartAllMenuItemClick(Sender: TObject);
     procedure SetBackgroundAllMenuItemClick(Sender: TObject);
-    procedure ShowReportMenuItemClick(Sender: TObject);
+    procedure ShowReportDailyMenuItemClick(Sender: TObject);
     procedure FullScreenSSBtnClick(Sender: TObject);
     procedure FilterInfoChkClick(Sender: TObject);
     procedure ShowOptionsMenuItemClick(Sender: TObject);
@@ -1300,10 +1301,11 @@ begin
   end;
 end;
 
-procedure TServerMainForm.ShowReportMenuItemClick(Sender: TObject);
+procedure TServerMainForm.ShowReportDailyMenuItemClick(Sender: TObject);
 begin
   with TReporteMaquinaFrm.Create(Self) do
   try
+    SingleDay := Sender = ShowReportDailyMenuItem;
     ShowModal;
   finally
     Free;

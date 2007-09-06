@@ -4,11 +4,11 @@ interface
 
 uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
-  Dialogs, StdCtrls, ExtCtrls, HMDatePicker, NewGroupBox;
+  Dialogs, StdCtrls, ExtCtrls, HMDatePicker, ComCtrls, NewGroupBox;
 
 type
   TReporteMaquinaFrm = class(TForm)
-    ReportDatesGroupBox: TNewGroupBox;
+    ReportDatesGroupBox: TGroupBox;
     ReportDate1Lbl: TLabel;
     ReportDate2Lbl: TLabel;
     DatePicker1: THMDatePicker;
@@ -16,12 +16,19 @@ type
     OkBtn: TButton;
     CancelBtn: TButton;
     CheckBox3: TCheckBox;
+    ReportDateGroupBox: TGroupBox;
+    Calendar1: TMonthCalendar;
+    TimePicker1: TDateTimePicker;
+    TimePicker2: TDateTimePicker;
     procedure OkBtnClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
   private
+    FSingleDay: Boolean;
+    procedure SetSingleDay(const Value: Boolean);
     { Private declarations }
   public
-    { Public declarations }
+    property SingleDay: Boolean read FSingleDay Write SetSingleDay;
   end;
 
 var
@@ -29,7 +36,8 @@ var
 
 implementation
 
-uses Reportes, Utils;
+uses
+  Reportes, Utils, DateUtils, Types;
 
 {$R *.dfm}
 
@@ -52,9 +60,23 @@ var
 begin
   with TPCOTByMachineReport.Create(GetReportPath + 'index.html') do
   try
-    StartDate := DatePicker1.Date;
-    EndDate := DatePicker2.Date;
-    if Trunc(StartDate) = Trunc(EndDate) then
+    if SingleDay then
+    begin
+      StartDate := Calendar1.Date;
+      EndDate := Calendar1.Date;
+    end else
+    begin
+      StartDate := DatePicker1.Date;
+      EndDate := DatePicker2.Date;
+      StartTime := TimePicker1.Time;
+      EndTime := TimePicker2.Time;
+    end;
+
+    if CompareDateTime(StartDate, EndDate) = GreaterThanValue then
+      raise Exception.Create('La fecha de inicio es mayor a la fecha de fin');
+
+
+    if SameDateTime(StartDate, EndDate) then
       aTitle := Format('Reporte por m&aacute;quina para la fecha %s', [DateToStr(EndDate)])
     else
       aTitle :=  Format('Reporte por m&aacute;quina para las fechas entre %s y %s',
@@ -66,12 +88,46 @@ begin
     Free;
   end;
   ShowURL(aTitle);
+  ModalREsult := mrOk;
 end;
+
+var
+  gDate1: TDateTime = -1;
+  gDate2: TDateTime = -1;
+  gTime1: TDateTime = -1;
+  gTime2: TDateTime = -1;
 
 procedure TReporteMaquinaFrm.FormCreate(Sender: TObject);
 begin
-  DatePicker1.Date := Date;
-  DatePicker2.Date := Date;   
+  if gDate1 = -1 then
+    gDate1 := Date;
+  if gDate2 = -1 then
+    gDate2 := gDate1;
+
+  if gTime1 = -1 then
+    gTime1 := EncodeTime(0, 0, 0, 0);
+  if gTime2 = -1 then
+    gTime2 := EncodeTime(23, 59, 59, 999);
+
+  DatePicker1.Date := gDate1;
+  DatePicker2.Date := gDate2;
+  TimePicker1.Time := gTime1;
+  TimePicker2.Time := gTime2;
+
+  Calendar1.Date := Date;
+end;
+
+procedure TReporteMaquinaFrm.FormDestroy(Sender: TObject);
+begin
+  gDate1 := DatePicker1.Date;
+  gDate2 := DatePicker2.Date;
+end;
+
+procedure TReporteMaquinaFrm.SetSingleDay(const Value: Boolean);
+begin
+  FSingleDay := Value;
+  ReportDateGroupBox.Visible := FSingleDay;
+  ReportDatesGroupBox.Visible := not FSingleDay;
 end;
 
 end.
