@@ -1,0 +1,198 @@
+unit UModulo;
+
+interface
+
+uses
+  Windows, SysUtils, Classes, ZConnection, Dialogs, DB, ZAbstractRODataset,
+  ZAbstractDataset, ZDataset;
+
+type
+  TModulo = class(TDataModule)
+    DBConnection: TZConnection;
+    qryTiempos: TZQuery;
+    qryTiemposMaquina: TStringField;
+    qryTiemposFactId: TIntegerField;
+    qryTiemposFecha: TDateField;
+    qryTiemposHora: TTimeField;
+    qryTiemposMontoCobrado: TFloatField;
+    qryTiemposTiempoUsoStr: TStringField;
+    qryTiemposFechaStr: TStringField;
+    qryTiemposHoraStr: TStringField;
+    qryTiemposTiempoUso: TIntegerField;
+    dsTiempos: TDataSource;
+    procedure DataModuleCreate(Sender: TObject);
+    procedure qryTiemposCalcFields(DataSet: TDataSet);
+  private
+    { Private declarations }
+  public
+    procedure OpenSession;
+    procedure OpenTiemposQuery(const Maquina: string;
+      const StartDate: TDateTime = -1; const EndDate: TDateTime = -1);
+    procedure ExecSQLQuery(const aSQL: string);
+  end;
+
+var
+  Modulo: TModulo;
+
+function Date2SQLDate(const Date: TDateTime): string;
+function Time2SQLTime(const Date: TDateTime): string;
+function DateTime2SQLDateTime(const Date: TDateTime): string;
+function MyFloat2Str(const F: Double;
+  DecimalSeparator: Char = '.'): string;
+implementation
+
+uses
+  ServerMain, Utils;
+
+{$R *.dfm}
+
+{ TModulo }
+
+const
+  SSQLDateFormat = 'yyyy-mm-dd';
+  SSQLTimeFormat = 'hh:nn:ss';
+  SSQLDateTimeFormat = 'yyyy-mm-dd hh:nn:ss';
+
+function MyFloat2Str(const F: Double;
+  DecimalSeparator: Char = '.'): string;
+var
+  FormatSettings: TFormatSettings;
+begin
+  GetLocaleFormatSettings(GetThreadLocale, FormatSettings);
+  FormatSettings.DecimalSeparator := DecimalSeparator;
+  Result := Format('%f', [F], FormatSettings);
+end;
+
+function Date2SQLDate(const Date: TDateTime): string;
+begin
+  Result := FormatDateTime(SSQLDateFormat, Date);
+end;
+
+function Time2SQLTime(const Date: TDateTime): string;
+begin
+  Result := FormatDateTime(SSQLTimeFormat, Date);
+end;
+
+function DateTime2SQLDateTime(const Date: TDateTime): string;
+begin
+  Result := FormatDateTime(SSQLDateTimeFormat, Date);
+end;
+
+const
+  sDBConfig = 'MySQLConfig';
+  sMySQLEmbeddedArgs = 'EmbeddedArgs';
+
+  sDefaultMySQLEmbededArgs =
+    '"--skip-bdb","--skip-innodb","--key_buffer_size=8M"';
+
+var
+  gMySQLOptionsCommaText: string = '';
+function ReadMySQLOptionsCommaText: string;
+begin
+   if gMySQLOptionsCommaText = '' then
+     gMySQLOptionsCommaText := ServerMainForm.Config.ReadString(sDBConfig, sMySQLEmbeddedArgs,
+       sDefaultMySQLEmbededArgs);
+   Result := gMySQLOptionsCommaText;
+end;
+
+function DataDir: String;
+begin
+  Result := GetWorkPath + 'Data';
+end;
+
+function MySQLDataDir: string;
+begin
+  {Result := ReadXOption(sMySQLDataDir, ReadMySQLParam('--datadir'));
+  if Result = '' then}
+    Result := IncludeTrailingPathDelimiter(DataDir) + 'data';
+end;
+
+function CharsetsDir: string;
+begin
+  Result := IncludeTrailingPathDelimiter(DataDir) + 'share\charsets'
+end;
+
+function LanguageDir: string;
+begin
+  Result := IncludeTrailingPathDelimiter(DataDir) + 'share\spanish';
+end;
+
+
+procedure TModulo.OpenSession;
+
+  procedure ReadMySQLArgs(Props: TStrings);
+  const
+    sServArg = 'ServerArgument%d=%s';
+  var
+    C: Integer;
+  begin
+    with TStringList.Create do
+    try
+      CommaText := ReadMySQLOptionsCommaText;
+      Values['--datadir'] := MySQLDataDir;
+      Values['--character-sets-dir'] := CharsetsDir;
+      Values['--language'] := LanguageDir;
+      for C := 0 to Count - 1 do
+        Props.Add(Format(sServArg, [C + 1, Strings[C]]));
+    finally
+      Free;
+    end;
+    // Para ahorrar unos cuantos bytes de memoria
+    gMySQLOptionsCommaText := '';
+  end;
+
+begin
+  DBConnection.Properties.Text := 'compress=yes' + sLineBreak +
+                                        'dbless=no' + sLineBreak +
+                                        'useresult=no' + sLineBreak +
+                                        'timeout=30';
+  ReadMySQLArgs(DBConnection.Properties);
+  DBConnection.Connect;
+end;
+
+procedure TModulo.DataModuleCreate(Sender: TObject);
+begin
+  OpenSession;
+end;
+
+procedure TModulo.OpenTiemposQuery(const Maquina: string;
+  const StartDate: TDateTime = -1; const EndDate: TDateTime = -1);
+var
+  TempSQL: string;
+begin
+  qryTiempos.Close;
+
+  TempSQL := Format('SELECT * FROM Tiempos WHERE (Maquina LIKE ''%s'')', [Maquina]);
+
+  if (StartDate > -1) and (EndDate > -1) then
+    TempSQL := TempSQL + Format(' AND (Fecha BETWEEN ''%s'' AND ''%s'') ',
+      [Date2SQLDate(StartDate), Date2SQLDate(EndDate)]);
+
+  TempSQL := TempSQL + ' ORDER By Fecha DESC, HORA DESC';
+
+
+  qryTiempos.SQL.Text := TempSQL;
+  qryTiempos.Open;  
+end;
+
+procedure TModulo.qryTiemposCalcFields(DataSet: TDataSet);
+begin
+  qryTiemposTiempoUsoStr.Value := SecToStr(qryTiemposTiempoUso.Value);
+  qryTiemposFechaStr.Value := qryTiemposFecha.AsString;
+  qryTiemposHoraStr.Value := qryTiemposHora.AsString;
+end;
+
+procedure TModulo.ExecSQLQuery(const aSQL: string);
+begin
+  with TZReadOnlyQuery.Create(nil) do
+  try
+    ParamCheck := False;
+    SQL.Text := ASQL;
+    Connection := DBConnection;
+    ExecSQL;
+  finally
+    Free;
+  end;
+end;
+
+end.

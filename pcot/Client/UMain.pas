@@ -30,7 +30,7 @@ unit UMain;
  *   También en este archivo se encuentra la mayor parte del cuerpo del programa.
  *)
 
-{ $Id: UMain.pas,v 1.19 2007/06/18 23:23:27 ranametal Exp $ }
+{ $Id: UMain.pas,v 1.20 2007/08/31 00:00:52 ranametal Exp $ }
 
 interface
 
@@ -52,7 +52,7 @@ uses
 {$ENDIF}
   IdBaseComponent, IdComponent, IdTCPServer, IdRemoteCMDServer, IdRexecServer,
   IdTCPConnection, IdTCPClient, IdRexec, IdCoder, IdCoder3to4, IdStack,
-  IdCoderMIME, IdRemoteCMDClient, IniFiles, SyncObjs, IdContext;
+  IdCoderMIME, IdRemoteCMDClient, IniFiles, SyncObjs, IdContext, SvcMgr;
 
 const
   sMainClassName = 'HMPCOT-Client-9b6423b51352df091df1165c42eb074d';
@@ -229,7 +229,7 @@ implementation
 uses
   Utils, Commands, UTimer, ExceptionHandler{$IFDEF MSWINDOWS},
   PermUtils, UConfigForm{$ENDIF}, IdStreamVCL, VisualUtils
-  {$IFDEF LINUX},Xlib{$ENDIF}, SysInfoUtils, KeyLogger;
+  {$IFDEF LINUX},Xlib{$ENDIF}, SysInfoUtils, KeyLogger, UServiceModule;
 
 {$IFNDEF PCOT_USE_CLX}
 {$R *.dfm}
@@ -268,7 +268,7 @@ begin
     try
       ClientMainForm.SendInputNotification;
     except
-    
+
     end;
     Result := 1;
   end;
@@ -576,9 +576,6 @@ var
   Secs, At: Cardinal;
   ForceLockScreen, MustLockScreen: Boolean;
 begin
-  if not Assigned(Application.OnException) then
-    Application.OnException := ApplicationException;
-
   FLastSendInputTime := GetTickCount;
     
   FAllowEndSession := False;  
@@ -648,12 +645,12 @@ begin
 
   HostNameLabel.Font.Size := 22;
 
-  Application.Title := '';
+  //Application.Title := '';
 {$IFNDEF PCOT_USE_CLX}
   with FNotifyIconData do
   begin
     cbSize := SizeOf(TNotifyIconData);
-    hIcon := Application.Icon.Handle;
+    hIcon := Icon.Handle;
     StrPCopy(szTip, sVersionStr + ' (client)');
     Wnd := Handle;
     uCallbackMessage := WM_ICONTRAY;
@@ -692,7 +689,8 @@ begin
   try
     TranslateActionList(ActionList);
   except
-    Application.HandleException(Self);
+     on E: Exception do
+      HandleException(Self, E);
   end;
 
 {$IFDEF LINUX}
@@ -932,7 +930,6 @@ begin
 {$IFDEF LINUX}
       // Esta es la única manera que encontré de hacer esto en Linux
       // sin que el servidor X se enoje :(
-      { TODO: Impmentar BS en Linux *********************  }
       RunSelf(sScreenShot, True);
       FTempStr := '';
       try
@@ -960,7 +957,9 @@ begin
       if RunSelf(sRestartParam) then
       begin
         SendResults(cmdRestartClientResponse);
-        Application.Terminate;
+        { DONE : Revisar }
+        Halt;
+        //Application.Terminate;
       end else
       begin
         FAllowEndSession := False;
@@ -974,7 +973,8 @@ begin
         SendResults(cmdPowerOffClientResponse);
         if Config.ReadBool('Misc', 'AutoDeleteKeyLog', True) then
           DeleteFile(GetKeylogFileName);
-        Application.Terminate;
+        { DONE: Revisar }
+        Halt;
       end else
         SendError(cmdPowerOffClientError);
     end else
@@ -1135,7 +1135,7 @@ begin
   if Timer1.Enabled then
   begin
     winHandle := GetForegroundWindow;
-    if (winHandle <> Handle) and IsWindowEnabled(Application.Handle) then
+    if (winHandle <> Handle) and IsWindowEnabled(Handle) then
     begin
       LockScreen(False);
       SetForegroundWindow(Handle);
@@ -1188,15 +1188,15 @@ begin
     SystemParametersInfo(SPI_SCREENSAVERRUNNING, Ord(True), nil, 0);
 
   // Se trae al frente la aplicación y la ventana
-  Application.Restore;
+  {Application.Restore;}
   try
-    Application.BringToFront;
+    //{Application.}BringToFront;
   except
     { nada }
   end;
 
 {$IFNDEF PCOT_USE_CLX}
-  ForceForegroundWindow(Application.Handle);
+  //**ForceForegroundWindow(Application.Handle);
 {$ENDIF}
 {$ENDIF}
 
@@ -1221,10 +1221,12 @@ begin
 
   TimerFrm.Hide;
   TimerFrm.SaveStatusFile;
+
   CopyRighLabel.Visible := True;
   HostNameLabel.Visible := True;
   Image.Transparent := True;
   ScreenLocked := True;
+  Show;
 end;
 
 
@@ -1284,7 +1286,8 @@ begin
   if FAllowEndSession then
   begin
     FMachineShutDown := True;
-    Application.Terminate;
+    { DONE: Revisar }
+    Halt;
     Msg.Result := Ord(True);
   end else
   if (not gShuttingDown) and (Msg.Source = 0) and
@@ -1314,11 +1317,12 @@ const
 begin
   case Key of
     KeyReturn: begin
-                 FCanClose := (MD5OfString(PasswordEdt.Text) = MD5BloqPass)
+                  { TODO: Arregalr y revisar por que putas no escribe }
+                 //FCanClose := (MD5OfString(PasswordEdt.Text) = MD5BloqPass)
 {$IFDEF PCOT_USE_MASTERKEY}
-                   or (MD5OfString(PasswordEdt.Text) = MD5MasterKey)
+                   //or (MD5OfString(PasswordEdt.Text) = MD5MasterKey)
 {$ENDIF};
-                 if FCanClose then
+                 //if FCanClose then
                  begin
                    TimerFrm.StartTimer(0);
                    try Rexec.Execute(cmdClientStartTimerManual + GStack.HostName) except end;
@@ -1357,7 +1361,7 @@ end;
 procedure TClientMainForm.ShowTimerCmdExecute(Sender: TObject);
 begin
   try
-    Application.BringToFront;
+    BringToFront;
     TimerFrm.BringToFront;
   except
     { nada }
@@ -1424,7 +1428,7 @@ end;
 
 procedure TClientMainForm.AboutCmdExecute(Sender: TObject);
 const
-  sAcercade = sVersionStr + ' (c)2004-2006 HM Software - Costa Rica';
+  sAcercade = sVersionStr + ' (c)2004-2007 HM Software - Costa Rica';
 begin
   InternalInfoDlg(sAcercade);
 end;
@@ -1600,6 +1604,7 @@ procedure TClientMainForm.FormKeyDown(Sender: TObject; var Key: Word;
   Shift: TShiftState);
 begin
   SendInputNotification;
+//  ShowMEssage(Char(Key));
 end;
 
 procedure TClientMainForm.SendInputNotification;
@@ -1663,7 +1668,8 @@ begin
       ReloadBackground;
     end;
   except
-    Application.HandleException(Self);
+    on E: Exception do
+      ApplicationException(Self, E);
   end;
 end;
 

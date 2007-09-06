@@ -487,7 +487,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.585599317130000000
+              Date = 38481.535544513890000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -503,7 +503,8 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.585599317130000000
+              Date = 38481.535544699070000000
+              OnDateChange = UpdateDataSetFiltered
             end
           end
           object DBGrid: THMDBGrid
@@ -512,7 +513,7 @@ object ServerMainForm: TServerMainForm
             Width = 699
             Height = 279
             Align = alClient
-            DataSource = DataSource
+            DataSource = Modulo.dsTiempos
             Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgRowSelect, dgConfirmDelete, dgCancelOnExit]
             ReadOnly = True
             TabOrder = 1
@@ -861,62 +862,6 @@ object ServerMainForm: TServerMainForm
   object IdAntiFreeze1: TIdAntiFreeze
     Left = 296
     Top = 320
-  end
-  object DataSet: TDbf
-    IndexDefs = <>
-    StoreDefs = True
-    TableLevel = 7
-    FieldDefs = <
-      item
-        Name = 'Fecha'
-        DataType = ftDateTime
-      end
-      item
-        Name = 'TiempoUso'
-        DataType = ftInteger
-      end
-      item
-        Name = 'MontoCobrado'
-        DataType = ftFloat
-      end>
-    Filtered = True
-    OnCalcFields = DataSetCalcFields
-    OnFilterRecord = DataSetFilterRecord
-    Left = 296
-    Top = 352
-    object DataSetFecha: TDateTimeField
-      FieldName = 'Fecha'
-    end
-    object DataSetTiempoUso: TIntegerField
-      FieldName = 'TiempoUso'
-    end
-    object DataSetMontoCobrado: TFloatField
-      FieldName = 'MontoCobrado'
-      currency = True
-    end
-    object DataSetTiempoUsoStr: TStringField
-      FieldKind = fkCalculated
-      FieldName = 'TiempoUsoStr'
-      Size = 10
-      Calculated = True
-    end
-    object DataSetHoraStr: TStringField
-      FieldKind = fkCalculated
-      FieldName = 'HoraStr'
-      Size = 16
-      Calculated = True
-    end
-    object DataSetFechaStr: TStringField
-      FieldKind = fkCalculated
-      FieldName = 'FechaStr'
-      Size = 16
-      Calculated = True
-    end
-  end
-  object DataSource: TDataSource
-    DataSet = DataSet
-    Left = 264
-    Top = 352
   end
   object ImageList1: TImageList
     Left = 200
@@ -2396,7 +2341,7 @@ object ServerMainForm: TServerMainForm
       OnExecute = PowerOffCmdExecute
     end
     object ShowSistemInfoCmd: TAction
-      Caption = 'Informaci'#243'n del sitema'
+      Caption = 'Informaci'#243'n del sistema'
       OnExecute = ShowSistemInfoCmdExecute
     end
     object ShowTimerCmd: TAction
@@ -2430,7 +2375,7 @@ object ServerMainForm: TServerMainForm
   object ListViewPopupMenu: TPopupMenu
     Images = ImageList1
     OnPopup = ListViewPopupMenuPopup
-    Left = 328
+    Left = 296
     Top = 352
     object Vertipodesistema1: TMenuItem
       Action = ShowSistemInfoCmd
@@ -2566,54 +2511,9 @@ object ServerMainForm: TServerMainForm
     Left = 232
     Top = 384
   end
-  object dsVentas: TDataSource
-    DataSet = tblVentas
-    Left = 296
-    Top = 384
-  end
-  object tblRegistroVentas: TDbf
-    IndexDefs = <>
-    OpenMode = omAutoCreate
-    StoreDefs = True
-    TableName = 'registroventas.dbf'
-    TableLevel = 3
-    FieldDefs = <
-      item
-        Name = 'FECHA'
-        DataType = ftDate
-      end
-      item
-        Name = 'CANTIDAD'
-        DataType = ftSmallint
-      end
-      item
-        Name = 'DESCRIPCIO'
-        DataType = ftString
-        Size = 128
-      end
-      item
-        Name = 'PRECIO'
-        DataType = ftFloat
-      end>
-    Left = 328
-    Top = 384
-    object tblRegistroVentasFECHA: TDateField
-      FieldName = 'FECHA'
-    end
-    object tblRegistroVentasCANTIDAD: TSmallintField
-      FieldName = 'CANTIDAD'
-    end
-    object tblRegistroVentasDESCRIPCIO: TStringField
-      FieldName = 'DESCRIPCIO'
-      Size = 128
-    end
-    object tblRegistroVentasPRECIO: TFloatField
-      FieldName = 'PRECIO'
-    end
-  end
   object TabControlPopupMenu: TPopupMenu
-    Left = 361
-    Top = 385
+    Left = 265
+    Top = 353
     object ConfigLabMenuItem: TMenuItem
       OnClick = ShowOptionsMenuItemClick
     end
@@ -2640,48 +2540,6 @@ object ServerMainForm: TServerMainForm
         RadioItem = True
         OnClick = TabPosMenuItemClick
       end
-    end
-  end
-  object tblVentas: TDbf
-    IndexDefs = <>
-    OpenMode = omAutoCreate
-    StoreDefs = True
-    TableName = 'ventas.dbf'
-    TableLevel = 3
-    FieldDefs = <
-      item
-        Name = 'CANTIDAD'
-        DataType = ftSmallint
-      end
-      item
-        Name = 'DESCRIPCIO'
-        DataType = ftString
-        Size = 128
-      end
-      item
-        Name = 'PRECIO'
-        DataType = ftFloat
-      end>
-    AfterPost = AdDataSetTmpAfterPost
-    OnCalcFields = AdDataSetTmpCalcFields
-    Left = 264
-    Top = 384
-    object SmallintField1: TSmallintField
-      FieldName = 'CANTIDAD'
-    end
-    object StringField1: TStringField
-      FieldName = 'DESCRIPCIO'
-      Size = 128
-    end
-    object FloatField1: TFloatField
-      FieldName = 'PRECIO'
-      currency = True
-    end
-    object FloatField2: TFloatField
-      FieldKind = fkCalculated
-      FieldName = 'Total'
-      currency = True
-      Calculated = True
     end
   end
 end

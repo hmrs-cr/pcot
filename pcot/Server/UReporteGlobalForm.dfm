@@ -4,7 +4,7 @@ object ReporteGlobalForm: TReporteGlobalForm
   BorderStyle = bsDialog
   Caption = 'Imprimir reporte global'
   ClientHeight = 221
-  ClientWidth = 314
+  ClientWidth = 408
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -42,14 +42,14 @@ object ReporteGlobalForm: TReporteGlobalForm
       Top = 40
       Width = 186
       Height = 21
-      Date = 38483.799463252310000000
+      Date = 38483.548765185190000000
     end
     object DatePicker2: THMDatePicker
       Left = 8
       Top = 88
       Width = 186
       Height = 21
-      Date = 38483.799463252310000000
+      Date = 38483.548765185190000000
     end
   end
   object OkBtn: TButton
@@ -87,8 +87,8 @@ object ReporteGlobalForm: TReporteGlobalForm
     Visible = False
   end
   object DBGrid2: TDBGrid
-    Left = 336
-    Top = 304
+    Left = 376
+    Top = 360
     Width = 320
     Height = 120
     DataSource = DataSource2
@@ -133,118 +133,100 @@ object ReporteGlobalForm: TReporteGlobalForm
     TabOrder = 7
     OnClick = CheckBox3Click
   end
-  object DataSet: TDbf
-    IndexDefs = <>
-    StoreDefs = True
-    TableLevel = 4
-    FieldDefs = <
-      item
-        Name = 'Fecha'
-        DataType = ftDateTime
-      end
-      item
-        Name = 'TiempoUso'
-        DataType = ftInteger
-      end
-      item
-        Name = 'MontoCobrado'
-        DataType = ftFloat
-      end>
-    Filtered = True
-    OnCalcFields = DataSetCalcFields
-    OnFilterRecord = DataSetFilterRecord
-    Left = 272
-    Top = 72
-    object DataSetFecha: TDateField
-      FieldName = 'Fecha'
-    end
-    object DataSetTiempoUso: TIntegerField
-      FieldName = 'TiempoUso'
-    end
-    object DataSetMontoCobrado: TFloatField
-      FieldName = 'MontoCobrado'
-      currency = True
-    end
-    object DataSetTiempoUsoStr: TStringField
-      FieldKind = fkCalculated
-      FieldName = 'TiempoUsoStr'
-      Size = 10
-      Calculated = True
-    end
-    object DataSetHoraStr: TStringField
-      FieldKind = fkCalculated
-      FieldName = 'HoraStr'
-      Size = 16
-      Calculated = True
-    end
-    object DataSetFechaStr: TStringField
-      FieldKind = fkCalculated
-      FieldName = 'FechaStr'
-      Size = 16
-      Calculated = True
-    end
+  object CheckBox4: TCheckBox
+    Left = 232
+    Top = 144
+    Width = 97
+    Height = 17
+    Caption = 'CheckBox4'
+    TabOrder = 8
   end
   object DataSource: TDataSource
-    DataSet = DataSet
+    DataSet = qryTiempos
     Left = 232
     Top = 72
   end
   object DataSource2: TDataSource
-    DataSet = DataSet2
+    DataSet = qryVentas
     Left = 232
     Top = 112
   end
-  object DataSet2: TDbf
-    IndexDefs = <>
-    OpenMode = omAutoCreate
-    StoreDefs = True
-    TableName = 'registroventas.dbf'
-    TableLevel = 3
-    FieldDefs = <
-      item
-        Name = 'FECHA'
-        DataType = ftDate
-      end
-      item
-        Name = 'CANTIDAD'
-        DataType = ftSmallint
-      end
-      item
-        Name = 'DESCRIPCIO'
-        DataType = ftString
-        Size = 128
-      end
-      item
-        Name = 'PRECIO'
-        DataType = ftFloat
-      end>
-    Filtered = True
-    OnCalcFields = DataSet2CalcFields
-    OnFilterRecord = DataSet2FilterRecord
+  object qryTiempos: TZReadOnlyQuery
+    Connection = Modulo.DBConnection
+    OnCalcFields = qryTiemposCalcFields
+    Params = <>
+    Left = 272
+    Top = 72
+    object qryTiemposMaquina: TStringField
+      FieldName = 'Maquina'
+      Size = 32
+    end
+    object qryTiemposFactId: TIntegerField
+      FieldName = 'FactId'
+    end
+    object qryTiemposFecha: TDateField
+      FieldName = 'Fecha'
+    end
+    object qryTiemposHora: TTimeField
+      FieldName = 'Hora'
+    end
+    object qryTiemposTiempoUso: TIntegerField
+      FieldName = 'TiempoUso'
+    end
+    object qryTiemposMontoCobrado: TFloatField
+      FieldName = 'MontoCobrado'
+    end
+    object qryTiemposTiempoUsoStr: TStringField
+      FieldKind = fkCalculated
+      FieldName = 'TiempoUsoStr'
+      Size = 32
+      Calculated = True
+    end
+    object qryTiemposFechaStr: TStringField
+      FieldKind = fkCalculated
+      FieldName = 'FechaStr'
+      Size = 32
+      Calculated = True
+    end
+    object qryTiemposHoraStr: TStringField
+      FieldKind = fkCalculated
+      FieldName = 'HoraStr'
+      Size = 32
+      Calculated = True
+    end
+  end
+  object qryVentas: TZReadOnlyQuery
+    Connection = Modulo.DBConnection
+    OnCalcFields = qryVentasCalcFields
+    Params = <>
     Left = 272
     Top = 112
-    object DataSet2FECHA: TDateField
-      DisplayLabel = 'Fecha'
-      FieldName = 'FECHA'
+    object qryVentasMaquina: TStringField
+      FieldName = 'Maquina'
+      Size = 32
     end
-    object DataSet2CANTIDAD: TSmallintField
-      DisplayLabel = 'Cantidad'
-      FieldName = 'CANTIDAD'
+    object qryVentasFactId: TIntegerField
+      FieldName = 'FactId'
     end
-    object DataSet2DESCRIPCIO: TStringField
-      DisplayLabel = 'Descripcion'
-      FieldName = 'DESCRIPCIO'
-      Size = 128
+    object qryVentasFecha: TDateField
+      FieldName = 'Fecha'
     end
-    object DataSet2PRECIO: TFloatField
-      DisplayLabel = 'Precio'
-      FieldName = 'PRECIO'
-      currency = True
+    object qryVentasHora: TTimeField
+      FieldName = 'Hora'
     end
-    object DataSet2Total: TFloatField
+    object qryVentasCantidad: TIntegerField
+      FieldName = 'Cantidad'
+    end
+    object qryVentasDescripcion: TStringField
+      FieldName = 'Descripcion'
+      Size = 64
+    end
+    object qryVentasPrecio: TFloatField
+      FieldName = 'Precio'
+    end
+    object qryVentasTotal: TFloatField
       FieldKind = fkCalculated
       FieldName = 'Total'
-      currency = True
       Calculated = True
     end
   end

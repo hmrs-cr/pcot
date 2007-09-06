@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.2 2006/02/14 00:41:35 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.3 2006/02/15 23:05:05 ranametal Exp $ }
 
 interface
 
@@ -167,32 +167,36 @@ end;
 
 procedure TConfigForm.Button1Click(Sender: TObject);
 var
-  Desc: string;
+  Desc, Redondeo: string;
   Tarifa: Double;
 begin
   Desc := '';
+  Redondeo := ''; { TODO: Agregar redondeo por defecto } 
   Tarifa := 0;
-  if EditTarifa(Desc, Tarifa) then
+  if EditTarifa(Desc, Tarifa, Redondeo) then
     with TarifasList.Items.Add do
     begin
       Caption  := Desc;
       SubItems.Add(FloatToStr(Tarifa));
+      SubItems.Add(Redondeo);
     end;
 end;
 
 procedure TConfigForm.Button2Click(Sender: TObject);
 var
-  Desc: string;
+  Desc, Redondeo: string;
   Tarifa: Double;
 begin
   if TarifasList.Selected = nil then
     Exit;
   Desc := TarifasList.Selected.Caption;
   Tarifa := StrTofloatDef(TarifasList.Selected.SubItems[0], 0);
-  if EditTarifa(Desc, Tarifa) then
+  Redondeo := TarifasList.Selected.SubItems[1];
+  if EditTarifa(Desc, Tarifa, Redondeo) then
   begin
     TarifasList.Selected.Caption  := Desc;
     TarifasList.Selected.SubItems[0] := FloatToStr(Tarifa);
+    TarifasList.Selected.SubItems[1] := Redondeo;
   end;
 end;
 
@@ -219,12 +223,14 @@ begin
        begin
          Caption := KeyNames[C];
          SubItems.Add(Config.ReadString(KeyNames[C], sMontoXHora, '0'));
+         SubItems.Add(Config.ReadString(KeyNames[C], sRedondeo, '')); { TODO: Agregar redondeo predeterminado }
        end;
     if TarifasList.Items.Count = 0 then
        with TarifasList.Items.Add do
        begin
          Caption := 'Tarifa predeterminada';
          SubItems.Add('300');
+         SubItems.Add(''); { TODO: Agregar redondeo predeterminado }
        end;
   finally
     Config.Free;
@@ -243,6 +249,8 @@ begin
     begin
       Config.WriteString(TarifasList.Items[C].Caption, sMontoXHora,
         TarifasList.Items[C].SubItems[0]);
+      Config.WriteString(TarifasList.Items[C].Caption, sRedondeo,
+        TarifasList.Items[C].SubItems[1]);
     end;
   finally
     Config.Free;

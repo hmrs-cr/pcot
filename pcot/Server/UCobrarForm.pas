@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.7 2006/03/17 22:59:44 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.8 2007/06/18 23:23:28 ranametal Exp $ }
 
 interface
 
@@ -135,9 +135,9 @@ begin
     Result := CobrarForm.ShowModal in [mrYes, mrOk];
     if Result then
     begin
-      ServerMainForm.AddDatasetEntry(TiempoUso, CobrarForm.GetTarifa);
+      ServerMainForm.AddTiemposEntry(TiempoUso, CobrarForm.GetTarifa);
       if CobrarForm.ModalResult = mrOk then
-        ServerMainForm.AddDatasetOtrEntries;
+        ServerMainForm.AddVentasEntries;
       ServerMainForm.ClearAdddataSet;
     end;
   finally

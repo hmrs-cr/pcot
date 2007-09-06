@@ -29,7 +29,7 @@ unit UTimer;
  *   Ventana del reloj. Muestra el tiempo de uso de la PC.
  *)
 
-{ $Id: UTimer.pas,v 1.7 2007/02/21 20:48:41 ranametal Exp $ }
+{ $Id: UTimer.pas,v 1.8 2007/06/18 23:23:27 ranametal Exp $ }
 
 interface
 
@@ -117,10 +117,9 @@ begin
     Timer.Enabled then
       ClientMainForm.UnLockScreen;
   ClientMainForm.ReactivateRexecServer;
-{$IFNDEF PCOT_USE_CLX}
-  if IsWindowVisible(Application.Handle) then
-    ShowWindow(Application.Handle, SW_HIDE);
-{$ENDIF}    
+
+  Top := 6;
+  Left := (Screen.Width - Width) div 2;  
 end;
 
 procedure TTimerFrm.StartTimer(const Seconds: Cardinal;
@@ -199,9 +198,6 @@ procedure TTimerFrm.FormShow(Sender: TObject);
 begin
   Top := 6;
   Left := (Screen.Width - Width) div 2;
-{$IFNDEF PCOT_USE_CLX}
-  ShowWindow(Application.Handle, SW_HIDE);
-{$ENDIF}  
 end;
 
 procedure TTimerFrm.FormCreate(Sender: TObject);
@@ -257,7 +253,8 @@ begin
   FStatusFile.WriteBool(sStatusStatus, sStatusFreeTime, FFreeTime);
   FStatusFile.WriteInteger(sStatusStatus, sStatusTime, FSecondCount);
   FStatusFile.WriteInteger(sStatusStatus, sStatusAllowedTime, GetAllowedTime);
-  FStatusFile.WriteBool(sStatusStatus, sStatusRunning, not ClientMainForm.Visible);
+  if ClientMainForm <> nil then
+     FStatusFile.WriteBool(sStatusStatus, sStatusRunning, not ClientMainForm.Visible);
   FStatusFile.UpdateFile;
 end;
 

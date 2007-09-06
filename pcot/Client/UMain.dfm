@@ -1,8 +1,8 @@
 object ClientMainForm: TClientMainForm
-  Left = 200
-  Top = 362
-  Width = 424
-  Height = 327
+  Left = 553
+  Top = 66
+  Width = 417
+  Height = 133
   Cursor = -1
   Color = clBlack
   Font.Charset = DEFAULT_CHARSET
@@ -17,15 +17,15 @@ object ClientMainForm: TClientMainForm
   OnMouseDown = ImageMouseDown
   OnMouseMove = ImageMouseMove
   DesignSize = (
-    416
-    300)
+    409
+    106)
   PixelsPerInch = 96
   TextHeight = 13
   object Image: TImage
     Left = 0
     Top = 0
-    Width = 416
-    Height = 300
+    Width = 409
+    Height = 106
     Cursor = -1
     Align = alClient
     Center = True
@@ -36,14 +36,14 @@ object ClientMainForm: TClientMainForm
   end
   object CopyRighLabel: TLabel
     Left = 0
-    Top = 269
-    Width = 416
+    Top = 75
+    Width = 409
     Height = 31
     Cursor = -1
     Alignment = taCenter
     Anchors = [akLeft, akRight, akBottom]
     AutoSize = False
-    Caption = ' (c)2004-2006 HM Software - Costa Rica'
+    Caption = ' (c)2004-2007 HM Software - Costa Rica'
     Font.Charset = ANSI_CHARSET
     Font.Color = clSilver
     Font.Height = -13
@@ -56,7 +56,7 @@ object ClientMainForm: TClientMainForm
   object HostNameLabel: TLabel
     Left = 0
     Top = 0
-    Width = 416
+    Width = 409
     Height = 57
     Cursor = -1
     Alignment = taCenter

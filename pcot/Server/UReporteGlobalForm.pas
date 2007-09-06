@@ -28,7 +28,7 @@ unit UReporteGlobalForm;
  *
  *)
 
-{ $Id: UReporteGlobalForm.pas,v 1.3 2006/03/01 23:25:19 ranametal Exp $ }
+{ $Id: UReporteGlobalForm.pas,v 1.4 2007/06/18 23:23:28 ranametal Exp $ }
 
 interface
 
@@ -44,7 +44,7 @@ uses
   QStdCtrls, QComCtrls, QNewGroupBox, QGrids, QDBGrids, QExtCtrls,
   QHMDatePicker,
 {$ENDIF}
-  DB, Types, dbf;
+  DB, Types, dbf, ZAbstractRODataset, ZDataset;
 
 type
   TReporteGlobalForm = class(TForm)
@@ -52,39 +52,46 @@ type
     OkBtn: TButton;
     CancelBtn: TButton;
     DBGrid: TDBGrid;
-    DataSet: TDBF;
-    DataSetFecha: TDateField;
-    DataSetTiempoUso: TIntegerField;
-    DataSetMontoCobrado: TFloatField;
-    DataSetTiempoUsoStr: TStringField;
     DataSource: TDataSource;
     ReportDate1Lbl: TLabel;
     DatePicker1: THMDatePicker;
     ReportDate2Lbl: TLabel;
     DatePicker2: THMDatePicker;
-    DataSetHoraStr: TStringField;
-    DataSetFechaStr: TStringField;
     DataSource2: TDataSource;
-    DataSet2: TDbf;
-    DataSet2FECHA: TDateField;
-    DataSet2CANTIDAD: TSmallintField;
-    DataSet2DESCRIPCIO: TStringField;
-    DataSet2PRECIO: TFloatField;
-    DataSet2Total: TFloatField;
     DBGrid2: TDBGrid;
     CheckBox1: TCheckBox;
     CheckBox2: TCheckBox;
     CheckBox3: TCheckBox;
+    qryTiempos: TZReadOnlyQuery;
+    qryVentas: TZReadOnlyQuery;
+    qryTiemposMaquina: TStringField;
+    qryTiemposFactId: TIntegerField;
+    qryTiemposFecha: TDateField;
+    qryTiemposHora: TTimeField;
+    qryTiemposTiempoUso: TIntegerField;
+    qryTiemposMontoCobrado: TFloatField;
+    qryTiemposTiempoUsoStr: TStringField;
+    qryTiemposFechaStr: TStringField;
+    qryTiemposHoraStr: TStringField;
+    qryVentasMaquina: TStringField;
+    qryVentasFactId: TIntegerField;
+    qryVentasFecha: TDateField;
+    qryVentasHora: TTimeField;
+    qryVentasCantidad: TIntegerField;
+    qryVentasDescripcion: TStringField;
+    qryVentasPrecio: TFloatField;
+    qryVentasTotal: TFloatField;
+    CheckBox4: TCheckBox;
     procedure OkBtnClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
-    procedure DataSetCalcFields(DataSet: TDataSet);
-    procedure DataSetFilterRecord(DataSet: TDataSet; var Accept: Boolean);
-    procedure DataSet2CalcFields(DataSet: TDataSet);
-    procedure DataSet2FilterRecord(DataSet: TDataSet; var Accept: Boolean);
+    procedure qryTiemposCalcFields(DataSet: TDataSet);
+    procedure qryVentasCalcFields(DataSet: TDataSet);
     procedure CheckBox1Click(Sender: TObject);
     procedure CheckBox3Click(Sender: TObject);
   private
     procedure PrintSingleReport;
+    procedure OpenTiemposQuery(const Maquina: string);
+    procedure OpenVentasQuery(const Maquina: string);
   public
     { Public declarations }
   end;
@@ -95,7 +102,8 @@ var
 implementation
 
 uses
-  PrintDBGrid, ServerMain, ClientObject, Utils, UPrintProgressGUI, VisualUtils;
+  PrintDBGrid, ServerMain, ClientObject, Utils, UPrintProgressGUI, VisualUtils,
+  UModulo, Reportes;
 
 {$IFNDEF PCOT_USE_CLX}
 {$R *.dfm}
@@ -270,6 +278,10 @@ var
   aTitle: string;
   Total: Double;
 begin
+  if CheckBox4.Checked then
+  begin
+  end;
+  
   Hide;
   try
     if not CheckBox3.Checked then
@@ -294,16 +306,17 @@ begin
         Client := TClient(ClientList[C]);
         if CheckBox1.Checked then
         begin
-          OpenDataSet(Self.DataSet, Client.GetFullNameLab(PathDelim), sRecordTableName);
-          PrintGrid(LangStr('RepTit1', 'Tiempo uso ') + Client.HostName, DBGrid, DataSetMontoCobrado, DataSetTiempoUso);
+          OpenTiemposQuery(Client.HostName);
+          PrintGrid(LangStr('RepTit1', 'Tiempo uso ') + Client.HostName, DBGrid,
+            qryTiemposMontoCobrado, qryTiemposTiempoUso);
           FTotalGlobalSegundos := FTotalGlobalSegundos + FTotalSegundos;
           FTotalGlobalDinero := FTotalGlobalDinero + FTotalDinero;
         end;
         if CheckBox2.Checked then
         begin
-          OpenDataSet(Self.DataSet2, Client.GetFullNameLab(PathDelim), sRecordOtrTableName);
+          OpenVentasQuery(Client.HostName);
           PrintGrid2(LangStr('RepTit2', 'Otros ') + Client.HostName, DBGrid2);
-          Total := SumarCampo(DataSet2Total);
+          Total := SumarCampo(qryVentasTotal);
           FtotalOtros := FTotalOtros + Total;
           Write('<p><b>Total: </b>' + FormatCurr(Total) + '</p>');
         end;
@@ -328,38 +341,16 @@ begin
   Caption := LangStr('PrintReportCaption', Caption);
 end;
 
-procedure TReporteGlobalForm.DataSetCalcFields(DataSet: TDataSet);
+procedure TReporteGlobalForm.qryTiemposCalcFields(DataSet: TDataSet);
 begin
-  DataSetTiempoUsoStr.Value := SecToStr(DataSetTiempoUso.Value);
-  DataSetFechaStr.Value := DateToStr(DataSetFecha.Value);
-  DataSetHoraStr.Value := TimeToStr(DataSetFecha.Value);
+  qryTiemposTiempoUsoStr.Value := SecToStr(qryTiemposTiempoUso.Value);
+  qryTiemposFechaStr.Value := qryTiemposFecha.AsString;
+  qryTiemposHoraStr.Value := qryTiemposHora.AsString;
 end;
 
-procedure TReporteGlobalForm.DataSetFilterRecord(DataSet: TDataSet;
-  var Accept: Boolean);
-var
-  D1, D2, D3: Integer;
+procedure TReporteGlobalForm.qryVentasCalcFields(DataSet: TDataSet);
 begin
-  D1 := DateTimeToTimeStamp(DataSetFecha.Value).Date;
-  D2 := DateTimeToTimeStamp(DatePicker1.Date).Date;
-  D3 := DateTimeToTimeStamp(DatePicker2.Date).Date;
-  Accept := (D1 >= D2) and (D1 <= D3);
-end;
-
-procedure TReporteGlobalForm.DataSet2CalcFields(DataSet: TDataSet);
-begin
-  DataSet2Total.Value := DataSet2CANTIDAD.Value * DataSet2PRECIO.Value;
-end;
-
-procedure TReporteGlobalForm.DataSet2FilterRecord(DataSet: TDataSet;
-  var Accept: Boolean);
-var
-  D1, D2, D3: Integer;
-begin
-  D1 := DateTimeToTimeStamp(DataSet2Fecha.Value).Date;
-  D2 := DateTimeToTimeStamp(DatePicker1.Date).Date;
-  D3 := DateTimeToTimeStamp(DatePicker2.Date).Date;
-  Accept := (D1 >= D2) and (D1 <= D3);
+  qryVentasTotal.Value := qryVentasCantidad.Value * qryVentasPrecio.Value;
 end;
 
 procedure TReporteGlobalForm.CheckBox1Click(Sender: TObject);
@@ -398,14 +389,16 @@ begin
     for C := 0 to ClientList.Count - 1 do
     begin
      Client := TClient(ClientList[C]);
-     OpenDataSet(Self.DataSet, Client.GetFullNameLab(PathDelim), sRecordTableName);
-     TmpTotalUso := SumarCampo(DataSetTiempoUso);
+
+
+     OpenTiemposQuery(Client.HostName);
+     TmpTotalUso := SumarCampo(qryTiemposTiempoUso);
      TotalUso := TotalUso + TmpTotalUso;
-     TmpTotalMontoCobrado := SumarCampo(DataSetMontoCobrado);
+     TmpTotalMontoCobrado := SumarCampo(qryTiemposMontoCobrado);
      TotalMontoCobrado := TotalMontoCobrado + TmpTotalMontoCobrado;
 
-     OpenDataSet(Self.DataSet2, Client.GetFullNameLab(PathDelim), sRecordOtrTableName);
-     TmpTotalOtros := SumarCampo(DataSet2Total);
+     OpenVentasQuery(Client.HostName);
+     TmpTotalOtros := SumarCampo(qryVentasTotal);
      TotalOtros := TotalOtros + TmpTotalOtros;
 
      if Rc = 0 then
@@ -441,6 +434,24 @@ procedure TReporteGlobalForm.CheckBox3Click(Sender: TObject);
 begin
   CheckBox1.Enabled := CheckBox3.Checked;
   CheckBox2.Enabled := CheckBox3.Checked;
+end;
+
+procedure TReporteGlobalForm.OpenTiemposQuery(const Maquina: string);
+begin
+  qryTiempos.Close;
+  qryTiempos.SQL.Text := Format('SELECT * FROM Tiempos WHERE Maquina LIKE ''%s'' ' +
+    'AND Fecha BETWEEN ''%s'' AND ''%s'' ORDER BY Fecha DESC, Hora DESC',
+    [Maquina, Date2SQLDate(DatePicker1.Date), Date2SQLDate(DatePicker1.Date)]);
+  qryTiempos.Open;
+end;
+
+procedure TReporteGlobalForm.OpenVentasQuery(const Maquina: string);
+begin
+  qryVentas.Close;
+  qryVentas.SQL.Text := Format('SELECT * FROM Ventas WHERE Maquina LIKE ''%s'' ' +
+    'AND Fecha BETWEEN ''%s'' AND ''%s'' ORDER BY Fecha DESC, Hora DESC',
+    [Maquina, Date2SQLDate(DatePicker1.Date), Date2SQLDate(DatePicker1.Date)]);
+  qryVentas.Open;
 end;
 
 end.

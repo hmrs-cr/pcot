@@ -27,26 +27,14 @@ program pcots;
  ********************************************************************************
  *)
 
-{ $Id: pcots.dpr,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
+{ $Id: pcots.dpr,v 1.2 2005/12/30 22:00:22 ranametal Exp $ }
 
 {$I config.inc}
 
 uses
-{$IFDEF MSWINDOWS}
   XPTheme,
-{$ENDIF}
-{$IFDEF LINUX}
-  execshieldfix,
-{$ENDIF}
   ExceptionHandler,
-{$IFDEF PCOT_USE_CLX}
-  QForms,
-{$ELSE}  
   Forms,
-{$ENDIF}
-{$IFDEF LINUX}
-  LinuxFormManager,
-{$ENDIF}  
   ServerMain in 'ServerMain.pas' {ServerMainForm},
   ClientObject in 'ClientObject.pas',
   ULimit in 'ULimit.pas' {LimitFrm},
@@ -54,11 +42,14 @@ uses
   PrintDBGrid in 'PrintDBGrid.pas',
   UEnviarMsgForm in 'UEnviarMsgForm.pas' {EnviarMsgForm},
   UFullScreenSSForm in 'UFullScreenSSForm.pas' {FullScreenSSForm},
-  UReporteGlobalForm in 'UReporteGlobalForm.pas' {ReporteGlobalForm},
   UConfigForm in 'UConfigForm.pas' {ConfigForm},
   Threads in 'Threads.pas',
   ServerUtils in 'ServerUtils.pas',
-  EditTarifaFrm in 'EditTarifaFrm.pas' {EditTarifaForm};
+  EditTarifaFrm in 'EditTarifaFrm.pas' {EditTarifaForm},
+  UEditRedondeo in 'UEditRedondeo.pas' {EditRedondeoFrm},
+  UModulo in 'UModulo.pas' {Modulo: TDataModule},
+  Reportes in 'Reportes.pas',
+  UReporteMaquina in 'UReporteMaquina.pas' {ReporteMaquinaFrm};
 
 {$R *.res}
 
@@ -67,5 +58,6 @@ begin
     Exit;
   Application.Initialize;
   Application.CreateForm(TServerMainForm, ServerMainForm);
+  Application.CreateForm(TModulo, Modulo);
   Application.Run;
 end.

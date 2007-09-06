@@ -97,11 +97,15 @@ object ConfigForm: TConfigForm
           Columns = <
             item
               Caption = 'Descripci'#243'n'
-              Width = 175
+              Width = 130
             end
             item
               Caption = 'Tarifa'
               Tag = 75
+              Width = 70
+            end
+            item
+              Caption = 'Redondeo'
               Width = 75
             end>
           ColumnClick = False
@@ -109,6 +113,7 @@ object ConfigForm: TConfigForm
           RowSelect = True
           TabOrder = 0
           ViewStyle = vsReport
+          OnDblClick = Button2Click
         end
         object Button1: TButton
           Left = 64
