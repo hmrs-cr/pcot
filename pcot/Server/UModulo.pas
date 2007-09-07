@@ -36,7 +36,8 @@ var
 
 function Date2SQLDate(const Date: TDateTime): string;
 function Time2SQLTime(const Date: TDateTime): string;
-function DateTime2SQLDateTime(const Date: TDateTime): string;
+function DateTime2SQLDateTime(const Date: TDateTime): string; overload;
+function DateTime2SQLDateTime(const Date, Time: TDateTime): string; overload;
 function MyFloat2Str(const F: Double;
   DecimalSeparator: Char = '.'): string;
 implementation
@@ -76,6 +77,11 @@ end;
 function DateTime2SQLDateTime(const Date: TDateTime): string;
 begin
   Result := FormatDateTime(SSQLDateTimeFormat, Date);
+end;
+
+function DateTime2SQLDateTime(const Date, Time: TDateTime): string;
+begin
+  Result := Date2SQLDate(Date) + ' ' + Time2SQLTime(Time);
 end;
 
 const

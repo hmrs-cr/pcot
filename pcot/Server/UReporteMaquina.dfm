@@ -3,7 +3,7 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
   Top = 224
   BorderStyle = bsDialog
   Caption = 'Imprimir reporte por maquina'
-  ClientHeight = 213
+  ClientHeight = 261
   ClientWidth = 325
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -43,14 +43,14 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
       Top = 48
       Width = 100
       Height = 21
-      Date = 38483.628957418980000000
+      Date = 38483.562751898150000000
     end
     object DatePicker2: THMDatePicker
       Left = 8
       Top = 112
       Width = 100
       Height = 21
-      Date = 38483.628957418980000000
+      Date = 38483.562752083340000000
     end
     object TimePicker1: TDateTimePicker
       Left = 115
@@ -93,13 +93,14 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
     ModalResult = 2
     TabOrder = 2
   end
-  object CheckBox3: TCheckBox
+  object DetailsChk: TCheckBox
     Left = 8
     Top = 192
     Width = 209
     Height = 17
     Caption = 'Incluir detalles'
     TabOrder = 3
+    OnClick = DetailsChkClick
   end
   object ReportDateGroupBox: TGroupBox
     Left = 8
@@ -114,8 +115,27 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
       Width = 221
       Height = 160
       Align = alClient
-      Date = 39331.628957418980000000
+      Date = 39331.562752083340000000
       TabOrder = 0
     end
+  end
+  object MultyPageChk: TCheckBox
+    Left = 8
+    Top = 216
+    Width = 217
+    Height = 17
+    Caption = 'Generar multiples p'#225'ginas'
+    Enabled = False
+    TabOrder = 5
+    OnClick = MultyPageChkClick
+  end
+  object TableChk: TCheckBox
+    Left = 8
+    Top = 240
+    Width = 217
+    Height = 17
+    Caption = 'Incluir tabla de resumen'
+    Enabled = False
+    TabOrder = 6
   end
 end

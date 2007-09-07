@@ -15,14 +15,18 @@ type
     DatePicker2: THMDatePicker;
     OkBtn: TButton;
     CancelBtn: TButton;
-    CheckBox3: TCheckBox;
+    DetailsChk: TCheckBox;
     ReportDateGroupBox: TGroupBox;
     Calendar1: TMonthCalendar;
     TimePicker1: TDateTimePicker;
     TimePicker2: TDateTimePicker;
+    MultyPageChk: TCheckBox;
+    TableChk: TCheckBox;
     procedure OkBtnClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
+    procedure DetailsChkClick(Sender: TObject);
+    procedure MultyPageChkClick(Sender: TObject);
   private
     FSingleDay: Boolean;
     procedure SetSingleDay(const Value: Boolean);
@@ -77,11 +81,26 @@ begin
 
 
     if SameDateTime(StartDate, EndDate) then
-      aTitle := Format('Reporte por m&aacute;quina para la fecha %s', [DateToStr(EndDate)])
-    else
-      aTitle :=  Format('Reporte por m&aacute;quina para las fechas entre %s y %s',
-        [DateToStr(StartDate), DateToStr(EndDate)]);
-    PrintDetails := CheckBox3.Checked;
+    begin
+      if (StartTime > -1) and (EndTime > -1) then
+        aTitle := Format('Reporte por m&aacute;quina para la fecha %s entre las %s y %s',
+          [DateToStr(StartDate), TimeToStr(StartTime), TimeToStr(EndTime)])
+      else
+        aTitle := Format('Reporte por m&aacute;quina para la fecha %s', [DateToStr(StartDate)])
+    end else
+    begin
+      if (StartTime > -1) and (EndTime > -1) then
+        aTitle :=  Format('Reporte por m&aacute;quina para las fechas entre %s %s y %s %s',
+          [ DateToStr(StartDate), TimeToStr(StartTime), DateToStr(EndDate), TimeToStr(EndTime)])
+      else
+        aTitle :=  Format('Reporte por m&aacute;quina para las fechas entre %s y %s',
+          [DateToStr(StartDate), DateToStr(EndDate)])
+    end;
+    
+    PrintDetails := DetailsChk.Checked;
+    SummaryTable := TableChk.Checked;
+    SinglePage := not MultyPageChk.Checked;
+
     Generate(aTitle);
     aTitle := FileName;
   finally
@@ -128,6 +147,17 @@ begin
   FSingleDay := Value;
   ReportDateGroupBox.Visible := FSingleDay;
   ReportDatesGroupBox.Visible := not FSingleDay;
+end;
+
+procedure TReporteMaquinaFrm.DetailsChkClick(Sender: TObject);
+begin
+  MultyPageChk.Enabled := DetailsChk.Checked;
+  MultyPageChkClick(nil);
+end;
+
+procedure TReporteMaquinaFrm.MultyPageChkClick(Sender: TObject);
+begin
+  TableChk.Enabled := (not MultyPageChk.Checked) and MultyPageChk.Enabled;
 end;
 
 end.

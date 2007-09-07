@@ -2,11 +2,9 @@ unit Reportes;
 
 interface
 uses
-  Windows, SysUtils, Classes, Forms, ZAbstractRODataset, ZDataset;
+  Windows, SysUtils, Variants, Classes, Forms, ZAbstractRODataset, DB, ZDataset;
 
 type
-  TReportType = (rtHourly, rtDaily, rtWeekly, rtMontly);
-
   TPCOTReport = class(TObject)
   protected
     FFileName: string;
@@ -15,7 +13,6 @@ type
     FStartTime: TDateTime;
     FEndTime: TDateTime;
     FFileStream: TFileStream;
-    FReportType: TReportType;
     FQuery: TZReadOnlyQuery;
     procedure WriteToFile(const S: string); overload;
     procedure WriteToFile(const S: string; Params: array of const); overload;
@@ -28,10 +25,7 @@ type
     property StartTime: TDateTime read FStartTime write FStartTime;
     property EndTime: TDateTime read FEndTime write FEndTime;
 
-    property ReportType: TReportType read FReportType write FReportType;
-
-
-    constructor Create(const AFileName: string = '');
+    constructor Create(const AFileName: string = ''); virtual;
     destructor Destroy; override;
 
     procedure Generate(const Title: string = ''); virtual;
@@ -41,10 +35,14 @@ type
 
   TPCOTByMachineReport = class(TPCOTReport)
   private
+    FSummaryTable: Boolean;
     FPrintDetails: Boolean;
+    FSinglePage: Boolean;
     function GenerateDetailPage(const Maquina: string): string;
   public
     property PrintDetails: Boolean read FPrintDetails write FPrintDetails;
+    property SinglePage: Boolean read FSinglePage write FSinglePage;
+    property SummaryTable: Boolean read FSummaryTable write FSummaryTable;
     procedure Generate(const Title: string = ''); override;
   end;
 
@@ -55,18 +53,48 @@ type
     property HostName: string read FHostName;
     constructor CreateWHost(const AFileName, AHostname: string);
     procedure Generate(const Title: string = ''); override;
+    function GenerateBody(const Title: string = ''): string;
+  end;
+
+  TReportByDates = class(TPCOTReport)
+  protected
+    FMontoTotalVentas, FMontoTotalVentasNeto,
+    FMontoTotalHorasNeto, FMontoTotalNeto: Double;
+    FHorasTotalNeto: Cardinal;
+    FTempQuery: TZReadOnlyQuery;
+
+    procedure WriteTableFooter;
+    procedure ResetTotalsFields;
+    procedure SumTotalsFields;
+  public
+    constructor Create(const AFileName: string = ''); override;
+    destructor Destroy; override;
+  end;
+
+  TDailyReport = class(TReportByDates)
+  public
+    procedure Generate(const Title: string = ''); override;
+  end;
+
+  TMonthlyReport = class(TReportByDates)
+  public
+    procedure Generate(const Title: string = ''); override;
+  end;
+
+  TYearlyReport = class(TReportByDates)
+  public
+    procedure Generate(const Title: string = ''); override;
   end;
 
 implementation
 uses
   Utils, UModulo, ShellAPI, ServerMain, PrintDBGrid, Labs, ComCtrls,
-  ClientObject;
+  ClientObject, DateUtils, Types;
 
 { TPCOTReport }
 
 constructor TPCOTReport.Create(const AFileName: string = '');
 begin
-  FReportType := rtDaily;
   if AFileName = '' then
     FFileName := GetWorkPath + 'report.html'
   else
@@ -124,6 +152,17 @@ end;
 
 { TPCOTByMachineReport }
 
+function GenWhereDateBetweenClause(const StartDate, StartTime,
+  EndDate, EndTime: TDateTime): string;
+begin
+    if (StartTime > -1) and (EndTime > -1) then
+      Result := Format(' (ADDTIME(Fecha, Hora) BETWEEN ''%s'' AND ''%s'') ',
+        [DateTime2SQLDateTime(StartDate, StartTime), DateTime2SQLDateTime(EndDate, EndTime)])
+    else
+      Result := Format(' (Fecha BETWEEN ''%s'' AND ''%s'') ',
+        [Date2SQLDate(StartDate), Date2SQLDate(EndDate)]);
+end;
+
 procedure TPCOTByMachineReport.Generate(const Title: string);
 var
   C: Integer;
@@ -131,8 +170,7 @@ var
 
 
   TiempoUsoStr: string;
-  TotalRecaudadoTiempo, TotalRecaudadVentas, TotalNeto: Double;
-
+  TotalRecaudadoTiempo, TotalRecaudadVentas, TotalNeto: Double;    
 
   GlobTotalTiempo: Cardinal;
   GlobTotalRecaudadoTiempo, GlobTotalRecaudadVentas, GlobTotalNeto: Double;
@@ -141,7 +179,7 @@ var
   var
     DetailPageFileName: string;
   begin
-    if FPrintDetails then
+    if FPrintDetails and (not FSinglePage) then
       DetailPageFileName := ExtractFileName(GenerateDetailPage(Client.HostName))
     else
       DetailPageFileName := '';
@@ -154,46 +192,60 @@ var
 begin
   WriteHeader(Title);
 
-  WriteToFile('<table><tr><th>M&aacute;quina</th><th>Tiempo de uso</th>' +
-    '<th>Monto recaudado</th><th>Monto recaudado por ventas</th><th>Total</th></tr>');
-
-  GlobTotalTiempo := 0;
-  GlobTotalRecaudadoTiempo := 0;
-  GlobTotalRecaudadVentas := 0;
-  GlobTotalNeto := 0;
-  for C := 0 to ClientList.Count - 1 do
+  if (FPrintDetails and FSummaryTable) or (not FPrintDetails) or
+    (not FSinglePage) then
   begin
-    Client := ClientList[C];
+    WriteToFile('<table><tr><th>M&aacute;quina</th><th>Tiempo de uso</th>' +
+      '<th>Monto recaudado</th><th>Monto recaudado por ventas</th><th>Total</th></tr>');
 
-    FQuery.Close;
-    FQuery.SQL.Text := Format('SELECT SUM(TiempoUso) AS TotalTiempo, SUM(MontoCobrado) ' +
-      'AS TotalMonto FROM Tiempos WHERE Fecha BETWEEN ''%s'' AND ''%s'' AND (Maquina LIKE ''%s'')',
-      [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), Client.HostName]);
-    FQuery.Open;
-    TiempoUsoStr := SecToStr(FQuery.FieldByName('TotalTiempo').AsInteger);
-    GlobTotalTiempo := GlobTotalTiempo + FQuery.FieldByName('TotalTiempo').AsInteger;
-    TotalRecaudadoTiempo := FQuery.FieldByName('TotalMonto').AsFloat;
-    GlobTotalRecaudadoTiempo := GlobTotalRecaudadoTiempo + TotalRecaudadoTiempo;
-    FQuery.Close;
+    GlobTotalTiempo := 0;
+    GlobTotalRecaudadoTiempo := 0;
+    GlobTotalRecaudadVentas := 0;
+    GlobTotalNeto := 0;
 
-    FQuery.SQL.Text := Format('SELECT SUM(Cantidad * Precio) AS Total FROM Ventas ' +
-      'WHERE Fecha BETWEEN ''%s'' AND ''%s'' AND (Maquina LIKE ''%s'')',
-      [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), Client.HostName]);
-    FQuery.Open;
-    TotalRecaudadVentas := FQuery.FieldByName('Total').AsFloat;
-    FQuery.Close;
-    GlobTotalRecaudadVentas := GlobTotalRecaudadVentas + TotalRecaudadVentas;
-    TotalNeto := TotalRecaudadVentas + TotalRecaudadoTiempo;
-    GlobTotalNeto := GlobTotalNeto + TotalNeto;
+    for C := 0 to ClientList.Count - 1 do
+    begin
+      Client := ClientList[C];
 
-    WriteToFile('<tr><tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
-     [GetHostNameStr(Client.HostName), TiempoUsoStr, FormatCurr(TotalRecaudadoTiempo),
-       FormatCurr(TotalRecaudadVentas), FormatCurr(TotalNeto)]);
+      FQuery.Close;
+      FQuery.SQL.Text := Format('SELECT SUM(TiempoUso) AS TotalTiempo, SUM(MontoCobrado) ' +
+        'AS TotalMonto FROM Tiempos WHERE ' +
+        GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
+        ' AND (Maquina LIKE ''%s'')', [Client.HostName]);
+      FQuery.Open;
+      TiempoUsoStr := SecToStr(FQuery.FieldByName('TotalTiempo').AsInteger);
+      GlobTotalTiempo := GlobTotalTiempo + Cardinal(FQuery.FieldByName('TotalTiempo').AsInteger);
+      TotalRecaudadoTiempo := FQuery.FieldByName('TotalMonto').AsFloat;
+      GlobTotalRecaudadoTiempo := GlobTotalRecaudadoTiempo + TotalRecaudadoTiempo;
+      FQuery.Close;
+
+      FQuery.SQL.Text := Format('SELECT SUM(Cantidad * Precio) AS Total FROM Ventas WHERE ' +
+        GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
+        ' AND (Maquina LIKE ''%s'')',  [Client.HostName]);
+      FQuery.Open;
+      TotalRecaudadVentas := FQuery.FieldByName('Total').AsFloat;
+      FQuery.Close;
+      GlobTotalRecaudadVentas := GlobTotalRecaudadVentas + TotalRecaudadVentas;
+      TotalNeto := TotalRecaudadVentas + TotalRecaudadoTiempo;
+      GlobTotalNeto := GlobTotalNeto + TotalNeto;
+
+      WriteToFile('<tr><tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
+       [GetHostNameStr(Client.HostName), TiempoUsoStr, FormatCurr(TotalRecaudadoTiempo),
+         FormatCurr(TotalRecaudadVentas), FormatCurr(TotalNeto)]);
+    end;
+    WriteToFile('<tr><th>Total:</th><th>%s</th><th>%s</th><th>%s</th><th>%s</th></tr>',
+      [SecToStr(GlobTotalTiempo), FormatCurr(GlobTotalRecaudadoTiempo),
+      FormatCurr(GlobTotalRecaudadVentas), FormatCurr(GlobTotalNeto)]);
+    WriteToFile('</table><hr>');
   end;
-  WriteToFile('<tr><th>Total:</th><th>%s</th><th>%s</th><th>%s</th><th>%s</th></tr>',
-    [SecToStr(GlobTotalTiempo), FormatCurr(GlobTotalRecaudadoTiempo),
-    FormatCurr(GlobTotalRecaudadVentas), FormatCurr(GlobTotalNeto)]);
-  WriteToFile('</table><hr>');
+
+  if FSinglePage and FPrintDetails then
+    for C := 0 to ClientList.Count - 1 do
+    begin
+      Client := ClientList[C];
+      WriteToFile(GenerateDetailPage(Client.HostName));
+    end;
+
   WriteFooter;
 end;
 
@@ -206,15 +258,33 @@ begin
   with TPCOTByMachineReportDetail.CreateWHost(Result, Maquina) do
   try
     StartDate := Self.FStartDate;
-    EndDate := Self.EndDate;
+    EndDate := Self.FEndDate;
+    StartTime := Self.FStartTime;
+    EndTime := Self.FEndTime;
 
-    if Trunc(StartDate) = Trunc(EndDate) then
-      aTitle := Format('Detalle para %s en la fecha %s', [Maquina, DateToStr(StartDate)])
-    else
-      aTitle :=  Format('Detalle para %s en las fechas entre %s y %s',
-        [FHostName, DateToStr(StartDate), DateToStr(EndDate)]);
-
-    Generate(aTitle);
+    if FSinglePage then
+    begin
+      Result := GenerateBody(Maquina)
+    end else
+     begin
+      if SameDateTime(StartDate, EndDate) then
+      begin
+        if (StartTime > -1) and (EndTime > -1) then
+          aTitle := Format('Detalle para %s en la fecha %s desde las %s hasta las %s',
+            [Maquina, DateToStr(StartDate), TimeToStr(StartTime), TimeToStr(EndTime)])
+        else
+          aTitle := Format('Detalle para %s en la fecha %s ', [Maquina, DateToStr(StartDate)])
+      end else
+      begin
+        if (StartTime > -1) and (EndTime > -1) then
+          aTitle :=  Format('Detalle para %s en las fechas entre %s y %s',
+            [FHostName, DateToStr(StartDate), DateToStr(EndDate)])
+        else
+          aTitle :=  Format('Detalle para %s en las fechas entre %s %s y %s %s',
+            [FHostName, DateToStr(StartDate), TimeToStr(StartTime), DateToStr(EndDate), TimeToStr(EndTime)]);
+      end;
+      Generate(aTitle);
+    end;
   finally
     Free;
   end;
@@ -230,17 +300,40 @@ begin
 end;
 
 procedure TPCOTByMachineReportDetail.Generate(const Title: string);
+begin
+  WriteHeader(Title);
+
+  WriteToFile(GenerateBody);
+
+  WriteFooter;
+end;
+
+function TPCOTByMachineReportDetail.GenerateBody(const Title: string = ''): string;
+
+  procedure WriteToFile(const S: string); overload;
+  begin
+    Result := Result + S + sLineBreak;
+  end;
+
+  procedure WriteToFile(const S: string; Params: array of const); overload;
+  begin
+    WriteToFile(Format(S, Params));
+  end;
+
 var
   MontoCobradoTotal, MontoCobradoTotalVentas: Double;
   TiempoUsoTotal: Cardinal;
 begin
-  WriteHeader(Title);
-
+  Result := '';
   FQuery.Close;
-  FQuery.SQL.Text := Format('SELECT * FROM Tiempos WHERE (Maquina LIKE ''%s'') ' +
-    'AND (Fecha BETWEEN ''%s'' AND ''%s'') ORDER By Fecha DESC, HORA DESC',
+  FQuery.SQL.Text := Format('SELECT * FROM Tiempos WHERE (Maquina LIKE ''%s'') AND ' +
+    GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
+    ' ORDER By Fecha, HORA',
       [FHostName, Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
    FQuery.Open;
+
+   if Title <> '' then
+     WriteToFile('<h2>%s</h2>', [Title]);
 
    WriteToFile('<h3>Desglose de horas vendidas</h3>');
    WriteToFile('<table><tr><th>Fecha</th><th>Hora</th>' +
@@ -256,7 +349,7 @@ begin
       FQuery.FieldByName('Hora').DisplayText,
       SecToStr(FQuery.FieldByName('TiempoUso').AsInteger),
       FormatCurr(FQuery.FieldByName('MontoCobrado').AsFloat)]);
-    TiempoUsoTotal := TiempoUsoTotal + FQuery.FieldByName('TiempoUso').AsInteger;
+    TiempoUsoTotal := TiempoUsoTotal + Cardinal(FQuery.FieldByName('TiempoUso').AsInteger);
     MontoCobradoTotal := MontoCobradoTotal + FQuery.FieldByName('MontoCobrado').AsFloat;
     FQuery.Next;
   end;
@@ -270,8 +363,10 @@ begin
     '<th>Cantidad</th><th>Descripci&oacute;m</th><th>Precio</th><th>Total</th></tr>');
 
   FQuery.Close;
-  FQuery.SQL.Text := Format('SELECT * FROM Ventas WHERE (Maquina LIKE ''%s'') ' +
-    'AND (Fecha BETWEEN ''%s'' AND ''%s'') ORDER By Fecha DESC, HORA DESC',
+
+  FQuery.SQL.Text := Format('SELECT * FROM Ventas WHERE (Maquina LIKE ''%s'') AND ' +
+     GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
+     ' ORDER By Fecha, HORA',
       [FHostName, Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
   FQuery.Open;
   MontoCobradoTotalVentas := 0;
@@ -294,6 +389,227 @@ begin
   WriteToFile('</table><hr>');
   WriteToFile('<p class=aright><b>Total generado:</b> %s</p>',
     [FormatCurr(MontoCobradoTotalVentas + MontoCobradoTotal)]);
+end;
+
+{ TReportByDates }
+
+constructor TReportByDates.Create(const AFileName: string);
+begin
+  inherited Create(AFileName);
+  FTempQuery := TZReadOnlyQuery.Create(nil);
+  FTempQuery.Connection := Modulo.DBConnection;
+end;
+
+destructor TReportByDates.Destroy;
+begin
+  FTempQuery.Free;
+  inherited Destroy;
+end;
+
+procedure TReportByDates.ResetTotalsFields;
+begin
+  FMontoTotalVentasNeto := 0;
+  FMontoTotalHorasNeto := 0;
+  FMontoTotalNeto := 0;
+  FHorasTotalNeto := 0;
+end;
+
+procedure TReportByDates.SumTotalsFields;
+begin
+    FMontoTotalHorasNeto := FMontoTotalHorasNeto + FQuery.FieldByName('TotalMonto').AsFloat;
+    FMontoTotalVentasNeto := FMontoTotalVentasNeto + FMontoTotalVentas;
+    FMontoTotalNeto := FMontoTotalNeto + (FMontoTotalVentas + FQuery.FieldByName('TotalMonto').AsFloat);
+    FHorasTotalNeto := FHorasTotalNeto + Cardinal(FQuery.FieldByName('TotalHoras').AsInteger);
+end;
+
+procedure TReportByDates.WriteTableFooter;
+begin
+  WriteToFile('<tr><th>Total:</th>' +
+    '<th>%s</th><th>%s</th><th>%s</th><th>%s</th></tr>', [SecToStr(FHorasTotalNeto),
+      FormatCurr(FMontoTotalHorasNeto), FormatCurr(FMontoTotalVentasNeto),
+      FormatCurr(FMontoTotalNeto)]);
+end;
+
+{ TDailyReport }
+
+procedure TDailyReport.Generate(const Title: string);
+
+
+   function GetMontoTotalVentas(const Fecha: TDateTime): Double;
+   begin
+     if FTempQuery.Locate('Fecha', Fecha, []) then
+       Result := FTempQuery.FieldByName('TotalVentas').AsFloat
+     else
+       Result := 0;
+   end;
+
+begin
+  WriteHeader(Title);
+
+  WriteToFile('<table><tr><th>Fecha</th><th>Horas de uso</th>' +
+    '<th>Total por horas</th><th>Total por ventas</th><th>Total</th></tr>');
+
+  FQuery.SQL.Text := Format('SELECT Fecha, SUM(TiempoUso) AS TotalHoras, ' +
+    'SUM(MontoCobrado) AS TotalMonto FROM Tiempos WHERE Fecha ' +
+    'BETWEEN ''%s'' AND ''%s'' GROUP BY Fecha ORDER BY Fecha',
+      [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+
+  FTempQuery.SQL.Text := Format('SELECT Fecha, SUM(Cantidad * Precio) AS TotalVentas ' +
+    ' FROM Ventas WHERE Fecha ' +
+    'BETWEEN ''%s'' AND ''%s'' GROUP BY Fecha ORDER BY Fecha',
+      [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+
+  FQuery.Open;
+  FTempQuery.Open;
+  ResetTotalsFields;
+
+  while not FQuery.Eof do
+  begin
+    FMontoTotalVentas := GetMontoTotalVentas(FQuery.FieldByName('Fecha').AsDateTime);
+    WriteToFile('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
+      [FQuery.FieldByName('Fecha').DisplayText,
+       SecToStr(FQuery.FieldByName('TotalHoras').AsInteger),
+       FormatCurr(FQuery.FieldByName('TotalMonto').AsFloat),
+       FormatCurr(FMontoTotalVentas),
+       FormatCurr(FMontoTotalVentas + FQuery.FieldByName('TotalMonto').AsFloat)]);
+
+    SumTotalsFields;
+    
+    FQuery.Next;
+  end;
+  FQuery.Close;
+  FTempQuery.Close;
+
+  WriteTableFooter;
+
+  WriteToFile('</table><hr>');
+  WriteFooter;
+end;
+
+{ TMontlyReport }
+
+procedure TMonthlyReport.Generate(const Title: string);
+
+  function GetMontoTotalVentas(const Ano, Mes: string): Double;
+  begin
+     if FTempQuery.Locate('Ano;Mes', VarArrayOf([Ano, Mes]), [loCaseInsensitive]) then
+       Result := FTempQuery.FieldByName('TotalVentas').AsFloat
+     else
+       Result := 0;
+  end;
+
+  function GetMonthName(const MonthNumber: Byte): string;
+  begin
+    Result := FormatDateTime('mmmm', EncodeDateTime(1983, MonthNumber, 11,
+      0, 0, 0, 0));
+  end;
+
+
+begin
+  WriteHeader(Title);
+
+  WriteToFile('<table><tr><th>Mes</th><th>Horas de uso</th>' +
+    '<th>Total por horas</th><th>Total por ventas</th><th>Total</th></tr>');
+
+
+  FQuery.SQL.Text := Format('SELECT YEAR(Fecha) as Ano, MONTH(Fecha) as Mes, ' +
+    'SUM(TiempoUso) AS TotalHoras, ' +
+    'SUM(MontoCobrado) AS TotalMonto FROM Tiempos WHERE Fecha ' +
+    'BETWEEN ''%s'' AND ''%s'' GROUP BY Ano, Mes ORDER BY Ano, Mes',
+      [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+
+  FTempQuery.SQL.Text := Format('SELECT YEAR(Fecha) as Ano, MONTH(Fecha) as Mes, ' +
+    ' SUM(Cantidad * Precio) AS TotalVentas ' +
+    ' FROM Ventas WHERE Fecha ' +
+    'BETWEEN ''%s'' AND ''%s'' GROUP BY Ano, Mes ORDER BY Ano, Mes',
+      [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+
+  FQuery.Open;
+  FTempQuery.Open;
+  ResetTotalsFields;
+  
+  while not FQuery.Eof do
+  begin
+    FMontoTotalVentas := GetMontoTotalVentas(FQuery.FieldByName('Ano').AsString,
+      FQuery.FieldByName('Mes').AsString);
+    WriteToFile('<tr><td>%s %s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
+      [GetMonthName(FQuery.FieldByName('Mes').AsInteger),
+       FQuery.FieldByName('Ano').AsString,
+       SecToStr(FQuery.FieldByName('TotalHoras').AsInteger),
+       FormatCurr(FQuery.FieldByName('TotalMonto').AsFloat),
+       FormatCurr(FMontoTotalVentas),
+       FormatCurr(FMontoTotalVentas + FQuery.FieldByName('TotalMonto').AsFloat)]);
+
+    SumTotalsFields;
+
+    FQuery.Next;
+  end;
+  FQuery.Close;
+  FTempQuery.Close;
+
+  WriteTableFooter;
+
+  WriteToFile('</table><hr>');
+
+  WriteFooter;
+end;
+
+{ TYearlyReport }
+
+procedure TYearlyReport.Generate(const Title: string);
+
+  function GetMontoTotalVentas(const Ano: string): Double;
+  begin
+     if FTempQuery.Locate('Ano', Ano, []) then
+       Result := FTempQuery.FieldByName('TotalVentas').AsFloat
+     else
+       Result := 0;
+  end;
+
+begin
+  WriteHeader(Title);
+
+  WriteToFile('<table><tr><th>A&ntilde;o</th><th>Horas de uso</th>' +
+    '<th>Total por horas</th><th>Total por ventas</th><th>Total</th></tr>');
+ 
+  FQuery.SQL.Text := Format('SELECT YEAR(Fecha) as Ano, ' +
+    'SUM(TiempoUso) AS TotalHoras, ' +
+    'SUM(MontoCobrado) AS TotalMonto FROM Tiempos WHERE Fecha ' +
+    'BETWEEN ''%s'' AND ''%s'' GROUP BY Ano ORDER BY Ano',
+      [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+
+  FTempQuery.SQL.Text := Format('SELECT YEAR(Fecha) as Ano,  ' +
+    ' SUM(Cantidad * Precio) AS TotalVentas ' +
+    ' FROM Ventas WHERE Fecha ' +
+    'BETWEEN ''%s'' AND ''%s'' GROUP BY Ano ORDER BY Ano',
+      [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+
+  FQuery.Open;
+  FTempQuery.Open;
+  ResetTotalsFields;
+
+  while not FQuery.Eof do
+  begin
+    FMontoTotalVentas := GetMontoTotalVentas(FQuery.FieldByName('Ano').AsString);
+    WriteToFile('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
+      [FQuery.FieldByName('Ano').AsString,
+       SecToStr(FQuery.FieldByName('TotalHoras').AsInteger),
+       FormatCurr(FQuery.FieldByName('TotalMonto').AsFloat),
+       FormatCurr(FMontoTotalVentas),
+       FormatCurr(FMontoTotalVentas + FQuery.FieldByName('TotalMonto').AsFloat)]);
+
+    SumTotalsFields;
+
+    FQuery.Next;
+  end;
+  FQuery.Close;
+  FTempQuery.Close;
+
+  WriteTableFooter;
+
+  WriteToFile('</table><hr>');
+
+
   WriteFooter;
 end;
 

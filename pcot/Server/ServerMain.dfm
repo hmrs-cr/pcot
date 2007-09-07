@@ -1,6 +1,6 @@
 object ServerMainForm: TServerMainForm
-  Left = 238
-  Top = 283
+  Left = 37
+  Top = 92
   Width = 907
   Height = 645
   Caption = 'HM PCOT Server'
@@ -487,7 +487,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.600660983800000000
+              Date = 38481.539707557870000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -503,7 +503,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.600660983800000000
+              Date = 38481.539707557870000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
@@ -831,6 +831,21 @@ object ServerMainForm: TServerMainForm
       object ShowReportDateRangeMenuItem: TMenuItem
         Caption = 'Ventas por rango de fecha y hora...'
         OnClick = ShowReportDailyMenuItemClick
+      end
+      object N3: TMenuItem
+        Caption = '-'
+      end
+      object Ventasdiarias1: TMenuItem
+        Caption = 'Ventas diarias'
+        OnClick = Ventasdiarias1Click
+      end
+      object Ventasmensuales1: TMenuItem
+        Caption = 'Ventas mensuales'
+        OnClick = Ventasmensuales1Click
+      end
+      object Ventasanuales1: TMenuItem
+        Caption = 'Ventas anuales'
+        OnClick = Ventasanuales1Click
       end
     end
     object HelpMenu: TMenuItem

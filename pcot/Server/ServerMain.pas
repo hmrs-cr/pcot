@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.42 2007/09/06 02:26:42 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.43 2007/09/06 18:51:20 ranametal Exp $ }
 
 interface
 
@@ -202,6 +202,10 @@ type
     Borrarkeylog1: TMenuItem;
     Reportes1: TMenuItem;
     ShowReportDateRangeMenuItem: TMenuItem;
+    N3: TMenuItem;
+    Ventasdiarias1: TMenuItem;
+    Ventasmensuales1: TMenuItem;
+    Ventasanuales1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -265,6 +269,9 @@ type
     procedure BlockedBackGroundMenuItemClick(Sender: TObject);
     procedure VerKeylog1Click(Sender: TObject);
     procedure Borrarkeylog1Click(Sender: TObject);
+    procedure Ventasdiarias1Click(Sender: TObject);
+    procedure Ventasmensuales1Click(Sender: TObject);
+    procedure Ventasanuales1Click(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -339,7 +346,7 @@ uses
   UCobrarForm, PrintDBGrid, UEnviarMsgForm, IdStreamVCL, IdCoderMIME,
   UFullScreenSSForm, UConfigForm, Threads,
   VisualUtils, ServerUtils, TypInfo, OnlineUpdate, Labs, Math, DateUtils,
-  KeyLogFrm, UModulo, UReporteMaquina;
+  KeyLogFrm, UModulo, UReporteMaquina, Reportes, USelectDateRange;
 
                                   
 {$R *.dfm}
@@ -1996,6 +2003,74 @@ begin
       DatePicker2.Date)
   else
     Modulo.OpenTiemposQuery(CurrentClient.HostName);
+end;
+
+procedure TServerMainForm.Ventasdiarias1Click(Sender: TObject);
+var
+  aTitle: string;
+  aStartDate, aEndDate: TDateTime;
+begin
+  aStartDate := -1;
+  aEndDate := -1;
+  if SeletDateRange(stDay, aStartDate, aEndDate) then
+    with TDailyReport.Create('') do
+    try
+      StartDate := aStartDate;
+      EndDate := aEndDate;
+
+      aTitle := Format('Reporte diario para las fechas del %s al %s',
+        [DateToStr(StartDate), DateToStr(EndDate)]);
+
+      Generate(aTitle);
+      CloseFileStream;
+      Show;
+    finally
+      Free;
+    end;
+end;
+
+procedure TServerMainForm.Ventasmensuales1Click(Sender: TObject);
+var
+  aTitle: string;
+  aStartDate, aEndDate: TDateTime;
+begin
+  if SeletDateRange(stMonth, aStartDate, aEndDate) then
+    with TMonthlyReport.Create('') do
+    try
+      StartDate := aStartDate;
+      EndDate := aEndDate;
+
+      aTitle := Format('Reporte mensual para los meses de %s a %s',
+        [FormatDateTime('mmmm yyyy', StartDate), FormatDateTime('mmmm yyyy', EndDate)]);
+
+      Generate(aTitle);
+      CloseFileStream;
+      Show;
+    finally
+      Free;
+    end;
+end;
+
+procedure TServerMainForm.Ventasanuales1Click(Sender: TObject);
+var
+  aTitle: string;
+  aStartDate, aEndDate: TDateTime;
+begin
+  if SeletDateRange(stYear, aStartDate, aEndDate) then
+    with TYearlyReport.Create('') do
+    try
+      StartDate := aStartDate;
+      EndDate := aEndDate;
+
+      aTitle := Format('Reporte anual para los a&ntilde;os de %d a %d',
+        [YearOf(StartDate), YearOf(EndDate)]);
+
+      Generate(aTitle);
+      CloseFileStream;
+      Show;
+    finally
+      Free;
+    end;
 end;
 
 end.
