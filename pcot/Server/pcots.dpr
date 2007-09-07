@@ -27,7 +27,7 @@ program pcots;
  ********************************************************************************
  *)
 
-{ $Id: pcots.dpr,v 1.3 2007/09/06 02:26:42 ranametal Exp $ }
+{ $Id: pcots.dpr,v 1.4 2007/09/07 01:21:49 ranametal Exp $ }
 
 {$I config.inc}
 
@@ -50,7 +50,8 @@ uses
   UModulo in 'UModulo.pas' {Modulo: TDataModule},
   Reportes in 'Reportes.pas',
   UReporteMaquina in 'UReporteMaquina.pas' {ReporteMaquinaFrm},
-  USelectDateRange in 'USelectDateRange.pas' {SelectDateRangeFrm};
+  USelectDateRange in 'USelectDateRange.pas' {SelectDateRangeFrm},
+  URepOptions in 'URepOptions.pas' {RepOptionsFrm};
 
 {$R *.res}
 

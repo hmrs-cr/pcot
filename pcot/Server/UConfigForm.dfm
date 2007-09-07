@@ -80,7 +80,7 @@ object ConfigForm: TConfigForm
       Top = 1
       Width = 311
       Height = 287
-      ActivePage = TaxesConfigTabSheet
+      ActivePage = ClientsConfigTabSheet
       Align = alClient
       MultiLine = True
       Style = tsButtons

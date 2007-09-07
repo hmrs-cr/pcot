@@ -28,7 +28,7 @@ unit PrintDBGrid;
  *
  *)
 
-{ $Id: PrintDBGrid.pas,v 1.2 2006/03/01 23:25:19 ranametal Exp $ }
+{ $Id: PrintDBGrid.pas,v 1.3 2007/06/18 23:23:28 ranametal Exp $ }
 
 interface
 
@@ -109,7 +109,7 @@ uses
 {$IFDEF LINUX}
   Libc,
 {$ENDIF}  
-  UPrintProgressGUI, Utils, ServerMain;
+  UPrintProgressGUI, Utils, ServerMain, URepOptions;
 
 procedure PrintGrid(Grid: TDBGrid; const ATitle: string;
   const TotalUso: string = ''; const TotalRecaudado: string = '');
@@ -308,31 +308,33 @@ end;
 
 function GetStyleSheet: string;
 begin
-  Result :=
-    '  <style type="text/css" title="Screen">' + sLineBreak +
-    '    <!--' + sLineBreak +
-    '    body { color: #000000; font-family: Verdana, Arial, Helvetica, sans-serif; font-size: 13px; font-weight: normal; height: 100%; text-align: left}' + sLineBreak +
-    '    a { color: #294F75; text-decoration: none; }' + sLineBreak +
-    '    a:active { color: #294F75; text-decoration: none; }' + sLineBreak +
-    '    a:hover { color: #294F75; text-decoration: underline }' + sLineBreak +
-    '    p { font-size: 13px }' + sLineBreak +
-    '    th {background-color: #CCCCCC; font-weight: bold;}' + sLineBreak +
-    '    table { margin: auto; text-align: left; width: 100%;}' + sLineBreak +
-    '    tr {background-color: #EEEEEE; }' + sLineBreak +
-    '    th { font-size: 13px; width: auto; } ' + sLineBreak +
-    '    td { font-size: 13px; width: auto; }' + sLineBreak +
-    '    .aright {text-align: right }' + sLineBreak +
-    '    .acenter {text-align: center }' + sLineBreak +
-    '    -->' + sLineBreak +
-    '  </style>' + sLineBreak +
-    '  <style type="text/css" title="Printer">' + sLineBreak +
-    '    <!--' + sLineBreak +
-    '    table { margin: auto; text-align: left; width: 100%;}' + sLineBreak +
-    '    td { width: auto; }' + sLineBreak +
-    '    .aright {text-align: right }' + sLineBreak +
-    '    .acenter {text-align: center }' + sLineBreak +
-    '    -->' + sLineBreak +
-    '  </style>' + sLineBreak;
+  Result := GetFileText(GetStyleSheetFileName);
+  if Result = '' then
+    Result :=
+      '  <style type="text/css" title="Screen">' + sLineBreak +
+      '    <!--' + sLineBreak +
+      '    body { color: #000000; font-family: Verdana, Arial, Helvetica, sans-serif; font-size: 13px; font-weight: normal; height: 100%; text-align: left}' + sLineBreak +
+      '    a { color: #294F75; text-decoration: none; }' + sLineBreak +
+      '    a:active { color: #294F75; text-decoration: none; }' + sLineBreak +
+      '    a:hover { color: #294F75; text-decoration: underline }' + sLineBreak +
+      '    p { font-size: 13px }' + sLineBreak +
+      '    th {background-color: #CCCCCC; font-weight: bold;}' + sLineBreak +
+      '    table { margin: auto; text-align: left; width: 100%;}' + sLineBreak +
+      '    tr {background-color: #EEEEEE; }' + sLineBreak +
+      '    th { font-size: 13px; width: auto; } ' + sLineBreak +
+      '    td { font-size: 13px; width: auto; }' + sLineBreak +
+      '    .aright {text-align: right }' + sLineBreak +
+      '    .acenter {text-align: center }' + sLineBreak +
+      '    -->' + sLineBreak +
+      '  </style>' + sLineBreak +
+      '  <style type="text/css" title="Printer">' + sLineBreak +
+      '    <!--' + sLineBreak +
+      '    table { margin: auto; text-align: left; width: 100%;}' + sLineBreak +
+      '    td { width: auto; }' + sLineBreak +
+      '    .aright {text-align: right }' + sLineBreak +
+      '    .acenter {text-align: center }' + sLineBreak +
+      '    -->' + sLineBreak +
+      '  </style>' + sLineBreak;
 end;
 
 procedure THTMLPrintDBGrid.DoBeforePrint;

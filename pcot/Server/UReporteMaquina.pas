@@ -41,28 +41,15 @@ var
 implementation
 
 uses
-  Reportes, Utils, DateUtils, Types;
+  Reportes, Utils, DateUtils, Types, URepOptions;
 
 {$R *.dfm}
 
 procedure TReporteMaquinaFrm.OkBtnClick(Sender: TObject);
-
-  function GetReportPath: string;
-  var
-    C: Integer;
-  begin
-    C := 0;
-    repeat
-      Result := GetWorkPath + Format('reports\report%d\', [C]);
-      Inc(C);
-    until not DirectoryExists(Result);
-    ForceDirectories(Result)
-  end;
-
 var
   ATitle: string;
 begin
-  with TPCOTByMachineReport.Create(GetReportPath + 'index.html') do
+  with TPCOTByMachineReport.Create(GetReportPath + sReportIndexFileName) do
   try
     if SingleDay then
     begin

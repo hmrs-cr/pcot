@@ -89,14 +89,14 @@ type
 implementation
 uses
   Utils, UModulo, ShellAPI, ServerMain, PrintDBGrid, Labs, ComCtrls,
-  ClientObject, DateUtils, Types;
+  ClientObject, DateUtils, Types, URepOptions;
 
 { TPCOTReport }
 
 constructor TPCOTReport.Create(const AFileName: string = '');
 begin
   if AFileName = '' then
-    FFileName := GetWorkPath + 'report.html'
+    FFileName := IncludeTrailingPathDelimiter(ReportOptions.AutoSaveDir) + 'report.html'
   else
     FFileName := AFileName;
   FStartTime := -1;
@@ -120,7 +120,10 @@ end;
 
 procedure TPCOTReport.Show;
 begin
-  ShowURL(FFileName);
+  if ReportOptions.UseDefaultBrowser then
+    ShowURL(FFileName)
+  else
+    raise Exception.Create('No implementado');
 end;
 
 procedure TPCOTReport.WriteToFile(const S: string);
@@ -130,14 +133,14 @@ end;
 
 procedure TPCOTReport.WriteFooter;
 begin
-  WriteToFile('</body></html>');
+  WriteToFile('%s</body></html>', [GetFileText(GetFooterFileName)]);
 end;
 
 procedure TPCOTReport.WriteHeader(const Title: string);
 begin
   WriteToFile('<html><header><title>%s</title>%s</header>',
     [Title, GetStyleSheet]);
-  WriteToFile('<body><h1>%s</h1>', [Title]);
+  WriteToFile('<body>%s<h1>%s</h1>', [GetFileText(GetHeaderFileName), Title]);
 end;
 
 procedure TPCOTReport.WriteToFile(const S: string; Params: array of const);

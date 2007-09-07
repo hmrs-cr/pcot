@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.43 2007/09/06 18:51:20 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.44 2007/09/07 01:21:49 ranametal Exp $ }
 
 interface
 
@@ -206,6 +206,8 @@ type
     Ventasdiarias1: TMenuItem;
     Ventasmensuales1: TMenuItem;
     Ventasanuales1: TMenuItem;
+    N13: TMenuItem;
+    Opcionesdereportes1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -272,6 +274,7 @@ type
     procedure Ventasdiarias1Click(Sender: TObject);
     procedure Ventasmensuales1Click(Sender: TObject);
     procedure Ventasanuales1Click(Sender: TObject);
+    procedure Opcionesdereportes1Click(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -346,7 +349,8 @@ uses
   UCobrarForm, PrintDBGrid, UEnviarMsgForm, IdStreamVCL, IdCoderMIME,
   UFullScreenSSForm, UConfigForm, Threads,
   VisualUtils, ServerUtils, TypInfo, OnlineUpdate, Labs, Math, DateUtils,
-  KeyLogFrm, UModulo, UReporteMaquina, Reportes, USelectDateRange;
+  KeyLogFrm, UModulo, UReporteMaquina, Reportes, USelectDateRange,
+  URepOptions;
 
                                   
 {$R *.dfm}
@@ -542,6 +546,7 @@ begin
   try
     Config := TIniFile.Create(GetConfigFileName);
     UIConfig := TIniFile.Create(GetUIConfigFileName);
+    ReadReportOptions;
     CS := TCriticalSection.Create;
 
     RexecServer.Bindings.Items[0].IP := Config.ReadString('Bind', 'IP', GStack.LocalAddress);
@@ -2013,7 +2018,7 @@ begin
   aStartDate := -1;
   aEndDate := -1;
   if SeletDateRange(stDay, aStartDate, aEndDate) then
-    with TDailyReport.Create('') do
+    with TDailyReport.Create(GetReportPath + sReportIndexFileName) do
     try
       StartDate := aStartDate;
       EndDate := aEndDate;
@@ -2035,7 +2040,7 @@ var
   aStartDate, aEndDate: TDateTime;
 begin
   if SeletDateRange(stMonth, aStartDate, aEndDate) then
-    with TMonthlyReport.Create('') do
+    with TMonthlyReport.Create(GetReportPath + sReportIndexFileName) do
     try
       StartDate := aStartDate;
       EndDate := aEndDate;
@@ -2057,7 +2062,7 @@ var
   aStartDate, aEndDate: TDateTime;
 begin
   if SeletDateRange(stYear, aStartDate, aEndDate) then
-    with TYearlyReport.Create('') do
+    with TYearlyReport.Create(GetReportPath + sReportIndexFileName) do
     try
       StartDate := aStartDate;
       EndDate := aEndDate;
@@ -2071,6 +2076,16 @@ begin
     finally
       Free;
     end;
+end;
+
+procedure TServerMainForm.Opcionesdereportes1Click(Sender: TObject);
+begin
+  with TRepOptionsFrm.Create(nil) do
+  try
+    ShowModal;
+  finally
+    Free;
+  end;
 end;
 
 end.
