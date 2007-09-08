@@ -12,6 +12,7 @@ type
   TReportOptions = record
     RepSaveOpt: TReportSaveOption;
     AutoSaveDir: string;
+    Profile: string;
     UseDefaultBrowser: Boolean;
   end;
 
@@ -26,12 +27,17 @@ type
     SelDirBtn: TButton;
     GroupBox2: TGroupBox;
     UseDefBrowserChk: TCheckBox;
-    Button1: TButton;
+    GroupBox3: TGroupBox;
     Label1: TLabel;
+    Button1: TButton;
     Label2: TLabel;
     Button2: TButton;
-    Label3: TLabel;
     Button3: TButton;
+    Label3: TLabel;
+    Label4: TLabel;
+    RepProfileCombo: TComboBox;
+    Button4: TButton;
+    Button5: TButton;
     procedure SelDirBtnClick(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure RepAskChkClick(Sender: TObject);
@@ -39,9 +45,12 @@ type
     procedure Button1Click(Sender: TObject);
     procedure Button2Click(Sender: TObject);
     procedure Button3Click(Sender: TObject);
+    procedure Button4Click(Sender: TObject);
+    procedure Button5Click(Sender: TObject);
   private
     procedure AssignRepOptControlVelues;
     procedure ReadRepOptControlValues;
+    function GetSelectedProfilePath: string;
   public
     { Public declarations }
   end;
@@ -52,6 +61,12 @@ var
 
 const
   sRepConfSec = 'Reports';
+  sReportsSubDir = 'Reports';
+  sRepStyleSheetFileName = 'RepStyle.css';
+  sRepHeaderFileName = 'htmlheader.txt';
+  sRepFooterFileName = 'htmlfooter.txt';
+  sReportProfilesSubDir = sReportsSubDir + PathDelim + 'profiles';
+  sDefaultProfileName = 'Default';
   sReportIndexFileName = 'index.html';
 
 procedure ReadReportOptions;
@@ -67,19 +82,38 @@ uses
 
 {$R *.dfm}
 
+function GetReportProfilePath(GetDefaultProfilePath: Boolean = False): string;
+var
+  Profile: string;
+begin
+  Profile := ReportOptions.Profile;
+  if GetDefaultProfilePath or (Profile = '') then
+    Profile := sDefaultProfileName;
+  Result := IncludeTrailingPathDelimiter(GetWorkPath + sReportProfilesSubDir +
+    PathDelim + Profile);
+ if not DirectoryExists(Result) then
+   ForceDirectories(Result);
+end;
+
 function GetStyleSheetFileName: string;
 begin
-  Result := GetWorkPath + 'RepStyle.css';
+  Result := GetReportProfilePath + sRepStyleSheetFileName ;
+  if not FileExists(Result) then
+    CopyFile(GetReportProfilePath(True) + sRepStyleSheetFileName , Result, True);
 end;
 
 function GetHeaderFileName: string;
 begin
-  Result := GetWorkPath + 'htmlheader.txt';
+  Result := GetReportProfilePath + sRepHeaderFileName;
+  if not FileExists(Result) then
+    CopyFile(GetReportProfilePath(True) + sRepHeaderFileName, Result, True);
 end;
 
 function GetFooterFileName: string;
 begin
-  Result := GetWorkPath + 'htmlfooter.txt';
+  Result := GetReportProfilePath + sRepFooterFileName;
+  if not FileExists(Result) then
+    CopyFile(GetReportProfilePath(True) + sRepFooterFileName, Result, True);
 end;
 
 
@@ -98,7 +132,7 @@ begin
         else
           Abort;
       end;
-    rsoNever: Result := GetWorkPath + 'Reports\';
+    rsoNever: Result := GetWorkPath + sReportsSubDir + PathDelim;
     rsoAuto:
       begin
         C := 0;
@@ -119,9 +153,11 @@ begin
       TReportSaveOption(ServerMainForm.UIConfig.ReadInteger(sRepConfSec,
          'ReportSaveLocation', Ord(rsoNever)));
   ReportOptions.AutoSaveDir := ServerMainForm.UIConfig.ReadString(sRepConfSec,
-    'AutoSaveDir', GetWorkPath + 'Reports');
+    'AutoSaveDir', GetWorkPath + sReportsSubDir);
   ReportOptions.UseDefaultBrowser := ServerMainForm.UIConfig.ReadBool(sRepConfSec,
     'UseDefaultBrowser', True);
+  ReportOptions.Profile := ServerMainForm.UIConfig.ReadString(sRepConfSec,
+    'Profile', sDefaultProfileName);
 end;
 
 procedure SaveReportOptions;
@@ -132,6 +168,8 @@ begin
     ReportOptions.AutoSaveDir);
   ServerMainForm.UIConfig.WriteBool(sRepConfSec, 'UseDefaultBrowser',
     ReportOptions.UseDefaultBrowser);
+  ServerMainForm.UIConfig.WriteString(sRepConfSec, 'Profile',
+  ReportOptions.Profile);
 end;
 
 procedure TRepOptionsFrm.AssignrepOptControlVelues;
@@ -145,6 +183,7 @@ begin
     ReportOptions.AutoSaveDir := RepAutoSaveEdt.Text;
   end;
   ReportOptions.UseDefaultBrowser := UseDefBrowserChk.Checked;
+  ReportOptions.Profile := RepProfileCombo.Items[RepProfileCombo.ItemIndex];
 end;
 
 procedure TRepOptionsFrm.SelDirBtnClick(Sender: TObject);
@@ -179,33 +218,118 @@ begin
 end;
 
 procedure TRepOptionsFrm.ReadRepOptControlValues;
+
+  procedure ReadProfileNames;
+  var
+    Sr: TSearchRec;
+  begin
+    if FindFirst(ExtractFilePath(ExtractFileDir(GetReportProfilePath(True)))
+      + '*.*', faDirectory, Sr) = 0 then
+    begin
+      repeat
+        if (Sr.Name <> '.') and (Sr.Name <> '..') then
+          RepProfileCombo.Items.Add(Sr.Name);
+      until FindNext(Sr) <> 0;
+    end;
+    FindClose(Sr);
+  end;
+
+var
+  I: Integer;
 begin
    RepAskChk.Checked := ReportOptions.RepSaveOpt = rsoAsk;
    RepNoSaveChk.Checked := ReportOptions.RepSaveOpt = rsoNever;
    RepAutoSaveChk.Checked := ReportOptions.RepSaveOpt = rsoAuto;
    RepAutoSaveEdt.Text := ReportOptions.AutoSaveDir;
    UseDefBrowserChk.Checked := ReportOptions.UseDefaultBrowser;
+
+   ReadProfileNames;
+   I := RepProfileCombo.Items.IndexOf(ReportOptions.Profile);
+   if I < 0 then
+     I := RepProfileCombo.Items.IndexOf(sDefaultProfileName);
+   RepProfileCombo.ItemIndex := I;
 end;
 
 procedure TRepOptionsFrm.Button1Click(Sender: TObject);
 begin
-  if not FileExists(GetStyleSheetFileName) then
-    CreateEmptyFile(GetStyleSheetFileName);
-  ShellExecute(0, nil, PChar(GetStyleSheetFileName), nil, nil, SW_NORMAL);
+  if not FileExists(GetSelectedProfilePath + sRepStyleSheetFileName ) then
+    CreateEmptyFile(GetSelectedProfilePath + sRepStyleSheetFileName );
+  ShellExecute(0, nil, PChar(GetSelectedProfilePath + sRepStyleSheetFileName ), nil, nil, SW_NORMAL);
 end;
 
 procedure TRepOptionsFrm.Button2Click(Sender: TObject);
 begin
-  if not FileExists(GetHeaderFileName) then
-    CreateEmptyFile(GetHeaderFileName);
-  ShellExecute(0, nil, PChar(GetHeaderFileName), nil, nil, SW_NORMAL);
+  if not FileExists(GetSelectedProfilePath + sRepHeaderFileName) then
+    CreateEmptyFile(GetSelectedProfilePath + sRepHeaderFileName);
+  ShellExecute(0, nil, PChar(GetSelectedProfilePath + sRepHeaderFileName), nil, nil, SW_NORMAL);
 end;
 
 procedure TRepOptionsFrm.Button3Click(Sender: TObject);
 begin
-  if not FileExists(GetFooterFileName) then
-    CreateEmptyFile(GetFooterFileName);
-  ShellExecute(0, nil, PChar(GetFooterFileName), nil, nil, SW_NORMAL);
+  if not FileExists(GetSelectedProfilePath + sRepFooterFileName) then
+    CreateEmptyFile(GetSelectedProfilePath + sRepFooterFileName);
+  ShellExecute(0, nil, PChar(GetSelectedProfilePath + sRepFooterFileName), nil, nil, SW_NORMAL);
+end;
+
+procedure TRepOptionsFrm.Button4Click(Sender: TObject);
+var
+  S: string;
+  I: Integer;
+begin
+  S := '';
+  if InputQuery('Nuevo perfil de estilo', 'Escriba el nombre del nuevo perfil:',
+    S) then
+  begin
+      if S = '' then
+        Exit;
+        
+      I := RepProfileCombo.Items.IndexOf(S);
+      if I < 0 then
+      begin
+        RepProfileCombo.ItemIndex := RepProfileCombo.Items.Add(S);
+       CopyFile(GetReportProfilePath(True) + sRepStyleSheetFileName ,
+         GetSelectedProfilePath + sRepStyleSheetFileName , True);
+       CopyFile(GetReportProfilePath(True) + sRepHeaderFileName,
+         GetSelectedProfilePath + sRepHeaderFileName, True);
+       CopyFile(GetReportProfilePath(True) + sRepFooterFileName,
+         GetSelectedProfilePath + sRepFooterFileName, True);
+      end else
+        RepProfileCombo.ItemIndex := I;
+  end;
+end;
+
+function TRepOptionsFrm.GetSelectedProfilePath: string;
+begin
+  Result := IncludeTrailingPathDelimiter(GetWorkPath + sReportProfilesSubDir +
+    PathDelim + RepProfileCombo.Items[RepProfileCombo.ItemIndex]);
+ if not DirectoryExists(Result) then
+   ForceDirectories(Result);
+end;
+
+procedure TRepOptionsFrm.Button5Click(Sender: TObject);
+var
+  I: Integer;
+begin
+  I := RepProfileCombo.ItemIndex;
+  if I <> RepProfileCombo.Items.IndexOf(sDefaultProfileName) then
+  begin
+    if QuestionDlg('¿Seuro que desea borrar el perfil %s?',
+      [RepProfileCombo.Items[I]]) = mrYes then
+     begin
+        FileOperation(ExcludeTrailingPathDelimiter(GetSelectedProfilePath),
+           '', FO_DELETE, FOF_SILENT or FOF_NOCONFIRMATION);
+        RepProfileCombo.Items.Delete(I);
+        try
+          if I in [0..RepProfileCombo.Items.Count - 1] then
+            RepProfileCombo.ItemIndex := I
+          else
+            RepProfileCombo.ItemIndex := 0;
+        except
+          RepProfileCombo.ItemIndex := 0;
+        end;
+     end;
+  end else
+     ErrorDlg('No se permite borrar el perfil por defecto');
 end;
 
 end.

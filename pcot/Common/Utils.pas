@@ -30,7 +30,7 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.22 2007/06/18 23:23:27 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.23 2007/09/06 02:26:42 ranametal Exp $ }
 
 interface
 uses
@@ -92,7 +92,7 @@ function ExecAndWait(const CommandLine: string;
    WaitTruly: Boolean = True; OutPut: TStrings = nil): Cardinal;
 function MD5OfString(const Str: string): string;
 
-function CopyFile(Src, Dest: string; const FailIfExists: Boolean): Boolean; overload;
+function CopyFile(const Src, Dest: string; const FailIfExists: Boolean): Boolean; overload;
 function GetTempPath: string;
 function GetTempDir: string;
 
@@ -107,6 +107,9 @@ function AddPeriod(const S: string): string;
 function StreamIsPNGImage(Stream: TStream): Boolean;
 procedure ShowURL(const URL: string);
 
+procedure CreateEmptyFile(const FileName: string);
+function GetFileText(const FileName: string): string;
+
 //procedure EjectCDTray(Close: Boolean = False);
 implementation
 
@@ -119,6 +122,27 @@ uses
   , Registry, ShellAPI//, MMSystem
 {$ENDIF}
 ;
+function GetFileText(const FileName: string): string;
+begin
+  Result := '';
+  if FileExists(FileName) then
+  try
+     with TStringList.Create do
+     try
+       LoadFromFile(FileName);
+       Result := Text;
+     finally
+       Free;
+     end;
+  except
+    { nada }
+  end;
+end;
+
+procedure CreateEmptyFile(const FileName: string);
+begin
+  with TFileStream.Create(FileName, fmCreate) do Free;
+end;
 
 { TSafeIniFile }
 
@@ -365,7 +389,7 @@ end;
 {$ENDIF}
 
 {$IFDEF MSWINDOWS}
-function CopyFile(Src, Dest: string; const FailIfExists: Boolean): Boolean; overload;
+function CopyFile(const Src, Dest: string; const FailIfExists: Boolean): Boolean; overload;
 begin
   Result := Windows.CopyFile(PChar(Src), PChar(Dest), FailIfExists);
 end;

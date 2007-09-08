@@ -53,7 +53,8 @@ type
     property HostName: string read FHostName;
     constructor CreateWHost(const AFileName, AHostname: string);
     procedure Generate(const Title: string = ''); override;
-    function GenerateBody(const Title: string = ''): string;
+    function GenerateBody(const Title: string = '';
+      const InSingleRep: Boolean = False): string;
   end;
 
   TReportByDates = class(TPCOTReport)
@@ -198,8 +199,8 @@ begin
   if (FPrintDetails and FSummaryTable) or (not FPrintDetails) or
     (not FSinglePage) then
   begin
-    WriteToFile('<table><tr><th>M&aacute;quina</th><th>Tiempo de uso</th>' +
-      '<th>Monto recaudado</th><th>Monto recaudado por ventas</th><th>Total</th></tr>');
+    WriteToFile('<table class=summarytable><tr class=summaryrow><th class=ByMachineReportH1>M&aacute;quina</th><th class=ByMachineReportH2>Tiempo de uso</th>' +
+      '<th class=ByMachineReportH3>Monto recaudado</th><th class=ByMachineReportH4>Monto recaudado por ventas</th><th class=ByMachineReportH5>Total</th></tr>');
 
     GlobTotalTiempo := 0;
     GlobTotalRecaudadoTiempo := 0;
@@ -232,14 +233,14 @@ begin
       TotalNeto := TotalRecaudadVentas + TotalRecaudadoTiempo;
       GlobTotalNeto := GlobTotalNeto + TotalNeto;
 
-      WriteToFile('<tr><tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
+      WriteToFile('<tr class=summaryrow><tr><td class=ByMachineReportC1>%s</td><td class=ByMachineReportC2>%s</td><td class=ByMachineReportC3>%s</td><td class=ByMachineReportC4>%s</td><td class=ByMachineReportC5>%s</td></tr>',
        [GetHostNameStr(Client.HostName), TiempoUsoStr, FormatCurr(TotalRecaudadoTiempo),
          FormatCurr(TotalRecaudadVentas), FormatCurr(TotalNeto)]);
     end;
-    WriteToFile('<tr><th>Total:</th><th>%s</th><th>%s</th><th>%s</th><th>%s</th></tr>',
+    WriteToFile('<tr class=summaryrow><th class=ByMachineReportF1>Total:</th><th class=ByMachineReportF2>%s</th><th class=ByMachineReportF3>%s</th><th class=ByMachineReportF4>%s</th><th class=ByMachineReportF5>%s</th></tr>',
       [SecToStr(GlobTotalTiempo), FormatCurr(GlobTotalRecaudadoTiempo),
       FormatCurr(GlobTotalRecaudadVentas), FormatCurr(GlobTotalNeto)]);
-    WriteToFile('</table><hr>');
+    WriteToFile('</table><br>');
   end;
 
   if FSinglePage and FPrintDetails then
@@ -267,7 +268,7 @@ begin
 
     if FSinglePage then
     begin
-      Result := GenerateBody(Maquina)
+      Result := GenerateBody(Maquina, True)
     end else
      begin
       if SameDateTime(StartDate, EndDate) then
@@ -311,7 +312,8 @@ begin
   WriteFooter;
 end;
 
-function TPCOTByMachineReportDetail.GenerateBody(const Title: string = ''): string;
+function TPCOTByMachineReportDetail.GenerateBody(const Title: string = '';
+  const InSingleRep: Boolean = False): string;
 
   procedure WriteToFile(const S: string); overload;
   begin
@@ -335,19 +337,28 @@ begin
       [FHostName, Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
    FQuery.Open;
 
+   if FQuery.RecordCount = 0 then
+   begin
+     Result := '<!-- -->';
+     Exit;
+   end;
+
+   if InSingleRep then
+     WriteToFile('<br><hr>'); 
+
    if Title <> '' then
      WriteToFile('<h2>%s</h2>', [Title]);
 
    WriteToFile('<h3>Desglose de horas vendidas</h3>');
-   WriteToFile('<table><tr><th>Fecha</th><th>Hora</th>' +
-    '<th>Tiempo de uso</th><th>Monto cobrado</th></tr>');
+   WriteToFile('<table class=detailtable><tr class=detailyrow><th class=ByMachineReportDetailH1>Fecha</th><th class=ByMachineReportDetailH2>Hora</th>' +
+    '<th class=ByMachineReportDetailH3>Tiempo de uso</th><th class=ByMachineReportDetailH4>Monto cobrado</th></tr>');
 
   MontoCobradoTotal := 0;
   TiempoUsoTotal := 0;
   FQuery.First;
   while not FQuery.Eof do
   begin
-    WriteToFile('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
+    WriteToFile('<tr class=detailyrow><td class=ByMachineReportDetailR1>%s</td><td class=ByMachineReportDetailR2>%s</td><td class=ByMachineReportDetailR3>%s</td><td class=ByMachineReportDetailR4>%s</td></tr>',
       [FQuery.FieldByName('Fecha').DisplayText,
       FQuery.FieldByName('Hora').DisplayText,
       SecToStr(FQuery.FieldByName('TiempoUso').AsInteger),
@@ -356,14 +367,10 @@ begin
     MontoCobradoTotal := MontoCobradoTotal + FQuery.FieldByName('MontoCobrado').AsFloat;
     FQuery.Next;
   end;
-  WriteToFile('<tr><th></th><th>Total:</th><th>%s</th><th>%s</th></tr>',
+  WriteToFile('<tr class=detailyrow><th class=ByMachineReportDetailF1>&nbsp;</th><th class=ByMachineReportDetailF2>Total:</th><th class=ByMachineReportDetailF3>%s</th><th class=ByMachineReportDetailF4>%s</th></tr>',
     [SecToStr(TiempoUsoTotal), FormatCurr(MontoCobradoTotal)]);
   WriteToFile('</table>');
 
-
-  WriteToFile('<hr><h3>Desglose de art&iacute;culos vendidos</h3>');
-   WriteToFile('<table><tr><th>Fecha</th><th>Hora</th>' +
-    '<th>Cantidad</th><th>Descripci&oacute;m</th><th>Precio</th><th>Total</th></tr>');
 
   FQuery.Close;
 
@@ -372,24 +379,39 @@ begin
      ' ORDER By Fecha, HORA',
       [FHostName, Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
   FQuery.Open;
-  MontoCobradoTotalVentas := 0;
-  FQuery.First;
-  while not FQuery.Eof do
-  begin
-    WriteToFile('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
-      [FQuery.FieldByName('Fecha').DisplayText,
-      FQuery.FieldByName('Hora').DisplayText,
-      FQuery.FieldByName('Cantidad').AsString,
-      FQuery.FieldByName('Descripcion').AsString,
-      FormatCurr(FQuery.FieldByName('Precio').AsFloat),
-      FormatCurr(FQuery.FieldByName('Cantidad').AsInteger * FQuery.FieldByName('Precio').AsFloat)]);
-    MontoCobradoTotalVentas := MontoCobradoTotalVentas + FQuery.FieldByName('Cantidad').AsInteger * FQuery.FieldByName('Precio').AsFloat;
 
-    FQuery.Next;
+  MontoCobradoTotalVentas := 0;
+  if FQuery.RecordCount > 0 then
+  begin
+    WriteToFile('<h3>Desglose de art&iacute;culos vendidos</h3>');
+     WriteToFile('<table class=detailtable><tr class=detailyrow><th class=ByMachineReportDetailH1>Fecha</th><th class=ByMachineReportDetailH2>Hora</th>' +
+     '<th class=ByMachineReportDetailH3>Cantidad</th><th class=ByMachineReportDetailH4>Descripci&oacute;m</th><th class=ByMachineReportDetailH5>Precio</th><th class=ByMachineReportDetailH6>Total</th></tr>');
+
+    FQuery.First;
+    while not FQuery.Eof do
+    begin
+      WriteToFile('<tr class=detailyrow><td class=ByMachineReportDetailC1>%s</td>' +
+        '<td class=ByMachineReportDetailC2>%s</td><td class=ByMachineReportDetailC3>%s</td>' +
+        '<td class=ByMachineReportDetailC4>%s</td><td class=ByMachineReportDetailC5>%s</td>' +
+        '<td class=ByMachineReportDetailC6>%s</td></tr>',
+        [FQuery.FieldByName('Fecha').DisplayText,
+        FQuery.FieldByName('Hora').DisplayText,
+        FQuery.FieldByName('Cantidad').AsString,
+        FQuery.FieldByName('Descripcion').AsString,
+        FormatCurr(FQuery.FieldByName('Precio').AsFloat),
+        FormatCurr(FQuery.FieldByName('Cantidad').AsInteger * FQuery.FieldByName('Precio').AsFloat)]);
+      MontoCobradoTotalVentas := MontoCobradoTotalVentas + FQuery.FieldByName('Cantidad').AsInteger * FQuery.FieldByName('Precio').AsFloat;
+         FQuery.Next;
+    end;
+    WriteToFile('<tr class=detailyrow><th class=ByMachineReportDetailF1>&nbsp;</th>' +
+    '<th class=ByMachineReportDetailF2>&nbsp;</th><th class=ByMachineReportDetailF3>&nbsp;</th>' +
+    '<th class=ByMachineReportDetailF4>&nbsp;</th><th class=ByMachineReportDetailF5>Total:</th>' +
+    '<th class=ByMachineReportDetailF6>%s</tr>',
+      [FormatCurr(MontoCobradoTotalVentas)]);
+    WriteToFile('</table>');
   end;
-  WriteToFile('<tr><th></th><th></th><th></th><th></th><th>Total:</th><th>%s</tr>',
-    [FormatCurr(MontoCobradoTotalVentas)]);
-  WriteToFile('</table><hr>');
+
+  if (MontoCobradoTotalVentas > 0) and (MontoCobradoTotal > 0) then
   WriteToFile('<p class=aright><b>Total generado:</b> %s</p>',
     [FormatCurr(MontoCobradoTotalVentas + MontoCobradoTotal)]);
 end;
@@ -427,8 +449,9 @@ end;
 
 procedure TReportByDates.WriteTableFooter;
 begin
-  WriteToFile('<tr><th>Total:</th>' +
-    '<th>%s</th><th>%s</th><th>%s</th><th>%s</th></tr>', [SecToStr(FHorasTotalNeto),
+  WriteToFile('<tr class=summaryrow><th class=ByDatesReportF1>Total:</th>' +
+    '<th class=ByDatesReportF2>%s</th><th class=ByDatesReportF3>%s</th><th class=ByDatesReportF4>%s</th><th class=ByDatesReportF5>%s</th></tr>',
+     [SecToStr(FHorasTotalNeto),
       FormatCurr(FMontoTotalHorasNeto), FormatCurr(FMontoTotalVentasNeto),
       FormatCurr(FMontoTotalNeto)]);
 end;
@@ -449,8 +472,8 @@ procedure TDailyReport.Generate(const Title: string);
 begin
   WriteHeader(Title);
 
-  WriteToFile('<table><tr><th>Fecha</th><th>Horas de uso</th>' +
-    '<th>Total por horas</th><th>Total por ventas</th><th>Total</th></tr>');
+  WriteToFile('<table class=summarytable><tr class=summaryrow><th class=ByDatesReportH1>Fecha</th><th class=ByDatesReportH2>Horas de uso</th>' +
+    '<th class=ByDatesReportH3>Total por horas</th><th class=ByDatesReportH4>Total por ventas</th><th class=ByDatesReportH5>Total</th></tr>');
 
   FQuery.SQL.Text := Format('SELECT Fecha, SUM(TiempoUso) AS TotalHoras, ' +
     'SUM(MontoCobrado) AS TotalMonto FROM Tiempos WHERE Fecha ' +
@@ -469,7 +492,7 @@ begin
   while not FQuery.Eof do
   begin
     FMontoTotalVentas := GetMontoTotalVentas(FQuery.FieldByName('Fecha').AsDateTime);
-    WriteToFile('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
+    WriteToFile('<tr class=summaryrow><td class=ByDatesReportC1>%s</td><td class=ByDatesReportC2>%s</td><td class=ByDatesReportC3>%s</td><td class=ByDatesReportC4>%s</td><td class=ByDatesReportC5>%s</td></tr>',
       [FQuery.FieldByName('Fecha').DisplayText,
        SecToStr(FQuery.FieldByName('TotalHoras').AsInteger),
        FormatCurr(FQuery.FieldByName('TotalMonto').AsFloat),
@@ -485,7 +508,7 @@ begin
 
   WriteTableFooter;
 
-  WriteToFile('</table><hr>');
+  WriteToFile('</table>');
   WriteFooter;
 end;
 
@@ -511,8 +534,8 @@ procedure TMonthlyReport.Generate(const Title: string);
 begin
   WriteHeader(Title);
 
-  WriteToFile('<table><tr><th>Mes</th><th>Horas de uso</th>' +
-    '<th>Total por horas</th><th>Total por ventas</th><th>Total</th></tr>');
+  WriteToFile('<table class=summarytable><tr class=summaryrow><th class=ByDatesReportH1>Mes</th><th class=ByDatesReportH2>Horas de uso</th>' +
+    '<th class=ByDatesReportH3>Total por horas</th><th class=ByDatesReportH4>Total por ventas</th><th class=ByDatesReportH5>Total</th></tr>');
 
 
   FQuery.SQL.Text := Format('SELECT YEAR(Fecha) as Ano, MONTH(Fecha) as Mes, ' +
@@ -535,7 +558,7 @@ begin
   begin
     FMontoTotalVentas := GetMontoTotalVentas(FQuery.FieldByName('Ano').AsString,
       FQuery.FieldByName('Mes').AsString);
-    WriteToFile('<tr><td>%s %s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
+    WriteToFile('<tr class=summaryrow><td class=ByDatesReportC1>%s %s</td><td class=ByDatesReportC2>%s</td><td class=ByDatesReportC3>%s</td><td class=ByDatesReportC4>%s</td><td class=ByDatesReportC5>%s</td></tr>',
       [GetMonthName(FQuery.FieldByName('Mes').AsInteger),
        FQuery.FieldByName('Ano').AsString,
        SecToStr(FQuery.FieldByName('TotalHoras').AsInteger),
@@ -552,7 +575,7 @@ begin
 
   WriteTableFooter;
 
-  WriteToFile('</table><hr>');
+  WriteToFile('</table>');
 
   WriteFooter;
 end;
@@ -572,8 +595,8 @@ procedure TYearlyReport.Generate(const Title: string);
 begin
   WriteHeader(Title);
 
-  WriteToFile('<table><tr><th>A&ntilde;o</th><th>Horas de uso</th>' +
-    '<th>Total por horas</th><th>Total por ventas</th><th>Total</th></tr>');
+  WriteToFile('<table class=summarytable><tr class=summaryrow><th class=ByDatesReportH1>A&ntilde;o</th><th class=ByDatesReportH2>Horas de uso</th>' +
+    '<th class=ByDatesReportH3>Total por horas</th><th class=ByDatesReportH4>Total por ventas</th><th class=ByDatesReportH5>Total</th></tr>');
  
   FQuery.SQL.Text := Format('SELECT YEAR(Fecha) as Ano, ' +
     'SUM(TiempoUso) AS TotalHoras, ' +
@@ -594,7 +617,7 @@ begin
   while not FQuery.Eof do
   begin
     FMontoTotalVentas := GetMontoTotalVentas(FQuery.FieldByName('Ano').AsString);
-    WriteToFile('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
+    WriteToFile('<tr class=summaryrow><td class=ByDatesReportC1>%s</td><td class=ByDatesReportC2>%s</td><td class=ByDatesReportC3>%s</td><td class=ByDatesReportC4>%s</td><td class=ByDatesReportC5>%s</td></tr>',
       [FQuery.FieldByName('Ano').AsString,
        SecToStr(FQuery.FieldByName('TotalHoras').AsInteger),
        FormatCurr(FQuery.FieldByName('TotalMonto').AsFloat),
@@ -610,7 +633,7 @@ begin
 
   WriteTableFooter;
 
-  WriteToFile('</table><hr>');
+  WriteToFile('</table>');
 
 
   WriteFooter;

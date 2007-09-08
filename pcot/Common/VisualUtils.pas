@@ -30,20 +30,15 @@ unit VisualUtils;
  *
  *)
 
-{ $Id: VisualUtils.pas,v 1.4 2006/02/15 23:03:31 ranametal Exp $ }
+{ $Id: VisualUtils.pas,v 1.5 2006/03/15 18:45:35 ranametal Exp $ }
 
 interface
 
 {$I config.inc}
 
 uses
-{$IFNDEF PCOT_USE_CLX}
   Windows, Messages, SysUtils, Classes, Controls, Graphics, Forms, IniFiles,
-  Menus, ActnList, PNGImage;
-{$ELSE}
-  SysUtils, Classes, QControls, QGraphics, QForms, IniFiles,
-  QMenus, QActnList, QDialogs;
-{$ENDIF}
+  Menus, ActnList, PNGImage, ActiveX, ComObj, ShlObj, ShellAPI;
 
 const
 {$IFDEF PCOT_USE_CLX}
@@ -106,14 +101,99 @@ procedure TranslePopupMenu(Menu: TPopupMenu);
 procedure TranslateControls(AOwner: TWinControl);
 
 function IsShiftPressed: Boolean;
+function SelectDirectory(const Caption: string; var Directory: string): Boolean;
+function FileOperation(const From, _To: String; const Operation: UINT; const
+  Flags: FILEOP_FLAGS = 0): Boolean;
 implementation
 uses
-  UInputQuery, Utils
-{$IFDEF PCOT_USE_CLX}
-  ,Qt
-{$ELSE}
-  ,Jpeg
-{$ENDIF} ;
+  UInputQuery, Utils, Jpeg;
+
+
+function FileOperation(const From, _To: String; const Operation: UINT; const
+  Flags: FILEOP_FLAGS = 0): Boolean;
+var
+  FileOp: TSHFileOpStruct;
+begin
+    EnableWindow(Application.Handle, False);
+    try
+      FillChar(FileOp, SizeOf(TSHFileOpStruct), 0);
+      if Screen.ActiveCustomForm <> nil then
+        FileOp.Wnd := Screen.ActiveCustomForm.Handle
+      else
+        FileOp.Wnd := Application.Handle;
+      FileOp.fFlags := Flags;
+      FileOp.wFunc := Operation;
+      FileOp.pFrom := PChar(From+#0);
+      FileOp.pTo := PChar(_To+#0);
+      Result := (ShellAPI.SHFileOperation(FileOp) = 0) and (not FileOp.fAnyOperationsAborted);
+    finally
+      EnableWindow(Application.Handle, True);
+    end;
+end;
+
+function SelectDirCB(Wnd: HWND; uMsg: UINT; lParam, lpData: LPARAM): Integer stdcall;
+begin
+  if (uMsg = BFFM_INITIALIZED) and (lpData <> 0) then
+    SendMessage(Wnd, BFFM_SETSELECTION, Integer(True), lpdata);
+  result := 0;
+end;
+
+function SelectDirectory(const Caption: string; var Directory: string): Boolean;
+const
+  BIF_UAHINT = $100;
+  BIF_NONEWFOLDERBUTTON = $200;
+  BIF_NEWDIALOGSTYLE = $0040;
+var
+  WindowList: Pointer;
+  BrowseInfo: TBrowseInfo;
+  Buffer: PChar;
+  ItemIDList: PItemIDList;
+  ShellMalloc: IMalloc;
+  CurFrm: TForm;
+begin
+  Result := False;
+  if not DirectoryExists(Directory) then
+    Directory := '';
+  FillChar(BrowseInfo, SizeOf(BrowseInfo), 0);
+  if (ShGetMalloc(ShellMalloc) = S_OK) and (ShellMalloc <> nil) then
+  begin
+    Buffer := ShellMalloc.Alloc(MAX_PATH);
+    try
+      with BrowseInfo do
+      begin
+        CurFrm := Screen.ActiveForm;
+        if Assigned(CurFrm) then
+          hwndOwner := CurFrm.Handle
+        else
+          hwndOwner := Application.Handle;
+        pidlRoot := nil;
+        pszDisplayName := Buffer;
+        lpszTitle := PChar(Caption);
+        ulFlags := BIF_RETURNONLYFSDIRS or BIF_NEWDIALOGSTYLE or BIF_UAHINT;
+        if Directory <> '' then
+        begin
+          lpfn := SelectDirCB;
+          lParam := Integer(PChar(Directory));
+        end;
+      end;
+      WindowList := DisableTaskWindows(0);
+      try
+        ItemIDList := ShBrowseForFolder(BrowseInfo);
+      finally
+        EnableTaskWindows(WindowList);
+      end;
+      Result :=  ItemIDList <> nil;
+      if Result then
+      begin
+        ShGetPathFromIDList(ItemIDList, Buffer);
+        ShellMalloc.Free(ItemIDList);
+        Directory := Buffer;
+      end;
+    finally
+      ShellMalloc.Free(Buffer);
+    end;
+  end;
+end;
 
 
 function IsShiftPressed: Boolean;
