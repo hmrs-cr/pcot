@@ -3,7 +3,7 @@ object SelectDateRangeFrm: TSelectDateRangeFrm
   Top = 234
   BorderStyle = bsDialog
   Caption = 'Seleccionar rango de fecha'
-  ClientHeight = 178
+  ClientHeight = 209
   ClientWidth = 318
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -17,6 +17,13 @@ object SelectDateRangeFrm: TSelectDateRangeFrm
   OnDestroy = FormDestroy
   PixelsPerInch = 96
   TextHeight = 13
+  object Label5: TLabel
+    Left = 8
+    Top = 177
+    Width = 68
+    Height = 13
+    Caption = 'Perfil de estilo:'
+  end
   object ReportDatesGroupBox: TGroupBox
     Left = 8
     Top = 8
@@ -43,14 +50,14 @@ object SelectDateRangeFrm: TSelectDateRangeFrm
       Top = 48
       Width = 161
       Height = 21
-      Date = 38483.708332233790000000
+      Date = 38483.662722800920000000
     end
     object DatePicker2: THMDatePicker
       Left = 16
       Top = 112
       Width = 161
       Height = 21
-      Date = 38483.708332418980000000
+      Date = 38483.662722800920000000
     end
   end
   object OkBtn: TButton
@@ -248,5 +255,15 @@ object SelectDateRangeFrm: TSelectDateRangeFrm
         'Noviembre'
         'Diciembre')
     end
+  end
+  object RepProfileCombo: TComboBox
+    Left = 96
+    Top = 177
+    Width = 121
+    Height = 21
+    Style = csDropDownList
+    ItemHeight = 13
+    Sorted = True
+    TabOrder = 5
   end
 end

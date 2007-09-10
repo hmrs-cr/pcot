@@ -22,6 +22,8 @@ type
     TimePicker2: TDateTimePicker;
     MultyPageChk: TCheckBox;
     TableChk: TCheckBox;
+    RepProfileCombo: TComboBox;
+    Label4: TLabel;
     procedure OkBtnClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
@@ -87,6 +89,7 @@ begin
     PrintDetails := DetailsChk.Checked;
     SummaryTable := TableChk.Checked;
     SinglePage := not MultyPageChk.Checked;
+    StyleProfile := RepProfileCombo.Items[RepProfileCombo.ItemIndex];
 
     Generate(aTitle);
     aTitle := FileName;
@@ -121,6 +124,8 @@ begin
   TimePicker2.Time := gTime2;
 
   Calendar1.Date := Date;
+
+  RepProfileCombo.ItemIndex := ReadProfileNames(RepProfileCombo.Items);
 end;
 
 procedure TReporteMaquinaFrm.FormDestroy(Sender: TObject);

@@ -4,7 +4,7 @@ interface
 
 uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
-  Dialogs, StdCtrls;
+  Dialogs, StdCtrls, ExtCtrls;
 
 type
   TReportSaveOption = (rsoAsk, rsoNever, rsoAuto);
@@ -38,6 +38,8 @@ type
     RepProfileCombo: TComboBox;
     Button4: TButton;
     Button5: TButton;
+    Button6: TButton;
+    Bevel1: TBevel;
     procedure SelDirBtnClick(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure RepAskChkClick(Sender: TObject);
@@ -47,6 +49,7 @@ type
     procedure Button3Click(Sender: TObject);
     procedure Button4Click(Sender: TObject);
     procedure Button5Click(Sender: TObject);
+    procedure Button6Click(Sender: TObject);
   private
     procedure AssignRepOptControlVelues;
     procedure ReadRepOptControlValues;
@@ -72,9 +75,11 @@ const
 procedure ReadReportOptions;
 procedure SaveReportOptions;
 function GetReportPath: string;
-function GetStyleSheetFileName: string;
-function GetHeaderFileName: string;
-function GetFooterFileName: string;
+function GetStyleSheetFileName(const ProfName: string = ''): string;
+function GetHeaderFileName(const ProfName: string = ''): string;
+function GetFooterFileName(const ProfName: string = ''): string;
+function ReadProfileNames(List: TStrings): Integer;
+function GetReportProfilePath(const ProfName: string = ''): string;
 implementation
 
 uses
@@ -82,38 +87,61 @@ uses
 
 {$R *.dfm}
 
-function GetReportProfilePath(GetDefaultProfilePath: Boolean = False): string;
+function ReadProfileNames(List: TStrings): Integer;
+var
+  Sr: TSearchRec;
+begin
+  if FindFirst(ExtractFilePath(ExtractFileDir(GetReportProfilePath(sDefaultProfileName)))
+    + '*.*', faDirectory, Sr) = 0 then
+  begin
+    repeat
+      if (Sr.Name <> '.') and (Sr.Name <> '..') then
+        List.Add(Sr.Name);
+    until FindNext(Sr) <> 0;
+  end;
+  FindClose(Sr);
+
+  Result := List.IndexOf(ReportOptions.Profile);
+end;
+
+
+function GetReportProfilePath(const ProfName: string = ''): string;
 var
   Profile: string;
 begin
-  Profile := ReportOptions.Profile;
-  if GetDefaultProfilePath or (Profile = '') then
+  if ProfName = '' then
+    Profile := ReportOptions.Profile
+  else
+    Profile := ProfName;
+
+  if (Profile = '') then
     Profile := sDefaultProfileName;
+
   Result := IncludeTrailingPathDelimiter(GetWorkPath + sReportProfilesSubDir +
     PathDelim + Profile);
  if not DirectoryExists(Result) then
    ForceDirectories(Result);
 end;
 
-function GetStyleSheetFileName: string;
+function GetStyleSheetFileName(const ProfName: string = ''): string;
 begin
-  Result := GetReportProfilePath + sRepStyleSheetFileName ;
+  Result := GetReportProfilePath(ProfName) + sRepStyleSheetFileName ;
   if not FileExists(Result) then
-    CopyFile(GetReportProfilePath(True) + sRepStyleSheetFileName , Result, True);
+    CopyFile(GetReportProfilePath(sDefaultProfileName) + sRepStyleSheetFileName , Result, True);
 end;
 
-function GetHeaderFileName: string;
+function GetHeaderFileName(const ProfName: string = ''): string;
 begin
-  Result := GetReportProfilePath + sRepHeaderFileName;
+  Result := GetReportProfilePath(ProfName) + sRepHeaderFileName;
   if not FileExists(Result) then
-    CopyFile(GetReportProfilePath(True) + sRepHeaderFileName, Result, True);
+    CopyFile(GetReportProfilePath(sDefaultProfileName) + sRepHeaderFileName, Result, True);
 end;
 
-function GetFooterFileName: string;
+function GetFooterFileName(const ProfName: string = ''): string;
 begin
-  Result := GetReportProfilePath + sRepFooterFileName;
+  Result := GetReportProfilePath(ProfName) + sRepFooterFileName;
   if not FileExists(Result) then
-    CopyFile(GetReportProfilePath(True) + sRepFooterFileName, Result, True);
+    CopyFile(GetReportProfilePath(sDefaultProfileName) + sRepFooterFileName, Result, True);
 end;
 
 
@@ -218,22 +246,6 @@ begin
 end;
 
 procedure TRepOptionsFrm.ReadRepOptControlValues;
-
-  procedure ReadProfileNames;
-  var
-    Sr: TSearchRec;
-  begin
-    if FindFirst(ExtractFilePath(ExtractFileDir(GetReportProfilePath(True)))
-      + '*.*', faDirectory, Sr) = 0 then
-    begin
-      repeat
-        if (Sr.Name <> '.') and (Sr.Name <> '..') then
-          RepProfileCombo.Items.Add(Sr.Name);
-      until FindNext(Sr) <> 0;
-    end;
-    FindClose(Sr);
-  end;
-
 var
   I: Integer;
 begin
@@ -243,7 +255,7 @@ begin
    RepAutoSaveEdt.Text := ReportOptions.AutoSaveDir;
    UseDefBrowserChk.Checked := ReportOptions.UseDefaultBrowser;
 
-   ReadProfileNames;
+   ReadProfileNames(RepProfileCombo.Items);
    I := RepProfileCombo.Items.IndexOf(ReportOptions.Profile);
    if I < 0 then
      I := RepProfileCombo.Items.IndexOf(sDefaultProfileName);
@@ -271,27 +283,62 @@ begin
   ShellExecute(0, nil, PChar(GetSelectedProfilePath + sRepFooterFileName), nil, nil, SW_NORMAL);
 end;
 
+const
+  InvalidFileNameCharsCount = 8;
+  InvalidFileNameChars: array[0..InvalidFileNameCharsCount] of Char = ('\','/',
+    ':','?','*','"','<','>','|');
+
+function CheckInvalidFileNameChars(const S: string): Boolean;
+var
+  C: Integer;
+begin
+  for C := 0 to InvalidFileNameCharsCount do
+  begin
+    Result := Pos(InvalidFileNameChars[C], S) > 0;
+    if Result then
+      Break;
+  end;
+end;
+
+procedure CheckValidProfileName(const S: string);
+begin
+  if (S = '') or (S = '.') or (S = '..') then
+    Abort;
+  if CheckInvalidFileNameChars(S) then
+  begin
+    ErrorDlg('Un nombre de perfil no puede contener ninguno de los siguientes caracteres: %s',
+      [InvalidFileNameChars]);
+    Abort;
+  end;
+end;
+
 procedure TRepOptionsFrm.Button4Click(Sender: TObject);
 var
   S: string;
-  I: Integer;
+  SaveItemIndex, I: Integer;
 begin
   S := '';
   if InputQuery('Nuevo perfil de estilo', 'Escriba el nombre del nuevo perfil:',
     S) then
   begin
-      if S = '' then
-        Exit;
-        
+      CheckValidProfileName(S);
       I := RepProfileCombo.Items.IndexOf(S);
       if I < 0 then
       begin
-        RepProfileCombo.ItemIndex := RepProfileCombo.Items.Add(S);
-       CopyFile(GetReportProfilePath(True) + sRepStyleSheetFileName ,
+       SaveItemIndex := RepProfileCombo.ItemIndex;
+       RepProfileCombo.ItemIndex := RepProfileCombo.Items.Add(S);
+       if not DirectoryExists(GetSelectedProfilePath) then
+       begin
+         ErrorDlg('No se pudo crear el perfil %s', [S]);
+         RepProfileCombo.Items.Delete(RepProfileCombo.ItemIndex);
+         RepProfileCombo.ItemIndex := SaveItemIndex;
+         Exit;
+       end;
+       CopyFile(GetReportProfilePath(sDefaultProfileName) + sRepStyleSheetFileName ,
          GetSelectedProfilePath + sRepStyleSheetFileName , True);
-       CopyFile(GetReportProfilePath(True) + sRepHeaderFileName,
+       CopyFile(GetReportProfilePath(sDefaultProfileName) + sRepHeaderFileName,
          GetSelectedProfilePath + sRepHeaderFileName, True);
-       CopyFile(GetReportProfilePath(True) + sRepFooterFileName,
+       CopyFile(GetReportProfilePath(sDefaultProfileName) + sRepFooterFileName,
          GetSelectedProfilePath + sRepFooterFileName, True);
       end else
         RepProfileCombo.ItemIndex := I;
@@ -330,6 +377,37 @@ begin
      end;
   end else
      ErrorDlg('No se permite borrar el perfil por defecto');
+end;
+
+procedure TRepOptionsFrm.Button6Click(Sender: TObject);
+var
+  S: string;
+  I: Integer;
+begin
+  if RepProfileCombo.ItemIndex = RepProfileCombo.Items.IndexOf(sDefaultProfileName) then
+  begin
+    ErrorDlg('No se puede cambiar el nombre del perfil por defecto');
+    Exit;
+  end;
+
+  S := RepProfileCombo.Items[RepProfileCombo.ItemIndex];
+  if InputQuery('Cambiar nombre de perfil de estilo', 'Escriba el nuevo nombre del perfil:',
+    S) then
+  begin
+    CheckValidProfileName(S);
+    I := RepProfileCombo.Items.IndexOf(S);
+    if I < 0 then
+    begin
+      if RenameFile(ExcludeTrailingPathDelimiter(GetSelectedProfilePath),
+       ExtractFilePath(ExcludeTrailingPathDelimiter(GetSelectedProfilePath)) + S) then
+      begin
+        RepProfileCombo.Items[RepProfileCombo.ItemIndex] := S;
+        RepProfileCombo.ItemIndex := RepProfileCombo.Items.IndexOf(S);
+      end else
+        ErrorDlg('Error al cambiar el nombre del perfil');
+    end else if I <> RepProfileCombo.ItemIndex then
+      ErrorDlg('Ya existe un perfil con el nombre %s', [S]);
+  end;
 end;
 
 end.

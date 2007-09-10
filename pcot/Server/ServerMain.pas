@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.44 2007/09/07 01:21:49 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.45 2007/09/07 19:31:21 ranametal Exp $ }
 
 interface
 
@@ -2026,6 +2026,7 @@ begin
       aTitle := Format('Reporte diario para las fechas del %s al %s',
         [DateToStr(StartDate), DateToStr(EndDate)]);
 
+      StyleProfile := SelectDateRangeLastSelectedProfile;
       Generate(aTitle);
       CloseFileStream;
       Show;
@@ -2048,6 +2049,7 @@ begin
       aTitle := Format('Reporte mensual para los meses de %s a %s',
         [FormatDateTime('mmmm yyyy', StartDate), FormatDateTime('mmmm yyyy', EndDate)]);
 
+      StyleProfile := SelectDateRangeLastSelectedProfile;
       Generate(aTitle);
       CloseFileStream;
       Show;
@@ -2070,6 +2072,7 @@ begin
       aTitle := Format('Reporte anual para los a&ntilde;os de %d a %d',
         [YearOf(StartDate), YearOf(EndDate)]);
 
+      StyleProfile := SelectDateRangeLastSelectedProfile;  
       Generate(aTitle);
       CloseFileStream;
       Show;

@@ -3,7 +3,7 @@ object RepOptionsFrm: TRepOptionsFrm
   Top = 114
   BorderStyle = bsDialog
   Caption = 'Opciones de reportes'
-  ClientHeight = 476
+  ClientHeight = 468
   ClientWidth = 428
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -18,8 +18,8 @@ object RepOptionsFrm: TRepOptionsFrm
   PixelsPerInch = 96
   TextHeight = 13
   object OkBtn: TButton
-    Left = 344
-    Top = 8
+    Left = 345
+    Top = 12
     Width = 75
     Height = 25
     Caption = 'Aceptar'
@@ -29,7 +29,7 @@ object RepOptionsFrm: TRepOptionsFrm
   end
   object CancelBtn: TButton
     Left = 344
-    Top = 40
+    Top = 48
     Width = 75
     Height = 25
     Cancel = True
@@ -109,46 +109,53 @@ object RepOptionsFrm: TRepOptionsFrm
   object GroupBox3: TGroupBox
     Left = 8
     Top = 240
-    Width = 321
-    Height = 225
+    Width = 409
+    Height = 217
     Caption = 'Perfiles de estilo'
     TabOrder = 4
     object Label1: TLabel
-      Left = 8
+      Left = 16
       Top = 88
       Width = 72
       Height = 13
       Caption = 'Hojas de estilo:'
     end
     object Label2: TLabel
-      Left = 8
+      Left = 16
       Top = 128
-      Width = 151
-      Height = 41
+      Width = 201
+      Height = 33
       AutoSize = False
       Caption = 
         'Cabecera, texto que se inserta al principio del cuerpo del repor' +
-        'te'
+        'te:'
       WordWrap = True
     end
     object Label3: TLabel
-      Left = 8
-      Top = 184
-      Width = 151
+      Left = 16
+      Top = 168
+      Width = 201
       Height = 33
       AutoSize = False
-      Caption = 'Pie, Texto que se inserta al final del cuerpo del reporte'
+      Caption = 'Pie, Texto que se inserta al final del cuerpo del reporte:'
       WordWrap = True
     end
     object Label4: TLabel
-      Left = 8
+      Left = 16
       Top = 24
       Width = 26
       Height = 13
       Caption = 'Perfil:'
     end
+    object Bevel1: TBevel
+      Left = 16
+      Top = 64
+      Width = 380
+      Height = 9
+      Shape = bsTopLine
+    end
     object Button1: TButton
-      Left = 168
+      Left = 232
       Top = 88
       Width = 145
       Height = 25
@@ -157,7 +164,7 @@ object RepOptionsFrm: TRepOptionsFrm
       OnClick = Button1Click
     end
     object Button2: TButton
-      Left = 168
+      Left = 232
       Top = 128
       Width = 145
       Height = 25
@@ -166,8 +173,8 @@ object RepOptionsFrm: TRepOptionsFrm
       OnClick = Button2Click
     end
     object Button3: TButton
-      Left = 168
-      Top = 184
+      Left = 232
+      Top = 168
       Width = 145
       Height = 25
       Caption = 'Editar pie'
@@ -175,7 +182,7 @@ object RepOptionsFrm: TRepOptionsFrm
       OnClick = Button3Click
     end
     object RepProfileCombo: TComboBox
-      Left = 48
+      Left = 56
       Top = 24
       Width = 121
       Height = 21
@@ -185,7 +192,7 @@ object RepOptionsFrm: TRepOptionsFrm
       TabOrder = 3
     end
     object Button4: TButton
-      Left = 176
+      Left = 184
       Top = 24
       Width = 65
       Height = 25
@@ -194,13 +201,22 @@ object RepOptionsFrm: TRepOptionsFrm
       OnClick = Button4Click
     end
     object Button5: TButton
-      Left = 248
+      Left = 336
       Top = 24
       Width = 65
       Height = 25
       Caption = 'Borrar'
       TabOrder = 5
       OnClick = Button5Click
+    end
+    object Button6: TButton
+      Left = 256
+      Top = 24
+      Width = 73
+      Height = 25
+      Caption = 'Renombrar...'
+      TabOrder = 6
+      OnClick = Button6Click
     end
   end
 end

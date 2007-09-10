@@ -30,6 +30,8 @@ type
     Label3: TLabel;
     Label4: TLabel;
     Ano22ComboBox: TComboBox;
+    RepProfileCombo: TComboBox;
+    Label5: TLabel;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
   private
@@ -40,6 +42,7 @@ type
 
 var
   SelectDateRangeFrm: TSelectDateRangeFrm;
+  SelectDateRangeLastSelectedProfile: string;
 
 function SeletDateRange(const SelectType: TSelectType; var
   StartDate, EndDate: TDateTime): Boolean;
@@ -47,7 +50,7 @@ function SeletDateRange(const SelectType: TSelectType; var
 implementation
 
 uses
-  UModulo, DateUtils;
+  UModulo, DateUtils, URepOptions;
 
 {$R *.dfm}
 
@@ -106,6 +109,7 @@ begin
             EndDate := EndOfAMonth(StrToInt(Ano22ComboBox.Items[Ano22ComboBox.ItemIndex]), 12);
           end;
       end;
+      SelectDateRangeLastSelectedProfile := RepProfileCombo.Items[RepProfileCombo.ItemIndex];;
     end;
   finally
     Free;
@@ -150,6 +154,7 @@ procedure TSelectDateRangeFrm.FormCreate(Sender: TObject);
 begin
   DatePicker1.Date := Date - 7;
   DatePicker2.Date := Date;
+  RepProfileCombo.ItemIndex := ReadProfileNames(RepProfileCombo.Items);
 end;
 
 procedure TSelectDateRangeFrm.FormDestroy(Sender: TObject);

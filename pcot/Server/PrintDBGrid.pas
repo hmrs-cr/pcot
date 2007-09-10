@@ -28,7 +28,7 @@ unit PrintDBGrid;
  *
  *)
 
-{ $Id: PrintDBGrid.pas,v 1.3 2007/06/18 23:23:28 ranametal Exp $ }
+{ $Id: PrintDBGrid.pas,v 1.4 2007/09/07 19:31:21 ranametal Exp $ }
 
 interface
 
@@ -103,7 +103,7 @@ function GetPrintClass(const I: Integer): TPrintDBGridClass;
 procedure RegisterPrintClasses(PrintDBGridClasses: array of TPrintDBGridClass);
 procedure RegisterPrintClass(PrintDBGridClass: TPrintDBGridClass);
 procedure UnregisterPrintClass(PrintDBGridClass: TPrintDBGridClass);
-function GetStyleSheet: string;
+function GetStyleSheet(const ProfileName: string = ''): string;
 implementation
 uses
 {$IFDEF LINUX}
@@ -306,9 +306,9 @@ begin
   ShowURL('file://' + FFileName);
 end;
 
-function GetStyleSheet: string;
+function GetStyleSheet(const ProfileName: string = ''): string;
 begin
-  Result := GetFileText(GetStyleSheetFileName);
+  Result := GetFileText(GetStyleSheetFileName(ProfileName));
   if Result = '' then
     Result :=
       '  <style type="text/css" title="Screen">' + sLineBreak +

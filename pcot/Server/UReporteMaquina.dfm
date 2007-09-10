@@ -3,7 +3,7 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
   Top = 224
   BorderStyle = bsDialog
   Caption = 'Imprimir reporte por maquina'
-  ClientHeight = 261
+  ClientHeight = 306
   ClientWidth = 325
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -17,6 +17,13 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
   OnDestroy = FormDestroy
   PixelsPerInch = 96
   TextHeight = 13
+  object Label4: TLabel
+    Left = 8
+    Top = 272
+    Width = 68
+    Height = 13
+    Caption = 'Perfil de estilo:'
+  end
   object ReportDatesGroupBox: TGroupBox
     Left = 8
     Top = 8
@@ -43,14 +50,14 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
       Top = 48
       Width = 100
       Height = 21
-      Date = 38483.562751898150000000
+      Date = 38483.653964120370000000
     end
     object DatePicker2: THMDatePicker
       Left = 8
       Top = 112
       Width = 100
       Height = 21
-      Date = 38483.562752083340000000
+      Date = 38483.653964120370000000
     end
     object TimePicker1: TDateTimePicker
       Left = 115
@@ -115,7 +122,7 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
       Width = 221
       Height = 160
       Align = alClient
-      Date = 39331.562752083340000000
+      Date = 39331.653964120370000000
       TabOrder = 0
     end
   end
@@ -137,5 +144,15 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
     Caption = 'Incluir tabla de resumen'
     Enabled = False
     TabOrder = 6
+  end
+  object RepProfileCombo: TComboBox
+    Left = 112
+    Top = 272
+    Width = 121
+    Height = 21
+    Style = csDropDownList
+    ItemHeight = 13
+    Sorted = True
+    TabOrder = 7
   end
 end

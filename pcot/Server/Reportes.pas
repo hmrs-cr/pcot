@@ -14,6 +14,7 @@ type
     FEndTime: TDateTime;
     FFileStream: TFileStream;
     FQuery: TZReadOnlyQuery;
+    FStyleProfile: string;
     procedure WriteToFile(const S: string); overload;
     procedure WriteToFile(const S: string; Params: array of const); overload;
     procedure WriteHeader(const Title: string);
@@ -24,6 +25,7 @@ type
     property EndDate: TDateTime read FEndDate write FEndDate;
     property StartTime: TDateTime read FStartTime write FStartTime;
     property EndTime: TDateTime read FEndTime write FEndTime;
+    property StyleProfile: string read FStyleProfile write FStyleProfile;
 
     constructor Create(const AFileName: string = ''); virtual;
     destructor Destroy; override;
@@ -100,6 +102,7 @@ begin
     FFileName := IncludeTrailingPathDelimiter(ReportOptions.AutoSaveDir) + 'report.html'
   else
     FFileName := AFileName;
+  FStyleProfile := ReportOptions.Profile;  
   FStartTime := -1;
   FEndTime := -1;
   FFileStream := TFileStream.Create(FFileName, fmCreate);
@@ -134,14 +137,14 @@ end;
 
 procedure TPCOTReport.WriteFooter;
 begin
-  WriteToFile('%s</body></html>', [GetFileText(GetFooterFileName)]);
+  WriteToFile('%s</body></html>', [GetFileText(GetFooterFileName(FStyleProfile))]);
 end;
 
 procedure TPCOTReport.WriteHeader(const Title: string);
 begin
   WriteToFile('<html><header><title>%s</title>%s</header>',
-    [Title, GetStyleSheet]);
-  WriteToFile('<body>%s<h1>%s</h1>', [GetFileText(GetHeaderFileName), Title]);
+    [Title, GetStyleSheet(FStyleProfile)]);
+  WriteToFile('<body>%s<h1>%s</h1>', [GetFileText(GetHeaderFileName(FStyleProfile)), Title]);
 end;
 
 procedure TPCOTReport.WriteToFile(const S: string; Params: array of const);
@@ -188,9 +191,9 @@ var
     else
       DetailPageFileName := '';
     if DetailPageFileName <> '' then
-      Result := Format('<a href="%s"><b>%s</b></a>', [DetailPageFileName, Hostname])
+      Result := Format('<a href="%s">%s</a>', [DetailPageFileName, Hostname])
     else
-      Result := '<b>' + Hostname + '</b>';
+      Result := Hostname;
   end;
 
 begin
@@ -200,7 +203,7 @@ begin
     (not FSinglePage) then
   begin
     WriteToFile('<table class=summarytable><tr class=summaryrow><th class=ByMachineReportH1>M&aacute;quina</th><th class=ByMachineReportH2>Tiempo de uso</th>' +
-      '<th class=ByMachineReportH3>Monto recaudado</th><th class=ByMachineReportH4>Monto recaudado por ventas</th><th class=ByMachineReportH5>Total</th></tr>');
+      '<th class=ByMachineReportH3>Monto recaudado</th><th class=ByMachineReportH4>Monto por ventas</th><th class=ByMachineReportH5>Total</th></tr>');
 
     GlobTotalTiempo := 0;
     GlobTotalRecaudadoTiempo := 0;
@@ -358,7 +361,7 @@ begin
   FQuery.First;
   while not FQuery.Eof do
   begin
-    WriteToFile('<tr class=detailyrow><td class=ByMachineReportDetailR1>%s</td><td class=ByMachineReportDetailR2>%s</td><td class=ByMachineReportDetailR3>%s</td><td class=ByMachineReportDetailR4>%s</td></tr>',
+    WriteToFile('<tr class=detailyrow><td class=ByMachineReportDetailC1>%s</td><td class=ByMachineReportDetailC2>%s</td><td class=ByMachineReportDetailC3>%s</td><td class=ByMachineReportDetailC4>%s</td></tr>',
       [FQuery.FieldByName('Fecha').DisplayText,
       FQuery.FieldByName('Hora').DisplayText,
       SecToStr(FQuery.FieldByName('TiempoUso').AsInteger),
