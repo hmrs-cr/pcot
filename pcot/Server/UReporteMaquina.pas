@@ -92,12 +92,12 @@ begin
     StyleProfile := RepProfileCombo.Items[RepProfileCombo.ItemIndex];
 
     Generate(aTitle);
-    aTitle := FileName;
+    CloseFileStream;
+    Show;
   finally
     Free;
   end;
-  ShowURL(aTitle);
-  ModalREsult := mrOk;
+  ModalResult := mrOk;
 end;
 
 var

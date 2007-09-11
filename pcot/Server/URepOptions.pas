@@ -183,7 +183,7 @@ begin
   ReportOptions.AutoSaveDir := ServerMainForm.UIConfig.ReadString(sRepConfSec,
     'AutoSaveDir', GetWorkPath + sReportsSubDir);
   ReportOptions.UseDefaultBrowser := ServerMainForm.UIConfig.ReadBool(sRepConfSec,
-    'UseDefaultBrowser', True);
+    'UseDefaultBrowser', False);
   ReportOptions.Profile := ServerMainForm.UIConfig.ReadString(sRepConfSec,
     'Profile', sDefaultProfileName);
 end;

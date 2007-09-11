@@ -1,0 +1,140 @@
+unit ReportCharts;
+
+interface
+uses
+  SysUtils, Classes, Graphics, TeeProcs, TeEngine, Chart, Series, Jpeg;
+
+type
+   TPCOTReportChart = class(TObject)
+   protected
+     FChart: TChart;
+   public
+     constructor Create;
+     destructor Destroy; override;
+     procedure SaveToStream(Stream: TStream);
+     procedure SaveToFile(const FileName: string);
+   end;
+
+   TPCOTVertBarsChart = class(TPCOTReportChart)
+  private
+    function GetBarSeries(Index: Integer): TBarSeries;
+    function GetCount: Integer;
+   protected
+     FSeriesList: TList;
+   public
+     function AddVertBarSeries(const ALabel: string): TBarSeries;
+     constructor Create;
+     destructor Destroy; override;
+
+     property BarSeries[Index: Integer]: TBarSeries read GetBarSeries; default;
+     property Count: Integer read GetCount;
+   end;
+
+implementation
+
+uses
+  Controls;
+
+
+{ TPCOTReportChart }
+
+destructor TPCOTReportChart.Destroy;
+begin
+  FChart.Free;
+  inherited Destroy;
+end;
+
+constructor TPCOTReportChart.Create;
+begin
+  FChart := TChart.Create(nil);
+  FChart.Width := 800;
+  FChart.Height := 200;
+  FChart.BackWall.Brush.Color := clWhite;
+  FChart.BackWall.Color := clWhite;
+  FChart.BottomWall.Brush.Color := clWhite;
+  FChart.BottomWall.Brush.Style := bsClear;
+  FChart.Gradient.EndColor := clWhite;
+  FChart.Gradient.Visible := True;
+  FChart.LeftWall.Brush.Color := clWhite;
+  FChart.LeftWall.Brush.Style := bsClear;
+  FChart.BackColor := clWhite;
+  FChart.View3D := False;
+  FChart.LeftAxis.AxisValuesFormat := CurrencyString + '##.###.###,##';
+end;
+
+procedure TPCOTReportChart.SaveToStream(Stream: TStream);
+var
+  Bmp: TBitmap;
+  Jpg: TJpegImage;
+begin
+  Bmp := TBitmap.Create;
+  try
+    Bmp.Width := FChart.Width;
+    Bmp.Height := FChart.Height;
+    FChart.Draw(Bmp.Canvas, Bmp.Canvas.ClipRect);
+
+    Jpg := TJPEGImage.Create;
+    try
+      Jpg.Assign(Bmp);
+      FreeAndNil(Bmp); // <-- Libera memoria cuanto antes
+      Jpg.SaveToStream(Stream);
+    finally
+      Jpg.Free;
+    end;
+  finally
+    Bmp.Free;
+  end;
+end;
+
+procedure TPCOTReportChart.SaveToFile(const FileName: string);
+var
+  FileStream: TFileStream;
+begin
+  FileStream := TFileStream.Create(FileName, fmCreate);
+  try
+    SaveToStream(FileStream);
+  finally
+    FileStream.Free;
+  end;
+end;
+
+{ TPCOTVertBarsChart }
+
+function TPCOTVertBarsChart.AddVertBarSeries(const ALabel: string): TBarSeries;
+begin
+  Result := TBarSeries.Create(FChart);
+  Result.Title := ALabel;
+  Result.ParentChart := FChart;
+  Result.ColorEachPoint := False;
+  Result.Marks.Visible := False;
+  Result.BarStyle := bsRectGradient;
+  FSeriesList.Add(Result);
+end;
+
+constructor TPCOTVertBarsChart.Create;
+begin
+  inherited Create;
+  FSeriesList := TList.Create;
+end;
+
+destructor TPCOTVertBarsChart.Destroy;
+var
+  C: Integer;
+begin
+  for C := 0 to FSeriesList.Count - 1 do
+    TBarSeries(FSeriesList[C]).Free;
+  FSeriesList.Free;
+  inherited Destroy;
+end;
+
+function TPCOTVertBarsChart.GetBarSeries(Index: Integer): TBarSeries;
+begin
+  Result := TBarSeries(FSeriesList[Index]);
+end;
+
+function TPCOTVertBarsChart.GetCount: Integer;
+begin
+  Result := FSeriesList.Count;
+end;
+
+end.

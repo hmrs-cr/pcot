@@ -2,7 +2,8 @@ unit Reportes;
 
 interface
 uses
-  Windows, SysUtils, Variants, Classes, Forms, ZAbstractRODataset, DB, ZDataset;
+  Windows, SysUtils, Variants, Classes, Graphics, Forms, ZAbstractRODataset, DB,
+  ZDataset, ReportCharts;
 
 type
   TPCOTReport = class(TObject)
@@ -15,10 +16,13 @@ type
     FFileStream: TFileStream;
     FQuery: TZReadOnlyQuery;
     FStyleProfile: string;
+    FChart: TPCOTVertBarsChart;
+    FIncludeChart: Boolean;
     procedure WriteToFile(const S: string); overload;
     procedure WriteToFile(const S: string; Params: array of const); overload;
     procedure WriteHeader(const Title: string);
     procedure WriteFooter;
+    function GetChartFileName: string;
   public
     property FileName: string read FFileName;
     property StartDate: TDateTime read FStartDate write FStartDate;
@@ -26,6 +30,7 @@ type
     property StartTime: TDateTime read FStartTime write FStartTime;
     property EndTime: TDateTime read FEndTime write FEndTime;
     property StyleProfile: string read FStyleProfile write FStyleProfile;
+    property IncludeChart: Boolean read FIncludeChart write FIncludeChart;
 
     constructor Create(const AFileName: string = ''); virtual;
     destructor Destroy; override;
@@ -61,7 +66,7 @@ type
 
   TReportByDates = class(TPCOTReport)
   protected
-    FMontoTotalVentas, FMontoTotalVentasNeto,
+    FTotalMontoHoras, FMontoTotalVentas, FMontoTotalVentasNeto,
     FMontoTotalHorasNeto, FMontoTotalNeto: Double;
     FHorasTotalNeto: Cardinal;
     FTempQuery: TZReadOnlyQuery;
@@ -89,10 +94,14 @@ type
     procedure Generate(const Title: string = ''); override;
   end;
 
+const
+  sChartFileName = 'chart.jpg';
+
 implementation
 uses
   Utils, UModulo, ShellAPI, ServerMain, PrintDBGrid, Labs, ComCtrls,
-  ClientObject, DateUtils, Types, URepOptions;
+  ClientObject, DateUtils, Types, URepOptions, Series, TeEngine, Controls,
+  UWebBrowserFrm;
 
 { TPCOTReport }
 
@@ -108,10 +117,12 @@ begin
   FFileStream := TFileStream.Create(FFileName, fmCreate);
   FQuery := TZReadOnlyQuery.Create(nil);
   FQuery.Connection := Modulo.DBConnection;
+  FChart := TPCOTVertBarsChart.Create;
 end;
 
 destructor TPCOTReport.Destroy;
 begin
+  FChart.Free;
   FQuery.Free;
   FFileStream.Free;
   inherited Destroy;
@@ -127,7 +138,7 @@ begin
   if ReportOptions.UseDefaultBrowser then
     ShowURL(FFileName)
   else
-    raise Exception.Create('No implementado');
+    PrintPreviewDoc(FFileName);
 end;
 
 procedure TPCOTReport.WriteToFile(const S: string);
@@ -157,6 +168,11 @@ begin
   FreeAndNil(FFileStream);
 end;
 
+function TPCOTReport.GetChartFileName: string;
+begin
+  Result := ExtractFilePath(FFileName) + sChartFileName;
+end;
+
 { TPCOTByMachineReport }
 
 function GenWhereDateBetweenClause(const StartDate, StartTime,
@@ -174,7 +190,6 @@ procedure TPCOTByMachineReport.Generate(const Title: string);
 var
   C: Integer;
   Client: TClient;
-
 
   TiempoUsoStr: string;
   TotalRecaudadoTiempo, TotalRecaudadVentas, TotalNeto: Double;    
@@ -196,6 +211,8 @@ var
       Result := Hostname;
   end;
 
+var
+  PorTiempoSeries, PorVentasSeries: TBarSeries;
 begin
   WriteHeader(Title);
 
@@ -209,6 +226,11 @@ begin
     GlobTotalRecaudadoTiempo := 0;
     GlobTotalRecaudadVentas := 0;
     GlobTotalNeto := 0;
+
+    PorTiempoSeries := FChart.AddVertBarSeries('Monto horas');
+    PorTiempoSeries.SeriesColor := clRed;
+    PorVentasSeries := FChart.AddVertBarSeries('Monto por ventas');
+    PorVentasSeries.SeriesColor := clBlue;
 
     for C := 0 to ClientList.Count - 1 do
     begin
@@ -236,14 +258,24 @@ begin
       TotalNeto := TotalRecaudadVentas + TotalRecaudadoTiempo;
       GlobTotalNeto := GlobTotalNeto + TotalNeto;
 
+      if TotalRecaudadoTiempo > 0 then
+      begin
+        PorTiempoSeries.AddBar(TotalRecaudadoTiempo, Client.HostName, clTeeColor);
+        PorVentasSeries.AddBar(TotalRecaudadVentas, Client.HostName, clTeeColor);
+      end;
+
       WriteToFile('<tr class=summaryrow><tr><td class=ByMachineReportC1>%s</td><td class=ByMachineReportC2>%s</td><td class=ByMachineReportC3>%s</td><td class=ByMachineReportC4>%s</td><td class=ByMachineReportC5>%s</td></tr>',
        [GetHostNameStr(Client.HostName), TiempoUsoStr, FormatCurr(TotalRecaudadoTiempo),
          FormatCurr(TotalRecaudadVentas), FormatCurr(TotalNeto)]);
+
     end;
     WriteToFile('<tr class=summaryrow><th class=ByMachineReportF1>Total:</th><th class=ByMachineReportF2>%s</th><th class=ByMachineReportF3>%s</th><th class=ByMachineReportF4>%s</th><th class=ByMachineReportF5>%s</th></tr>',
       [SecToStr(GlobTotalTiempo), FormatCurr(GlobTotalRecaudadoTiempo),
       FormatCurr(GlobTotalRecaudadVentas), FormatCurr(GlobTotalNeto)]);
     WriteToFile('</table><br>');
+
+    FChart.SaveToFile(GetChartFileName);
+    WriteToFile('<br><div align=center><img src="%s"</div>', [sChartFileName]);
   end;
 
   if FSinglePage and FPrintDetails then
@@ -444,9 +476,9 @@ end;
 
 procedure TReportByDates.SumTotalsFields;
 begin
-    FMontoTotalHorasNeto := FMontoTotalHorasNeto + FQuery.FieldByName('TotalMonto').AsFloat;
+    FMontoTotalHorasNeto := FMontoTotalHorasNeto + FTotalMontoHoras;
     FMontoTotalVentasNeto := FMontoTotalVentasNeto + FMontoTotalVentas;
-    FMontoTotalNeto := FMontoTotalNeto + (FMontoTotalVentas + FQuery.FieldByName('TotalMonto').AsFloat);
+    FMontoTotalNeto := FMontoTotalNeto + (FMontoTotalVentas + FTotalMontoHoras);
     FHorasTotalNeto := FHorasTotalNeto + Cardinal(FQuery.FieldByName('TotalHoras').AsInteger);
 end;
 
@@ -472,6 +504,8 @@ procedure TDailyReport.Generate(const Title: string);
        Result := 0;
    end;
 
+var
+  PorTiempoSeries, PorVentasSeries: TBarSeries;
 begin
   WriteHeader(Title);
 
@@ -492,15 +526,31 @@ begin
   FTempQuery.Open;
   ResetTotalsFields;
 
+  PorTiempoSeries := FChart.AddVertBarSeries('Monto horas');
+  PorTiempoSeries.SeriesColor := clRed;
+  PorVentasSeries := FChart.AddVertBarSeries('Monto por ventas');
+  PorVentasSeries.SeriesColor := clBlue;    
+
   while not FQuery.Eof do
   begin
     FMontoTotalVentas := GetMontoTotalVentas(FQuery.FieldByName('Fecha').AsDateTime);
+    FTotalMontoHoras := FQuery.FieldByName('TotalMonto').AsFloat;
+
     WriteToFile('<tr class=summaryrow><td class=ByDatesReportC1>%s</td><td class=ByDatesReportC2>%s</td><td class=ByDatesReportC3>%s</td><td class=ByDatesReportC4>%s</td><td class=ByDatesReportC5>%s</td></tr>',
       [FQuery.FieldByName('Fecha').DisplayText,
        SecToStr(FQuery.FieldByName('TotalHoras').AsInteger),
-       FormatCurr(FQuery.FieldByName('TotalMonto').AsFloat),
+       FormatCurr(FTotalMontoHoras),
        FormatCurr(FMontoTotalVentas),
-       FormatCurr(FMontoTotalVentas + FQuery.FieldByName('TotalMonto').AsFloat)]);
+       FormatCurr(FMontoTotalVentas + FTotalMontoHoras)]);
+
+
+    if FTotalMontoHoras > 0 then
+    begin
+      PorTiempoSeries.AddBar(FTotalMontoHoras,
+        FQuery.FieldByName('Fecha').DisplayText, clTeeColor);
+      PorVentasSeries.AddBar(FMontoTotalVentas,
+        FQuery.FieldByName('Fecha').DisplayText, clTeeColor);
+    end;
 
     SumTotalsFields;
     
@@ -512,6 +562,10 @@ begin
   WriteTableFooter;
 
   WriteToFile('</table>');
+
+  FChart.SaveToFile(GetChartFileName);
+  WriteToFile('<br><div align=center><img src="%s"</div>', [sChartFileName]);
+
   WriteFooter;
 end;
 
@@ -533,7 +587,9 @@ procedure TMonthlyReport.Generate(const Title: string);
       0, 0, 0, 0));
   end;
 
-
+var
+  PorTiempoSeries, PorVentasSeries: TBarSeries;
+  MesStr: string;
 begin
   WriteHeader(Title);
 
@@ -556,19 +612,34 @@ begin
   FQuery.Open;
   FTempQuery.Open;
   ResetTotalsFields;
+
+  PorTiempoSeries := FChart.AddVertBarSeries('Monto horas');
+  PorTiempoSeries.SeriesColor := clRed;
+  PorVentasSeries := FChart.AddVertBarSeries('Monto por ventas');
+  PorVentasSeries.SeriesColor := clBlue;
+  
   
   while not FQuery.Eof do
   begin
     FMontoTotalVentas := GetMontoTotalVentas(FQuery.FieldByName('Ano').AsString,
       FQuery.FieldByName('Mes').AsString);
-    WriteToFile('<tr class=summaryrow><td class=ByDatesReportC1>%s %s</td><td class=ByDatesReportC2>%s</td><td class=ByDatesReportC3>%s</td><td class=ByDatesReportC4>%s</td><td class=ByDatesReportC5>%s</td></tr>',
-      [GetMonthName(FQuery.FieldByName('Mes').AsInteger),
-       FQuery.FieldByName('Ano').AsString,
+    FTotalMontoHoras := FQuery.FieldByName('TotalMonto').AsFloat;
+    MesStr := GetMonthName(FQuery.FieldByName('Mes').AsInteger) + ' ' +
+      FQuery.FieldByName('Ano').AsString;
+    WriteToFile('<tr class=summaryrow><td class=ByDatesReportC1>%s</td><td class=ByDatesReportC2>%s</td><td class=ByDatesReportC3>%s</td><td class=ByDatesReportC4>%s</td><td class=ByDatesReportC5>%s</td></tr>',
+      [MesStr,
        SecToStr(FQuery.FieldByName('TotalHoras').AsInteger),
-       FormatCurr(FQuery.FieldByName('TotalMonto').AsFloat),
+       FormatCurr(FTotalMontoHoras),
        FormatCurr(FMontoTotalVentas),
-       FormatCurr(FMontoTotalVentas + FQuery.FieldByName('TotalMonto').AsFloat)]);
+       FormatCurr(FMontoTotalVentas + FTotalMontoHoras)]);
 
+
+    if FTotalMontoHoras > 0 then
+    begin
+      PorTiempoSeries.AddBar(FTotalMontoHoras, MesStr, clTeeColor);
+      PorVentasSeries.AddBar(FMontoTotalVentas, MesStr, clTeeColor);
+    end;
+       
     SumTotalsFields;
 
     FQuery.Next;
@@ -579,6 +650,9 @@ begin
   WriteTableFooter;
 
   WriteToFile('</table>');
+
+  FChart.SaveToFile(GetChartFileName);
+  WriteToFile('<br><div align=center><img src="%s"</div>', [sChartFileName]);
 
   WriteFooter;
 end;
@@ -595,6 +669,8 @@ procedure TYearlyReport.Generate(const Title: string);
        Result := 0;
   end;
 
+var
+  PorTiempoSeries, PorVentasSeries: TBarSeries;
 begin
   WriteHeader(Title);
 
@@ -617,15 +693,29 @@ begin
   FTempQuery.Open;
   ResetTotalsFields;
 
+  PorTiempoSeries := FChart.AddVertBarSeries('Monto horas');
+  PorTiempoSeries.SeriesColor := clRed;
+  PorVentasSeries := FChart.AddVertBarSeries('Monto por ventas');
+  PorVentasSeries.SeriesColor := clBlue;
+  
   while not FQuery.Eof do
   begin
     FMontoTotalVentas := GetMontoTotalVentas(FQuery.FieldByName('Ano').AsString);
+    FTotalMontoHoras := FQuery.FieldByName('TotalMonto').AsFloat;
     WriteToFile('<tr class=summaryrow><td class=ByDatesReportC1>%s</td><td class=ByDatesReportC2>%s</td><td class=ByDatesReportC3>%s</td><td class=ByDatesReportC4>%s</td><td class=ByDatesReportC5>%s</td></tr>',
       [FQuery.FieldByName('Ano').AsString,
        SecToStr(FQuery.FieldByName('TotalHoras').AsInteger),
-       FormatCurr(FQuery.FieldByName('TotalMonto').AsFloat),
+       FormatCurr(FTotalMontoHoras),
        FormatCurr(FMontoTotalVentas),
-       FormatCurr(FMontoTotalVentas + FQuery.FieldByName('TotalMonto').AsFloat)]);
+       FormatCurr(FMontoTotalVentas + FTotalMontoHoras)]);
+
+     if FTotalMontoHoras > 0 then
+    begin
+      PorTiempoSeries.AddBar(FTotalMontoHoras,
+        FQuery.FieldByName('Ano').DisplayText, clTeeColor);
+      PorVentasSeries.AddBar(FMontoTotalVentas,
+        FQuery.FieldByName('Ano').DisplayText, clTeeColor);
+    end;
 
     SumTotalsFields;
 
@@ -638,6 +728,8 @@ begin
 
   WriteToFile('</table>');
 
+  FChart.SaveToFile(GetChartFileName);
+  WriteToFile('<br><div align=center><img src="%s"</div>', [sChartFileName]);
 
   WriteFooter;
 end;

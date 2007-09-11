@@ -27,7 +27,7 @@ program pcots;
  ********************************************************************************
  *)
 
-{ $Id: pcots.dpr,v 1.4 2007/09/07 01:21:49 ranametal Exp $ }
+{ $Id: pcots.dpr,v 1.5 2007/09/07 19:31:21 ranametal Exp $ }
 
 {$I config.inc}
 
@@ -51,7 +51,9 @@ uses
   Reportes in 'Reportes.pas',
   UReporteMaquina in 'UReporteMaquina.pas' {ReporteMaquinaFrm},
   USelectDateRange in 'USelectDateRange.pas' {SelectDateRangeFrm},
-  URepOptions in 'URepOptions.pas' {RepOptionsFrm};
+  URepOptions in 'URepOptions.pas' {RepOptionsFrm},
+  ReportCharts in 'ReportCharts.pas',
+  UWebBrowserFrm in 'UWebBrowserFrm.pas' {WebBrowserFrm};
 
 {$R *.res}
 
