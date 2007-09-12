@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: client.nsi,v 1.3 2006/02/08 22:58:48 ranametal Exp $ }
+; { $Id: client.nsi,v 1.4 2006/02/28 19:46:16 ranametal Exp $ }
 
 !define HMPCOT_CLIENT
 !include "config.nsh"
@@ -116,6 +116,7 @@ invalid_pass:
 end:
   WriteINIStr "$INSTDIR\pcot.ini" "Server" "Host" "${SERVE_NAME_VAR}"
   WriteINIStr "$INSTDIR\pcot.ini" "Misc" "PwdMD5" "${PASSWORD_VAR}"
+  WriteINIStr "$INSTDIR\pcot.ini" "Misc" "PwdBlqMD5" "${PASSWORD_VAR}"
   WriteINIStr "$INSTDIR\pcot.ini" "Misc" "StartBloqued" "${STARTBLOQUED_VAR}"
 FunctionEnd
 
