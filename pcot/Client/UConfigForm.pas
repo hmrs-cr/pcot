@@ -30,7 +30,7 @@ unit UConfigForm;
  *   Actualmente solo se usa para Windows.
  *)
 
-{ $Id: UConfigForm.pas,v 1.2 2006/01/25 20:16:47 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.3 2007/06/26 01:33:01 ranametal Exp $ }
 
 interface
 
@@ -119,7 +119,7 @@ implementation
 {$ENDIF}
 
 uses
-  Utils, VisualUtils, UMain;
+  Utils, VisualUtils, ULockScreenFrm;
 
 function ConfigureDialog: Boolean;
 var
@@ -133,14 +133,14 @@ begin
   end;
   ConfigForm := TConfigForm.Create(Application);
   try
-    ConfigForm.ServerHostEdit.Text := ClientMainForm.Config.ReadString('Server', 'Host', '192.168.0.1');
-    DefaultServPort := ClientMainForm.Config.ReadInteger('Server', 'Port', 5121);
+    ConfigForm.ServerHostEdit.Text := LockScreenFrm.Config.ReadString('Server', 'Host', '192.168.0.1');
+    DefaultServPort := LockScreenFrm.Config.ReadInteger('Server', 'Port', 5121);
     ConfigForm.ServerPortEdit.Text := IntToStr(DefaultServPort);
     Result := ConfigForm.ShowModal = mrOK;
     if Result then
     begin
-      ClientMainForm.Config.WriteString('Server', 'Host', ConfigForm.ServerHostEdit.Text);
-      ClientMainForm.Config.WriteInteger('Server', 'Port',
+      LockScreenFrm.Config.WriteString('Server', 'Host', ConfigForm.ServerHostEdit.Text);
+      LockScreenFrm.Config.WriteInteger('Server', 'Port',
         StrToIntDef(ConfigForm.ServerPortEdit.Text, DefaultServPort));
     end;
   finally
@@ -240,9 +240,9 @@ procedure TConfigForm.AceptarBtnClick(Sender: TObject);
 
 begin
   FNewAdminPass := CheckPasswords(ClaveActualEdit, NuevaClaveEdit, ConfirNuevaClaveEdit,
-       ClientMainForm.MD5AdminPass);
+       LockScreenFrm.MD5AdminPass);
   FNewBlqPass := CheckPasswords(ClaveActualBlqEdit, NuevaClaveBlqEdit, ConfirNuevaClaveBlqEdit,
-    ClientMainForm.MD5BloqPass);
+    LockScreenFrm.MD5BloqPass);
   ModalResult := mrOk;
 end;
 
@@ -251,9 +251,9 @@ begin
   if ModalResult = mrOk then
   begin
     if FNewAdminPass <> '' then
-      ClientMainForm.Config.WriteString('Misc','PwdMD5', FNewAdminPass);
+      LockScreenFrm.Config.WriteString('Misc','PwdMD5', FNewAdminPass);
     if FNewBlqPass <> '' then
-      ClientMainForm.Config.WriteString('Misc','PwdBlqMD5', FNewBlqPass);
+      LockScreenFrm.Config.WriteString('Misc','PwdBlqMD5', FNewBlqPass);
   end;
 end;
 

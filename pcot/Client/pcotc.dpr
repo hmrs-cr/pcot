@@ -1,14 +1,23 @@
 program pcotc;
 
 uses
+  XPTheme,
+  ExceptionHandler,
   Forms,
   UTimer in 'UTimer.pas' {TimerFrm},
-  ULockScreenFrm in 'ULockScreenFrm.pas' {LockScreenFrm};
+  ULockScreenFrm in 'ULockScreenFrm.pas' {LockScreenFrm},
+  UConfigForm in 'UConfigForm.pas' {ConfigForm};
 
 {$R *.res}
 
 begin
   Application.Initialize;
-  Application.CreateForm(TLockScreenFrm, LockScreenFrm);
-  Application.Run;
+  try
+    Application.ShowMainForm := False;
+    Application.CreateForm(TLockScreenFrm, LockScreenFrm);
+    Application.Run;
+  except
+    Application.HandleException(Application);
+    Halt(1);
+  end;
 end.
