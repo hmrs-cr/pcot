@@ -117,9 +117,10 @@ begin
     Timer.Enabled then
       ClientMainForm.UnLockScreen;
   ClientMainForm.ReactivateRexecServer;
-
-  Top := 6;
-  Left := (Screen.Width - Width) div 2;  
+{$IFNDEF PCOT_USE_CLX}
+  if IsWindowVisible(Application.Handle) then
+    ShowWindow(Application.Handle, SW_HIDE);
+{$ENDIF}    
 end;
 
 procedure TTimerFrm.StartTimer(const Seconds: Cardinal;
@@ -198,6 +199,9 @@ procedure TTimerFrm.FormShow(Sender: TObject);
 begin
   Top := 6;
   Left := (Screen.Width - Width) div 2;
+{$IFNDEF PCOT_USE_CLX}
+  ShowWindow(Application.Handle, SW_HIDE);
+{$ENDIF}  
 end;
 
 procedure TTimerFrm.FormCreate(Sender: TObject);
@@ -253,8 +257,7 @@ begin
   FStatusFile.WriteBool(sStatusStatus, sStatusFreeTime, FFreeTime);
   FStatusFile.WriteInteger(sStatusStatus, sStatusTime, FSecondCount);
   FStatusFile.WriteInteger(sStatusStatus, sStatusAllowedTime, GetAllowedTime);
-  if ClientMainForm <> nil then
-     FStatusFile.WriteBool(sStatusStatus, sStatusRunning, not ClientMainForm.Visible);
+  FStatusFile.WriteBool(sStatusStatus, sStatusRunning, not ClientMainForm.Visible);
   FStatusFile.UpdateFile;
 end;
 
