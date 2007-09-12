@@ -1,0 +1,1244 @@
+unit ULockScreenFrm;
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
+  Dialogs, ExtCtrls, StdCtrls, IdTCPConnection, IdTCPClient, IdRemoteCMDClient,
+  IdRexec, IdBaseComponent, IdComponent, IdTCPServer, IdRemoteCMDServer,
+  IdRexecServer, IdContext, IniFiles, ActnList, Menus, ShellAPI, SyncObjs;
+
+const
+  WM_ICONTRAY = WM_USER + 1;
+  HM_PCOT_CTRL_COMMAND = WM_USER + 4;
+  HM_SHOUTDOW_WARNING = WM_USER + 6;
+  WH_KEYBOARD_LL = 13;
+  LLKHF_ALTDOWN = $20;
+
+  sMainClassName = 'HMPCOT-Client-9b6423b51352df091df1165c42eb074d';
+  sDefualtPassword = '202cb962ac59075b964b07152d234b70';
+
+type
+  TCtrlCommand = (hmcStartTimer, hmcReloadBackground, hmcShowTimer,
+     hmcFreezyScreen, hmcShowMessage, hmcClientGetStatus, hmcGetScreenShoot,
+     hmcRestartComputer, hmcPowerOffClient, hmcChangeClientBackGround,
+     hmcGetOSInfo, hmcGetVersion, hmcSetWallDesktopWallpaper);
+
+  TLockScreenFrm = class(TForm)
+    HostNameLabel: TLabel;
+    Image: TImage;
+    CopyRighLabel: TLabel;
+    RelockTimer: TTimer;
+    PasswordEdt: TEdit;
+    PasswordTimer: TTimer;
+    ActionList: TActionList;
+    ShowTimerCmd: TAction;
+    ExitCmd: TAction;
+    HideTimerCmd: TAction;
+    AboutCmd: TAction;
+    UnLockScreenCmd: TAction;
+    ConfigureCmd: TAction;
+    PopupMenu: TPopupMenu;
+    ShowTimerItem1: TMenuItem;
+    N2: TMenuItem;
+    N5: TMenuItem;
+    Configuracin1: TMenuItem;
+    N1: TMenuItem;
+    N4: TMenuItem;
+    N3: TMenuItem;
+    ExitItem: TMenuItem;
+    procedure RelockTimerTimer(Sender: TObject);
+    procedure FormMouseDown(Sender: TObject; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
+    procedure PasswordTimerTimer(Sender: TObject);
+    procedure PasswordEdtKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
+    procedure ShowTimerCmdExecute(Sender: TObject);
+    procedure ExitCmdExecute(Sender: TObject);
+    procedure HideTimerCmdExecute(Sender: TObject);
+    procedure AboutCmdExecute(Sender: TObject);
+    procedure UnLockScreenCmdExecute(Sender: TObject);
+    procedure ConfigureCmdExecute(Sender: TObject);
+  private
+    FScreenSaverActive: Boolean;
+    FScreenFreezed: Boolean;
+    FScreenLocked: Boolean;
+    FPasswordTimer: Integer;
+    FCanClose: Boolean;
+    FCtrlCmdStr: string;
+    FLastPostCtrlCmdResult: string;
+    FRexecServer: TIdRexecServer;
+    FRexec: TIdRexec;
+    FConfig: TIniFile;
+    FForceClose: Boolean;
+    FNotifyIconData: TNotifyIconData;
+    FAllowEndSession: Boolean;
+    FMachineShutDown: Boolean;
+    FCriticalSection: TCriticalSection;
+    FOldCursorPos: TPoint;
+    FHookKeyBoardHandle: HHOOK;
+
+    procedure FormDestroy(Sender: TObject);
+    procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+
+    procedure HMShoutdowWarning(var Msg: TMessage); message HM_SHOUTDOW_WARNING;
+    procedure WMQueryEndSession(var Msg: TWMQueryEndSession); message WM_QUERYENDSESSION;
+    procedure AcomodateBackground;
+    procedure LoadDefaultBackground;
+
+    procedure StopPasswordTimer;
+    procedure StartPasswordTimer;
+
+    procedure HMPCORCtrlCommand(var Msg: TMessage); message HM_PCOT_CTRL_COMMAND;
+    procedure WMIconTray(var Msg: TMessage); message WM_ICONTRAY;
+
+    procedure AddRemoveNotifyIcon(const Add: Boolean);
+
+    procedure RexecServerCommand(AThread: TIdContext;
+      AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
+
+    procedure ResetOldCursorPos;
+    function IsOldCursorPosValid: Boolean;
+    procedure ApplicationException(Sender: TObject; E: Exception);
+  protected
+    procedure CreateParams(var Params: TCreateParams); override;
+  public
+    property ScreenFreezed: Boolean read FScreenFreezed write FScreenFreezed;
+    property ScreenLocked: Boolean read FScreenLocked write FScreenLocked;
+    property LastPostCtrlCmdResult: string read FLastPostCtrlCmdResult;
+    property Config: TIniFile read FConfig;
+
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    procedure LockScreen(const LoadDefaultBackgraund: Boolean = True);
+    procedure UnLockScreen;
+    procedure ReloadBackground;
+
+    procedure ShowHideTimer(const Show: Boolean);
+
+
+    // Prosesa un comando en formato de cadena de caracteres y ejecuta su
+    // equivalente en PostCtrlCommand o ExecCtrlCommand
+    function ProcessCtrlStrCommand(const CommandLine: string): string;
+
+    // Ejecuta ExecCtrlCommand y retorna de inmediato el resultado de
+    // ExecCtrlCommand se guarda en FCtrlCmdStr.
+    // Esto es util si se va ejecutar comandos que interactuen con la GUI
+    // y que sean ejecutos desde un hilo de ejecucion diferente al de la GUI
+    procedure PostCtrlCommand(const Command: TCtrlCommand;
+      CommandData: Integer = 0; const CommandStr: string = '');
+
+    // Ejecuta el comando especificado por el parametro command
+    function ExecCtrlCommand(const Command: TCtrlCommand;
+      const CommandData: Integer = 0; const CommandStr: string = ''): string;
+
+    // Envia al servidor el comando especificado y retorna la respuesta del
+    // servidor  
+    function ExecRexecCommand(const Command: string): string;
+
+    procedure CheckAdminPassword;
+
+    function MD5AdminPass: string;
+    function MD5BloqPass: string;
+
+    function GetStatusFromServer: string;
+
+    procedure ActivateRexecServer;
+    procedure ReactivateRexecServer;
+  end;
+
+var
+  LockScreenFrm: TLockScreenFrm;
+
+const
+  InvalidPoint = -6;
+  ifNormalSizeCenter = 0;
+  ifNormalSize = 1;
+  ifStretch = 2;
+  ifFitToScreen = 3;
+
+
+  // Parametros para el comando hmcStartTimer
+  stcNormalStartTimer = 0;
+  stcContinueFreeTimer = 1;
+  stcContinueCountDown = 3;
+  stcStopTimer = 4;
+  // Parametros genericos
+  stcFalse = 0;
+  stcTrue = 1;
+
+  DefaultCommandData = 0;
+
+  sErr = '!ERR:';
+  ErrL = Length(sErr);
+
+implementation
+
+uses
+  Utils, VisualUtils, IdStack, UTimer, Commands, PNGImage, Jpeg, IdCoderMIME,
+  IdStreamVCL, IdSocketHandle, SysInfoUtils, ExceptionHandler;
+
+{$R *.dfm}
+
+{ Utils }
+
+type
+  tagKBDLLHOOKSTRUCT = packed record
+  vkCode: DWORD;
+  scanCode: DWORD;
+  flags: DWORD;
+  time: DWORD;
+  dwExtraInfo: DWORD;
+  end;
+  KBDLLHOOKSTRUCT = tagKBDLLHOOKSTRUCT;
+  PKBDLLHOOKSTRUCT = ^KBDLLHOOKSTRUCT;
+
+
+function LowLevelKeyboardProc(nCode: Integer;  wParam: WPARAM;
+  lParam: LPARAM): LRESULT stdcall;
+var
+  P: PKBDLLHOOKSTRUCT;
+  AltF4Pressed: Boolean;
+begin
+  if nCode < 0 then
+  begin
+    Result := CallNextHookEx(LockScreenFrm.FHookKeyBoardHandle, nCode, wParam, lParam);
+    Exit;
+  end;
+
+  AltF4Pressed := False;
+  P := PKBDLLHOOKSTRUCT (lParam);
+  case wParam of
+    WM_KEYDOWN,
+    WM_SYSKEYDOWN,
+    WM_KEYUP,
+    WM_SYSKEYUP:
+      AltF4Pressed := (p.vkCode = VK_F4) and ((p.flags and LLKHF_ALTDOWN) <> 0);
+  end;
+
+  if (not AltF4Pressed) or (LockScreenFrm <> nil) and (LockScreenFrm.PasswordTimer.Enabled) or
+    (not LockScreenFrm.Visible) then
+  begin
+    Result := 0
+  end else
+  begin
+    Result := 1;
+  end;
+end;
+
+procedure SetStreamAsDesktopWallPaper(Stream: TStream);
+var
+  Graphic: TGraphic;
+  Bitmap: TBitmap;
+  X, Y: Integer;
+begin
+  if StreamIsPNGImage(Stream) then
+    Graphic := TPNGObject.Create
+  else
+    Graphic := TJPEGImage.Create;
+  try
+    Graphic.LoadFromStream(Stream);
+    Bitmap := TBitmap.Create;
+    try
+      X := Screen.Width;
+      Y := Screen.Height;
+      if Graphic.Width > Graphic.Height then
+        Y := MulDiv(Graphic.Height, X, Graphic.Width)
+      else
+        X := MulDiv(Graphic.Width, Y, Graphic.Height);
+
+      Bitmap.Height := Screen.Height;
+      Bitmap.Width := Screen.Width;
+      Bitmap.Canvas.StretchDraw(Rect((Screen.Width - X) div 2, (Screen.Height - Y) div 2, X, Y), Graphic);
+      Bitmap.SaveToFile(GetWorkPath + 'wallpaper.bmp');
+    finally
+      Bitmap.Free;
+    end;
+  finally
+    Graphic.Free;
+  end;
+  SystemParametersInfo(SPI_SETDESKWALLPAPER, 0, PChar(GetWorkPath + 'wallpaper.bmp'),
+    SPIF_UPDATEINIFILE or SPIF_SENDCHANGE);
+end;
+
+function RestartComputer(PowerOff: Boolean): Boolean;
+{ Restarts the computer. The function will NOT return if it is successful,
+  since Windows kills the process immediately after sending it a WM_ENDSESSION
+  message. }
+var
+  Token: THandle;
+  TokenPriv: TTokenPrivileges;
+  Flags, Rl: Cardinal;
+const
+  SE_SHUTDOWN_NAME = 'SeShutdownPrivilege';  { don't localize }
+begin
+  if Win32Platform = VER_PLATFORM_WIN32_NT then
+  begin
+    if not OpenProcessToken(GetCurrentProcess, TOKEN_ADJUST_PRIVILEGES or
+      TOKEN_QUERY, Token ) then
+    begin
+      Result := False;
+      Exit;
+    end;
+
+    LookupPrivilegeValue(nil, SE_SHUTDOWN_NAME, TokenPriv.Privileges[0].Luid);
+
+    TokenPriv.PrivilegeCount := 1;
+    TokenPriv.Privileges[0].Attributes := SE_PRIVILEGE_ENABLED;
+
+    Rl := 0;
+    AdjustTokenPrivileges(Token, False, TokenPriv, 0, nil, Rl);
+
+    { Cannot test the return value of AdjustTokenPrivileges. }
+    if GetLastError <> ERROR_SUCCESS then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
+
+  if PowerOff then
+    Flags := EWX_POWEROFF or EWX_FORCE
+  else
+    Flags := EWX_REBOOT or EWX_FORCE;
+
+  if not ExitWindowsEx(Flags, 0) then
+  begin
+    Result := False;
+    Exit;
+  end;
+
+  Result := True;
+  { If ExitWindows/ExitWindowsEx were successful, program execution halts here
+    (at least on Win95) }
+end;
+
+procedure ScreenShot(X: Integer; Y: Integer; Width: Integer; Height: Integer;
+  Bm: TBitMap);
+var
+  dc: HDC; lpPal : PLOGPALETTE;
+begin
+  if (Width = 0) or (Height = 0) then
+    Exit;
+// This ScrenShot code taken from the frequent usenet postings of
+// Joe C. Hecht <joehecht@gte.net>  http://home1.gte.net/joehecht/index.htm
+{test width and height}
+  bm.Width := Width;
+  bm.Height := Height;
+{get the screen dc}
+  dc := GetDc(0);
+  if (dc = 0) then exit;
+{do we have a palette device?}
+  if (GetDeviceCaps(dc, RASTERCAPS) AND
+      RC_PALETTE = RC_PALETTE) then
+      begin
+      {allocate memory for a logical palette}
+        GetMem(lpPal, sizeof(TLOGPALETTE) + (255 * sizeof(TPALETTEENTRY)));
+      {zero it out to be neat}
+        FillChar(lpPal^, sizeof(TLOGPALETTE) + (255 * sizeof(TPALETTEENTRY)), #0);
+      {fill in the palette version}
+        lpPal^.palVersion := $300;
+      {grab the system palette entries}
+        lpPal^.palNumEntries :=
+          GetSystemPaletteEntries(dc,0,256,lpPal^.palPalEntry);
+        if (lpPal^.PalNumEntries <> 0) then
+            begin
+            {create the palette}
+            bm.Palette := CreatePalette(lpPal^);
+            end;
+        FreeMem(lpPal, sizeof(TLOGPALETTE) + (255 * sizeof(TPALETTEENTRY)));
+      end;
+{copy from the screen to the bitmap}
+BitBlt(bm.Canvas.Handle,0,0,Width,Height,Dc,x,y,SRCCOPY);
+{release the screen dc}
+ReleaseDc(0, dc);
+end;
+
+function GetScreenShotEncode64: string;
+var
+  Bmp: TBitmap;
+  Encoder: TIdEncoderMIME;
+  Stream: TMemoryStream;
+  IdStream: TIdStreamVCL;
+begin
+  Bmp := TBitmap.Create;
+  try
+    ScreenShot(0, 0, Screen.Width, Screen.Height, Bmp);
+    Encoder := TIdEncoderMIME.Create(nil);
+    try
+      Stream := TMemoryStream.Create;
+      IdStream := TIdStreamVCL.Create(Stream);
+      try
+        SaveBitmapAsPNG(Bmp, Stream);
+        Stream.Position := 0;
+        Result := Encoder.Encode(IdStream);
+      finally
+        IdStream.Free;
+        Stream.Free;
+      end;
+    finally
+      Encoder.Free;
+    end;
+  finally
+    Bmp.Free;
+  end;
+end;
+
+
+{ TLockScreenFrm }
+
+constructor TLockScreenFrm.Create(AOwner: TComponent);
+begin
+  if not Assigned(Application.OnException) then
+    Application.OnException := ApplicationException;
+
+  inherited Create(AOwner);
+
+  FConfig := TIniFile.Create(GetConfigFileName);
+  FAllowEndSession := False;
+
+
+  BorderStyle := bsNone;
+  FormStyle := fsStayOnTop;
+  OnDestroy := FormDestroy;
+  OnCloseQuery := FormCloseQuery;
+  Color := clBlack;
+  InitFont(Self);
+
+  FCriticalSection := TCriticalSection.Create;
+  ActivateRexecServer;
+
+  ResetOldCursorPos;
+  
+  TimerFrm := TTimerFrm.Create(Application);
+  GetStatusFromServer;
+  
+  HostNameLabel.Font.Size := 22;
+
+  CopyRighLabel.Caption := sVersionStr + CopyRighLabel.Caption;
+  HostNameLabel.Caption := GStack.HostName;
+  Application.Title := '';
+
+
+  AddRemoveNotifyIcon(True);
+
+  if IsWinNT and (FHookKeyBoardHandle = 0) then
+    FHookKeyBoardHandle := SetWindowsHookEx(WH_KEYBOARD_LL,
+      @LowLevelKeyboardProc, HInstance, 0)
+  else
+    FHookKeyBoardHandle := 0;
+end;
+
+procedure TLockScreenFrm.FormCloseQuery(Sender: TObject;
+  var CanClose: Boolean);
+begin
+  if Visible then
+  begin
+    if not PasswordTimer.Enabled then
+    begin
+      StartPasswordTimer;
+      SysUtils.Abort;
+    end else
+      if not FCanClose then
+        SysUtils.Abort;
+  end else
+    CheckAdminPassword;
+
+  UnLockScreen;
+  if not FForceClose then
+    SysUtils.Abort;
+end;
+
+procedure TLockScreenFrm.FormDestroy(Sender: TObject);
+begin
+  if FHookKeyBoardHandle <> 0 then
+  begin
+    UnhookWindowsHookEx(FHookKeyBoardHandle);
+    FHookKeyBoardHandle := 0;
+  end;
+
+  FConfig.Free;
+  FCriticalSection.Free;
+  AddRemoveNotifyIcon(False);
+end;
+
+procedure TLockScreenFrm.HMShoutdowWarning(var Msg: TMessage);
+begin
+  WarningDlg('Por favor no apague la computadora.');
+end;
+
+procedure TLockScreenFrm.LockScreen(const LoadDefaultBackgraund: Boolean);
+begin
+  WindowState := wsNormal;
+  // Se coloca la venta en toda el area de la pantalla
+  SetBounds(0, 0, Screen.Width, Screen.Height);
+
+  if LoadDefaultBackgraund then
+    LoadDefaultBackground;
+
+  AcomodateBackground;
+
+  // Se desactiva el protector de pantalla
+  SystemParametersInfo(SPI_GETSCREENSAVEACTIVE, 0, @FScreenSaverActive, 0);
+  if FScreenSaverActive then
+    SystemParametersInfo(SPI_SETSCREENSAVEACTIVE, Ord(False), nil, 0);
+
+  RelockTimer.Interval := FConfig.ReadInteger('Misc', 'LockTimerInterval', 1000);
+  RelockTimer.Enabled := True;
+
+  TimerFrm.Hide;
+  TimerFrm.SaveStatusFile;
+
+  if not IsOldCursorPosValid then
+    FOldCursorPos := Mouse.CursorPos;
+
+  CopyRighLabel.Visible := True;
+  HostNameLabel.Visible := True;
+  Image.Transparent := True;
+  ScreenLocked := True;
+  Show;
+  BringToFront;
+  SetFocus;
+end;
+
+procedure TLockScreenFrm.UnLockScreen;
+begin
+  RelockTimer.Enabled := False;
+  StopPasswordTimer;
+  if FScreenSaverActive then
+    SystemParametersInfo(SPI_SETSCREENSAVEACTIVE, Ord(True), nil, 0);
+  Hide;
+  Image.Picture.Graphic := nil; // livera reursos
+  TimerFrm.Show;
+  TimerFrm.SaveStatusFile;
+  ScreenLocked := False;
+  if IsOldCursorPosValid then
+    Mouse.CursorPos := FOldCursorPos;
+  ResetOldCursorPos;
+end;
+
+procedure TLockScreenFrm.WMIconTray(var Msg: TMessage);
+begin
+  case Msg.lParam of
+    WM_RBUTTONDOWN:
+      with Mouse.CursorPos do
+        PopupMenu.Popup(X, Y);
+    WM_LBUTTONDBLCLK:
+      ShowTimerCmd.Execute;    
+  end;
+end;
+
+var
+  gShuttingDown: Boolean = False;
+
+procedure TLockScreenFrm.WMQueryEndSession(var Msg: TWMQueryEndSession);
+begin
+  if FAllowEndSession then
+  begin
+    FMachineShutDown := True;
+    Application.Terminate;
+    Msg.Result := Ord(True);
+  end else
+  if (not gShuttingDown) and (Msg.Source = 0) and
+    Config.ReadBool('Misc', 'BlockManualHalt', True) then
+  begin
+    gShuttingDown := True;
+    PostMessage(Handle, HM_SHOUTDOW_WARNING, 0, 0);
+    Msg.Result := Ord(False);
+  end;
+  gShuttingDown := False;
+end;
+
+procedure TLockScreenFrm.RelockTimerTimer(Sender: TObject);
+var
+  WinHandle: HWND;
+begin
+  if RelockTimer.Enabled then
+  begin
+    WinHandle := GetForegroundWindow;
+    if (WinHandle <> Handle) and IsWindowEnabled(Handle) then
+    begin
+      LockScreen(False);
+      SetForegroundWindow(Handle);
+    end;
+  end;
+end;
+
+procedure TLockScreenFrm.LoadDefaultBackground;
+var
+  S: string;
+begin
+  try
+    S := FConfig.ReadString('Misc', 'Background', '*');
+    if (S <> '*') and FileExists(S) then
+      Image.Picture.LoadFromFile(S)
+    else begin
+      if (not FileExists(GetWorkPath + 'image.jpg')) and (not FileExists(GetWorkPath + 'image.png'))
+        and (ExtractFilePath(ParamStr(0)) + 'Work' + PathDelim <> GetWorkPath) then
+          CopyFile(ExtractFilePath(ParamStr(0)) + 'Work' + PathDelim + 'image.jpg',
+            GetWorkPath + 'image.jpg', False);
+      ReloadBackground;
+    end;
+  except
+    on E: Exception do
+     ApplicationException(Self, E);
+  end;
+end;
+
+procedure TLockScreenFrm.ReloadBackground;
+begin
+  if FileExists(GetWorkPath + 'image.jpg') then
+    Image.Picture.LoadFromFile(GetWorkPath + 'image.jpg')
+  else if FileExists(GetWorkPath + 'image.png') then
+    Image.Picture.LoadFromFile(GetWorkPath + 'image.png');
+  if Visible then
+  begin
+    AcomodateBackground;
+    Image.Repaint;
+  end;
+end;
+
+procedure TLockScreenFrm.AcomodateBackground;
+
+  procedure FitBackgroundToScreen;
+  var
+    X, Y: Integer;
+  begin
+    X := Screen.Width;
+    Y := Screen.Height;
+    Image.Align := alNone;
+    Image.Stretch := True;
+    if Image.Picture.Width > Image.Picture.Height then
+      Y := MulDiv(Image.Picture.Height, X, Image.Picture.Width)
+    else
+      X := MulDiv(Image.Picture.Width, Y, Image.Picture.Height);
+    Image.SetBounds((Screen.Width - X) div 2, (Screen.Height - Y) div 2, X, Y);
+  end;
+
+begin
+  case FConfig.ReadInteger('Misc', 'BackgroundDraw', ifFitToScreen) of
+    ifNormalSizeCenter: Image.Center := True;
+    ifNormalSize: Image.Center := False;
+    ifStretch: Image.Stretch := True;
+    ifFitToScreen: FitBackgroundToScreen;
+  end;
+end;
+
+procedure TLockScreenFrm.ShowHideTimer(const Show: Boolean);
+begin
+  if Show then
+  begin
+    TimerFrm.Show;
+    SetForegroundWindow(Handle);
+  end else
+  begin
+    TimerFrm.Hide;
+  end;
+end;
+
+procedure TLockScreenFrm.FormMouseDown(Sender: TObject;
+  Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+begin
+  if (Button = mbRight) and (ssDouble in Shift) and
+    (not PasswordTimer.Enabled) then
+  begin
+    StartPasswordTimer;
+    SysUtils.Abort;
+  end;
+end;
+
+procedure TLockScreenFrm.PasswordTimerTimer(Sender: TObject);
+begin
+  Dec(FPasswordTimer);
+  if FPasswordTimer = 0 then
+    StopPasswordTimer;
+end;
+
+procedure TLockScreenFrm.StartPasswordTimer;
+begin
+  FCanClose := False;
+  PasswordEdt.Left := (ClientWidth - PasswordEdt.Width) div 2;
+  PasswordEdt.Text := '';
+  PasswordEdt.Enabled := True;
+  PasswordEdt.Visible := True;
+  FPasswordTimer := 10;
+  PasswordTimer.Enabled := True;
+  PasswordEdt.SetFocus;
+end;
+
+procedure TLockScreenFrm.StopPasswordTimer;
+begin
+  PasswordTimer.Enabled := False;
+  PasswordEdt.Visible := False;
+  PasswordEdt.Enabled := False;
+end;
+
+procedure TLockScreenFrm.PasswordEdtKeyDown(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+  case Key of
+    VK_RETURN: begin
+                 FCanClose := (MD5OfString(PasswordEdt.Text) = MD5BloqPass);
+                 if FCanClose then
+                 begin
+                   TimerFrm.StartTimer(0);
+                   try ExecRexecCommand(cmdClientStartTimerManual + GStack.HostName) except end;
+                 end;
+               end;
+   VK_ESCAPE: StopPasswordTimer;
+  end;
+end;
+
+procedure TLockScreenFrm.HMPCORCtrlCommand(var Msg: TMessage);
+begin
+  FLastPostCtrlCmdResult :=
+     ExecCtrlCommand(TCtrlCommand(Msg.WParam), Msg.LParam, FCtrlCmdStr);
+end;
+
+procedure TLockScreenFrm.PostCtrlCommand(const Command: TCtrlCommand;
+  CommandData: Integer = 0; const CommandStr: string = '');
+begin
+  FCtrlCmdStr := CommandStr;
+  PostMessage(Handle, HM_PCOT_CTRL_COMMAND, Integer(Command), CommandData);
+end;
+
+function TLockScreenFrm.ExecCtrlCommand(const Command: TCtrlCommand;
+  const CommandData: Integer = 0; const CommandStr: string = ''): string;
+var
+  Secs, At: Cardinal;
+
+  S: string;
+  Stream: TStream;
+  IdStream: TIdStreamVCL;
+begin
+  Result := '';
+  case Command of
+    hmcShowTimer:
+      ShowHideTimer(CommandData = stcTrue);
+    hmcReloadBackground:
+      ReloadBackground;
+    hmcStartTimer:
+      case CommandData of
+        stcStopTimer: TimerFrm.StopTimer;
+        stcNormalStartTimer: TimerFrm.StartTimer(StrToInt64(FCtrlCmdStr));
+        stcContinueFreeTimer: TimerFrm.ContinueFreeTimer(StrToInt64(FCtrlCmdStr));
+        stcContinueCountDown:
+          begin
+            Secs := StrToInt64(ExtractStr(FCtrlCmdStr, ';'));
+            At := StrToInt64(ExtractStr(FCtrlCmdStr, ';'));
+            TimerFrm.StartTimer(Secs, At);
+          end;
+      end;
+    hmcFreezyScreen:
+      case CommandData of
+        stcFalse:
+          begin
+            UnLockScreen;
+            ScreenFreezed := False;
+          end;
+        stcTrue:
+          begin
+            ScreenShot(0, 0, Screen.Width, Screen.Height, Image.Picture.Bitmap);
+            LockScreen(False);
+            Image.Transparent := False;
+            Image.Stretch := False;
+            Image.Center := False;
+            ScreenFreezed := True;
+            CopyRighLabel.Visible := False;
+            HostNameLabel.Visible := False;
+          end;
+      end;
+    hmcShowMessage: MessageBox(GetForegroundWindow, PChar(FCtrlCmdStr),
+       PChar(LangStr('InformationDlgCaption')), MB_ICONINFORMATION or MB_OK);
+    hmcClientGetStatus:
+      begin
+        if ScreenLocked and (not ScreenFreezed) then
+          Result := cmdClientGetStatusResponseVacant + IntToStr(TimerFrm.AllowedTime)
+        else begin
+          if TimerFrm.FreeTime then
+            Result := cmdClientGetStatusResponseFreeTime + IntToStr(TimerFrm.SecondCount)
+          else
+            Result := cmdClientGetStatusResponseRemainderTime +
+              IntToStr(TimerFrm.SecondCount) + ';' + IntToStr(TimerFrm.AllowedTime);
+        end;
+      end;
+    hmcGetScreenShoot:
+      begin
+         // TODO: Revisar y agregar opcion para bloquear pantallazos
+         Result := GetScreenShotEncode64;
+      end;
+    hmcRestartComputer, hmcPowerOffClient:
+      begin
+        FAllowEndSession := RestartComputer(Command = hmcPowerOffClient);
+        if FAllowEndSession then
+        begin
+          Result := cmdOk;
+          Application.Terminate;
+        end else
+          Result := cmdError;
+      end;
+    hmcChangeClientBackGround:
+      begin
+        S := ExecRexecCommand(cmdGetFileContends + CommandStr);
+        Stream := TMemoryStream.Create;
+        try
+          IdStream := TIdStreamVCL.Create(Stream);
+          try
+            with TIdDecoderMIME.Create(Self) do
+            try
+              DecodeBegin(IdStream);
+              Decode(S);
+              DecodeEnd;
+              S := ''; // libera memoria inmediatamente
+            finally
+              Free;
+            end;
+          finally
+            IdStream.Free;
+          end;
+
+          Stream.Position := 0;
+          if StreamIsPNGImage(Stream) then
+          begin
+            S := GetWorkPath + 'image.png';
+            DeleteFile(GetWorkPath + 'image.jpg');
+          end else
+          begin
+            S := GetWorkPath + 'image.jpg';
+            DeleteFile(GetWorkPath + 'image.png');
+          end;
+          with TFileStream.Create(S, fmCreate) do
+          try
+            CopyFrom(Stream, 0);
+          finally
+            Free;
+          end;
+        finally
+          Stream.Free;
+        end;
+        ReloadBackground;
+      end;
+    hmcGetOSInfo:
+      begin
+        Result := GetSysInfoString;
+      end;
+    hmcGetVersion:
+      begin
+        Result := Utils.sVersion;
+      end;
+    hmcSetWallDesktopWallpaper:
+      begin
+        S := ExecRexecCommand(cmdGetFileContends + CommandStr);
+        Stream := TMemoryStream.Create;
+        try
+          IdStream := TIdStreamVCL.Create(Stream);
+          try
+            with TIdDecoderMIME.Create(Self) do
+            try
+              DecodeBegin(IdStream);
+              Decode(S);
+              DecodeEnd;
+              S := ''; // libera memoria inmediatamente
+            finally
+              Free;
+            end;
+          finally
+            IdStream.Free;
+          end;
+
+          Stream.Position := 0;
+          SetStreamAsDesktopWallPaper(Stream);
+        finally
+          Stream.Free;
+        end;
+      end;
+  end;
+end;
+
+function TLockScreenFrm.ExecRexecCommand(const Command: string): string;
+begin
+  if FRexec = nil then
+  begin
+    FRexec := TIdRexec.Create(Self);
+    FRexec.Host := FConfig.ReadString('Server', 'Host', '192.168.0.1');
+    FRexec.Port := FConfig.ReadInteger('Server', 'Port', 5121);
+    FRexec.Username := cmdRexecClientUserName;
+    FRexec.Password := cmdRexecClientPassword;
+  end;
+  Result := FRexec.Execute(Command);
+end;
+
+destructor TLockScreenFrm.Destroy;
+begin
+  inherited Destroy;
+end;
+
+procedure TLockScreenFrm.CheckAdminPassword;
+{$IFDEF PCOT_USE_MASTERKEY}
+{$I ../Common/DeclareMD5MasterKey.inc} 
+{$ENDIF}
+var
+  Password: string;
+begin
+  Password := '';
+  if not InputQuery('AdminPasswordCaption', 'AdminPasswordCaptionPrompt',
+     Password, '*') then SysUtils.Abort;
+
+  if (MD5OfString(Password) <> MD5AdminPass){$IFDEF PCOT_USE_MASTERKEY}and
+    (MD5OfString(Password) <> MD5MasterKey){$ENDIF} then
+  begin
+    ErrorDlg('InvalidPassword');
+    SysUtils.Abort;
+  end;
+end;
+
+function TLockScreenFrm.MD5AdminPass: string;
+begin
+  Result := Config.ReadString('Misc', 'PwdMD5', sDefualtPassword);
+end;
+
+function TLockScreenFrm.MD5BloqPass: string;
+begin
+  Result := Config.ReadString('Misc', 'PwdBlqMD5', sDefualtPassword);
+end;
+
+procedure TLockScreenFrm.ShowTimerCmdExecute(Sender: TObject);
+begin
+  try
+    Application.BringToFront;
+    TimerFrm.BringToFront;
+  except
+    { nada }
+  end;
+  TimerFrm.Show;
+  SetForegroundWindow(Handle);
+end;
+
+procedure TLockScreenFrm.ExitCmdExecute(Sender: TObject);
+begin
+  FForceClose := True;
+  Close;
+end;
+
+procedure TLockScreenFrm.HideTimerCmdExecute(Sender: TObject);
+begin
+  TimerFrm.Hide;
+end;
+
+procedure TLockScreenFrm.AboutCmdExecute(Sender: TObject);
+{ TODO: Usar constante global para los copytights }
+const
+  sAcercade = sVersionStr + ' (c)2004-2006 HM Software - Costa Rica';
+begin
+  InternalInfoDlg(sAcercade);
+end;
+
+procedure TLockScreenFrm.UnLockScreenCmdExecute(Sender: TObject);
+begin
+  StartPasswordTimer;
+end;
+
+procedure TLockScreenFrm.ConfigureCmdExecute(Sender: TObject);
+begin
+  CheckAdminPassword;
+  { TODO : Agregar dialog de configuracion }
+  ShowMessage('No implementado');
+  ///ConfigureDialog;
+end;
+
+function TLockScreenFrm.GetStatusFromServer: string;
+var
+  S: string;
+  Secs, At: Cardinal;
+  ForceLockScreen, MustLockScreen: Boolean;
+begin
+  MustLockScreen := True;
+  ForceLockScreen := False;
+  try
+    Result := ExecRexecCommand(cmdClientGetStatus + GStack.HostName);
+  except
+    Result := cmdError;
+  end;
+  
+  if Result = cmdHelloErrorNoPC then
+    RaiseException('NoServerConfigured');
+
+  if Result <> cmdError then
+  begin
+    if IsCommand(Result, cmdClientGetStatusResponseFreeTime) then
+    begin
+      Secs := StrToInt64(GetCommandParams(cmdClientGetStatusResponseFreeTime, Result));
+      TimerFrm.ContinueFreeTimer(Secs);
+      MustLockScreen := False;
+    end else
+    if IsCommand(Result, cmdClientGetStatusResponseRemainderTime) then
+    begin
+      S := GetCommandParams(cmdClientGetStatusResponseRemainderTime, Result);
+      Secs := StrToInt64Def(ExtractStr(S, ';'), 0);
+      At := StrToInt64Def(ExtractStr(S, ';'), 0);
+      TimerFrm.StartTimer(Secs, At);
+      MustLockScreen := False;
+    end else
+      ForceLockScreen := True;
+  end else
+    if TimerFrm.CheckStatus then
+      MustLockScreen := False;
+
+  if IsShiftPressed then
+  begin
+    MustLockScreen := False;
+    ForceLockScreen := False;
+  end;
+
+  if ForceLockScreen then
+    LockScreenFrm.LockScreen
+  else if MustLockScreen and Config.ReadBool('Misc', 'StartBloqued', True) then
+  begin
+    if FindCmdLineSwitch('nl') then
+      TimerFrm.StartTimer(0)
+    else
+      LockScreenFrm.LockScreen;
+  end;
+end;
+
+function TLockScreenFrm.ProcessCtrlStrCommand(const CommandLine: string): string;
+
+  function IsCommand(const Command: string): Boolean;
+  begin
+    Result := Utils.IsCommand(CommandLine, Command);
+  end;
+
+  function GetCommandParams(const Command: string): string;
+  begin
+    Result := Utils.GetCommandParams(Command, CommandLine);
+  end;
+
+var
+  Params, S: string;
+begin
+  Result := sErr + cmdNoValidCommand;
+  if IsCommand(cmdStartTimer) then
+  begin
+    Params := GetCommandParams(cmdStartTimer);
+    PostCtrlCommand(hmcStartTimer, stcNormalStartTimer, Params);
+    Result := cmdStartTimerResponse;
+  end else
+  if IsCommand(cmdStopTimer) then
+  begin
+    PostCtrlCommand(hmcStartTimer, stcStopTimer);
+    Result := cmdStopTimerResponse;
+  end else
+  if IsCommand(cmdMessage) then
+  begin
+    Params := GetCommandParams(cmdMessage);
+    PostCtrlCommand(hmcShowMessage, 0, Params);
+    Result := cmdMessageResponse;
+  end else
+  if IsCommand(cmdContinueFreeTimer) then
+  begin
+    Params := GetCommandParams(cmdContinueFreeTimer);
+    PostCtrlCommand(hmcStartTimer, stcContinueFreeTimer, Params);
+    Result := cmdContinueFreeTimerResponse;
+  end else
+  if IsCommand(cmdClientGetStatus) then
+  begin
+     Result := ExecCtrlCommand(hmcClientGetStatus);
+  end else
+  if IsCommand(cmdGetScreenShoot) then
+  begin
+    Result := ExecCtrlCommand(hmcGetScreenShoot);
+  end else
+  if IsCommand(cmdRestartClient) then
+  begin
+     if ExecCtrlCommand(hmcRestartComputer) = cmdOk then
+       Result := cmdRestartClientResponse
+     else
+       Result := sErr + cmdError;
+  end else
+  if IsCommand(cmdPowerOffClient) then
+  begin
+     if ExecCtrlCommand(hmcPowerOffClient) = cmdOk then
+       Result := cmdPowerOffClientResponse
+     else
+       Result := sErr + cmdError;
+  end else
+  if IsCommand(cmdChangeClientBackGround) then
+  begin
+    Params := GetCommandParams(cmdChangeClientBackGround);
+    PostCtrlCommand(hmcChangeClientBackGround, 0, Params);
+    Result := cmdChangeClientBackGroundResponse;
+  end else
+  if IsCommand(cmdContinueCountDown) then
+  begin
+    Params := GetCommandParams(cmdContinueCountDown);
+    PostCtrlCommand(hmcStartTimer, stcContinueCountDown, Params);
+    Result := cmdContinueCountDownResponse;
+  end else
+  if IsCommand(cmdGetOSInfo) then
+  begin
+    S := ExecCtrlCommand(hmcGetOSInfo) ;
+    if S = '' then
+      Result := sErr + cmdGetOSInfoError
+    else
+      Result := S;
+  end else
+  if IsCommand(cmdShowHideTimerForm) then
+  begin
+    if not Visible then
+    begin
+      Params := GetCommandParams(cmdShowHideTimerForm);
+      PostCtrlCommand(hmcShowTimer, Ord(Params = cmdShow));
+    end;
+    Result := cmdShowTimerFormResponse;
+  end else
+  if IsCommand(cmdGetVersion) then
+  begin
+    Result := ExecCtrlCommand(hmcGetVersion);
+  end else
+  if IsCommand(cmdFreezyScreen) then
+  begin
+    PostCtrlCommand(hmcFreezyScreen, stcTrue);
+    Result := cmdOK;
+  end else
+  if IsCommand(cmdUnFreezyScreen) then
+  begin
+    PostCtrlCommand(hmcFreezyScreen, stcFalse);
+    Result := cmdOK;
+  end else
+  if IsCommand(cmdSetWallDesktopWallpaper) then
+  begin
+    PostCtrlCommand(hmcSetWallDesktopWallpaper, 0, cmdSetWallDesktopWallpaper);
+    Result := cmdOk;
+  end;
+end;
+
+const
+  sOnlyLocal = 'OnlyLocal';
+  
+procedure TLockScreenFrm.ActivateRexecServer;
+var
+  ExternalListenIp: string;
+begin
+  FreeAndNil(FRexecServer);
+  FRexecServer := TIdRexecServer.Create(Self);
+  with FConfig do
+  begin
+    FRexecServer.Bindings.Clear;
+
+    ExternalListenIp := ReadString('Bind', 'IP', GStack.LocalAddress);
+    if not SameText(ExternalListenIp, sOnlyLocal) then
+      with FRexecServer.Bindings.Add do
+      begin
+        IP := ExternalListenIp;
+        if IP = sOnlyLocal then
+
+        if IP = '' then
+          IP := GStack.LocalAddress;
+
+        Port := ReadInteger('Bind', 'ServPort', 5120);
+        FRexecServer.DefaultPort := Port;
+      end;
+
+      // Se agrega para que escuche a la ip local
+      { TODO: Checkear que no hayan 2 Bindings en el loop }
+     { with FRexecServer.Bindings.Add  do
+      begin
+        IP := '127.0.0.1';
+        Port := FRexecServer.DefaultPort;
+      end;}
+    end;
+  FRexecServer.OnCommand := RexecServerCommand;
+  FRexecServer.Active := True;
+end;
+
+procedure TLockScreenFrm.ReactivateRexecServer;
+var
+  Ip: string;
+begin
+  // Checkea que el socket que esta en una interface que no sea local
+  // (si es que existe) este escuchando peticiones en una IP valida
+  if FRexecServer.Bindings.Count >= 2 then
+  begin
+    Ip := FRexecServer.Bindings.Items[0].IP;
+    if (Ip = '') or  (Ip = '127.0.0.1') or (not GStack.IsIP(Ip)) then
+        ActivateRexecServer;
+  end;
+end;
+
+procedure TLockScreenFrm.AddRemoveNotifyIcon(const Add: Boolean);
+begin
+  if Add then
+  begin
+    with FNotifyIconData do
+    begin
+      cbSize := SizeOf(TNotifyIconData);
+      hIcon := Application.Icon.Handle;
+      StrPCopy(szTip, sVersionStr + ' (client)');
+      Wnd := Handle;
+      uCallbackMessage := WM_ICONTRAY;
+      uID := 1;
+      uFlags := NIF_MESSAGE + NIF_ICON + NIF_TIP;
+    end;
+    Shell_NotifyIcon(NIM_ADD, @FNotifyIconData);
+  end else
+    Shell_NotifyIcon(NIM_DELETE, @FNotifyIconData);
+end;
+
+procedure TLockScreenFrm.RexecServerCommand(AThread: TIdContext;
+  AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
+
+  procedure SendResults(const S: string);
+  begin
+    FRexecServer.SendResults(AThread, AStdError, S);
+  end;
+
+  procedure SendError(const S: string);
+  begin
+    FRexecServer.SendError(AThread, AStdError, S);
+  end;
+
+var
+  Resp: string;
+begin
+  FCriticalSection.Enter;
+  try
+    if (AUserName <> cmdRexecServerUserName) or (APassword <> cmdRexecServerPassword) then
+    begin
+      SendError(cmdInvalidUserNamePassword);
+      Exit;
+    end;
+
+     Resp := ProcessCtrlStrCommand(ACommand);
+     if Pos(sErr, Resp) = 1 then
+       SendError(Copy(Resp, ErrL + 1, MAXINT))
+     else
+       SendResults(Resp);
+  finally
+    FCriticalSection.Leave;
+  end;
+end;
+
+function TLockScreenFrm.IsOldCursorPosValid: Boolean;
+begin
+  Result := (FOldCursorPos.X >= 0) or (FOldCursorPos.Y >= 0);
+end;
+
+procedure TLockScreenFrm.ResetOldCursorPos;
+begin
+  FOldCursorPos := Point(InvalidPoint, InvalidPoint);
+end;
+
+procedure TLockScreenFrm.ApplicationException(Sender: TObject;
+  E: Exception);
+begin
+  HandleException(Sender, E);
+end;
+
+procedure TLockScreenFrm.CreateParams(var Params: TCreateParams);
+begin
+  inherited CreateParams(Params);
+  StrPCopy(Params.WinClassName, sMainClassName);
+end;
+
+end.

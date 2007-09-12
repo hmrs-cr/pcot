@@ -29,21 +29,15 @@ unit UTimer;
  *   Ventana del reloj. Muestra el tiempo de uso de la PC.
  *)
 
-{ $Id: UTimer.pas,v 1.8 2007/06/18 23:23:27 ranametal Exp $ }
+{ $Id: UTimer.pas,v 1.9 2007/09/06 02:26:42 ranametal Exp $ }
 
 interface
 
 {$I config.inc}
 
 uses
-{$IFNDEF PCOT_USE_CLX}
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
-  Dialogs, ExtCtrls, StdCtrls,
-{$ELSE}
-  SysUtils, Variants, Classes, QGraphics, QControls, QForms,
-  QDialogs, QExtCtrls, QStdCtrls, QTypes,
-{$ENDIF}
-   IniFiles, IdGlobal;
+  Dialogs, ExtCtrls, StdCtrls, IniFiles, IdGlobal;
 
 type
   TTimerFrm = class(TForm)
@@ -99,28 +93,22 @@ const
 implementation
 
 uses
-  Utils, VisualUtils, UMain;
+  Utils, VisualUtils,  ULockScreenFrm;
 
-{$IFNDEF PCOT_USE_CLX}
 {$R *.dfm}
-{$ELSE}
-{$R *.xfm}
-{$ENDIF}
-
 
 procedure TTimerFrm.TimerTimer(Sender: TObject);
 begin
   if not Timer.Enabled  then
     Exit;
   UpdateTimer;
-  if (ClientMainForm.Visible) and (not ClientMainForm.ScreenFreezed) and
+  if (LockScreenFrm.Visible) and (not LockScreenFrm.ScreenFreezed) and
     Timer.Enabled then
-      ClientMainForm.UnLockScreen;
-  ClientMainForm.ReactivateRexecServer;
-{$IFNDEF PCOT_USE_CLX}
-  if IsWindowVisible(Application.Handle) then
-    ShowWindow(Application.Handle, SW_HIDE);
-{$ENDIF}    
+      LockScreenFrm.UnLockScreen;
+
+  // Se acomoda para que quede en la parete de arriba de la pantalla
+  Top := 6;
+  Left := (Screen.Width - Width) div 2;  
 end;
 
 procedure TTimerFrm.StartTimer(const Seconds: Cardinal;
@@ -133,12 +121,10 @@ begin
   FAllowedTimeServer := AllowedTimeServer;
   FFreeTime := Seconds = 0;
   TimerPanel.Caption := SecToStr(FSecondCount);
-  if ClientMainForm.Visible then
-    ClientMainForm.UnLockScreen;
+  if LockScreenFrm.Visible then
+    LockScreenFrm.UnLockScreen;
   Show;
-{$IFNDEF PCOT_USE_CLX}
   SetForegroundWindow(Handle);
-{$ENDIF}
   FormShow(Self);
 end;
 
@@ -147,7 +133,7 @@ begin
   Timer.Enabled := False;
   FSecondCount := 0;
   TimerPanel.Caption := SecToStr(FSecondCount);
-  ClientMainForm.LockScreen;
+  LockScreenFrm.LockScreen;
 end;
 
 procedure TTimerFrm.ContinueFreeTimer(const Seconds: Cardinal);
@@ -155,12 +141,10 @@ begin
   FSecondCount := 0;
   FStartTickCount := IdGlobal.Ticks - Seconds * 1000;
   FFreeTime := True;
-  if ClientMainForm.Visible then
-    ClientMainForm.UnLockScreen;
+  if LockScreenFrm.Visible then
+    LockScreenFrm.UnLockScreen;
   Show;
-{$IFNDEF PCOT_USE_CLX}
   SetForegroundWindow(Handle);
-{$ENDIF}
   UpdateTimer;
   TimerPanel.Caption := SecToStr(FSecondCount);
   FormShow(Self);
@@ -199,9 +183,6 @@ procedure TTimerFrm.FormShow(Sender: TObject);
 begin
   Top := 6;
   Left := (Screen.Width - Width) div 2;
-{$IFNDEF PCOT_USE_CLX}
-  ShowWindow(Application.Handle, SW_HIDE);
-{$ENDIF}  
 end;
 
 procedure TTimerFrm.FormCreate(Sender: TObject);
@@ -214,7 +195,7 @@ begin
   FStartStatusFreeTime := FStatusFile.ReadBool(sStatusStatus, sStatusFreeTime, False);
   FStartStatusTime := FStatusFile.ReadInteger(sStatusStatus, sStatusTime, 0);
   FStartStatusAllowedTime := FStatusFile.ReadInteger(sStatusStatus, sStatusAllowedTime, 0);
-  PopupMenu := ClientMainForm.PopupMenu; 
+  PopupMenu := LockScreenFrm.PopupMenu;
 end;
 
 procedure TTimerFrm.FormDestroy(Sender: TObject);
@@ -257,7 +238,8 @@ begin
   FStatusFile.WriteBool(sStatusStatus, sStatusFreeTime, FFreeTime);
   FStatusFile.WriteInteger(sStatusStatus, sStatusTime, FSecondCount);
   FStatusFile.WriteInteger(sStatusStatus, sStatusAllowedTime, GetAllowedTime);
-  FStatusFile.WriteBool(sStatusStatus, sStatusRunning, not ClientMainForm.Visible);
+  if LockScreenFrm <> nil then
+     FStatusFile.WriteBool(sStatusStatus, sStatusRunning, not LockScreenFrm.Visible);
   FStatusFile.UpdateFile;
 end;
 
