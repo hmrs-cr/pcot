@@ -26,7 +26,7 @@ unit EditTarifaFrm;
  *
  ********************************************************************************
 
- $Id: EditTarifaFrm.pas,v 1.3 2007/02/21 20:48:41 ranametal Exp $
+ $Id: EditTarifaFrm.pas,v 1.4 2007/09/06 02:26:42 ranametal Exp $
  
 *)
 
@@ -152,6 +152,8 @@ var
   MinS, MinE: Integer;
   Tarifa: Double;
 begin
+  if RedondeoListView.Selected = nil then
+    Exit;
   MinS := StrToInt(RedondeoListView.Selected.Caption);
   MinE := StrToInt(RedondeoListView.Selected.SubItems[0]);
   Tarifa := StrToFloat(RedondeoListView.Selected.SubItems[1]);

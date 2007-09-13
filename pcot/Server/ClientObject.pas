@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.15 2007/02/21 20:48:41 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.16 2007/06/26 01:33:02 ranametal Exp $ }
 
 interface
 
@@ -145,6 +145,7 @@ type
     function GetFullNameLab(const Delim: string = '.'): string;
     function GetKeylog(Strings: TStrings): Boolean;
     function DeleteKeyLog: Boolean;
+    procedure SyncClientWithServer(OldStatus: TClientStatus);
    end;
 
 const
@@ -713,6 +714,18 @@ begin
   if Assigned(FOnStopTimer) then
     FOnStopTimer(Self);
   SaveStatusFile(Self);
+end;
+
+procedure TClient.SyncClientWithServer(OldStatus: TClientStatus);
+var
+  S: string;
+begin
+  if FFreeTime then
+    S := SendCommand(cmdContinueFreeTimer + IntToStr(FTime))
+  else
+    S := SendCommand(cmdContinueCountDown + IntToStr(FTime) + ';' + IntToStr(GetAllowedTime));
+  CheckResponse(S);
+  FStatus := OldStatus;
 end;
 
 procedure TClient.ClearAllowedTimeClient;

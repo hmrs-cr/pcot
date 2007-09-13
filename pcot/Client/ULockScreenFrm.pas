@@ -100,6 +100,9 @@ type
     procedure ResetOldCursorPos;
     function IsOldCursorPosValid: Boolean;
     procedure ApplicationException(Sender: TObject; E: Exception);
+
+    procedure HookKeyBoard;
+    procedure UnHookKeyboard;
   protected
     procedure CreateParams(var Params: TCreateParams); override;
   public
@@ -177,7 +180,7 @@ implementation
 
 uses
   Utils, VisualUtils, IdStack, UTimer, Commands, PNGImage, Jpeg, IdCoderMIME,
-  IdStreamVCL, IdSocketHandle, SysInfoUtils, ExceptionHandler;
+  IdStreamVCL, IdSocketHandle, SysInfoUtils, ExceptionHandler, UConfigForm;
 
 {$R *.dfm}
 
@@ -208,7 +211,7 @@ begin
   end;
 
   AltF4Pressed := False;
-  P := PKBDLLHOOKSTRUCT (lParam);
+  P := PKBDLLHOOKSTRUCT(lParam);
   case wParam of
     WM_KEYDOWN,
     WM_SYSKEYDOWN,
@@ -217,7 +220,7 @@ begin
       AltF4Pressed := (p.vkCode = VK_F4) and ((p.flags and LLKHF_ALTDOWN) <> 0);
   end;
 
-  if (not AltF4Pressed) or (LockScreenFrm <> nil) and (LockScreenFrm.PasswordTimer.Enabled) or
+  if (AltF4Pressed) or (LockScreenFrm <> nil) and (LockScreenFrm.PasswordTimer.Enabled) or
     (not LockScreenFrm.Visible) then
   begin
     Result := 0
@@ -423,11 +426,11 @@ begin
 
   AddRemoveNotifyIcon(True);
 
-  if IsWinNT and (FHookKeyBoardHandle = 0) then
-    FHookKeyBoardHandle := SetWindowsHookEx(WH_KEYBOARD_LL,
-      @LowLevelKeyboardProc, HInstance, 0)
-  else
-    FHookKeyBoardHandle := 0;
+ try
+    TranslateActionList(ActionList);
+  except
+    Application.HandleException(Self);
+  end;    
 end;
 
 procedure TLockScreenFrm.FormCloseQuery(Sender: TObject;
@@ -452,15 +455,10 @@ end;
 
 procedure TLockScreenFrm.FormDestroy(Sender: TObject);
 begin
-  if FHookKeyBoardHandle <> 0 then
-  begin
-    UnhookWindowsHookEx(FHookKeyBoardHandle);
-    FHookKeyBoardHandle := 0;
-  end;
-
   FConfig.Free;
   FCriticalSection.Free;
   AddRemoveNotifyIcon(False);
+  UnHookKeyboard;
 end;
 
 procedure TLockScreenFrm.HMShoutdowWarning(var Msg: TMessage);
@@ -475,9 +473,10 @@ begin
   SetBounds(0, 0, Screen.Width, Screen.Height);
 
   if LoadDefaultBackgraund then
+  begin
     LoadDefaultBackground;
-
-  AcomodateBackground;
+    AcomodateBackground;
+  end;
 
   // Se desactiva el protector de pantalla
   SystemParametersInfo(SPI_GETSCREENSAVEACTIVE, 0, @FScreenSaverActive, 0);
@@ -490,12 +489,15 @@ begin
   TimerFrm.Hide;
   TimerFrm.SaveStatusFile;
 
+  HookKeyboard;
+  
   if not IsOldCursorPosValid then
     FOldCursorPos := Mouse.CursorPos;
 
-  CopyRighLabel.Visible := True;
-  HostNameLabel.Visible := True;
-  Image.Transparent := True;
+  CopyRighLabel.Visible := not FScreenFreezed;
+  HostNameLabel.Visible := not FScreenFreezed;
+  Image.Transparent := not FScreenFreezed;
+
   ScreenLocked := True;
   Show;
   BringToFront;
@@ -512,7 +514,11 @@ begin
   Image.Picture.Graphic := nil; // livera reursos
   TimerFrm.Show;
   TimerFrm.SaveStatusFile;
-  ScreenLocked := False;
+  FScreenFreezed := False;
+  FScreenLocked := False;
+
+  UnHookKeyboard;
+
   if IsOldCursorPosValid then
     Mouse.CursorPos := FOldCursorPos;
   ResetOldCursorPos;
@@ -682,8 +688,14 @@ begin
                  FCanClose := (MD5OfString(PasswordEdt.Text) = MD5BloqPass);
                  if FCanClose then
                  begin
-                   TimerFrm.StartTimer(0);
-                   try ExecRexecCommand(cmdClientStartTimerManual + GStack.HostName) except end;
+                   if FScreenFreezed then
+                   begin
+                     LockScreenFrm.UnLockScreen;
+                     SetForegroundWindow(TimerFrm.Handle);
+                   end else begin
+                     TimerFrm.StartTimer(0);
+                     try ExecRexecCommand(cmdClientStartTimerManual + GStack.HostName) except end;
+                   end;
                  end;
                end;
    VK_ESCAPE: StopPasswordTimer;
@@ -735,20 +747,23 @@ begin
         stcFalse:
           begin
             UnLockScreen;
-            ScreenFreezed := False;
+            FScreenFreezed := False;
           end;
         stcTrue:
           begin
-            ScreenShot(0, 0, Screen.Width, Screen.Height, Image.Picture.Bitmap);
-            LockScreen(False);
-            Image.Transparent := False;
+            FScreenFreezed := True;
             Image.Stretch := False;
             Image.Center := False;
-            ScreenFreezed := True;
-            CopyRighLabel.Visible := False;
-            HostNameLabel.Visible := False;
+            Image.SetBounds(0, 0, Screen.Width, Screen.Height);
+            ScreenShot(0, 0, Screen.Width, Screen.Height, Image.Picture.Bitmap);
+            LockScreen(False);  { TODO : Revisar por que LockScreen cambia FScreenFreezed a False}
+            FScreenFreezed := True;
           end;
-      end;
+      {if FScreenFreezed then
+      InfoDlg('FScreenFreezed = TRUE')
+      else
+      InfoDlg('FScreenFreezed = FALSE')}
+    end;
     hmcShowMessage: MessageBox(GetForegroundWindow, PChar(FCtrlCmdStr),
        PChar(LangStr('InformationDlgCaption')), MB_ICONINFORMATION or MB_OK);
     hmcClientGetStatus:
@@ -942,9 +957,7 @@ end;
 procedure TLockScreenFrm.ConfigureCmdExecute(Sender: TObject);
 begin
   CheckAdminPassword;
-  { TODO : Agregar dialog de configuracion }
-  ShowMessage('No implementado');
-  ///ConfigureDialog;
+  ConfigureDialog;
 end;
 
 function TLockScreenFrm.GetStatusFromServer: string;
@@ -1066,7 +1079,7 @@ begin
   if IsCommand(cmdChangeClientBackGround) then
   begin
     Params := GetCommandParams(cmdChangeClientBackGround);
-    PostCtrlCommand(hmcChangeClientBackGround, 0, Params);
+    ExecCtrlCommand(hmcChangeClientBackGround, 0, Params);
     Result := cmdChangeClientBackGroundResponse;
   end else
   if IsCommand(cmdContinueCountDown) then
@@ -1108,17 +1121,13 @@ begin
   end else
   if IsCommand(cmdSetWallDesktopWallpaper) then
   begin
-    PostCtrlCommand(hmcSetWallDesktopWallpaper, 0, cmdSetWallDesktopWallpaper);
+    Params := GetCommandParams(cmdSetWallDesktopWallpaper);
+    ExecCtrlCommand(hmcSetWallDesktopWallpaper, 0, Params);
     Result := cmdOk;
   end;
 end;
 
-const
-  sOnlyLocal = 'OnlyLocal';
-  
 procedure TLockScreenFrm.ActivateRexecServer;
-var
-  ExternalListenIp: string;
 begin
   FreeAndNil(FRexecServer);
   FRexecServer := TIdRexecServer.Create(Self);
@@ -1126,28 +1135,17 @@ begin
   begin
     FRexecServer.Bindings.Clear;
 
-    ExternalListenIp := ReadString('Bind', 'IP', GStack.LocalAddress);
-    if not SameText(ExternalListenIp, sOnlyLocal) then
-      with FRexecServer.Bindings.Add do
-      begin
-        IP := ExternalListenIp;
-        if IP = sOnlyLocal then
+    with FRexecServer.Bindings.Add do
+    begin
+      IP :=  ReadString('Bind', 'IP', GStack.LocalAddress);
+      if IP = '' then
+        IP := GStack.LocalAddress;
 
-        if IP = '' then
-          IP := GStack.LocalAddress;
-
-        Port := ReadInteger('Bind', 'ServPort', 5120);
-        FRexecServer.DefaultPort := Port;
-      end;
-
-      // Se agrega para que escuche a la ip local
-      { TODO: Checkear que no hayan 2 Bindings en el loop }
-     { with FRexecServer.Bindings.Add  do
-      begin
-        IP := '127.0.0.1';
-        Port := FRexecServer.DefaultPort;
-      end;}
+      Port := ReadInteger('Bind', 'ServPort', 5120);
+      FRexecServer.DefaultPort := Port;
     end;
+  end;
+  
   FRexecServer.OnCommand := RexecServerCommand;
   FRexecServer.Active := True;
 end;
@@ -1239,6 +1237,24 @@ procedure TLockScreenFrm.CreateParams(var Params: TCreateParams);
 begin
   inherited CreateParams(Params);
   StrPCopy(Params.WinClassName, sMainClassName);
+end;
+
+procedure TLockScreenFrm.HookKeyBoard;
+begin
+  if IsWinNT and (FHookKeyBoardHandle = 0) then
+    FHookKeyBoardHandle := SetWindowsHookEx(WH_KEYBOARD_LL,
+      @LowLevelKeyboardProc, HInstance, 0)
+  else
+    FHookKeyBoardHandle := 0;
+end;
+
+procedure TLockScreenFrm.UnHookKeyboard;
+begin
+  if FHookKeyBoardHandle <> 0 then
+  begin
+    UnhookWindowsHookEx(FHookKeyBoardHandle);
+    FHookKeyBoardHandle := 0;
+  end;
 end;
 
 end.

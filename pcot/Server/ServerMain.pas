@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.45 2007/09/07 19:31:21 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.46 2007/09/10 21:57:28 ranametal Exp $ }
 
 interface
 
@@ -208,6 +208,8 @@ type
     Ventasanuales1: TMenuItem;
     N13: TMenuItem;
     Opcionesdereportes1: TMenuItem;
+    SyncClientCmd: TAction;
+    Sincronisar1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -275,6 +277,7 @@ type
     procedure Ventasmensuales1Click(Sender: TObject);
     procedure Ventasanuales1Click(Sender: TObject);
     procedure Opcionesdereportes1Click(Sender: TObject);
+    procedure SyncClientCmdExecute(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -349,8 +352,7 @@ uses
   UCobrarForm, PrintDBGrid, UEnviarMsgForm, IdStreamVCL, IdCoderMIME,
   UFullScreenSSForm, UConfigForm, Threads,
   VisualUtils, ServerUtils, TypInfo, OnlineUpdate, Labs, Math, DateUtils,
-  KeyLogFrm, UModulo, UReporteMaquina, Reportes, USelectDateRange,
-  URepOptions;
+  UModulo, UReporteMaquina, Reportes, USelectDateRange, URepOptions;
 
                                   
 {$R *.dfm}
@@ -390,9 +392,20 @@ function CanNotRun: Boolean;
     Result := FindCmdLineSwitch('CheckUpdate');
     if Result then
     begin
-      if CheckForUpdate then
+       if CheckForUpdate then
       begin
         { TODO: Implement user notification of new update avaliable }
+      end;
+      Exit;
+    end;
+    Result := FindCmdLineSwitch('CreateDB');
+    if Result then
+    begin
+      with TModulo.Create(nil) do
+      try
+        CreateDatabaseIfNotExists;
+      finally
+        Free;
       end;
       Exit;
     end;
@@ -558,8 +571,8 @@ begin
     if not DebugMode then
       RexecServer.Active := True;
 
-    LangFileName := GetLangPath + UIConfig.ReadString('Config', 'Language',
-      Config.ReadString('GUI', 'DefaultLang', 'Español')) + '.lng';
+    {LangFileName := GetLangPath + UIConfig.ReadString('Config', 'Language',
+      Config.ReadString('GUI', 'DefaultLang', 'Español')) + '.lng'; }
 
     with TTimer.Create(Self) do
     begin
@@ -736,7 +749,7 @@ begin
 
     OpenDataSet(AdDataSetTmp, CurrentClient.GetFullNameLab(PathDelim), sAdditionalTableName);
     try
-      Memo1.Lines.LoadFromFile(CurrentNotesFileName);
+       Memo1.Lines.LoadFromFile(CurrentNotesFileName);
     except
       Memo1.Clear;
     end;
@@ -922,16 +935,8 @@ begin
 end;
 
 procedure TServerMainForm.ListViewDblClick(Sender: TObject);
-var
-  Item: TListItem;
-  Client: TClient;
-  Status: Integer;
 begin
-  Item := TPCOTListView(Sender).Selected;
-  if (Item = nil) or (Item.Data = nil) then
-    Exit;
-  Client := TClient(Item.Data);
-  Client.GetStatus(Status);
+  SyncClientCmd.Execute;
 end;
 
 procedure TServerMainForm.ListViewDragDrop(Sender, Source: TObject; X,
@@ -1359,17 +1364,13 @@ procedure TServerMainForm.ShowOptionsMenuItemClick(Sender: TObject);
 var
   DefStartCounter, DefClientCount, DefClientPort: Integer;
 begin
-  if Config.ReadBool('GUI', 'NoConfigDialog', True) then
+  if IsShiftPressed then
   begin
-    if QuestionDlg('NoConfigDialogMsg', [GetConfigFileName]) = drNo then
-    begin
-{$IFDEF MSWINDOWS}
-      if IsShiftPressed then
-        ShellExecute(Handle, nil, PChar(GetConfigFileName), nil, nil, SW_SHOW);
-{$ENDIF}
-      Abort;
-    end;
+    ShellExecute(Handle, nil, PChar(GetConfigFileName), nil, nil, SW_SHOW);
+    Exit;
   end;
+
+
   with TConfigForm.Create(Self) do
   try
     DefStartCounter := ActiveLab.ConfigFile.ReadInteger('Clients', 'StartCounter', 1);
@@ -1946,7 +1947,7 @@ end;
 
 procedure TServerMainForm.VerKeylog1Click(Sender: TObject);
 begin
-  with TKeyLogForm.Create(Self) do
+{  with TKeyLogForm.Create(Self) do
   try
     if not CurrentClient.GetKeylog(Pad.Lines) then
     begin
@@ -1957,7 +1958,7 @@ begin
     ShowModal;
   finally
     Free;
-  end;
+  end;}
 end;
 
 procedure TServerMainForm.Borrarkeylog1Click(Sender: TObject);
@@ -2089,6 +2090,23 @@ begin
   finally
     Free;
   end;
+end;
+
+procedure TServerMainForm.SyncClientCmdExecute(Sender: TObject);
+var
+  Item: TListItem;
+  Client: TClient;
+  Status: Integer;
+  OldStatus: TClientStatus;
+begin
+  Item := ActiveLab.ListView.Selected;
+  if (Item = nil) or (Item.Data = nil) then
+    Exit;
+  Client := TClient(Item.Data);
+  OldStatus := Client.Status;
+  Client.GetStatus(Status);
+  if (Client.Status = csVacant) and (OldStatus in csInUse) then
+    Client.SyncClientWithServer(OldStatus);
 end;
 
 end.

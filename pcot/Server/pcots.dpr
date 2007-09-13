@@ -27,9 +27,11 @@ program pcots;
  ********************************************************************************
  *)
 
-{ $Id: pcots.dpr,v 1.5 2007/09/07 19:31:21 ranametal Exp $ }
+{ $Id: pcots.dpr,v 1.6 2007/09/11 20:55:30 ranametal Exp $ }
 
 {$I config.inc}
+
+{$R 'resources.res' 'resources.rc'}
 
 uses
   XPTheme,

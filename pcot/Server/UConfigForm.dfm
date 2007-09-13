@@ -47,6 +47,7 @@ object ConfigForm: TConfigForm
     ReadOnly = True
     TabOrder = 0
     OnChange = TreeViewChange
+    OnChanging = TreeViewChanging
   end
   object OkBtn: TButton
     Left = 288

@@ -487,7 +487,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.599854953700000000
+              Date = 38481.637194004630000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -503,7 +503,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.599854953700000000
+              Date = 38481.637194189820000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
@@ -2397,6 +2397,10 @@ object ServerMainForm: TServerMainForm
       ShortCut = 49237
       OnExecute = SlowUpdateClientStatusCmdExecute
     end
+    object SyncClientCmd: TAction
+      Caption = 'Sincronisar'
+      OnExecute = SyncClientCmdExecute
+    end
   end
   object ListViewPopupMenu: TPopupMenu
     Images = ImageList1
@@ -2463,6 +2467,10 @@ object ServerMainForm: TServerMainForm
     object Detenerybloquear1: TMenuItem
       Action = StopLockCmd
       ImageIndex = -2
+    end
+    object Sincronisar1: TMenuItem
+      Action = SyncClientCmd
+      Caption = 'Sincronisar tiempos'
     end
     object N7: TMenuItem
       Caption = '-'

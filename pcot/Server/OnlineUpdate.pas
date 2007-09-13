@@ -31,7 +31,7 @@ unit OnlineUpdate;
  *
  *)
 
-{ $Id: OnlineUpdate.pas,v 1.1 2006/02/08 22:58:10 ranametal Exp $ }
+{ $Id: OnlineUpdate.pas,v 1.2 2006/03/01 23:25:19 ranametal Exp $ }
 
 interface
 
@@ -240,19 +240,23 @@ var
   Strings: TStrings;
   S: string;
 begin
-  Strings := TStringList.Create;
+  Result := True;
   try
-    DownloadFileToStringList(GetURL, Strings);
-    if Strings.Text = '' then
-      Abort;
+    Strings := TStringList.Create;
+    try
+      DownloadFileToStringList(GetURL, Strings);
+      if Strings.Text = '' then
+        Abort;
 
-    S := Strings.Values[sMustUpdate];
-    if S = '' then
-      Abort;
-  finally
-    Strings.Free;
+      S := Strings.Values[sMustUpdate];
+      if S = '' then
+        Abort;
+    finally
+      Strings.Free;
+    end;
+  except
+    Result := False;
   end;
-  Result := FAlse;
 end;
 
 end.

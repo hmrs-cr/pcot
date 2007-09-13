@@ -30,7 +30,7 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.25 2007/09/12 00:13:13 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.26 2007/09/12 21:05:47 ranametal Exp $ }
 
 interface
 uses
@@ -627,9 +627,9 @@ end;
 
 
 initialization
-{$IFDEF MSWINDOWS}
+  { TODO : HAcer configurable }
+  ResetLang(ExtractFilePath(ParamStr(0)) + 'Lang\Español.lng');
   IsWinNT := (Win32Platform = VER_PLATFORM_WIN32_NT);
   IsWinXP := IsWinNT and ((Win32MajorVersion > 5) or ((Win32MajorVersion = 5)
     and (Win32MinorVersion >= 1)));
-{$ENDIF}    
 end.

@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.3 2006/02/15 23:05:05 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.4 2007/09/06 02:26:42 ranametal Exp $ }
 
 interface
 
@@ -76,6 +76,8 @@ type
     procedure Button1Click(Sender: TObject);
     procedure Button2Click(Sender: TObject);
     procedure Button3Click(Sender: TObject);
+    procedure TreeViewChanging(Sender: TObject; Node: TTreeNode;
+      var AllowChange: Boolean);
   private
     { Private declarations }
   public
@@ -255,6 +257,13 @@ begin
   finally
     Config.Free;
   end;
+end;
+
+procedure TConfigForm.TreeViewChanging(Sender: TObject; Node: TTreeNode;
+  var AllowChange: Boolean);
+begin
+  if Node.Data = ClientsConfigTabSheet then
+    AllowChange := QuestionDlg('NoConfigDialogMsg', [GetConfigFileName]) = mrYes;
 end;
 
 end.

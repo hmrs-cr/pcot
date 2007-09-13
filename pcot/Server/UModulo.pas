@@ -4,7 +4,7 @@ interface
 
 uses
   Windows, SysUtils, Classes, ZConnection, Dialogs, DB, ZAbstractRODataset,
-  ZAbstractDataset, ZDataset;
+  ZAbstractDataset, ZDataset, ZSqlProcessor;
 
 type
   TModulo = class(TDataModule)
@@ -29,6 +29,8 @@ type
     procedure OpenTiemposQuery(const Maquina: string;
       const StartDate: TDateTime = -1; const EndDate: TDateTime = -1);
     procedure ExecSQLQuery(const aSQL: string);
+    procedure CreateDatabaseIfNotExists;
+    function DatabaseDirectoy: string;
   end;
 
 var
@@ -84,6 +86,14 @@ begin
   Result := Date2SQLDate(Date) + ' ' + Time2SQLTime(Time);
 end;
 
+function ReadIniString(const Section, Ident, Default: string): string;
+var
+  Buffer: array[0..2047] of Char;
+begin
+  SetString(Result, Buffer, GetPrivateProfileString(PChar(Section),
+    PChar(Ident), PChar(Default), Buffer, SizeOf(Buffer), PChar(GetConfigFileName)));
+end;
+
 const
   sDBConfig = 'MySQLConfig';
   sMySQLEmbeddedArgs = 'EmbeddedArgs';
@@ -96,7 +106,7 @@ var
 function ReadMySQLOptionsCommaText: string;
 begin
    if gMySQLOptionsCommaText = '' then
-     gMySQLOptionsCommaText := ServerMainForm.Config.ReadString(sDBConfig, sMySQLEmbeddedArgs,
+     gMySQLOptionsCommaText := ReadIniString(sDBConfig, sMySQLEmbeddedArgs,
        sDefaultMySQLEmbededArgs);
    Result := gMySQLOptionsCommaText;
 end;
@@ -158,6 +168,8 @@ end;
 
 procedure TModulo.DataModuleCreate(Sender: TObject);
 begin
+  if not DirectoryExists(DatabaseDirectoy) then
+    ForceDirectories(DatabaseDirectoy);
   OpenSession;
 end;
 
@@ -199,6 +211,30 @@ begin
   finally
     Free;
   end;
+end;
+
+procedure TModulo.CreateDatabaseIfNotExists;
+var
+  ResStr: TResourceStream;
+begin
+  with TZSQLProcessor.Create(nil) do
+  try
+    Connection := DBConnection;
+    ResStr := TResourceStream.Create(HInstance, 'SQLScript', RT_RCDATA);
+    try
+      Script.LoadFromStream(ResStr);
+    finally
+      ResStr.Free;
+    end;
+    Execute;
+  finally
+    Free;
+  end;
+end;
+
+function TModulo.DatabaseDirectoy: string;
+begin
+  Result := IncludeTrailingPathDelimiter(MySQLDataDir) + DBConnection.Database;
 end;
 
 end.

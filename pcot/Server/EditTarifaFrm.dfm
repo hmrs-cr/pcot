@@ -79,15 +79,15 @@ object EditTarifaForm: TEditTarifaForm
       Columns = <
         item
           Caption = 'Inicio'
-          Width = 100
+          Width = 95
         end
         item
           Caption = 'Fin'
-          Width = 100
+          Width = 95
         end
         item
           Caption = 'Tarifa'
-          Width = 75
+          Width = 70
         end>
       ColumnClick = False
       ReadOnly = True

@@ -29,7 +29,7 @@ unit UTimer;
  *   Ventana del reloj. Muestra el tiempo de uso de la PC.
  *)
 
-{ $Id: UTimer.pas,v 1.9 2007/09/06 02:26:42 ranametal Exp $ }
+{ $Id: UTimer.pas,v 1.11 2007/09/12 21:05:46 ranametal Exp $ }
 
 interface
 
@@ -102,9 +102,9 @@ begin
   if not Timer.Enabled  then
     Exit;
   UpdateTimer;
-  if (LockScreenFrm.Visible) and (not LockScreenFrm.ScreenFreezed) and
-    Timer.Enabled then
-      LockScreenFrm.UnLockScreen;
+  if (LockScreenFrm.Visible and not LockScreenFrm.ScreenFreezed) and
+     Timer.Enabled  then
+        LockScreenFrm.UnLockScreen;
 
   // Se acomoda para que quede en la parete de arriba de la pantalla
   Top := 6;
@@ -249,3 +249,4 @@ begin
 end;
 
 end.
+
