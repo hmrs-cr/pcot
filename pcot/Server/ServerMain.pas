@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.47 2007/09/13 19:15:16 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.48 2007/09/14 00:46:31 ranametal Exp $ }
 
 interface
 
@@ -201,7 +201,6 @@ type
     VerKeylog1: TMenuItem;
     Borrarkeylog1: TMenuItem;
     Reportes1: TMenuItem;
-    ShowReportDateRangeMenuItem: TMenuItem;
     N3: TMenuItem;
     Ventasdiarias1: TMenuItem;
     Ventasmensuales1: TMenuItem;
@@ -210,6 +209,7 @@ type
     Opcionesdereportes1: TMenuItem;
     SyncClientCmd: TAction;
     Sincronisar1: TMenuItem;
+    Ventasporrangodefechayhora1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -1345,7 +1345,7 @@ procedure TServerMainForm.ShowReportDailyMenuItemClick(Sender: TObject);
 begin
   with TReporteMaquinaFrm.Create(Self) do
   try
-    SingleDay := Sender = ShowReportDailyMenuItem;
+    SingleDay := not IsShiftPressed;
     ShowModal;
   finally
     Free;
@@ -2136,20 +2136,27 @@ procedure TServerMainForm.ShowReportDateRangeMenuItemClick(
   Sender: TObject);
 var
   aTitle: string;
-  aStartDate, aEndDate, aStartTime, aEndTime: TDateTime;
+  aStartDate, aEndDate: TDateTime;
 begin
   if SeletDateRange(stHour, aStartDate, aEndDate) then
-    with TYearlyReport.Create(GetReportPath + sReportIndexFileName) do
+    with THourlyReport.Create(GetReportPath + sReportIndexFileName) do
     try
-      StartDate := aStartDate;
-      EndDate := aEndDate;
+      StartDate := Trunc(aStartDate);
+      EndDate := Trunc(aEndDate);
 
       { TODO: Extraer fechas y horas por separado }
-      StartTime := aStartTime;
-      EndTime := aEndTime;
+      StartTime := Abs(Frac(aStartDate));
+      EndTime := Abs(Frac(aEndDate));
 
-      aTitle := Format('Reporte por horas .. ', [{TODO: Agregar titulo}]);
-
+      if SameDate(StartDate, EndDate) then
+        aTitle := Format('Reporte por horas para el d&iacute;a %s desde ' +
+          'las %s hasta las %s ', [DateToStr(StartDate), TimeToStr(StartTime),
+            TimeToStr(EndTime)])
+      else
+        aTitle := Format('Reporte por horas desde el %s a las %s ' +
+          'hasta  %s a las %s', [DateToStr(StartDate), TimeToStr(StartTime),
+            DateToStr(EndDate), TimeToStr(EndTime)]);
+            
       StyleProfile := SelectDateRangeLastSelectedProfile;
       Generate(aTitle);
       CloseFileStream;

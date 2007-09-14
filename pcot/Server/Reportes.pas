@@ -79,7 +79,7 @@ type
     destructor Destroy; override;
   end;
 
-  TDHourlyReport  = class(TReportByDates)
+  THourlyReport  = class(TReportByDates)
   public
     procedure Generate(const Title: string = ''); override;
   end;
@@ -739,9 +739,9 @@ begin
   WriteFooter;
 end;
 
-{ TDHourlyReport }
+{ THourlyReport }
 
-procedure TDHourlyReport.Generate(const Title: string);
+procedure THourlyReport.Generate(const Title: string);
 
   function GetMontoTotalVentas(const Hora: string;
     const Fecha: TDateTime): Double;
@@ -765,9 +765,9 @@ begin
     'SUM(TiempoUso) AS TotalHoras, ' +
     'SUM(MontoCobrado) AS TotalMonto FROM Tiempos WHERE  ' +
     GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
-    ' GROUP BY Hora1 ORDER BY Hora1';
+    ' GROUP BY Hora1 ORDER BY Fecha, Hora';
 
-  FTempQuery.SQL.Text := 'SELECT Hour(Hora) as Hora1,  ' +
+  FTempQuery.SQL.Text := 'SELECT Hour(Hora) as Hora1, Fecha, ' +
     ' SUM(Cantidad * Precio) AS TotalVentas FROM Ventas WHERE ' +
      GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
     ' GROUP BY Hora1 ORDER BY Hora1';
@@ -789,7 +789,7 @@ begin
     if SameDate(FStartDate, FEndDate) then
       HoraStr := FQuery.FieldByName('Hora1').AsString
     else
-      HoraStr := FQuery.FieldByName('Hora1').AsString + FQuery.FieldByName('Fecha').AsString;
+      HoraStr := FQuery.FieldByName('Fecha').AsString + ' - ' + FQuery.FieldByName('Hora1').AsString;
 
     WriteToFile('<tr class=summaryrow><td class=ByHourReportC1>%s</td><td class=ByHourReportC2>%s</td><td class=ByHourReportC3>%s</td><td class=ByHourReportC4>%s</td><td class=ByHourReportC5>%s</td></tr>',
       [HoraStr,

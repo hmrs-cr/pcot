@@ -44,7 +44,8 @@ type
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
   private
-    { Private declarations }
+    function GetHourlyStartTime: TDateTime;
+    function GetHourlyEndTime: TDateTime;
   public
     procedure SetSelectControls(const SelectType: TSelectType);
   end;
@@ -107,6 +108,8 @@ begin
             { TODO: incluir fecha y hora en la misma variable }
             StartDate := HourDatePicker1.Date;
             EndDate := HourDatePicker2.Date;
+            ReplaceTime(StartDate, GetHourlyStartTime);
+            ReplaceTime(EndDate, GetHourlyEndTime);
           end;
         stDay:
           begin
@@ -178,6 +181,16 @@ end;
 procedure TSelectDateRangeFrm.FormDestroy(Sender: TObject);
 begin
 //
+end;
+
+function TSelectDateRangeFrm.GetHourlyEndTime: TDateTime;
+begin
+  Result := EncodeTime(HourCombo2.ItemIndex, 59, 59, 999);
+end;
+
+function TSelectDateRangeFrm.GetHourlyStartTime: TDateTime;
+begin
+  Result := EncodeTime(HourCombo1.ItemIndex, 0, 0, 0);
 end;
 
 end.
