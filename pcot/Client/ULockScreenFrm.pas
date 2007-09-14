@@ -496,9 +496,9 @@ begin
 
   CopyRighLabel.Visible := not FScreenFreezed;
   HostNameLabel.Visible := not FScreenFreezed;
-  Image.Transparent := not FScreenFreezed;
+  Image.Transparent := not FScreenFreezed;    
 
-  ScreenLocked := True;
+  FScreenLocked := True;
   Show;
   BringToFront;
   SetFocus;
@@ -757,12 +757,11 @@ begin
             Image.SetBounds(0, 0, Screen.Width, Screen.Height);
             ScreenShot(0, 0, Screen.Width, Screen.Height, Image.Picture.Bitmap);
             LockScreen(False);  { TODO : Revisar por que LockScreen cambia FScreenFreezed a False}
+            CopyRighLabel.Visible := False;
+            HostNameLabel.Visible := False;
+            Image.Transparent := False;
             FScreenFreezed := True;
           end;
-      {if FScreenFreezed then
-      InfoDlg('FScreenFreezed = TRUE')
-      else
-      InfoDlg('FScreenFreezed = FALSE')}
     end;
     hmcShowMessage: MessageBox(GetForegroundWindow, PChar(FCtrlCmdStr),
        PChar(LangStr('InformationDlgCaption')), MB_ICONINFORMATION or MB_OK);

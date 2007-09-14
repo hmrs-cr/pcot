@@ -8,7 +8,7 @@ uses
   ZAbstractDataset, ZDataset;
 
 type
-  TSelectType = (stDay, stMonth, stYear);
+  TSelectType = (stHour, stDay, stMonth, stYear);
 
   TSelectDateRangeFrm = class(TForm)
     ReportDatesGroupBox: TGroupBox;
@@ -32,6 +32,15 @@ type
     Ano22ComboBox: TComboBox;
     RepProfileCombo: TComboBox;
     Label5: TLabel;
+    ReportHoursComboBox: TGroupBox;
+    Label6: TLabel;
+    Label7: TLabel;
+    HourCombo1: TComboBox;
+    Label8: TLabel;
+    HourDatePicker1: THMDatePicker;
+    HourCombo2: TComboBox;
+    Label9: TLabel;
+    HourDatePicker2: THMDatePicker;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
   private
@@ -93,6 +102,12 @@ begin
     if Result then
     begin
       case SelectType of
+        stHour:
+          begin
+            { TODO: incluir fecha y hora en la misma variable }
+            StartDate := HourDatePicker1.Date;
+            EndDate := HourDatePicker2.Date;
+          end;
         stDay:
           begin
             StartDate := DatePicker1.Date;
@@ -124,6 +139,7 @@ begin
   ReportMonthsComboBox.Visible := SelectType = stMonth;
   ReportDatesGroupBox.Visible := SelectType = stDay;
   ReportYearsComboBox.Visible := SelectType = stYear;
+  ReportHoursComboBox.Visible := SelectType = stHour;
   case SelectType of
     stYear:
        begin
@@ -154,6 +170,8 @@ procedure TSelectDateRangeFrm.FormCreate(Sender: TObject);
 begin
   DatePicker1.Date := Date - 7;
   DatePicker2.Date := Date;
+  HourDatePicker1.Date := Date;
+  HourDatePicker2.Date := Date;
   RepProfileCombo.ItemIndex := ReadProfileNames(RepProfileCombo.Items);
 end;
 

@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.8 2007/06/18 23:23:28 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.9 2007/09/06 02:26:42 ranametal Exp $ }
 
 interface
 
@@ -37,26 +37,19 @@ interface
 uses
 {$IFNDEF PCOT_USE_CLX}
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
-  Dialogs, StdCtrls, ExtCtrls, NewGroupBox,
-{$ELSE}
+  Dialogs, StdCtrls, ExtCtrls, {$ELSE}
   SysUtils, Variants, Classes, QGraphics, QControls, QForms,
   QDialogs, QStdCtrls, QExtCtrls, QNewGroupBox,
 {$ENDIF}
-  Types, Labs;
+  Types, Labs, NewGroupBox;
 
 
 type
   TCobrarForm = class(TForm)
     OkBtn: TButton;
     CancelBtn: TButton;
-    CobrarGroupBox: TNewGroupBox;
+    CobrarGroupBox: TGroupBox;
     TaxPerHourLbl: TLabel;
-    MontoHoraLbl: TLabel;
-    UsageLbl: TLabel;
-    TiempoUsoLbl: TLabel;
-    TotalToPayLbl: TLabel;
-    CurrencyStrLbl: TLabel;
-    TotalPagarEdit: TEdit;
     PayWith: TLabel;
     CurrencyStrLbl2: TLabel;
     PagaConEdit: TEdit;
@@ -70,6 +63,12 @@ type
     CurrencyStrLbl4: TLabel;
     MontoExtrasEdt: TEdit;
     TarifasCombo: TComboBox;
+    TotalToPayLbl: TLabel;
+    TotalPagarLbl: TLabel;
+    TiempoUsoLbl: TLabel;
+    UsageLbl: TLabel;
+    Bevel1: TBevel;
+    MontoHoraLbl: TLabel;
     procedure FormCreate(Sender: TObject);
     procedure TotalPagarEditKeyPress(Sender: TObject; var Key: Char);
     procedure CalcularCambio(Sender: TObject);
@@ -83,6 +82,7 @@ type
   private
     FTiempoUso: Cardinal;
     FTarifa: Double;
+    FTotalAPagar: Double;
     procedure ReadTarifas;
     procedure DestroyTarifas;
   public
@@ -285,11 +285,9 @@ end;
 
 procedure TCobrarForm.FormCreate(Sender: TObject);
 begin
-
-  CurrencyStrLbl.Caption := CurrencyString;
-  CurrencyStrLbl2.Caption := CurrencyStrLbl.Caption ;
+  CurrencyStrLbl2.Caption := CurrencyString;
   CurrencyStrLbl3.Caption := CurrencyString;
-  CurrencyStrLbl4.Caption := CurrencyStrLbl.Caption ;
+  CurrencyStrLbl4.Caption := CurrencyString;
   FTarifa := ServerMainForm.Config.ReadFloat('Tarifas', 'Hora', 300);
   StopWithoutCash.Visible := ServerMainForm.UIConfig.ReadBool('Config', 'BloquearSinCobrar', False);
   MontoHoraLbl.Caption := FormatCurr(FTarifa);
@@ -318,12 +316,13 @@ end;
 
 procedure TCobrarForm.CalcularCambio(Sender: TObject);
 var
-  TotalAPagar, PagaCon, Cambio: Double;
+  PagaCon, Cambio: Double;
 begin
   SumarCobros;
-  TotalAPagar := StrToFloatDef(TotalPagarEdit.Text, 0);
   PagaCon := StrToFloatDef(PagaConEdit.Text, 0);
-  Cambio := PagaCon - TotalAPagar;
+  Cambio := PagaCon - FTotalAPagar;
+  CambioLbl.Visible := PagaCon > FTotalAPagar ;
+  ChangeLbl.Visible := CambioLbl.Visible;
   CambioLbl.Caption := FormatCurr(Cambio);
 end;
 
@@ -331,14 +330,14 @@ procedure TCobrarForm.OkBtnClick(Sender: TObject);
 begin
   if ServerMainForm.UIConfig.ReadBool('Config', 'ErrorOnNoCash', False) then
   begin
-    if StrToFloatDef(PagaConEdit.Text, 0) < StrToFloatDef(TotalPagarEdit.Text, 0) then
+    if StrToFloatDef(PagaConEdit.Text, 0) < FTotalAPagar then
     begin
       ErrorDlg('NoMoney');
       PagaConEdit.SetFocus;
       Exit;
     end;
   end;
-  if StrToFloatDef(TotalPagarEdit.Text, 0) = 0 then
+  if FTotalAPagar = 0 then
   begin
     ErrorDlg('El total a pagar no puede ser cero');
     Exit;
@@ -352,7 +351,8 @@ var
 begin
   MontoPC := StrToFloatDef(MontoPCEdt.Text, 0);
   MontoExtra := StrToFloatDef(MontoExtrasEdt.Text, 0);
-  TotalPagarEdit.Text := FloatToStr(MontoPC + MontoExtra);
+  FTotalAPagar := MontoPC + MontoExtra;
+  TotalPagarLbl.Caption := FormatCurr(FTotalAPagar);
 end;
 
 

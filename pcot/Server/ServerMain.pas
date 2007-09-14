@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.46 2007/09/10 21:57:28 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.47 2007/09/13 19:15:16 ranametal Exp $ }
 
 interface
 
@@ -278,6 +278,7 @@ type
     procedure Ventasanuales1Click(Sender: TObject);
     procedure Opcionesdereportes1Click(Sender: TObject);
     procedure SyncClientCmdExecute(Sender: TObject);
+    procedure ShowReportDateRangeMenuItemClick(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -742,14 +743,20 @@ begin
   if PageControl.ActivePage = ScreenShotTabSheet then
     UpdateClientScreenShotImage
   else if PageControl.ActivePage = InfoTabSheet then
+  begin
     UpdateClientSysInfoLabels;
+    OpenTiemposQuery;
+  end;
 //  try
     if PageControl.ActivePage = InfoTabSheet then
-      OpenTiemposQuery;
+      ;
 
     OpenDataSet(AdDataSetTmp, CurrentClient.GetFullNameLab(PathDelim), sAdditionalTableName);
     try
-       Memo1.Lines.LoadFromFile(CurrentNotesFileName);
+      if FileExists(CurrentNotesFileName) then
+        Memo1.Lines.LoadFromFile(CurrentNotesFileName)
+      else
+        Memo1.Clear;
     except
       Memo1.Clear;
     end;
@@ -1093,25 +1100,41 @@ end;
 
 procedure TServerMainForm.AddVentasEntries;
 var
-  TempSQL: string;
+  TempSQL, DescripcionStr: string;
+  ExecInsert: Boolean;
 begin
   if AdDataSetTmp.RecordCount = 0 then
     Exit;
 
+  ExecInsert := False;
   AdDataSetTmp.DisableControls;
   try
     TempSQL := 'INSERT INTO Ventas VALUES ';
     AdDataSetTmp.First;
     while not AdDataSetTmp.Eof do
     begin
-      TempSQL := TempSQL + Format('(NULL, ''%s'', NULL, ''%s'', ''%s'', %d, ''%s'', %s),',
-        [CurrentClient.HostName, Date2SQLDate(Date), Time2SQLTime(Time),
-        AdDataSetTmpCANTIDAD.Value, AdDataSetTmpDESCRIPCIO.Value,
-        MyFloat2Str(AdDataSetTmpPRECIO.Value)]);
+      if AdDataSetTmpTotal.Value > 0 then
+      begin
+        ExecInsert := True;
+        DescripcionStr := StringReplace(AdDataSetTmpDESCRIPCIO.Value, '''', '''''', [rfReplaceAll]);
+        if DescripcionStr = '' then
+          DescripcionStr := 'N/E';
+        TempSQL := TempSQL + Format('(NULL, ''%s'', NULL, ''%s'', ''%s'', %d, ''%s'', %s),',
+          [CurrentClient.HostName, Date2SQLDate(Date), Time2SQLTime(Time),
+          AdDataSetTmpCANTIDAD.Value, DescripcionStr,
+          MyFloat2Str(AdDataSetTmpPRECIO.Value)]);
+      end;
       AdDataSetTmp.Next;
     end;
-    SetLength(TempSQL, Length(TempSQL) - 1);
-    Modulo.ExecSQLQuery(TempSQL);
+    if ExecInsert then
+    begin
+      SetLength(TempSQL, Length(TempSQL) - 1);
+      try
+        Modulo.ExecSQLQuery(TempSQL);
+      except
+        Application.HandleException(Self);
+      end;
+    end;
   finally
     AdDataSetTmp.EnableControls;
   end;
@@ -2073,7 +2096,7 @@ begin
       aTitle := Format('Reporte anual para los a&ntilde;os de %d a %d',
         [YearOf(StartDate), YearOf(EndDate)]);
 
-      StyleProfile := SelectDateRangeLastSelectedProfile;  
+      StyleProfile := SelectDateRangeLastSelectedProfile;
       Generate(aTitle);
       CloseFileStream;
       Show;
@@ -2107,6 +2130,33 @@ begin
   Client.GetStatus(Status);
   if (Client.Status = csVacant) and (OldStatus in csInUse) then
     Client.SyncClientWithServer(OldStatus);
+end;
+
+procedure TServerMainForm.ShowReportDateRangeMenuItemClick(
+  Sender: TObject);
+var
+  aTitle: string;
+  aStartDate, aEndDate, aStartTime, aEndTime: TDateTime;
+begin
+  if SeletDateRange(stHour, aStartDate, aEndDate) then
+    with TYearlyReport.Create(GetReportPath + sReportIndexFileName) do
+    try
+      StartDate := aStartDate;
+      EndDate := aEndDate;
+
+      { TODO: Extraer fechas y horas por separado }
+      StartTime := aStartTime;
+      EndTime := aEndTime;
+
+      aTitle := Format('Reporte por horas .. ', [{TODO: Agregar titulo}]);
+
+      StyleProfile := SelectDateRangeLastSelectedProfile;
+      Generate(aTitle);
+      CloseFileStream;
+      Show;
+    finally
+      Free;
+    end;
 end;
 
 end.

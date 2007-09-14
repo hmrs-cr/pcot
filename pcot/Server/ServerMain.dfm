@@ -487,7 +487,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.637194004630000000
+              Date = 38481.729359618050000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -503,7 +503,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.637194189820000000
+              Date = 38481.729359618050000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
@@ -828,23 +828,23 @@ object ServerMainForm: TServerMainForm
         ImageIndex = 4
         OnClick = ShowReportDailyMenuItemClick
       end
-      object ShowReportDateRangeMenuItem: TMenuItem
-        Caption = 'Ventas por rango de fecha y hora...'
-        OnClick = ShowReportDailyMenuItemClick
-      end
       object N3: TMenuItem
         Caption = '-'
       end
+      object ShowReportDateRangeMenuItem: TMenuItem
+        Caption = 'Ventas por rango de fecha y hora...'
+        OnClick = ShowReportDateRangeMenuItemClick
+      end
       object Ventasdiarias1: TMenuItem
-        Caption = 'Ventas diarias'
+        Caption = 'Ventas diarias..'
         OnClick = Ventasdiarias1Click
       end
       object Ventasmensuales1: TMenuItem
-        Caption = 'Ventas mensuales'
+        Caption = 'Ventas mensuales..'
         OnClick = Ventasmensuales1Click
       end
       object Ventasanuales1: TMenuItem
-        Caption = 'Ventas anuales'
+        Caption = 'Ventas anuales..'
         OnClick = Ventasanuales1Click
       end
       object N13: TMenuItem
@@ -2398,7 +2398,7 @@ object ServerMainForm: TServerMainForm
       OnExecute = SlowUpdateClientStatusCmdExecute
     end
     object SyncClientCmd: TAction
-      Caption = 'Sincronisar'
+      Caption = 'Sincronizar'
       OnExecute = SyncClientCmdExecute
     end
   end
@@ -2407,14 +2407,22 @@ object ServerMainForm: TServerMainForm
     OnPopup = ListViewPopupMenuPopup
     Left = 296
     Top = 352
-    object Vertipodesistema1: TMenuItem
-      Action = ShowSistemInfoCmd
-      ImageIndex = 5
+    object Modificartiempo1: TMenuItem
+      Action = ModifyTimeCmd
+      ImageIndex = -2
     end
-    object Versindelcliente1: TMenuItem
-      Action = GetVersionCmd
+    object Enviarmensaje1: TMenuItem
+      Action = SendMessageCmd
+      ImageIndex = -2
     end
-    object N5: TMenuItem
+    object Detenerybloquear1: TMenuItem
+      Action = StopLockCmd
+      ImageIndex = -2
+    end
+    object Sincronisar1: TMenuItem
+      Action = SyncClientCmd
+    end
+    object N8: TMenuItem
       Caption = '-'
     end
     object Mostrarreloj1: TMenuItem
@@ -2423,7 +2431,7 @@ object ServerMainForm: TServerMainForm
     object Ocultarreloj1: TMenuItem
       Action = HideTimerCmd
     end
-    object N6: TMenuItem
+    object N5: TMenuItem
       Caption = '-'
     end
     object omarpantalla1: TMenuItem
@@ -2439,7 +2447,7 @@ object ServerMainForm: TServerMainForm
       Caption = 'Descongelar pantalla'
       OnClick = Descongelarpantall1Click
     end
-    object N11: TMenuItem
+    object N6: TMenuItem
       Caption = '-'
     end
     object SetBackgroundMenuItem: TMenuItem
@@ -2453,26 +2461,7 @@ object ServerMainForm: TServerMainForm
         OnClick = BlockedBackGroundMenuItemClick
       end
     end
-    object N8: TMenuItem
-      Caption = '-'
-    end
-    object Modificartiempo1: TMenuItem
-      Action = ModifyTimeCmd
-      ImageIndex = -2
-    end
-    object Enviarmensaje1: TMenuItem
-      Action = SendMessageCmd
-      ImageIndex = -2
-    end
-    object Detenerybloquear1: TMenuItem
-      Action = StopLockCmd
-      ImageIndex = -2
-    end
-    object Sincronisar1: TMenuItem
-      Action = SyncClientCmd
-      Caption = 'Sincronisar tiempos'
-    end
-    object N7: TMenuItem
+    object N11: TMenuItem
       Caption = '-'
     end
     object Reiniciar1: TMenuItem
@@ -2482,6 +2471,16 @@ object ServerMainForm: TServerMainForm
     object Apagar1: TMenuItem
       Action = PowerOffCmd
       ImageIndex = 2
+    end
+    object N7: TMenuItem
+      Caption = '-'
+    end
+    object Vertipodesistema1: TMenuItem
+      Action = ShowSistemInfoCmd
+      ImageIndex = 5
+    end
+    object Versindelcliente1: TMenuItem
+      Action = GetVersionCmd
     end
     object N12: TMenuItem
       Caption = '-'
