@@ -113,7 +113,7 @@ uses
 constructor TPCOTReport.Create(const AFileName: string = '');
 begin
   if AFileName = '' then
-    FFileName := IncludeTrailingPathDelimiter(ReportOptions.AutoSaveDir) + 'report.html'
+    FFileName := IncludeTrailingPathDelimiter(GetReportUniqueTempPath) + 'report.html'
   else
     FFileName := AFileName;
   FStyleProfile := ReportOptions.Profile;  
@@ -743,10 +743,9 @@ end;
 
 procedure THourlyReport.Generate(const Title: string);
 
-  function GetMontoTotalVentas(const Hora: string;
-    const Fecha: TDateTime): Double;
+  function GetMontoTotalVentas(const Hora: string): Double;
   begin
-     if FTempQuery.Locate('Hora1;Fecha', VarArrayOf([Hora, Fecha]), []) then
+     if FTempQuery.Locate('Hora1', Hora, []) then
        Result := FTempQuery.FieldByName('TotalVentas').AsFloat
      else
        Result := 0;
@@ -754,23 +753,22 @@ procedure THourlyReport.Generate(const Title: string);
 
 var
   PorTiempoSeries, PorVentasSeries: TBarSeries;
-  HoraStr: string;
 begin
   WriteHeader(Title);
 
   WriteToFile('<table class=summarytable><tr class=summaryrow><th class=ByHourReportH1>Hora</th><th class=ByHourReportH2>Horas de uso</th>' +
     '<th class=ByHourReportH3>Total por horas</th><th class=ByHourReportH4>Total por ventas</th><th class=ByHourReportH5>Total</th></tr>');
 
-  FQuery.SQL.Text := 'SELECT Hour(Hora) as Hora1, Fecha, ' + 
+  FQuery.SQL.Text := Format('SELECT Hour(Hora) as Hora1, ' +
     'SUM(TiempoUso) AS TotalHoras, ' +
-    'SUM(MontoCobrado) AS TotalMonto FROM Tiempos WHERE  ' +
-    GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
-    ' GROUP BY Hora1 ORDER BY Fecha, Hora';
+    'SUM(MontoCobrado) AS TotalMonto FROM Tiempos ' +
+    ' WHERE  Fecha BETWEEN ''%s'' AND ''%s'' ' +
+    ' GROUP BY Hora1 ORDER BY Hora1', [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
 
-  FTempQuery.SQL.Text := 'SELECT Hour(Hora) as Hora1, Fecha, ' +
-    ' SUM(Cantidad * Precio) AS TotalVentas FROM Ventas WHERE ' +
-     GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
-    ' GROUP BY Hora1 ORDER BY Hora1';
+  FTempQuery.SQL.Text := Format('SELECT Hour(Hora) as Hora1, ' +
+    ' SUM(Cantidad * Precio) AS TotalVentas FROM Ventas ' +
+    ' WHERE  Fecha BETWEEN ''%s'' AND ''%s'' ' +
+    ' GROUP BY Hora1 ORDER BY Hora1', [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
 
   FQuery.Open;
   FTempQuery.Open;
@@ -783,16 +781,11 @@ begin
   
   while not FQuery.Eof do
   begin
-    FMontoTotalVentas := GetMontoTotalVentas(FQuery.FieldByName('Hora1').AsString,
-      FQuery.FieldByName('Fecha').AsDateTime);
+    FMontoTotalVentas := GetMontoTotalVentas(FQuery.FieldByName('Hora1').AsString);
     FTotalMontoHoras := FQuery.FieldByName('TotalMonto').AsFloat;
-    if SameDate(FStartDate, FEndDate) then
-      HoraStr := FQuery.FieldByName('Hora1').AsString
-    else
-      HoraStr := FQuery.FieldByName('Fecha').AsString + ' - ' + FQuery.FieldByName('Hora1').AsString;
 
     WriteToFile('<tr class=summaryrow><td class=ByHourReportC1>%s</td><td class=ByHourReportC2>%s</td><td class=ByHourReportC3>%s</td><td class=ByHourReportC4>%s</td><td class=ByHourReportC5>%s</td></tr>',
-      [HoraStr,
+      [FQuery.FieldByName('Hora1').AsString,
        SecToStr(FQuery.FieldByName('TotalHoras').AsInteger),
        FormatCurr(FTotalMontoHoras),
        FormatCurr(FMontoTotalVentas),

@@ -4,7 +4,7 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
   BorderStyle = bsDialog
   Caption = 'Imprimir reporte por maquina'
   ClientHeight = 306
-  ClientWidth = 325
+  ClientWidth = 315
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -27,7 +27,7 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
   object ReportDatesGroupBox: TGroupBox
     Left = 8
     Top = 8
-    Width = 225
+    Width = 217
     Height = 177
     Caption = 'Seleccione las fechas para el reporte'
     TabOrder = 0
@@ -46,42 +46,22 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
       Caption = 'hasta la fecha:'
     end
     object DatePicker1: THMDatePicker
-      Left = 8
+      Left = 24
       Top = 48
-      Width = 100
+      Width = 153
       Height = 21
-      Date = 38483.653964120370000000
+      Date = 38483.718543645830000000
     end
     object DatePicker2: THMDatePicker
-      Left = 8
+      Left = 24
       Top = 112
-      Width = 100
+      Width = 153
       Height = 21
-      Date = 38483.653964120370000000
-    end
-    object TimePicker1: TDateTimePicker
-      Left = 115
-      Top = 48
-      Width = 100
-      Height = 21
-      Date = 39331.646130451390000000
-      Time = 39331.646130451390000000
-      Kind = dtkTime
-      TabOrder = 2
-    end
-    object TimePicker2: TDateTimePicker
-      Left = 115
-      Top = 112
-      Width = 100
-      Height = 21
-      Date = 39331.646130451390000000
-      Time = 39331.646130451390000000
-      Kind = dtkTime
-      TabOrder = 3
+      Date = 38483.718543831020000000
     end
   end
   object OkBtn: TButton
-    Left = 240
+    Left = 232
     Top = 8
     Width = 75
     Height = 25
@@ -91,7 +71,7 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
     OnClick = OkBtnClick
   end
   object CancelBtn: TButton
-    Left = 240
+    Left = 232
     Top = 40
     Width = 75
     Height = 25
@@ -109,23 +89,6 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
     TabOrder = 3
     OnClick = DetailsChkClick
   end
-  object ReportDateGroupBox: TGroupBox
-    Left = 8
-    Top = 8
-    Width = 225
-    Height = 177
-    Caption = 'Seleccione la fecha para el reporte'
-    TabOrder = 4
-    object Calendar1: TMonthCalendar
-      Left = 2
-      Top = 15
-      Width = 221
-      Height = 160
-      Align = alClient
-      Date = 39331.653964120370000000
-      TabOrder = 0
-    end
-  end
   object MultyPageChk: TCheckBox
     Left = 8
     Top = 216
@@ -133,7 +96,7 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
     Height = 17
     Caption = 'Generar multiples p'#225'ginas'
     Enabled = False
-    TabOrder = 5
+    TabOrder = 4
     OnClick = MultyPageChkClick
   end
   object TableChk: TCheckBox
@@ -143,16 +106,16 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
     Height = 17
     Caption = 'Incluir tabla de resumen'
     Enabled = False
-    TabOrder = 6
+    TabOrder = 5
   end
   object RepProfileCombo: TComboBox
     Left = 112
     Top = 272
-    Width = 121
+    Width = 113
     Height = 21
     Style = csDropDownList
     ItemHeight = 13
     Sorted = True
-    TabOrder = 7
+    TabOrder = 6
   end
 end

@@ -7,11 +7,11 @@ uses
   Dialogs, StdCtrls, ExtCtrls;
 
 type
-  TReportSaveOption = (rsoAsk, rsoNever, rsoAuto);
+//  TReportSaveOption = (rsoAsk, rsoNever, rsoAuto);
 
   TReportOptions = record
-    RepSaveOpt: TReportSaveOption;
-    AutoSaveDir: string;
+//    RepSaveOpt: TReportSaveOption;
+//    AutoSaveDir: string;
     Profile: string;
     UseDefaultBrowser: Boolean;
   end;
@@ -19,12 +19,6 @@ type
   TRepOptionsFrm = class(TForm)
     OkBtn: TButton;
     CancelBtn: TButton;
-    GroupBox1: TGroupBox;
-    RepAskChk: TRadioButton;
-    RepNoSaveChk: TRadioButton;
-    RepAutoSaveChk: TRadioButton;
-    RepAutoSaveEdt: TEdit;
-    SelDirBtn: TButton;
     GroupBox2: TGroupBox;
     UseDefBrowserChk: TCheckBox;
     GroupBox3: TGroupBox;
@@ -40,9 +34,7 @@ type
     Button5: TButton;
     Button6: TButton;
     Bevel1: TBevel;
-    procedure SelDirBtnClick(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
-    procedure RepAskChkClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure Button1Click(Sender: TObject);
     procedure Button2Click(Sender: TObject);
@@ -65,6 +57,7 @@ var
 const
   sRepConfSec = 'Reports';
   sReportsSubDir = 'Reports';
+  sReportsSubDirTemp = 'Temp';
   sRepStyleSheetFileName = 'RepStyle.css';
   sRepHeaderFileName = 'htmlheader.txt';
   sRepFooterFileName = 'htmlfooter.txt';
@@ -74,6 +67,8 @@ const
 
 procedure ReadReportOptions;
 procedure SaveReportOptions;
+function GetReportUniqueTempPath: string;
+function GetReportTempPath: string;
 function GetReportPath: string;
 function GetStyleSheetFileName(const ProfName: string = ''): string;
 function GetHeaderFileName(const ProfName: string = ''): string;
@@ -145,43 +140,36 @@ begin
 end;
 
 
+function GetReportUniqueTempPath: string;
+var
+  C: Integer;
+begin
+  C := 1;
+  repeat
+    Result := GetReportTempPath +  Format('report%d', [C]) + PathDelim;
+    Inc(C);
+  until not DirectoryExists(ExcludeTrailingPathDelimiter(Result));
+  ForceDirectories(ExcludeTrailingPathDelimiter(Result));
+end;
+
+function GetReportTempPath: string;
+begin
+  Result := GetReportPath + sReportsSubDirTemp + PathDelim;
+  ForceDirectories(ExcludeTrailingPathDelimiter(Result));
+end;
+
 function GetReportPath: string;
 var
   C: Integer;
   Dir: string;
 begin
-  case ReportOptions.RepSaveOpt of
-    rsoAsk:
-      begin
-        Dir := ReportOptions.AutoSaveDir;
-        if SelectDirectory('Seleccione el directorio para guardar el reporte, se ' +
-          'recomienda guardar cada reporte en una carpeta diferente', Dir) then
-            Result := IncludeTrailingPathDelimiter(Dir)
-        else
-          Abort;
-      end;
-    rsoNever: Result := GetWorkPath + sReportsSubDir + PathDelim;
-    rsoAuto:
-      begin
-        C := 0;
-        repeat
-          Result := IncludeTrailingPathDelimiter(ReportOptions.AutoSaveDir) +
-            Format('report%d\', [C]);
-          Inc(C);
-        until not DirectoryExists(Result);
-    end;
-  end;
+  Result := GetWorkPath + sReportsSubDir + PathDelim;
   ForceDirectories(Result)
 end;
 
 
 procedure ReadReportOptions;
 begin
-  ReportOptions.RepSaveOpt :=
-      TReportSaveOption(ServerMainForm.UIConfig.ReadInteger(sRepConfSec,
-         'ReportSaveLocation', Ord(rsoNever)));
-  ReportOptions.AutoSaveDir := ServerMainForm.UIConfig.ReadString(sRepConfSec,
-    'AutoSaveDir', GetWorkPath + sReportsSubDir);
   ReportOptions.UseDefaultBrowser := ServerMainForm.UIConfig.ReadBool(sRepConfSec,
     'UseDefaultBrowser', False);
   ReportOptions.Profile := ServerMainForm.UIConfig.ReadString(sRepConfSec,
@@ -190,10 +178,6 @@ end;
 
 procedure SaveReportOptions;
 begin
-  (ServerMainForm.UIConfig.WriteInteger(sRepConfSec, 'ReportSaveLocation',
-    Ord(ReportOptions.RepSaveOpt)));
-  ServerMainForm.UIConfig.WriteString(sRepConfSec, 'AutoSaveDir',
-    ReportOptions.AutoSaveDir);
   ServerMainForm.UIConfig.WriteBool(sRepConfSec, 'UseDefaultBrowser',
     ReportOptions.UseDefaultBrowser);
   ServerMainForm.UIConfig.WriteString(sRepConfSec, 'Profile',
@@ -202,28 +186,9 @@ end;
 
 procedure TRepOptionsFrm.AssignrepOptControlVelues;
 begin
-  if RepAskChk.Checked then
-    ReportOptions.RepSaveOpt := rsoAsk
-  else if RepNoSaveChk.Checked then
-    ReportOptions.RepSaveOpt := rsoNever
-  else begin
-    ReportOptions.RepSaveOpt := rsoAuto;
-    ReportOptions.AutoSaveDir := RepAutoSaveEdt.Text;
-  end;
   ReportOptions.UseDefaultBrowser := UseDefBrowserChk.Checked;
   ReportOptions.Profile := RepProfileCombo.Items[RepProfileCombo.ItemIndex];
 end;
-
-procedure TRepOptionsFrm.SelDirBtnClick(Sender: TObject);
-var
-  Dir: string;
-begin
-  Dir := RepAutoSaveEdt.Text;
-  if SelectDirectory('Seleccione el directorio para guardar los reportes automaticamente:',
-    Dir) then
-      RepAutoSaveEdt.Text := Dir;
-end;
-
 
 procedure TRepOptionsFrm.FormDestroy(Sender: TObject);
 begin
@@ -234,25 +199,15 @@ begin
   end;
 end;
 
-procedure TRepOptionsFrm.RepAskChkClick(Sender: TObject);
-begin
-  SelDirBtn.Enabled := RepAutoSaveChk.Checked;
-end;
-
 procedure TRepOptionsFrm.FormCreate(Sender: TObject);
 begin
   ReadRepOptControlValues;
-  RepAskChkClick(nil);
 end;
 
 procedure TRepOptionsFrm.ReadRepOptControlValues;
 var
   I: Integer;
 begin
-   RepAskChk.Checked := ReportOptions.RepSaveOpt = rsoAsk;
-   RepNoSaveChk.Checked := ReportOptions.RepSaveOpt = rsoNever;
-   RepAutoSaveChk.Checked := ReportOptions.RepSaveOpt = rsoAuto;
-   RepAutoSaveEdt.Text := ReportOptions.AutoSaveDir;
    UseDefBrowserChk.Checked := ReportOptions.UseDefaultBrowser;
 
    ReadProfileNames(RepProfileCombo.Items);
@@ -410,4 +365,9 @@ begin
   end;
 end;
 
+initialization
+finalization
+  if DirectoryExists(ExcludeTrailingPathDelimiter(GetReportTempPath)) then
+    FileOperation(ExcludeTrailingPathDelimiter(GetReportTempPath), '',
+      FO_DELETE, FOF_SILENT or FOF_NOCONFIRMATION);
 end.

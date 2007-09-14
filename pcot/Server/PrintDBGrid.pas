@@ -28,7 +28,7 @@ unit PrintDBGrid;
  *
  *)
 
-{ $Id: PrintDBGrid.pas,v 1.4 2007/09/07 19:31:21 ranametal Exp $ }
+{ $Id: PrintDBGrid.pas,v 1.5 2007/09/10 21:57:28 ranametal Exp $ }
 
 interface
 
@@ -301,7 +301,8 @@ begin
   inherited DoAfterPrint;
   Write('<p class=acenter>' +
     LangStrFormat('ReportLabel', [Utils.sVersionStr]) + '</p><br>' +
-      sLineBreak + '</body></html>');
+      sLineBreak + '</body>');
+  Write(GetFileText(GetFooterFileName('')) + '</html>');
   FreeAndNil(FFileStream);
   ShowURL('file://' + FFileName);
 end;
@@ -340,12 +341,13 @@ end;
 procedure THTMLPrintDBGrid.DoBeforePrint;
 begin
   inherited DoBeforePrint;
-  FFileName := GetWorkPath + 'hmpcot-last-report.html';
+  FFileName := GetReportUniqueTempPath + 'index.html';
   FFileStream := TFileStream.Create(FFileName, fmCreate);
   Write('<html>' + sLineBreak + '<header>' + sLineBreak +'  <title>' +
     FTitle + '</title>' + sLineBreak + '  <meta name="generator" content="' +
       Utils.sVersionStr + '" />' + sLineBreak + GetStyleSheet + '</header>' +
     sLineBreak +  sLineBreak + '<body>' + sLineBreak + sLineBreak);
+  Write(GetFileText(GetHeaderFileName('')));
 end;
 
 procedure THTMLPrintDBGrid.DoCleanup;

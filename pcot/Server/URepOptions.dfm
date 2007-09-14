@@ -3,7 +3,7 @@ object RepOptionsFrm: TRepOptionsFrm
   Top = 114
   BorderStyle = bsDialog
   Caption = 'Opciones de reportes'
-  ClientHeight = 468
+  ClientHeight = 314
   ClientWidth = 428
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -37,66 +37,13 @@ object RepOptionsFrm: TRepOptionsFrm
     ModalResult = 2
     TabOrder = 1
   end
-  object GroupBox1: TGroupBox
+  object GroupBox2: TGroupBox
     Left = 8
     Top = 8
     Width = 321
-    Height = 161
-    Caption = 'Al generar reportes hacer lo siguiente:'
-    TabOrder = 2
-    object RepAskChk: TRadioButton
-      Left = 16
-      Top = 32
-      Width = 201
-      Height = 17
-      Caption = 'Preguntar donde guardarlos'
-      TabOrder = 0
-      OnClick = RepAskChkClick
-    end
-    object RepNoSaveChk: TRadioButton
-      Left = 16
-      Top = 64
-      Width = 113
-      Height = 17
-      Caption = 'Nunca guardarlos'
-      TabOrder = 1
-      OnClick = RepAskChkClick
-    end
-    object RepAutoSaveChk: TRadioButton
-      Left = 16
-      Top = 96
-      Width = 249
-      Height = 17
-      Caption = 'Guardar automaticamente en esta carpeta:'
-      TabOrder = 2
-      OnClick = RepAskChkClick
-    end
-    object RepAutoSaveEdt: TEdit
-      Left = 48
-      Top = 120
-      Width = 225
-      Height = 21
-      ParentColor = True
-      ReadOnly = True
-      TabOrder = 3
-    end
-    object SelDirBtn: TButton
-      Left = 280
-      Top = 120
-      Width = 25
-      Height = 21
-      Caption = '...'
-      TabOrder = 4
-      OnClick = SelDirBtnClick
-    end
-  end
-  object GroupBox2: TGroupBox
-    Left = 8
-    Top = 176
-    Width = 321
-    Height = 57
+    Height = 65
     Caption = 'Otras opciones'
-    TabOrder = 3
+    TabOrder = 2
     object UseDefBrowserChk: TCheckBox
       Left = 16
       Top = 24
@@ -108,11 +55,11 @@ object RepOptionsFrm: TRepOptionsFrm
   end
   object GroupBox3: TGroupBox
     Left = 8
-    Top = 240
+    Top = 88
     Width = 409
     Height = 217
     Caption = 'Perfiles de estilo'
-    TabOrder = 4
+    TabOrder = 3
     object Label1: TLabel
       Left = 16
       Top = 88

@@ -487,14 +487,14 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.629949363430000000
+              Date = 38481.627283888890000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
               Left = 258
               Top = 0
               Width = 41
-              Height = 13
+              Height = 22
               Caption = '  hasta:  '
               Layout = tlCenter
             end
@@ -503,7 +503,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.629949363430000000
+              Date = 38481.627284062500000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
@@ -824,7 +824,7 @@ object ServerMainForm: TServerMainForm
     object Reportes1: TMenuItem
       Caption = 'Reportes'
       object ShowReportDailyMenuItem: TMenuItem
-        Caption = 'Ventas del d'#237'a...'
+        Caption = 'Por maquina...'
         ImageIndex = 4
         OnClick = ShowReportDailyMenuItemClick
       end
@@ -832,19 +832,19 @@ object ServerMainForm: TServerMainForm
         Caption = '-'
       end
       object Ventasporrangodefechayhora1: TMenuItem
-        Caption = 'Ventas por rango de fecha y hora...'
+        Caption = 'Por horas...'
         OnClick = ShowReportDateRangeMenuItemClick
       end
       object Ventasdiarias1: TMenuItem
-        Caption = 'Ventas diarias..'
+        Caption = 'Diario...'
         OnClick = Ventasdiarias1Click
       end
       object Ventasmensuales1: TMenuItem
-        Caption = 'Ventas mensuales..'
+        Caption = 'Mensual...'
         OnClick = Ventasmensuales1Click
       end
       object Ventasanuales1: TMenuItem
-        Caption = 'Ventas anuales..'
+        Caption = 'Anual...'
         OnClick = Ventasanuales1Click
       end
       object N13: TMenuItem

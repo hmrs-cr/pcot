@@ -16,10 +16,6 @@ type
     OkBtn: TButton;
     CancelBtn: TButton;
     DetailsChk: TCheckBox;
-    ReportDateGroupBox: TGroupBox;
-    Calendar1: TMonthCalendar;
-    TimePicker1: TDateTimePicker;
-    TimePicker2: TDateTimePicker;
     MultyPageChk: TCheckBox;
     TableChk: TCheckBox;
     RepProfileCombo: TComboBox;
@@ -30,11 +26,7 @@ type
     procedure DetailsChkClick(Sender: TObject);
     procedure MultyPageChkClick(Sender: TObject);
   private
-    FSingleDay: Boolean;
-    procedure SetSingleDay(const Value: Boolean);
-    { Private declarations }
   public
-    property SingleDay: Boolean read FSingleDay Write SetSingleDay;
   end;
 
 var
@@ -51,19 +43,10 @@ procedure TReporteMaquinaFrm.OkBtnClick(Sender: TObject);
 var
   ATitle: string;
 begin
-  with TPCOTByMachineReport.Create(GetReportPath + sReportIndexFileName) do
+  with TPCOTByMachineReport.Create(GetReportUniqueTempPath + sReportIndexFileName) do
   try
-    if SingleDay then
-    begin
-      StartDate := Calendar1.Date;
-      EndDate := Calendar1.Date;
-    end else
-    begin
-      StartDate := DatePicker1.Date;
-      EndDate := DatePicker2.Date;
-      StartTime := TimePicker1.Time;
-      EndTime := TimePicker2.Time;
-    end;
+    StartDate := DatePicker1.Date;
+    EndDate := DatePicker2.Date;
 
     if CompareDateTime(StartDate, EndDate) = GreaterThanValue then
       raise Exception.Create('La fecha de inicio es mayor a la fecha de fin');
@@ -120,10 +103,6 @@ begin
 
   DatePicker1.Date := gDate1;
   DatePicker2.Date := gDate2;
-  TimePicker1.Time := gTime1;
-  TimePicker2.Time := gTime2;
-
-  Calendar1.Date := Date;
 
   RepProfileCombo.ItemIndex := ReadProfileNames(RepProfileCombo.Items);
 end;
@@ -132,13 +111,6 @@ procedure TReporteMaquinaFrm.FormDestroy(Sender: TObject);
 begin
   gDate1 := DatePicker1.Date;
   gDate2 := DatePicker2.Date;
-end;
-
-procedure TReporteMaquinaFrm.SetSingleDay(const Value: Boolean);
-begin
-  FSingleDay := Value;
-  ReportDateGroupBox.Visible := FSingleDay;
-  ReportDatesGroupBox.Visible := not FSingleDay;
 end;
 
 procedure TReporteMaquinaFrm.DetailsChkClick(Sender: TObject);

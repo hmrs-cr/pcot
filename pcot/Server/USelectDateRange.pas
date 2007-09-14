@@ -32,20 +32,9 @@ type
     Ano22ComboBox: TComboBox;
     RepProfileCombo: TComboBox;
     Label5: TLabel;
-    ReportHoursComboBox: TGroupBox;
-    Label6: TLabel;
-    Label7: TLabel;
-    HourCombo1: TComboBox;
-    Label8: TLabel;
-    HourDatePicker1: THMDatePicker;
-    HourCombo2: TComboBox;
-    Label9: TLabel;
-    HourDatePicker2: THMDatePicker;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
   private
-    function GetHourlyStartTime: TDateTime;
-    function GetHourlyEndTime: TDateTime;
   public
     procedure SetSelectControls(const SelectType: TSelectType);
   end;
@@ -103,15 +92,7 @@ begin
     if Result then
     begin
       case SelectType of
-        stHour:
-          begin
-            { TODO: incluir fecha y hora en la misma variable }
-            StartDate := HourDatePicker1.Date;
-            EndDate := HourDatePicker2.Date;
-            ReplaceTime(StartDate, GetHourlyStartTime);
-            ReplaceTime(EndDate, GetHourlyEndTime);
-          end;
-        stDay:
+        stDay, stHour:
           begin
             StartDate := DatePicker1.Date;
             EndDate := DatePicker2.Date;
@@ -140,10 +121,19 @@ procedure TSelectDateRangeFrm.SetSelectControls(
   const SelectType: TSelectType);
 begin
   ReportMonthsComboBox.Visible := SelectType = stMonth;
-  ReportDatesGroupBox.Visible := SelectType = stDay;
+  ReportDatesGroupBox.Visible := SelectType in [stDay, stHour];
   ReportYearsComboBox.Visible := SelectType = stYear;
-  ReportHoursComboBox.Visible := SelectType = stHour;
   case SelectType of
+    stHour:
+      begin
+        DatePicker1.Date := Date;
+        DatePicker2.Date := Date;
+      end;
+    stDay:
+      begin
+        DatePicker1.Date := Date - 7;
+        DatePicker2.Date := Date;
+      end;
     stYear:
        begin
          FillComboBoxYears(Ano21ComboBox);
@@ -171,10 +161,6 @@ var
 
 procedure TSelectDateRangeFrm.FormCreate(Sender: TObject);
 begin
-  DatePicker1.Date := Date - 7;
-  DatePicker2.Date := Date;
-  HourDatePicker1.Date := Date;
-  HourDatePicker2.Date := Date;
   RepProfileCombo.ItemIndex := ReadProfileNames(RepProfileCombo.Items);
 end;
 
@@ -183,14 +169,5 @@ begin
 //
 end;
 
-function TSelectDateRangeFrm.GetHourlyEndTime: TDateTime;
-begin
-  Result := EncodeTime(HourCombo2.ItemIndex, 59, 59, 999);
-end;
-
-function TSelectDateRangeFrm.GetHourlyStartTime: TDateTime;
-begin
-  Result := EncodeTime(HourCombo1.ItemIndex, 0, 0, 0);
-end;
 
 end.

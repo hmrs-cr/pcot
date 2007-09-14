@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.16 2007/08/31 00:01:02 ranametal Exp $ }
+; { $Id: server.nsi,v 1.17 2007/09/13 19:15:26 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -27,6 +27,8 @@
 !define PRODUCT_UNINST_ROOT_KEY "HKLM"
 
 SetCompressor /SOLID lzma
+
+!system "StripReloc ..\..\Server\pcots.exe"
 
 ; MUI 1.67 compatible ------
 !include "MUI.nsh"
@@ -199,6 +201,8 @@ Section "main" SEC01
   # Report profiles
   SetOutPath "$INSTDIR\Work\reports\profiles\Default"
   File "..\..\Server\Work\reports\profiles\Default\*.*"
+  SetOutPath "$INSTDIR\Work\reports"
+  File "..\..\Server\Work\reports\logo.jpg"
   
   SetOverwrite lastused
   SetOutPath "$INSTDIR\Lang"

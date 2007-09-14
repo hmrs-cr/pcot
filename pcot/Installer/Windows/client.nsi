@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: client.nsi,v 1.5 2007/09/12 00:12:31 ranametal Exp $ }
+; { $Id: client.nsi,v 1.6 2007/09/13 19:15:25 ranametal Exp $ }
 
 !define HMPCOT_CLIENT
 !include "config.nsh"
@@ -22,6 +22,8 @@
 !define PRODUCT_UNINST_ROOT_KEY "HKLM"
 
 SetCompressor /SOLID lzma
+
+!system "StripReloc ..\..\Client\pcotc.exe"
 
 !include "MUI.nsh"
 
