@@ -13,6 +13,8 @@ uses
 begin
   Application.Initialize;
   try
+    if CannotRun then
+      Exit;
     Application.ShowMainForm := False;
     Application.CreateForm(TLockScreenFrm, LockScreenFrm);
     Application.Run;

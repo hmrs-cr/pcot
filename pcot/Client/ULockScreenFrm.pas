@@ -60,7 +60,7 @@ type
     procedure UnLockScreenCmdExecute(Sender: TObject);
     procedure ConfigureCmdExecute(Sender: TObject);
   private
-    FScreenSaverActive: Boolean;
+    FScreenSaverActive: BOOL;
     FScreenFreezed: Boolean;
     FScreenLocked: Boolean;
     FPasswordTimer: Integer;
@@ -77,6 +77,7 @@ type
     FCriticalSection: TCriticalSection;
     FOldCursorPos: TPoint;
     FHookKeyBoardHandle: HHOOK;
+    FDebugMode: Boolean;
 
     procedure FormDestroy(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -116,6 +117,7 @@ type
 
     procedure LockScreen(const LoadDefaultBackgraund: Boolean = True);
     procedure UnLockScreen;
+    procedure FreezyUnFreezyScreeen(const Freezy: Boolean);
     procedure ReloadBackground;
 
     procedure ShowHideTimer(const Show: Boolean);
@@ -176,15 +178,38 @@ const
   sErr = '!ERR:';
   ErrL = Length(sErr);
 
+function CannotRun: Boolean;
 implementation
 
 uses
   Utils, VisualUtils, IdStack, UTimer, Commands, PNGImage, Jpeg, IdCoderMIME,
-  IdStreamVCL, IdSocketHandle, SysInfoUtils, ExceptionHandler, UConfigForm;
+  IdStreamVCL, IdSocketHandle, SysInfoUtils, ExceptionHandler, UConfigForm,
+  PermUtils;
 
 {$R *.dfm}
 
 { Utils }
+
+{ Chekea paramatros de la la linea de comando y retorna TRUE si procesa alguno }
+function CheckParams: Boolean;
+var
+  S: string;
+begin
+  Result := FindCmdLineSwitch('setupacls');
+  if Result then
+  begin
+    S := ExcludeTrailingPathDelimiter(GetWorkPath);
+    if not DirectoryExists(S) then
+      ForceDirectories(S);
+    SetFileACL(S, SPermUserModify);
+    Exit;
+  end;
+end;
+
+function CannotRun: Boolean;
+begin
+  Result := CheckParams;
+end;
 
 type
   tagKBDLLHOOKSTRUCT = packed record
@@ -396,6 +421,8 @@ begin
   if not Assigned(Application.OnException) then
     Application.OnException := ApplicationException;
 
+  FDebugMode := FindCmdLineSwitch('debug');
+
   inherited Create(AOwner);
 
   FConfig := TIniFile.Create(GetConfigFileName);
@@ -403,7 +430,8 @@ begin
 
 
   BorderStyle := bsNone;
-  FormStyle := fsStayOnTop;
+  if not FDebugMode then
+    FormStyle := fsStayOnTop;
   OnDestroy := FormDestroy;
   OnCloseQuery := FormCloseQuery;
   Color := clBlack;
@@ -470,7 +498,8 @@ procedure TLockScreenFrm.LockScreen(const LoadDefaultBackgraund: Boolean);
 begin
   WindowState := wsNormal;
   // Se coloca la venta en toda el area de la pantalla
-  SetBounds(0, 0, Screen.Width, Screen.Height);
+  if not FDebugMode then
+    SetBounds(0, 0, Screen.Width, Screen.Height);
 
   if LoadDefaultBackgraund then
   begin
@@ -496,7 +525,7 @@ begin
 
   CopyRighLabel.Visible := not FScreenFreezed;
   HostNameLabel.Visible := not FScreenFreezed;
-  Image.Transparent := not FScreenFreezed;    
+  Image.Transparent := not FScreenFreezed;
 
   FScreenLocked := True;
   Show;
@@ -743,26 +772,7 @@ begin
           end;
       end;
     hmcFreezyScreen:
-      case CommandData of
-        stcFalse:
-          begin
-            UnLockScreen;
-            FScreenFreezed := False;
-          end;
-        stcTrue:
-          begin
-            FScreenFreezed := True;
-            Image.Stretch := False;
-            Image.Center := False;
-            Image.SetBounds(0, 0, Screen.Width, Screen.Height);
-            ScreenShot(0, 0, Screen.Width, Screen.Height, Image.Picture.Bitmap);
-            LockScreen(False);  { TODO : Revisar por que LockScreen cambia FScreenFreezed a False}
-            CopyRighLabel.Visible := False;
-            HostNameLabel.Visible := False;
-            Image.Transparent := False;
-            FScreenFreezed := True;
-          end;
-    end;
+      FreezyUnFreezyScreeen(CommandData = stcTrue);
     hmcShowMessage: MessageBox(GetForegroundWindow, PChar(FCtrlCmdStr),
        PChar(LangStr('InformationDlgCaption')), MB_ICONINFORMATION or MB_OK);
     hmcClientGetStatus:
@@ -1004,13 +1014,13 @@ begin
   end;
 
   if ForceLockScreen then
-    LockScreenFrm.LockScreen
+    LockScreen
   else if MustLockScreen and Config.ReadBool('Misc', 'StartBloqued', True) then
   begin
     if FindCmdLineSwitch('nl') then
       TimerFrm.StartTimer(0)
     else
-      LockScreenFrm.LockScreen;
+      LockScreen;
   end;
 end;
 
@@ -1254,6 +1264,20 @@ begin
     UnhookWindowsHookEx(FHookKeyBoardHandle);
     FHookKeyBoardHandle := 0;
   end;
+end;
+
+procedure TLockScreenFrm.FreezyUnFreezyScreeen(const Freezy: Boolean);
+begin
+  FScreenFreezed := Freezy;
+  if FScreenFreezed then
+  begin
+    Image.Stretch := False;
+    Image.Center := False;
+    Image.SetBounds(0, 0, Screen.Width, Screen.Height);
+    ScreenShot(0, 0, Screen.Width, Screen.Height, Image.Picture.Bitmap);
+    LockScreen(False);
+  end else
+    UnLockScreen;
 end;
 
 end.
