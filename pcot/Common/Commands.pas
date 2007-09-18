@@ -29,7 +29,7 @@ unit Commands;
  *  Definición de los comandos admitidos por el Cliente y el Servidor
  *)
  
-{ $Id: Commands.pas,v 1.4 2006/03/28 22:23:39 ranametal Exp $ }
+{ $Id: Commands.pas,v 1.5 2007/02/21 20:48:41 ranametal Exp $ }
 
 interface
 
@@ -187,12 +187,17 @@ const
 
   cmdGetKeylog = 'GETKEYLOG';
   cmdDeleteKeylog = 'DELETEKEYLOG';
-  
+
   // ...
   cmdHello = 'HELLO';
     cmdHelloResponse = 'HELLO FROM SRV';
     cmdHelloErrorNoPC = 'NOPC';
     cmdHelloErrorAlreadyRunning = 'ALREADYRUNING';
+
+  cmdNoGUIClientRunning = 'NOGUICLIENTRUNNIGN';
+
+  cmdClientReloadBackground = 'RELOADBACKGROUND';
+  cmdReloadDesktopWallpaper = 'RELOADDESKTOPWALLPAPER';
 
 implementation
 

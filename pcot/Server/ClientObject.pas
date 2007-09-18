@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.16 2007/06/26 01:33:02 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.17 2007/09/13 19:15:16 ranametal Exp $ }
 
 interface
 
@@ -165,7 +165,7 @@ implementation
 
 uses
   IniFiles, Commands, IdBaseComponent, IdStreamVCL,
-  Utils {$IFNDEF CONSOLE}, VisualUtils{$ENDIF};
+  Utils {$IFNDEF CONSOLE}, VisualUtils{$ENDIF}, IdException;
 
 
 { Utils }
@@ -407,6 +407,12 @@ begin
     Exit;
   end;
 
+  if ResultStream = '' then
+  begin
+    Result := False;
+    Exit;
+  end;
+
   MemStream := TMemoryStream.Create;
   try
     // Se decodifica de Base64 a binario
@@ -624,11 +630,10 @@ begin
   try
     Result := FRexecClient.Execute(Command);
   except
-   { on E: EIdSocketError do
-    begin
-      if EIdSocketError(E).LastError = host_not_found then
-    end else}
-      Result := cmdNoResponce;
+      on E: EIdSilentException do
+        { NADA }
+      else
+        Result := cmdNoResponce;
   end;
   // Fuerza a que se cree el cliente en cada commando
   // Util cuando los clientes no responden

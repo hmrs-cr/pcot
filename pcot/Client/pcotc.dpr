@@ -6,7 +6,9 @@ uses
   Forms,
   UTimer in 'UTimer.pas' {TimerFrm},
   ULockScreenFrm in 'ULockScreenFrm.pas' {LockScreenFrm},
-  UConfigForm in 'UConfigForm.pas' {ConfigForm};
+  UConfigForm in 'UConfigForm.pas' {ConfigForm},
+  TimerCount in 'TimerCount.pas',
+  ClientUtils in 'ClientUtils.pas';
 
 {$R *.res}
 
@@ -17,7 +19,7 @@ begin
       Exit;
     Application.ShowMainForm := False;
     Application.CreateForm(TLockScreenFrm, LockScreenFrm);
-    Application.Run;
+  Application.Run;
   except
     Application.HandleException(Application);
     Halt(1);

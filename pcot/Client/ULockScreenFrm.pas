@@ -15,14 +15,12 @@ const
   WH_KEYBOARD_LL = 13;
   LLKHF_ALTDOWN = $20;
 
-  sMainClassName = 'HMPCOT-Client-9b6423b51352df091df1165c42eb074d';
-  sDefualtPassword = '202cb962ac59075b964b07152d234b70';
 
 type
   TCtrlCommand = (hmcStartTimer, hmcReloadBackground, hmcShowTimer,
      hmcFreezyScreen, hmcShowMessage, hmcClientGetStatus, hmcGetScreenShoot,
      hmcRestartComputer, hmcPowerOffClient, hmcChangeClientBackGround,
-     hmcGetOSInfo, hmcGetVersion, hmcSetWallDesktopWallpaper);
+     hmcGetOSInfo, hmcGetVersion, hmcSetWallDesktopWallpaper, hmcReloadDesktopWallpaper);
 
   TLockScreenFrm = class(TForm)
     HostNameLabel: TLabel;
@@ -184,7 +182,7 @@ implementation
 uses
   Utils, VisualUtils, IdStack, UTimer, Commands, PNGImage, Jpeg, IdCoderMIME,
   IdStreamVCL, IdSocketHandle, SysInfoUtils, ExceptionHandler, UConfigForm,
-  PermUtils;
+  PermUtils, ClientUtils;
 
 {$R *.dfm}
 
@@ -255,165 +253,6 @@ begin
   end;
 end;
 
-procedure SetStreamAsDesktopWallPaper(Stream: TStream);
-var
-  Graphic: TGraphic;
-  Bitmap: TBitmap;
-  X, Y: Integer;
-begin
-  if StreamIsPNGImage(Stream) then
-    Graphic := TPNGObject.Create
-  else
-    Graphic := TJPEGImage.Create;
-  try
-    Graphic.LoadFromStream(Stream);
-    Bitmap := TBitmap.Create;
-    try
-      X := Screen.Width;
-      Y := Screen.Height;
-      if Graphic.Width > Graphic.Height then
-        Y := MulDiv(Graphic.Height, X, Graphic.Width)
-      else
-        X := MulDiv(Graphic.Width, Y, Graphic.Height);
-
-      Bitmap.Height := Screen.Height;
-      Bitmap.Width := Screen.Width;
-      Bitmap.Canvas.StretchDraw(Rect((Screen.Width - X) div 2, (Screen.Height - Y) div 2, X, Y), Graphic);
-      Bitmap.SaveToFile(GetWorkPath + 'wallpaper.bmp');
-    finally
-      Bitmap.Free;
-    end;
-  finally
-    Graphic.Free;
-  end;
-  SystemParametersInfo(SPI_SETDESKWALLPAPER, 0, PChar(GetWorkPath + 'wallpaper.bmp'),
-    SPIF_UPDATEINIFILE or SPIF_SENDCHANGE);
-end;
-
-function RestartComputer(PowerOff: Boolean): Boolean;
-{ Restarts the computer. The function will NOT return if it is successful,
-  since Windows kills the process immediately after sending it a WM_ENDSESSION
-  message. }
-var
-  Token: THandle;
-  TokenPriv: TTokenPrivileges;
-  Flags, Rl: Cardinal;
-const
-  SE_SHUTDOWN_NAME = 'SeShutdownPrivilege';  { don't localize }
-begin
-  if Win32Platform = VER_PLATFORM_WIN32_NT then
-  begin
-    if not OpenProcessToken(GetCurrentProcess, TOKEN_ADJUST_PRIVILEGES or
-      TOKEN_QUERY, Token ) then
-    begin
-      Result := False;
-      Exit;
-    end;
-
-    LookupPrivilegeValue(nil, SE_SHUTDOWN_NAME, TokenPriv.Privileges[0].Luid);
-
-    TokenPriv.PrivilegeCount := 1;
-    TokenPriv.Privileges[0].Attributes := SE_PRIVILEGE_ENABLED;
-
-    Rl := 0;
-    AdjustTokenPrivileges(Token, False, TokenPriv, 0, nil, Rl);
-
-    { Cannot test the return value of AdjustTokenPrivileges. }
-    if GetLastError <> ERROR_SUCCESS then
-    begin
-      Result := False;
-      Exit;
-    end;
-  end;
-
-  if PowerOff then
-    Flags := EWX_POWEROFF or EWX_FORCE
-  else
-    Flags := EWX_REBOOT or EWX_FORCE;
-
-  if not ExitWindowsEx(Flags, 0) then
-  begin
-    Result := False;
-    Exit;
-  end;
-
-  Result := True;
-  { If ExitWindows/ExitWindowsEx were successful, program execution halts here
-    (at least on Win95) }
-end;
-
-procedure ScreenShot(X: Integer; Y: Integer; Width: Integer; Height: Integer;
-  Bm: TBitMap);
-var
-  dc: HDC; lpPal : PLOGPALETTE;
-begin
-  if (Width = 0) or (Height = 0) then
-    Exit;
-// This ScrenShot code taken from the frequent usenet postings of
-// Joe C. Hecht <joehecht@gte.net>  http://home1.gte.net/joehecht/index.htm
-{test width and height}
-  bm.Width := Width;
-  bm.Height := Height;
-{get the screen dc}
-  dc := GetDc(0);
-  if (dc = 0) then exit;
-{do we have a palette device?}
-  if (GetDeviceCaps(dc, RASTERCAPS) AND
-      RC_PALETTE = RC_PALETTE) then
-      begin
-      {allocate memory for a logical palette}
-        GetMem(lpPal, sizeof(TLOGPALETTE) + (255 * sizeof(TPALETTEENTRY)));
-      {zero it out to be neat}
-        FillChar(lpPal^, sizeof(TLOGPALETTE) + (255 * sizeof(TPALETTEENTRY)), #0);
-      {fill in the palette version}
-        lpPal^.palVersion := $300;
-      {grab the system palette entries}
-        lpPal^.palNumEntries :=
-          GetSystemPaletteEntries(dc,0,256,lpPal^.palPalEntry);
-        if (lpPal^.PalNumEntries <> 0) then
-            begin
-            {create the palette}
-            bm.Palette := CreatePalette(lpPal^);
-            end;
-        FreeMem(lpPal, sizeof(TLOGPALETTE) + (255 * sizeof(TPALETTEENTRY)));
-      end;
-{copy from the screen to the bitmap}
-BitBlt(bm.Canvas.Handle,0,0,Width,Height,Dc,x,y,SRCCOPY);
-{release the screen dc}
-ReleaseDc(0, dc);
-end;
-
-function GetScreenShotEncode64: string;
-var
-  Bmp: TBitmap;
-  Encoder: TIdEncoderMIME;
-  Stream: TMemoryStream;
-  IdStream: TIdStreamVCL;
-begin
-  Bmp := TBitmap.Create;
-  try
-    ScreenShot(0, 0, Screen.Width, Screen.Height, Bmp);
-    Encoder := TIdEncoderMIME.Create(nil);
-    try
-      Stream := TMemoryStream.Create;
-      IdStream := TIdStreamVCL.Create(Stream);
-      try
-        SaveBitmapAsPNG(Bmp, Stream);
-        Stream.Position := 0;
-        Result := Encoder.Encode(IdStream);
-      finally
-        IdStream.Free;
-        Stream.Free;
-      end;
-    finally
-      Encoder.Free;
-    end;
-  finally
-    Bmp.Free;
-  end;
-end;
-
-
 { TLockScreenFrm }
 
 constructor TLockScreenFrm.Create(AOwner: TComponent);
@@ -427,7 +266,6 @@ begin
 
   FConfig := TIniFile.Create(GetConfigFileName);
   FAllowEndSession := False;
-
 
   BorderStyle := bsNone;
   if not FDebugMode then
@@ -458,7 +296,8 @@ begin
     TranslateActionList(ActionList);
   except
     Application.HandleException(Self);
-  end;    
+  end;
+  CreateGUIRunFile;    
 end;
 
 procedure TLockScreenFrm.FormCloseQuery(Sender: TObject;
@@ -483,6 +322,7 @@ end;
 
 procedure TLockScreenFrm.FormDestroy(Sender: TObject);
 begin
+  DeleteGUIRunFile;
   FConfig.Free;
   FCriticalSection.Free;
   AddRemoveNotifyIcon(False);
@@ -516,7 +356,7 @@ begin
   RelockTimer.Enabled := True;
 
   TimerFrm.Hide;
-  TimerFrm.SaveStatusFile;
+  TimerFrm.TimerCount.SaveStatus;
 
   HookKeyboard;
   
@@ -542,7 +382,7 @@ begin
   Hide;
   Image.Picture.Graphic := nil; // livera reursos
   TimerFrm.Show;
-  TimerFrm.SaveStatusFile;
+  TimerFrm.TimerCount.SaveStatus;
   FScreenFreezed := False;
   FScreenLocked := False;
 
@@ -623,10 +463,10 @@ end;
 
 procedure TLockScreenFrm.ReloadBackground;
 begin
-  if FileExists(GetWorkPath + 'image.jpg') then
-    Image.Picture.LoadFromFile(GetWorkPath + 'image.jpg')
-  else if FileExists(GetWorkPath + 'image.png') then
-    Image.Picture.LoadFromFile(GetWorkPath + 'image.png');
+    if FileExists(GetWorkPath + 'image.jpg') then
+      Image.Picture.LoadFromFile(GetWorkPath + 'image.jpg')
+    else if FileExists(GetWorkPath + 'image.png') then
+      Image.Picture.LoadFromFile(GetWorkPath + 'image.png');
   if Visible then
   begin
     AcomodateBackground;
@@ -751,7 +591,6 @@ var
 
   S: string;
   Stream: TStream;
-  IdStream: TIdStreamVCL;
 begin
   Result := '';
   case Command of
@@ -777,14 +616,14 @@ begin
        PChar(LangStr('InformationDlgCaption')), MB_ICONINFORMATION or MB_OK);
     hmcClientGetStatus:
       begin
-        if ScreenLocked and (not ScreenFreezed) then
-          Result := cmdClientGetStatusResponseVacant + IntToStr(TimerFrm.AllowedTime)
+        if TimerFrm.TimerCount.TimerStoped  then
+          Result := cmdClientGetStatusResponseVacant + IntToStr(TimerFrm.TimerCount.AllowedTime)
         else begin
-          if TimerFrm.FreeTime then
-            Result := cmdClientGetStatusResponseFreeTime + IntToStr(TimerFrm.SecondCount)
+          if TimerFrm.TimerCount.FreeTime then
+            Result := cmdClientGetStatusResponseFreeTime + IntToStr(TimerFrm.TimerCount.SecondCount)
           else
             Result := cmdClientGetStatusResponseRemainderTime +
-              IntToStr(TimerFrm.SecondCount) + ';' + IntToStr(TimerFrm.AllowedTime);
+              IntToStr(TimerFrm.TimerCount.SecondCount) + ';' + IntToStr(TimerFrm.TimerCount.AllowedTime);
         end;
       end;
     hmcGetScreenShoot:
@@ -805,42 +644,7 @@ begin
     hmcChangeClientBackGround:
       begin
         S := ExecRexecCommand(cmdGetFileContends + CommandStr);
-        Stream := TMemoryStream.Create;
-        try
-          IdStream := TIdStreamVCL.Create(Stream);
-          try
-            with TIdDecoderMIME.Create(Self) do
-            try
-              DecodeBegin(IdStream);
-              Decode(S);
-              DecodeEnd;
-              S := ''; // libera memoria inmediatamente
-            finally
-              Free;
-            end;
-          finally
-            IdStream.Free;
-          end;
-
-          Stream.Position := 0;
-          if StreamIsPNGImage(Stream) then
-          begin
-            S := GetWorkPath + 'image.png';
-            DeleteFile(GetWorkPath + 'image.jpg');
-          end else
-          begin
-            S := GetWorkPath + 'image.jpg';
-            DeleteFile(GetWorkPath + 'image.png');
-          end;
-          with TFileStream.Create(S, fmCreate) do
-          try
-            CopyFrom(Stream, 0);
-          finally
-            Free;
-          end;
-        finally
-          Stream.Free;
-        end;
+        SaveBase64DataToImageBackground(S);
         ReloadBackground;
       end;
     hmcGetOSInfo:
@@ -851,26 +655,18 @@ begin
       begin
         Result := Utils.sVersion;
       end;
+    hmcReloadDesktopWallpaper:
+      begin
+        SetStreamAsDesktopWallPaper(nil);
+        Result := cmdOK;
+      end;
     hmcSetWallDesktopWallpaper:
       begin
         S := ExecRexecCommand(cmdGetFileContends + CommandStr);
         Stream := TMemoryStream.Create;
         try
-          IdStream := TIdStreamVCL.Create(Stream);
-          try
-            with TIdDecoderMIME.Create(Self) do
-            try
-              DecodeBegin(IdStream);
-              Decode(S);
-              DecodeEnd;
-              S := ''; // libera memoria inmediatamente
-            finally
-              Free;
-            end;
-          finally
-            IdStream.Free;
-          end;
-
+          DecodeBase64Data(S, Stream);
+          S := '';
           Stream.Position := 0;
           SetStreamAsDesktopWallPaper(Stream);
         finally
@@ -953,7 +749,7 @@ end;
 procedure TLockScreenFrm.AboutCmdExecute(Sender: TObject);
 { TODO: Usar constante global para los copytights }
 const
-  sAcercade = sVersionStr + ' (c)2004-2006 HM Software - Costa Rica';
+  sAcercade = sVersionStr + ' (c)2004-2007 HM Software - Costa Rica';
 begin
   InternalInfoDlg(sAcercade);
 end;
@@ -1004,7 +800,7 @@ begin
     end else
       ForceLockScreen := True;
   end else
-    if TimerFrm.CheckStatus then
+    if TimerFrm.TimerCount.CheckStatus then
       MustLockScreen := False;
 
   if IsShiftPressed then
@@ -1128,12 +924,18 @@ begin
     PostCtrlCommand(hmcFreezyScreen, stcFalse);
     Result := cmdOK;
   end else
+  if IsCommand(cmdReloadDesktopWallpaper) then
+  begin
+    PostCtrlCommand(hmcReloadDesktopWallpaper);
+  end else
   if IsCommand(cmdSetWallDesktopWallpaper) then
   begin
     Params := GetCommandParams(cmdSetWallDesktopWallpaper);
     ExecCtrlCommand(hmcSetWallDesktopWallpaper, 0, Params);
     Result := cmdOk;
-  end;
+  end else
+  if IsCommand(cmdClientReloadBackground) then
+    ExecCtrlCommand(hmcReloadBackground);
 end;
 
 procedure TLockScreenFrm.ActivateRexecServer;
@@ -1149,8 +951,7 @@ begin
       IP :=  ReadString('Bind', 'IP', GStack.LocalAddress);
       if IP = '' then
         IP := GStack.LocalAddress;
-
-      Port := ReadInteger('Bind', 'ServPort', 5120);
+      Port := ReadInteger('Bind', 'Port', 5120);
       FRexecServer.DefaultPort := Port;
     end;
   end;

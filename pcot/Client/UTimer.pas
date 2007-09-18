@@ -29,7 +29,7 @@ unit UTimer;
  *   Ventana del reloj. Muestra el tiempo de uso de la PC.
  *)
 
-{ $Id: UTimer.pas,v 1.12 2007/09/13 19:15:16 ranametal Exp $ }
+{ $Id: UTimer.pas,v 1.13 2007/09/15 02:41:43 ranametal Exp $ }
 
 interface
 
@@ -37,7 +37,7 @@ interface
 
 uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
-  Dialogs, ExtCtrls, StdCtrls, IniFiles, IdGlobal;
+  Dialogs, ExtCtrls, StdCtrls, IniFiles, IdGlobal, TimerCount;
 
 type
   TTimerFrm = class(TForm)
@@ -51,44 +51,19 @@ type
     procedure FormDestroy(Sender: TObject);
     procedure TimerPanelDblClick(Sender: TObject);
   private
-    FFreeTime: Boolean;
-    FSecondCount: Cardinal;
-    FStartTickCount: Cardinal;
-    FAllowedTime: Cardinal;
-    FAllowedTimeServer: Cardinal;
-    FStartStatusRunning: Boolean;
     FStatusCount: Byte;
-    FStatusFile: TIniFile;
-    FStartStatusFreeTime: Boolean;
-    FStartStatusTime: Cardinal;
-    FStartStatusAllowedTime: Cardinal;
-    procedure UpdateTimer;
-    function GetAllowedTime: Cardinal;
+    FTimerCount: TTimerCount;
   public
+    property TimerCount: TTimerCount read FTimerCount;
     procedure StartTimer(const Seconds: Cardinal;
       const AllowedTimeServer: Cardinal = 0);
     procedure ContinueFreeTimer(const  Seconds: Cardinal);
     procedure StopTimer;
-    procedure UpdateStatusRunning(const Running: Boolean);
-    function CheckStatus: Boolean;
-    procedure SaveStatusFile;
-
-    property FreeTime: Boolean read FFreeTime;
-    property SecondCount: Cardinal read FSecondCount;
-    property AllowedTime: Cardinal read GetAllowedTime;
+    procedure UpdateTimer;
   end;
 
 var
   TimerFrm: TTimerFrm;
-
-const
-  sStatusStatus = 'Status';
-  sStatusRunning = 'Running';
-  sStatusFreeTime = 'FreeTime';
-  sStatusAllowedTime = 'AllowedTime';
-  sStatusTime = 'Time';
-
-  SaveStatusCount = 60;
 
 implementation
 
@@ -96,6 +71,9 @@ uses
   Utils, VisualUtils,  ULockScreenFrm;
 
 {$R *.dfm}
+
+const
+  SaveStatusCount = 60;
 
 procedure TTimerFrm.TimerTimer(Sender: TObject);
 begin
@@ -116,12 +94,10 @@ procedure TTimerFrm.StartTimer(const Seconds: Cardinal;
   const AllowedTimeServer: Cardinal = 0);
 begin
   Timer.Enabled := True;
-  FSecondCount := Seconds;
-  FStartTickCount := IdGlobal.Ticks;
-  FAllowedTime := FSecondCount;
-  FAllowedTimeServer := AllowedTimeServer;
-  FFreeTime := Seconds = 0;
-  TimerPanel.Caption := SecToStr(FSecondCount);
+
+  TimerCount.StartTimer(Seconds, AllowedTimeServer);
+
+  TimerPanel.Caption := SecToStr(TimerCount.SecondCount);
   if LockScreenFrm.Visible then
     LockScreenFrm.UnLockScreen;
   Show;
@@ -133,49 +109,39 @@ end;
 procedure TTimerFrm.StopTimer;
 begin
   Timer.Enabled := False;
-  FSecondCount := 0;
-  TimerPanel.Caption := SecToStr(FSecondCount);
+
+  TimerCount.StopTimer;
+
+  TimerPanel.Caption := SecToStr(TimerCount.SecondCount);
   LockScreenFrm.LockScreen;
 end;
 
 procedure TTimerFrm.ContinueFreeTimer(const Seconds: Cardinal);
 begin
-  FSecondCount := 0;
-  FStartTickCount := IdGlobal.Ticks - Seconds * 1000;
-  FFreeTime := True;
   if LockScreenFrm.Visible then
     LockScreenFrm.UnLockScreen;
   Show;
   SetForegroundWindow(Handle);
-  UpdateTimer;
-  TimerPanel.Caption := SecToStr(FSecondCount);
+
+  TimerCount.ContinueFreeTimer(Seconds);
+
+  TimerPanel.Caption := SecToStr(TimerCount.SecondCount);
   FormShow(Self);
   Timer.Enabled := True;
 end;
 
 procedure TTimerFrm.UpdateTimer;
 begin
-  if FFreeTime then
-    FSecondCount := (IdGlobal.Ticks - FStartTickCount) div 1000
-  else begin
-    FSecondCount := FAllowedTime - ((IdGlobal.Ticks - FStartTickCount) div 1000);
-    if FSecondCount = (FAllowedTime div 1000) * 10 then
-    begin
-      Hide;
-      Show;
-    end else
-    if (FSecondCount = 0) or (Integer(FSecondCount) < 0) then
-    begin
-      StopTimer;
-      FSecondCount := 0;
-    end;
-  end;
+  TimerCount.UpdateTimer;
 
-  TimerPanel.Caption := SecToStr(FSecondCount);
+  if not TimerCount.FreeTime and timerCount.TimerStoped then
+    StopTimer;
+
+  TimerPanel.Caption := SecToStr(TimerCount.SecondCount);
 
   if FStatusCount = 0 then
   begin
-    SaveStatusFile;
+    FTimerCount.SaveStatus;
     FStatusCount := SaveStatusCount;
   end else
     Dec(FStatusCount);
@@ -189,60 +155,16 @@ end;
 
 procedure TTimerFrm.FormCreate(Sender: TObject);
 begin
-//  InitFont(Self);
   FStatusCount := SaveStatusCount;
   TimerLbl.Caption := LangStr('TimerLabel');
-  FStatusFile := TIniFile.Create(GetWorkPath + 'pcotc.status');
-  FStartStatusRunning := FStatusFile.ReadBool(sStatusStatus, sStatusRunning, False);
-  FStartStatusFreeTime := FStatusFile.ReadBool(sStatusStatus, sStatusFreeTime, False);
-  FStartStatusTime := FStatusFile.ReadInteger(sStatusStatus, sStatusTime, 0);
-  FStartStatusAllowedTime := FStatusFile.ReadInteger(sStatusStatus, sStatusAllowedTime, 0);
   PopupMenu := LockScreenFrm.PopupMenu;
+  FTimerCount := TTimerCount.Create;
 end;
 
 procedure TTimerFrm.FormDestroy(Sender: TObject);
 begin
-  UpdateStatusRunning(False);
-  FStatusFile.Free;
-end;
-
-function TTimerFrm.CheckStatus: Boolean;
-begin                        
-  // Si StartStatusRunning = True esto quiere decir que el programa no se cerró
-  // correctamente entonces intentamos recuperar donde nos quedamos.
-  Result := False;
-  if FStartStatusRunning and (FStartStatusTime > 0) then
-  begin
-    Result := True;
-    if FStartStatusFreeTime then
-      ContinueFreeTimer(FStartStatusTime)
-    else
-      StartTimer(FStartStatusTime, FStartStatusAllowedTime);
-  end;
-end;
-
-function TTimerFrm.GetAllowedTime: Cardinal;
-begin
-  if FAllowedTimeServer = 0 then
-    Result := FAllowedTime
-  else
-    Result := FAllowedTimeServer;
-end;
-
-procedure TTimerFrm.UpdateStatusRunning(const Running: Boolean);
-begin
-  FStatusFile.WriteBool(sStatusStatus, sStatusRunning, Running);
-  FStatusFile.UpdateFile;
-end;
-
-procedure TTimerFrm.SaveStatusFile;
-begin
-  FStatusFile.WriteBool(sStatusStatus, sStatusFreeTime, FFreeTime);
-  FStatusFile.WriteInteger(sStatusStatus, sStatusTime, FSecondCount);
-  FStatusFile.WriteInteger(sStatusStatus, sStatusAllowedTime, GetAllowedTime);
-  if LockScreenFrm <> nil then
-     FStatusFile.WriteBool(sStatusStatus, sStatusRunning, not LockScreenFrm.Visible);
-  FStatusFile.UpdateFile;
+  FTimerCount.UpdateStatusRunning(False);
+  FTimerCount.Free;
 end;
 
 procedure TTimerFrm.TimerPanelDblClick(Sender: TObject);
