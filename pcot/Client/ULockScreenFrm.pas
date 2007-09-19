@@ -415,6 +415,24 @@ begin
   end;
 end;
 
+procedure DecodeBase64Data(const Data: string; Stream: TStream);
+var
+  IdStream: TIdStreamVCL;
+begin
+  IdStream := TIdStreamVCL.Create(Stream);
+  try
+    with TIdDecoderMIME.Create(nil) do
+    try
+      DecodeBegin(IdStream);
+      Decode(Data);
+      DecodeEnd;
+    finally
+      Free;
+    end;
+  finally
+    IdStream.Free;
+  end;
+end;
 
 { TLockScreenFrm }
 
@@ -753,7 +771,6 @@ var
 
   S: string;
   Stream: TStream;
-  IdStream: TIdStreamVCL;
 begin
   Result := '';
   case Command of
@@ -806,24 +823,11 @@ begin
       end;
     hmcChangeClientBackGround:
       begin
-        S := ExecRexecCommand(cmdGetFileContends + CommandStr);
         Stream := TMemoryStream.Create;
         try
-          IdStream := TIdStreamVCL.Create(Stream);
-          try
-            with TIdDecoderMIME.Create(Self) do
-            try
-              DecodeBegin(IdStream);
-              Decode(S);
-              DecodeEnd;
-              S := ''; // libera memoria inmediatamente
-            finally
-              Free;
-            end;
-          finally
-            IdStream.Free;
-          end;
-
+          S := ExecRexecCommand(cmdGetFileContends + CommandStr);
+          DecodeBase64Data(S, Stream);
+          S := ''; // <-- Libera memoria
           Stream.Position := 0;
           if StreamIsPNGImage(Stream) then
           begin
@@ -855,24 +859,11 @@ begin
       end;
     hmcSetWallDesktopWallpaper:
       begin
-        S := ExecRexecCommand(cmdGetFileContends + CommandStr);
         Stream := TMemoryStream.Create;
         try
-          IdStream := TIdStreamVCL.Create(Stream);
-          try
-            with TIdDecoderMIME.Create(Self) do
-            try
-              DecodeBegin(IdStream);
-              Decode(S);
-              DecodeEnd;
-              S := ''; // libera memoria inmediatamente
-            finally
-              Free;
-            end;
-          finally
-            IdStream.Free;
-          end;
-
+          S := ExecRexecCommand(cmdGetFileContends + CommandStr);
+          DecodeBase64Data(S, Stream);
+          S := ''; // <-- Libera memoria
           Stream.Position := 0;
           SetStreamAsDesktopWallPaper(Stream);
         finally
@@ -938,7 +929,7 @@ begin
     { nada }
   end;
   TimerFrm.Show;
-  SetForegroundWindow(Application.Handle);
+  ForceForegroundWindow(Application.Handle);
 end;
 
 procedure TLockScreenFrm.ExitCmdExecute(Sender: TObject);
@@ -953,9 +944,6 @@ begin
 end;
 
 procedure TLockScreenFrm.AboutCmdExecute(Sender: TObject);
-{ TODO: Usar constante global para los copytights }
-const
-  sAcercade = sVersionStr + ' (c)2004-2006 HM Software - Costa Rica';
 begin
   InternalInfoDlg(sAcercade);
 end;
@@ -1168,7 +1156,7 @@ begin
   // Checkea que el socket que esta en una interface que no sea local
   // (si es que existe) este escuchando peticiones en una IP valida
   Ip := FRexecServer.Bindings.Items[0].IP;
-  if (Ip = '') or  (Ip = '127.0.0.1') or (not GStack.IsIP(Ip)) then
+  if (Ip = '') or (not GStack.IsIP(Ip)) then
     ActivateRexecServer;
 end;
 

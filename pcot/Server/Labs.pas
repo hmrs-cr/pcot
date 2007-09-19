@@ -30,7 +30,7 @@ unit Labs;
  *
  *)
 
-{ $Id: Labs.pas,v 1.6 2006/03/07 19:32:00 ranametal Exp $ }
+{ $Id: Labs.pas,v 1.7 2006/03/29 22:29:53 ranametal Exp $ }
 
 interface
 
@@ -62,6 +62,7 @@ type
     property LabName: string read FLabName write SetLabName;
     property ConfigFile: TIniFile read FConfigFile;
     property LastCoborIndex: Integer read FLastCoborIndex write FLastCoborIndex;
+    procedure GetAdditionalClientNames(Strings: TStrings);
     constructor Create(const ConfigFileName: string);
     destructor Destroy; override;
     procedure GetAllMachinesStatus;
@@ -74,6 +75,10 @@ var
 
 const
   sLabNameDefault = 'Default';
+
+  sClientSection = 'Client:';
+  ClientSectionLen = Length(sClientSection);
+
 
 function FindLab(const LabName: string): TLab;
 procedure CreateLabs;
@@ -208,7 +213,31 @@ begin
     FreeAndNil(LabList);
 end;
 
+procedure TLab.GetAdditionalClientNames(Strings: TStrings);
+var
+  C: Integer;
+begin
+  Strings.BeginUpdate;
+  try
+    Strings.Clear;
+    FConfigFile.ReadSections(Strings);
+    C := 0;
+    while C < Strings.Count do
+    begin
+      if Pos(sClientSection, Strings[C]) = 1 then
+      begin
+        Strings[C] := Copy(Strings[C], ClientSectionLen + 1, MAXINT);
+        Inc(C);
+      end else
+        Strings.Delete(C);
+    end;
+  finally
+    Strings.EndUpdate;
+  end;
+end;
+
 procedure TLab.GetAllMachinesStatus;
+
 
 {$IFNDEF PCOT_USE_CLX}
   function GetShellImage(PIDL: PItemIDList; Large, Open: Boolean): Integer;
@@ -235,6 +264,7 @@ var
 var
   StartCounter, ClientCount: Integer;
   C: Integer;
+  AddClientsList: TStringList;
 begin
   StartCounter := FConfigFile.ReadInteger('Clients', 'StartCounter', 1);
   ClientCount := FConfigFile.ReadInteger('Clients', 'ClientCount', 4);
@@ -249,7 +279,22 @@ begin
 {$ENDIF}
       Resume;
     end;
-    FMustGetStatus := False;
+
+  AddClientsList := TStringList.Create;
+  try
+    GetAdditionalClientNames(AddClientsList);
+    for C := 0 to AddClientsList.Count - 1 do
+      with TAddClientThread.CreateClient(Self, AddClientsList[C], C + ClientCount + 1) do
+      begin
+        SHGetSpecialFolderLocation(0, CSIDL_DRIVES, MyComputer);
+        ClientImageIndex := GetShellImage(MyComputer, True, False);
+        Resume;
+      end;
+  finally
+    AddClientsList.Free;
+  end;
+
+  FMustGetStatus := False;
 end;
 
 procedure TLab.SetActive;

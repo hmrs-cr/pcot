@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.49 2007/09/14 19:39:44 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.50 2007/09/14 23:53:50 ranametal Exp $ }
 
 interface
 
@@ -282,7 +282,6 @@ type
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
-    CS: TCriticalSection;
     FSaveStatusFileCount: Integer;
     procedure TimerOnTimer(Sender: TObject);
     procedure UpdateClientScreenShotImage;
@@ -561,7 +560,6 @@ begin
     Config := TIniFile.Create(GetConfigFileName);
     UIConfig := TIniFile.Create(GetUIConfigFileName);
     ReadReportOptions;
-    CS := TCriticalSection.Create;
 
     RexecServer.Bindings.Items[0].IP := Config.ReadString('Bind', 'IP', GStack.LocalAddress);
     if RexecServer.Bindings.Items[0].IP = '' then
@@ -569,8 +567,8 @@ begin
     RexecServer.Bindings.Items[0].Port := Config.ReadInteger('Bind', 'Port', 5121);
     RexecServer.DefaultPort := RexecServer.Bindings.Items[0].Port;
 
-    if not DebugMode then
-      RexecServer.Active := True;
+    //if not DebugMode then
+    RexecServer.Active := True;
 
     {LangFileName := GetLangPath + UIConfig.ReadString('Config', 'Language',
       Config.ReadString('GUI', 'DefaultLang', 'Español')) + '.lng'; }
@@ -657,8 +655,6 @@ end;
 
 procedure TServerMainForm.FormDestroy(Sender: TObject);
 begin
-  CS.Free;
-
   UIConfig.WriteInteger('Status', 'NotesWidth', Memo1.Width);
   UIConfig.WriteInteger('Status', 'AddPanelHeight',Panel1.Height);
 
@@ -700,7 +696,7 @@ var
   Client: TClient;
 const
   ClientStatusStr: array[TClientStatus] of string =
-    ('DontRespond', 'InUse', 'InUse', 'Available');
+    ('DontRespond', 'Disabled', 'InUse', 'InUse', 'Available');
 begin
   Client := TClient(Item.Data);
   InfoTip := LangStr(ClientStatusStr[Client.Status]);
@@ -719,27 +715,37 @@ begin
     ClientIdPanel.Caption := CurrentClient.GetFullName;
   PageControl.Visible := True;
   ClientIdPanel.Visible := True;
-  if CurrentClient.Status = csVacant then
-  begin
-    TimeLbl.Caption := '';
-    StartTimeLbl.Caption := '';
-    TimePanel.Caption := LangStr('Available');
-    if CurrentClient.MustCobrar then
-    begin
-      PostMessage(Handle, HM_SHOW_COBRAR_FORM, 0, 0);
+  case CurrentClient.Status of
+    csVacant:
+      begin
+        TimeLbl.Caption := '';
+        StartTimeLbl.Caption := '';
+        TimePanel.Caption := LangStr('Available');
+        if CurrentClient.MustCobrar then
+        begin
+          PostMessage(Handle, HM_SHOW_COBRAR_FORM, 0, 0);
+        end;
+      end;
+    csUnknow:
+      begin
+        TimeLbl.Caption := '';
+        StartTimeLbl.Caption := '';
+        TimePanel.Caption := LangStr('DontRespond');
+      end;
+    csDisabled:
+      begin
+        TimeLbl.Caption := '';
+        StartTimeLbl.Caption := '';
+        TimePanel.Caption := LangStr('Disabled', 'Inactivo');
+      end
+
+    else begin
+      ClientUpdateTimer(CurrentClient);
+      TimeLbl.Caption := LangStr('UsageTime');
+      StartTimeLbl.Caption := LangStr('StartTime', 'Hora de inicio: ') + TimeToStr(CurrentClient.StartTime);
     end;
-  end else
-  if CurrentClient.Status = csUnknow then
-  begin
-    TimeLbl.Caption := '';
-    StartTimeLbl.Caption := '';
-    TimePanel.Caption := LangStr('DontRespond');
-  end else
-  begin
-    ClientUpdateTimer(CurrentClient);
-    TimeLbl.Caption := LangStr('UsageTime');
-    StartTimeLbl.Caption := LangStr('StartTime', 'Hora de inicio: ') + TimeToStr(CurrentClient.StartTime);
   end;
+
   if PageControl.ActivePage = ScreenShotTabSheet then
     UpdateClientScreenShotImage
   else if PageControl.ActivePage = InfoTabSheet then
@@ -904,16 +910,15 @@ procedure TServerMainForm.ListViewCustomDrawItem(Sender: TCustomListView;
   Item: TListItem; State: TCustomDrawState; var DefaultDraw: Boolean);
 var
   Canvas: TCanvas;
-
-var
   Client: TClient;
 begin
   if Item.Data = nil then
     Exit;
   Client := TClient(Item.Data);
   Canvas := Sender.Canvas;
-  case Client.Status of
+  case Client.Status of        
     csUnknow: Canvas.Font.Color := clRed;
+    csDisabled: Canvas.Font.Color := clBlue;
     csCountDown,
     csFreeTime: Canvas.Font.Color := clWindowText;
     csVacant: Canvas.Font.Color := clGreen;
@@ -1015,13 +1020,8 @@ end;
 procedure TServerMainForm.RexecServerCommand(AThread: TIdContext;
   AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
 begin
-  CS.Enter;
-  try
-    RexecServerProcessCommand(RexecServer, AThread, AStdError, AUserName,
-      APassword, ACommand);
-  finally
-    CS.Leave;
-  end;
+  RexecServerProcessCommand(RexecServer, AThread, AStdError, AUserName,
+    APassword, ACommand);
 end;
 
 procedure TServerMainForm.ExitMenuItemClick(Sender: TObject);
@@ -1030,14 +1030,8 @@ begin
 end;
 
 procedure TServerMainForm.AboutMenuItemClick(Sender: TObject);
-var
-  S: string;
 begin
-  S := sVersionStr + ' (c) 2004-2007 Hector Mauricio Rodriguez Segura';
-{$IFDEF PCOT_USE_KASSANDRA}
-  S := S + #13 + 'Build with kASS debug technology';
-{$ENDIF}
-  ShowMessage(S);
+  InfoDlg(sAcercade);
 end;
 
 procedure TServerMainForm.FormCloseQuery(Sender: TObject;
@@ -1556,8 +1550,9 @@ begin
       Exit;
     end;
 
-  if CurrentClient.Status = csVacant then
+  if CurrentClient.Status in [csVacant, csUnknow] then
     Exit;
+
   CheckIfResponde;
   if Cobrar(CurrentClient.ElapsedTime, CurrentClient.GetFullName) then
     CurrentClient.StopTimer;

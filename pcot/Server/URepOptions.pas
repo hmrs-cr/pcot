@@ -159,9 +159,6 @@ begin
 end;
 
 function GetReportPath: string;
-var
-  C: Integer;
-  Dir: string;
 begin
   Result := GetWorkPath + sReportsSubDir + PathDelim;
   ForceDirectories(Result)

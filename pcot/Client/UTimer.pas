@@ -68,7 +68,7 @@ type
     procedure StartTimer(const Seconds: Cardinal;
       const AllowedTimeServer: Cardinal = 0);
     procedure ContinueFreeTimer(const  Seconds: Cardinal);
-    procedure StopTimer;                                            º
+    procedure StopTimer;                                            
     procedure UpdateStatusRunning(const Running: Boolean);
     function CheckStatus: Boolean;
     procedure SaveStatusFile;
@@ -109,7 +109,6 @@ begin
   // Se acomoda para que quede en la parete de arriba de la pantalla
   Top := 6;
   Left := (Screen.Width - Width) div 2;
-  LockScreenFrm.HideTaskBarWindow;
   LockScreenFrm.ReactivateRexecServer; 
 end;
 
@@ -137,6 +136,7 @@ begin
   FSecondCount := 0;
   TimerPanel.Caption := SecToStr(FSecondCount);
   LockScreenFrm.LockScreen;
+  LockScreenFrm.HideTaskBarWindow;
 end;
 
 procedure TTimerFrm.ContinueFreeTimer(const Seconds: Cardinal);
@@ -152,6 +152,7 @@ begin
   TimerPanel.Caption := SecToStr(FSecondCount);
   FormShow(Self);
   Timer.Enabled := True;
+  LockScreenFrm.HideTaskBarWindow;
 end;
 
 procedure TTimerFrm.UpdateTimer;
@@ -191,7 +192,7 @@ end;
 procedure TTimerFrm.FormCreate(Sender: TObject);
 begin
 //  InitFont(Self);
-  FStatusCount := SaveStatusCount;
+  FStatusCount := 10;
   TimerLbl.Caption := LangStr('TimerLabel');
   FStatusFile := TIniFile.Create(GetWorkPath + 'pcotc.status');
   FStartStatusRunning := FStatusFile.ReadBool(sStatusStatus, sStatusRunning, False);

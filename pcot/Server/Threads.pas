@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.8 2006/03/27 21:16:35 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.9 2006/03/28 22:23:39 ranametal Exp $ }
 
 interface
 
@@ -59,37 +59,45 @@ type
     procedure Execute; override;
   public
     ClientImageIndex: Integer;
-    constructor CreateClient(aLab: TLab; const ClientId: Integer);
+    procedure CreateClientObject(aLab: TLab; const HostName: string;
+      const ClientId: Integer);
+    constructor CreateClient(aLab: TLab; const ClientId: Integer); overload;
+    constructor CreateClient(aLab: TLab; const HostName: string;
+      const ClientId: Integer); overload;
   end;
 
 implementation
 
 uses
-  Utils, ServerMain;
+  Utils, ServerMain, IniFiles;
 
 
 { TAddClientThread }
 
-constructor TAddClientThread.CreateClient(aLab: TLab; const ClientId: Integer);
-var
-  HostNameFormat: string;
+constructor TAddClientThread.CreateClient(aLab: TLab;
+  const HostName: string; const ClientId: Integer);
 begin
   inherited Create(True);
   FLab := aLab;
   FreeOnTerminate := True;
+  
+  CreateClientObject(aLab, HostName, ClientId);
+end;
+
+constructor TAddClientThread.CreateClient(aLab: TLab; const ClientId: Integer);
+var
+  HostName, HostNameFormat: string;
+begin
+  inherited Create(True);
+  FLab := aLab;
+  FreeOnTerminate := True;
+
   HostNameFormat := FLab.ConfigFile.ReadString('Clients', 'HostNameFormat', 'Compu%d');
   if HostNameFormat = '' then
     HostNameFormat := 'Compu%d';
-  FClient := TClient.Create(Format(HostNameFormat, [ClientId]), FLab);
-  FClient.ClientId := ClientId;
-  FClient.Port := FLab.ConfigFile.ReadInteger(FClient.HostName,
-    'Port', ServerMainForm.Config.ReadInteger('Clients', 'Port', 5120));
-  FClient.PreConfigIPAddress := ServerMainForm.Config.ReadString(FClient.HostName, 'IPAddress', '');
-  FClient.OnStartTimer := ServerMainForm.ClientStartTimer;
-  FClient.OnUpdateTimer := ServerMainForm.ClientUpdateTimer;
-  FClient.OnStopTimer := ServerMainForm.ClientStopTimer;
-  FClient.OnNotifyInput := ServerMainForm.NotifyInput;
-  FGetStatusOnStart := FLab.ConfigFile.ReadBool('Clients', 'GetStatusOnStart', True);
+  HostName := (Format(HostNameFormat, [ClientId]));
+
+  CreateClientObject(aLab, HostName, ClientId);
 end;
 
 procedure TAddClientThread.Execute;
@@ -134,9 +142,36 @@ begin
 {$IFDEF PCOT_USE_CLX}
   FLab.ListView.Sort := False;
   FLab.ListView.Sort := True;
-{$ENDIF}  
+{$ENDIF}
 
   ServerMainForm.UpdateIconImageIndex(FClient);
+end;
+
+procedure TAddClientThread.CreateClientObject(aLab: TLab;
+  const HostName: string; const ClientId: Integer);
+var
+  ConfigSection: string;
+begin
+  FClient := TClient.Create(HostName, aLab);
+  FClient.ClientId := ClientId;
+
+  //***
+  if FLab.ConfigFile.SectionExists(FClient.HostName) then
+    ConfigSection := FClient.HostName
+  else
+    ConfigSection := sClientSection + FClient.HostName;
+
+  FClient.Port := FLab.ConfigFile.ReadInteger(ConfigSection,
+    'Port', ServerMainForm.Config.ReadInteger('Clients', 'Port', 5120));
+  FClient.PreConfigIPAddress := FLab.ConfigFile.ReadString(ConfigSection, 'IPAddress', '');
+  FClient.DisableCommandsToClient := FLab.ConfigFile.ReadBool(ConfigSection,
+    'DisableCommandsToClient', False);
+
+  FClient.OnStartTimer := ServerMainForm.ClientStartTimer;
+  FClient.OnUpdateTimer := ServerMainForm.ClientUpdateTimer;
+  FClient.OnStopTimer := ServerMainForm.ClientStopTimer;
+  FClient.OnNotifyInput := ServerMainForm.NotifyInput;
+  FGetStatusOnStart := FLab.ConfigFile.ReadBool('Clients', 'GetStatusOnStart', True);
 end;
 
 end.

@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.17 2007/09/13 19:15:16 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.18 2007/09/18 22:42:24 ranametal Exp $ }
 
 interface
 
@@ -46,7 +46,7 @@ uses
   IdRexec, IdAssignedNumbers, IdStack, IdCoderMIME, IdIOHandlerStack, IdGlobal, Labs;
 
 type
-   TClientStatus = (csUnknow, csFreeTime, csCountDown, csVacant);
+   TClientStatus = (csUnknow, csDisabled, csFreeTime, csCountDown, csVacant);
 
    TNotifyInputStage = (nisStart, nisPar, nisNon, nisStop);
    TNotifyInputEvent = procedure(Sender: TObject; NotifyInputStage: TNotifyInputStage) of object;
@@ -80,6 +80,7 @@ type
      FThread: TThread;
      FPreConfigIPAddress: string;
      FStartTime: TDateTime;
+     FDisableCommandsToClient: Boolean;
      procedure NotifyInputTimerTimer(Sender: TObject);
      function GetElapsedTime: Cardinal;
      function GetAllowedTime: Cardinal;
@@ -105,6 +106,7 @@ type
      property PreConfigIPAddress: string read FPreConfigIPAddress write FPreConfigIPAddress;
      property Lab: TLab read FLab;
      property StartTime: TDateTime read FStartTime write FStartTime;
+     property DisableCommandsToClient: Boolean read FDisableCommandsToClient write FDisableCommandsToClient;
      // Metodos
      constructor Create(const AHostName: string; aLab: TLab);
      destructor Destroy; override;
@@ -525,6 +527,14 @@ var
   Secs: Cardinal;
 begin
   CommandResult := SendCommand(cmdClientGetStatus);
+  if DisableCommandsToClient and (CommandResult = cmdOk) then
+  begin
+    Result := True;
+    FStatus := csDisabled;
+    Status := 0;
+    Exit;
+  end;
+
   Result := CommandResult <> cmdClientGetStatusResponseError;
   if not Result then
     Exit;
@@ -612,6 +622,13 @@ function TClient.SendCommand(const Command: string): string;
 var
   IPAddr: string;
 begin
+  if FDisableCommandsToClient then
+  begin
+    Result := cmdOk;
+    Exit;
+  end;
+
+
   if FRexecClient = nil then
   begin
     FRexecClient := TIdRexec.Create(nil);
