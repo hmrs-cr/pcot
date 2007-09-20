@@ -30,7 +30,7 @@ unit Labs;
  *
  *)
 
-{ $Id: Labs.pas,v 1.7 2006/03/29 22:29:53 ranametal Exp $ }
+{ $Id: Labs.pas,v 1.8 2007/09/19 18:18:34 ranametal Exp $ }
 
 interface
 
@@ -266,19 +266,20 @@ var
   C: Integer;
   AddClientsList: TStringList;
 begin
-  StartCounter := FConfigFile.ReadInteger('Clients', 'StartCounter', 1);
-  ClientCount := FConfigFile.ReadInteger('Clients', 'ClientCount', 4);
-  for C := StartCounter to ClientCount do
-    with TAddClientThread.CreateClient(Self, C) do
-    begin
-{$IFDEF PCOT_USE_CLX}
-      ClientImageIndex := 0;
-{$ELSE}
-      SHGetSpecialFolderLocation(0, CSIDL_DRIVES, MyComputer);
-      ClientImageIndex := GetShellImage(MyComputer, True, False);
-{$ENDIF}
-      Resume;
-    end;
+  ClientCount := 0;
+  
+  if not FConfigFile.ReadBool('Clients', 'DisableSecNames', False) then
+  begin
+    StartCounter := FConfigFile.ReadInteger('Clients', 'StartCounter', 1);
+    ClientCount := FConfigFile.ReadInteger('Clients', 'ClientCount', 4);
+    for C := StartCounter to ClientCount do
+      with TAddClientThread.CreateClient(Self, C) do
+      begin
+        SHGetSpecialFolderLocation(0, CSIDL_DRIVES, MyComputer);
+        ClientImageIndex := GetShellImage(MyComputer, True, False);
+        Resume;
+      end;
+  end;
 
   AddClientsList := TStringList.Create;
   try

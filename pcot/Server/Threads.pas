@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.9 2006/03/28 22:23:39 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.10 2007/09/19 18:18:34 ranametal Exp $ }
 
 interface
 
@@ -122,7 +122,7 @@ begin
   end;
 
   SavedStatus := ReadStatusFile(FClient);
-  if not GetStatusResult then
+  if (not GetStatusResult) or (FClient.DisableCommandsToClient) then
     GlobalStatus := SavedStatus;
 
   if GlobalStatus < 0 then

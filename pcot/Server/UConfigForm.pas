@@ -3,7 +3,7 @@ unit UConfigForm;
  *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
  *
  *******************************************************************************
- *   Copyright (c) 2004-2006  Hector Mauricio Rodríguez Segura
+ *   Copyright (c) 2004-2007  Hector Mauricio Rodríguez Segura
  *   ranametal at users dot sourceforge dot net
  *
  *   This software is provided 'as-is', without any express or implied warranty.
@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.4 2007/09/06 02:26:42 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.5 2007/09/13 19:15:16 ranametal Exp $ }
 
 interface
 
@@ -44,7 +44,7 @@ uses
 {$ELSE}
   Graphics, Controls, Forms, Dialogs, ComCtrls, ExtCtrls, StdCtrls,
 {$ENDIF}
-  Types;
+  Types, Buttons, Menus;
 
 type
   TConfigForm = class(TForm)
@@ -56,19 +56,38 @@ type
     Panel2: TPanel;
     PageControl1: TPageControl;
     ClientsConfigTabSheet: TTabSheet;
-    ClientNameFormatLbl: TLabel;
-    HostNameFormatEdit: TEdit;
-    ClientCountEdit: TEdit;
-    ClientCountLbl: TLabel;
-    ClientPortLbl: TLabel;
-    ClientPortEdit: TEdit;
-    StartClientCountLbl: TLabel;
-    StartCounterEdit: TEdit;
     TaxesConfigTabSheet: TTabSheet;
     TarifasList: TListView;
     Button1: TButton;
     Button2: TButton;
     Button3: TButton;
+    PageControl2: TPageControl;
+    TabSheet1: TTabSheet;
+    TabSheet2: TTabSheet;
+    ClientNameFormatLbl: TLabel;
+    ClientCountLbl: TLabel;
+    ClientPortLbl: TLabel;
+    StartClientCountLbl: TLabel;
+    HostNameFormatEdit: TEdit;
+    ClientCountEdit: TEdit;
+    ClientPortEdit: TEdit;
+    StartCounterEdit: TEdit;
+    ClientsListBox: TListBox;
+    SpeedButton1: TSpeedButton;
+    SpeedButton2: TSpeedButton;
+    IPAddEdt: TEdit;
+    Label2: TLabel;
+    PortEdt: TEdit;
+    PortUpDown: TUpDown;
+    DisComunChk: TCheckBox;
+    Label1: TLabel;
+    PopupMenu: TPopupMenu;
+    Agregar1: TMenuItem;
+    Eliminar1: TMenuItem;
+    SpeedButton3: TSpeedButton;
+    Editar1: TMenuItem;
+    DisableSecNamesChk: TCheckBox;
+    Bevel1: TBevel;
     procedure PaintBoxPaint(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure TreeViewChange(Sender: TObject; Node: TTreeNode);
@@ -78,11 +97,26 @@ type
     procedure Button3Click(Sender: TObject);
     procedure TreeViewChanging(Sender: TObject; Node: TTreeNode;
       var AllowChange: Boolean);
+    procedure Agregar1Click(Sender: TObject);
+    procedure Eliminar1Click(Sender: TObject);
+    procedure ClientsListBoxClick(Sender: TObject);
+    procedure IPAddEdtChange(Sender: TObject);
+    procedure PortUpDownChanging(Sender: TObject;
+      var AllowChange: Boolean);
+    procedure DisComunChkClick(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
+    procedure Editar1Click(Sender: TObject);
+    procedure DisableSecNamesChkClick(Sender: TObject);
   private
-    { Private declarations }
+    TempClientList: TStrings;
+    DefStartCounter, DefClientCount, DefClientPort: Integer;
+    procedure UpdateCtrlsEnabled;
   public
     procedure ReadTarifas;
     procedure SaveTarifas;
+
+    procedure ReadClientOptions;
+    procedure SaveClientOptions; 
   end;
 
 var
@@ -149,6 +183,10 @@ begin
   TreeViewChange(TreeView, TreeView.Items[PageControl1.ActivePageIndex]);
   InitFont(Self);
   Caption := LangStr('ConfigFormCaption', Caption) + Format(' - [%s]', [ActiveLab.LabName]);
+  TempClientList := TStringList.Create;
+  Agregar1.Bitmap.Assign(SpeedButton1.Glyph);
+  Editar1.Bitmap.Assign(SpeedButton3.Glyph);
+  Eliminar1.Bitmap.Assign(SpeedButton2.Glyph);
 end;
 
 procedure TConfigForm.TreeViewChange(Sender: TObject; Node: TTreeNode);
@@ -264,6 +302,197 @@ procedure TConfigForm.TreeViewChanging(Sender: TObject; Node: TTreeNode;
 begin
   if Node.Data = ClientsConfigTabSheet then
     AllowChange := QuestionDlg('NoConfigDialogMsg', [GetConfigFileName]) = mrYes;
+end;
+
+procedure TConfigForm.ReadClientOptions;
+var
+  C: Integer;
+begin
+  DefStartCounter := ActiveLab.ConfigFile.ReadInteger('Clients', 'StartCounter', 1);
+  DefClientCount := ActiveLab.ConfigFile.ReadInteger('Clients', 'ClientCount', 4);
+  DefClientPort := ActiveLab.ConfigFile.ReadInteger('Clients', 'Port', 5120);
+  HostNameFormatEdit.Text := ActiveLab.ConfigFile.ReadString('Clients', 'HostNameFormat', 'Compu%d');
+  DisableSecNamesChk.Checked := ActiveLab.ConfigFile.ReadBool('Clients', 'DisableSecNames', False);
+  DisableSecNamesChkClick(nil);
+  StartCounterEdit.Text := IntToStr(DefStartCounter);
+  ClientCountEdit.Text := IntToStr(DefClientCount);
+  ClientPortEdit.Text := IntToStr(DefClientPort);
+
+  ActiveLab.GetAdditionalClientNames(ClientsListBox.Items);
+  TempClientList.Assign(ClientsListBox.Items);
+  
+  UpdateCtrlsEnabled;
+
+  for C := 0 to ClientsListBox.Items.Count - 1 do
+  begin
+    ClientsListBox.Items.Objects[C] := TStringList.Create;
+    Activelab.ConfigFile.ReadSectionValues(sClientSection + ClientsListBox.Items[C],
+      TStrings(ClientsListBox.Items.Objects[C]));
+  end;
+end;
+
+procedure TConfigForm.SaveClientOptions;
+var
+  C, I: Integer;
+  ValsStrings: TStrings;
+begin
+  if Pos('%', HostNameFormatEdit.Text) = 0 then
+    HostNameFormatEdit.Text := HostNameFormatEdit.Text + '%d';
+  ActiveLab.ConfigFile.WriteString('Clients', 'HostNameFormat', HostNameFormatEdit.Text);
+  ActiveLab.ConfigFile.WriteInteger('Clients', 'StartCounter', StrToIntDef(StartCounterEdit.Text, DefStartCounter));
+  ActiveLab.ConfigFile.WriteInteger('Clients', 'ClientCount', StrToIntDef(ClientCountEdit.Text, DefClientCount));
+  ActiveLab.ConfigFile.WriteInteger('Clients', 'Port', StrToIntDef(ClientPortEdit.Text, DefClientPort));
+  ActiveLab.ConfigFile.WriteBool('Clients', 'DisableSecNames', DisableSecNamesChk.Checked);
+
+  for C := 0 to TempClientList.Count - 1 do
+    ActiveLab.ConfigFile.EraseSection(sClientSection + TempClientList[C]);
+
+  for C := 0 to ClientsListBox.Items.Count - 1 do
+  begin
+    ActiveLab.ConfigFile.WriteString(sClientSection + ClientsListBox.Items[C],
+     'HostName', ClientsListBox.Items[C]);
+    ValsStrings := TStrings(ClientsListBox.Items.Objects[C]);
+    for I := 0 to ValsStrings.Count - 1 do
+      if Trim(ValsStrings.Values[ValsStrings.Names[I]]) <> '' then
+        ActiveLab.ConfigFile.WriteString(sClientSection + ClientsListBox.Items[C],
+           ValsStrings.Names[I], Trim(ValsStrings.Values[ValsStrings.Names[I]]));
+  end;
+end;
+
+procedure TConfigForm.Agregar1Click(Sender: TObject);
+var
+  S: string;
+  I: Integer;
+begin
+  if InputQuery('Nuevo cliente', 'Escriba el nombre del nuevo cliente:', S) and
+    (Trim(S) <> '') then
+  begin
+    I := ClientsListBox.Items.IndexOf(S);
+    if I >= 0 then
+    begin
+      ClientsListBox.ItemIndex := I;
+    end else
+    begin
+      ClientsListBox.ItemIndex := ClientsListBox.Items.AddObject(S, TStringList.Create);
+    end;
+    ClientsListBoxClick(nil);
+    UpdateCtrlsEnabled;
+  end;
+end;
+
+procedure TConfigForm.Eliminar1Click(Sender: TObject);
+begin
+  if ClientsListBox.ItemIndex < 0 then
+    Exit;
+  if QuestionDlg('¿Está seguro que desea eliminar %s?',
+    [ClientsListBox.Items[ClientsListBox.ItemIndex]]) = mrYes then
+  begin
+     ClientsListBox.Items.Objects[ClientsListBox.ItemIndex].Free;
+     ClientsListBox.Items.Delete(ClientsListBox.ItemIndex);
+     UpdateCtrlsEnabled;
+  end;
+end;       
+
+procedure TConfigForm.UpdateCtrlsEnabled;
+begin
+  IPAddEdt.Enabled := (ClientsListBox.Items.Count > 0) and
+    (ClientsListBox.ItemIndex > -1);
+  PortEdt.Enabled := IPAddEdt.Enabled;
+  DisComunChk.Enabled := IPAddEdt.Enabled;
+  Label1.Enabled := PortEdt.Enabled;
+  Label2.Enabled := PortEdt.Enabled;
+  if not IPAddEdt.Enabled  then
+  begin
+    IPAddEdt.Text := '';
+    PortEdt.Text := '';
+  end;
+end;
+
+procedure TConfigForm.ClientsListBoxClick(Sender: TObject);
+var
+  Port: string;
+  DisableCom: string;
+begin
+  UpdateCtrlsEnabled;
+  if ClientsListBox.ItemIndex < 0 then
+    Exit;
+
+  IPAddEdt.Text := TStrings(ClientsListBox.Items.Objects[ClientsListBox.ItemIndex]).Values['IPAddress'];
+  Port := TStrings(ClientsListBox.Items.Objects[ClientsListBox.ItemIndex]).Values['Port'];
+  DisableCom := TStrings(ClientsListBox.Items.Objects[ClientsListBox.ItemIndex]).Values['DisableCommandsToClient'];
+
+  PortUpDown.Position := StrToIntDef(Port, 0);
+  PortEdt.Text := Port;
+
+  DisComunChk.Checked := DisableCom = '1';
+end;
+
+procedure TConfigForm.IPAddEdtChange(Sender: TObject);
+begin
+  if ClientsListBox.ItemIndex >= 0 then
+    TStrings(ClientsListBox.Items.Objects[ClientsListBox.ItemIndex]).Values['IPAddress']
+      := IPAddEdt.Text;
+end;
+
+procedure TConfigForm.PortUpDownChanging(Sender: TObject;
+  var AllowChange: Boolean);
+begin
+  if ClientsListBox.ItemIndex >= 0 then
+    TStrings(ClientsListBox.Items.Objects[ClientsListBox.ItemIndex]).Values['Port']
+      := IntToStr(PortUpDown.Position);
+end;
+
+procedure TConfigForm.DisComunChkClick(Sender: TObject);
+begin
+  if ClientsListBox.ItemIndex >= 0 then
+    TStrings(ClientsListBox.Items.Objects[ClientsListBox.ItemIndex]).Values['DisableCommandsToClient']
+      := IntToStr(Ord(DisComunChk.Checked));
+end;
+
+procedure TConfigForm.FormDestroy(Sender: TObject);
+var
+  C: Integer;
+begin
+  TempClientList.Free;
+  for C := 0 to ClientsListBox.Items.Count - 1 do
+    ClientsListBox.Items.Objects[C].Free;
+end;
+
+procedure TConfigForm.Editar1Click(Sender: TObject);
+var
+  S: string;
+  I: Integer;
+begin
+  if ClientsListBox.ItemIndex < 0 then
+   Exit;
+  S := ClientsListBox.Items[ClientsListBox.ItemIndex];
+  if InputQuery('Editar nombre', 'Escriba el nuevo nombre del cliente:', S) and
+    (Trim(S) <> '') then
+  begin
+    I := ClientsListBox.Items.IndexOf(S);
+    if I = -1 then
+    begin
+      ClientsListBox.Items[ClientsListBox.ItemIndex] := S;
+    end else
+    begin
+      ClientsListBox.ItemIndex := I;
+    end;
+    ClientsListBoxClick(nil);
+    UpdateCtrlsEnabled;
+  end;
+end;
+
+procedure TConfigForm.DisableSecNamesChkClick(Sender: TObject);
+begin
+  ClientNameFormatLbl.Enabled := not DisableSecNamesChk.Checked;
+  ClientCountEdit.Enabled := not DisableSecNamesChk.Checked;
+  StartClientCountLbl.Enabled := not DisableSecNamesChk.Checked;
+  ClientPortLbl.Enabled := not DisableSecNamesChk.Checked;
+  ClientCountLbl.Enabled := not DisableSecNamesChk.Checked;
+  HostNameFormatEdit.Enabled := not DisableSecNamesChk.Checked;
+  ClientCountEdit.Enabled := not DisableSecNamesChk.Checked;
+  StartCounterEdit.Enabled := not DisableSecNamesChk.Checked;
+  ClientPortEdit.Enabled := not DisableSecNamesChk.Checked;
 end;
 
 end.

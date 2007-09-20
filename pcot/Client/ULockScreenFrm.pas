@@ -10,6 +10,7 @@ uses
 
 const
   WM_ICONTRAY = WM_USER + 1;
+  HM_SHOW_WINDOW = WM_USER + 2;
   HM_PCOT_CTRL_COMMAND = WM_USER + 4;
   HM_SHOUTDOW_WARNING = WM_USER + 6;
   WH_KEYBOARD_LL = 13;
@@ -84,6 +85,7 @@ type
 
     procedure HMShoutdowWarning(var Msg: TMessage); message HM_SHOUTDOW_WARNING;
     procedure WMQueryEndSession(var Msg: TWMQueryEndSession); message WM_QUERYENDSESSION;
+    procedure HMShowWindow(var Msg: TMessage); message HM_SHOW_WINDOW;
     procedure AcomodateBackground;
     procedure LoadDefaultBackground;
 
@@ -192,25 +194,41 @@ uses
 
 { Utils }
 
-{ Chekea paramatros de la la linea de comando y retorna TRUE si procesa alguno }
-function CheckParams: Boolean;
-var
-  S: string;
-begin
-  Result := FindCmdLineSwitch('setupacls');
-  if Result then
-  begin
-    S := ExcludeTrailingPathDelimiter(GetWorkPath);
-    if not DirectoryExists(S) then
-      ForceDirectories(S);
-    SetFileACL(S, SPermUserModify);
-    Exit;
-  end;
-end;
-
 function CannotRun: Boolean;
+
+  { Chekea paramatros de la la linea de comando y retorna TRUE si procesa alguno }
+  function CheckParams: Boolean;
+  var
+    S: string;
+  begin
+    Result := FindCmdLineSwitch('setupacls');
+    if Result then
+    begin
+      S := ExcludeTrailingPathDelimiter(GetWorkPath);
+      if not DirectoryExists(S) then
+        ForceDirectories(S);
+      SetFileACL(S, SPermUserModify);
+      Exit;
+    end;
+  end;
+
+  function IsRunning: Boolean;
+  var
+    WinHandle: HWND;
+  begin
+    if  FindCmdLineSwitch('mi') then
+    begin
+      Result := False;
+      Exit;
+    end;
+    WinHandle := FindWindow(sMainClassName, nil);
+    Result := IsWindow(WinHandle);
+    if Result then
+      PostMessage(WinHandle, HM_SHOW_WINDOW, 0, 0);
+  end;
+
 begin
-  Result := CheckParams;
+  Result := CheckParams or IsRunning;
 end;
 
 type
@@ -1274,6 +1292,12 @@ begin
     GetWindowLong(Application.Handle, GWL_EXSTYLE) or
      WS_EX_TOOLWINDOW and not WS_EX_APPWINDOW);
   ShowWindow(Application.Handle, SW_SHOW);
+end;
+
+procedure TLockScreenFrm.HMShowWindow(var Msg: TMessage);
+begin
+  if not Visible then
+    ShowTimerCmd.Execute;
 end;
 
 end.

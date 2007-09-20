@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.50 2007/09/14 23:53:50 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.51 2007/09/19 18:18:34 ranametal Exp $ }
 
 interface
 
@@ -210,10 +210,14 @@ type
     SyncClientCmd: TAction;
     Sincronisar1: TMenuItem;
     Ventasporrangodefechayhora1: TMenuItem;
+    GetScreenCmd: TAction;
+    FreezyScreenCmd: TAction;
+    UnFreezyScreenCmd: TAction;
+    ChangeWallpaperCmd: TAction;
+    ChangeLockBackgroundCmd: TAction;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
-    procedure UpdateSSBtnClick(Sender: TObject);
     procedure SaveSSBtnClick(Sender: TObject);
     procedure CopySSBtnClick(Sender: TObject);
     procedure FullSizeSSBtnClick(Sender: TObject);
@@ -259,8 +263,6 @@ type
     procedure AddDatasetDBGridKeyDown(Sender: TObject; var Key: Word;
       Shift: TShiftState);
     procedure Memo1Exit(Sender: TObject);
-    procedure Congelarpantalla1Click(Sender: TObject);
-    procedure Descongelarpantall1Click(Sender: TObject);
     procedure ShowControlTabCmdExecute(Sender: TObject);
     procedure ShowScreenTabCmdExecute(Sender: TObject);
     procedure ShowInfoTabCmdExecute(Sender: TObject);
@@ -270,7 +272,6 @@ type
     procedure TabPosMenuItemClick(Sender: TObject);
     procedure ManualMenuItemClick(Sender: TObject);
     procedure StartTimeLblMouseEnter(Sender: TObject);
-    procedure BlockedBackGroundMenuItemClick(Sender: TObject);
     procedure VerKeylog1Click(Sender: TObject);
     procedure Borrarkeylog1Click(Sender: TObject);
     procedure Ventasdiarias1Click(Sender: TObject);
@@ -279,6 +280,11 @@ type
     procedure Opcionesdereportes1Click(Sender: TObject);
     procedure SyncClientCmdExecute(Sender: TObject);
     procedure ShowReportDateRangeMenuItemClick(Sender: TObject);
+    procedure GetScreenCmdExecute(Sender: TObject);
+    procedure FreezyScreenCmdExecute(Sender: TObject);
+    procedure UnFreezyScreenCmdExecute(Sender: TObject);
+    procedure ChangeWallpaperCmdExecute(Sender: TObject);
+    procedure UpdateClientCommandAction(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -709,7 +715,7 @@ begin
     Exit;
 
   CurrentClient := TClient(Item.Data);
-  if DebugMode or IsShiftPressed or (CurrentClient.Status = csUnknow) then
+  if DebugMode or IsShiftPressed or (CurrentClient.Status in [csUnknow, csDisabled]) then
     ClientIdPanel.Caption := CurrentClient.HostName
   else
     ClientIdPanel.Caption := CurrentClient.GetFullName;
@@ -797,11 +803,6 @@ begin
     Application.ProcessMessages;  
     UpdateClientSysInfoLabels;  
   end;
-end;
-
-procedure TServerMainForm.UpdateSSBtnClick(Sender: TObject);
-begin
-  UpdateClientScreenShotImage;
 end;
 
 procedure TServerMainForm.SaveSSBtnClick(Sender: TObject);
@@ -1377,8 +1378,6 @@ begin
 end;
 
 procedure TServerMainForm.ShowOptionsMenuItemClick(Sender: TObject);
-var
-  DefStartCounter, DefClientCount, DefClientPort: Integer;
 begin
   if IsShiftPressed then
   begin
@@ -1389,20 +1388,11 @@ begin
 
   with TConfigForm.Create(Self) do
   try
-    DefStartCounter := ActiveLab.ConfigFile.ReadInteger('Clients', 'StartCounter', 1);
-    DefClientCount := ActiveLab.ConfigFile.ReadInteger('Clients', 'ClientCount', 4);
-    DefClientPort := ActiveLab.ConfigFile.ReadInteger('Clients', 'Port', 5120);
-    HostNameFormatEdit.Text := ActiveLab.ConfigFile.ReadString('Clients', 'HostNameFormat', 'Compu%d');
-    StartCounterEdit.Text := IntToStr(DefStartCounter);
-    ClientCountEdit.Text := IntToStr(DefClientCount);
-    ClientPortEdit.Text := IntToStr(DefClientPort);
+    ReadClientOptions;
     ReadTarifas;
     if ShowModal = mrOk then
     begin
-      ActiveLab.ConfigFile.WriteString('Clients', 'HostNameFormat', HostNameFormatEdit.Text);
-      ActiveLab.ConfigFile.WriteInteger('Clients', 'StartCounter', StrToIntDef(StartCounterEdit.Text, DefStartCounter));
-      ActiveLab.ConfigFile.WriteInteger('Clients', 'ClientCount', StrToIntDef(ClientCountEdit.Text, DefClientCount));
-      ActiveLab.ConfigFile.WriteInteger('Clients', 'Port', StrToIntDef(ClientPortEdit.Text, DefClientPort));
+      SaveClientOptions;
       SaveTarifas;
     end;
   finally
@@ -1690,13 +1680,13 @@ end;
 procedure TServerMainForm.ShowTimerCmdUpdate(Sender: TObject);
 begin
   ShowTimerCmd.Enabled := (CurrentClient <> nil) and
-    (CurrentClient.Status in csInUse);
+    (CurrentClient.Status in csInUse) and not CurrentClient.DisableCommandsToClient;
 end;
 
 procedure TServerMainForm.HideTimerCmdUpdate(Sender: TObject);
 begin
   HideTimerCmd.Enabled := (CurrentClient <> nil) and
-    (CurrentClient.Status in csInUse);
+    (CurrentClient.Status in csInUse) and not CurrentClient.DisableCommandsToClient;
 end;
 
 procedure TServerMainForm.GetVersionCmdExecute(Sender: TObject);
@@ -1768,16 +1758,6 @@ end;
 procedure TServerMainForm.Memo1Exit(Sender: TObject);
 begin
   Memo1.Lines.SaveToFile(CurrentNotesFileName);
-end;
-
-procedure TServerMainForm.Congelarpantalla1Click(Sender: TObject);
-begin
-  CurrentClient.FreezyScreen(True);
-end;
-
-procedure TServerMainForm.Descongelarpantall1Click(Sender: TObject);
-begin
-  CurrentClient.FreezyScreen(False);
 end;
 
 procedure TServerMainForm.SaveAllClientsStatus;
@@ -1924,42 +1904,6 @@ procedure TServerMainForm.StartTimeLblMouseEnter(Sender: TObject);
 begin
   StartTimeLbl.Hint := 'Tiempo de uso real: ' +
     SecToStr(SecondsBetween(Now, CurrentClient.StartTime));
-end;
-
-procedure TServerMainForm.BlockedBackGroundMenuItemClick(Sender: TObject);
-var
-  OpenPictureDlg: TOpenPictureDialog;
-  C: Integer;
-  Client: TClient;
-begin
-  OpenPictureDlg := TOpenPictureDialog.Create(Self);
-  try
-    OpenPictureDlg.Filter := GetLangFileFilter(['AllImagesFilter', 'JPGFilter', 'PNGFileFilter']) ;
-    if OpenPictureDlg.Execute then
-    begin
-      for C := 0 to ActiveLab.ListView.Items.Count - 1 do
-      try
-        if ActiveLab.ListView.Items[C].Selected then
-        begin
-          Client := TClient(ActiveLab.ListView.Items[C].Data);
-          if Client.Status <> csUnknow then
-          begin
-            StatusBar.Panels[1].Text := LangStrFormat('ChangingBackground', [Client.GetFullName]);
-            Application.ProcessMessages;
-            if Sender = DesktopBackgroundMenuItem then
-              Client.SetDesktopWallpaper(OpenPictureDlg.FileName)
-            else
-              Client.SetBackGrount(OpenPictureDlg.FileName);
-          end;
-        end;
-      except
-        Application.HandleException(Self);
-      end;
-      StatusBar.Panels[1].Text := '';
-    end;
-  finally
-    OpenPictureDlg.Free;
-  end;
 end;
 
 procedure TServerMainForm.VerKeylog1Click(Sender: TObject);
@@ -2152,6 +2096,64 @@ begin
     finally
       Free;
     end;
+end;
+
+procedure TServerMainForm.GetScreenCmdExecute(Sender: TObject);
+begin
+  UpdateClientScreenShotImage;
+end;
+
+procedure TServerMainForm.FreezyScreenCmdExecute(Sender: TObject);
+begin
+  CurrentClient.FreezyScreen(True);
+end;
+
+procedure TServerMainForm.UnFreezyScreenCmdExecute(Sender: TObject);
+begin
+  CurrentClient.FreezyScreen(False);
+end;
+
+procedure TServerMainForm.ChangeWallpaperCmdExecute(Sender: TObject);
+var
+  OpenPictureDlg: TOpenPictureDialog;
+  C: Integer;
+  Client: TClient;
+begin
+  OpenPictureDlg := TOpenPictureDialog.Create(Self);
+  try
+    OpenPictureDlg.Filter := GetLangFileFilter(['AllImagesFilter', 'JPGFilter', 'PNGFileFilter']) ;
+    if OpenPictureDlg.Execute then
+    begin
+      for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+      try
+        if ActiveLab.ListView.Items[C].Selected then
+        begin
+          Client := TClient(ActiveLab.ListView.Items[C].Data);
+          if Client.Status <> csUnknow then
+          begin
+            StatusBar.Panels[1].Text := LangStrFormat('ChangingBackground', [Client.GetFullName]);
+            Application.ProcessMessages;
+            if Sender = ChangeWallpaperCmd then
+              Client.SetDesktopWallpaper(OpenPictureDlg.FileName)
+            else
+              Client.SetBackGrount(OpenPictureDlg.FileName);
+          end;
+        end;
+      except
+        Application.HandleException(Self);
+      end;
+      StatusBar.Panels[1].Text := '';
+    end;
+  finally
+    OpenPictureDlg.Free;
+  end;
+end;
+
+procedure TServerMainForm.UpdateClientCommandAction(Sender: TObject);
+begin
+  if Sender is TAction then
+    with TAction(Sender) do
+      Enabled := (CurrentClient <> nil) and not CurrentClient.DisableCommandsToClient;
 end;
 
 end.

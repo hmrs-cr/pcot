@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.18 2007/09/18 22:42:24 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.19 2007/09/19 18:18:34 ranametal Exp $ }
 
 interface
 
@@ -43,7 +43,8 @@ uses
 {$ELSE}
   SysUtils, Classes, {$IFNDEF CONSOLE}QGraphics, QExtCtrls,{$ENDIF}
 {$ENDIF}
-  IdRexec, IdAssignedNumbers, IdStack, IdCoderMIME, IdIOHandlerStack, IdGlobal, Labs;
+  IdRexec, IdAssignedNumbers, IdStack, IdCoderMIME, IdIOHandlerStack, IdGlobal,
+  Labs;
 
 type
    TClientStatus = (csUnknow, csDisabled, csFreeTime, csCountDown, csVacant);
@@ -86,6 +87,7 @@ type
      function GetAllowedTime: Cardinal;
      function GetStatusProp: TClientStatus;
      function GetTime: Cardinal;
+     procedure SetAllowedTimeClient(const AAllowed: Cardinal);
    public
      // Eventos
      property OnStartTimer: TNotifyEvent read FOnStartTimer write FOnStartTimer;
@@ -167,7 +169,7 @@ implementation
 
 uses
   IniFiles, Commands, IdBaseComponent, IdStreamVCL,
-  Utils {$IFNDEF CONSOLE}, VisualUtils{$ENDIF}, IdException;
+  Utils {$IFNDEF CONSOLE}, VisualUtils{$ENDIF}, IdException, Math, DateUtils;
 
 
 { Utils }
@@ -175,6 +177,7 @@ uses
 const
   sStatus = 'Status';
   sStartTime = 'StartTime';
+  sAllowedTime = 'AllowedTime';
   sWasInCountDown = 'WasInCountDown';
 
 var
@@ -195,22 +198,35 @@ begin
     if Client.Status = csFreeTime then
       GStatusFile.WriteInteger(Client.HostName, sStatus, Client.GetElapsedTime)
     else if Client.Status = csCountDown then
-      GStatusFile.WriteInteger(Client.HostName, sStatus, 0 - Client.GetTime)
-    else begin
+    begin
+      GStatusFile.WriteInteger(Client.HostName, sStatus, 0 - Client.GetTime);
+      GStatusFile.WriteInteger(Client.HostName, sAllowedTime, Client.AllowedTime);
+    end else
+    begin
       GStatusFile.WriteInteger(Client.HostName, sStatus, 0);
       GStatusFile.WriteDateTime(Client.HostName, sStartTime, -1);
     end;
-
   except
     Result := False;
   end;
 end;
 
 function ReadStatusFile(Client: TClient): Integer;
+var
+  AllowedTime: Cardinal;
 begin
   CreateStatusFile;
-  Result := GStatusFile.ReadInteger(Client.HostName, sStatus, 0);
   Client.StartTime := GStatusFile.ReadDateTime(Client.HostName, sStartTime, Now);
+  AllowedTime := GStatusFile.ReadInteger(Client.HostName, sAllowedTime, Client.AllowedTime);
+  Client.SetAllowedTimeClient(AllowedTime);
+  Result := GStatusFile.ReadInteger(Client.HostName, sStatus, 0);
+  if Client.DisableCommandsToClient then
+  begin
+    if Result < 0 then
+      Result := 0 - (Client.AllowedTime - SecondsBetween(Now, Client.StartTime))
+    else if Result > 0 then
+      Result := SecondsBetween(Now, Client.StartTime);
+  end;
 end;
 
 function FindHostName(const Host: string): TClient;
@@ -284,6 +300,11 @@ begin
     Result := FAllowedTimeClient;
 end;
 
+procedure TClient.SetAllowedTimeClient(const AAllowed: Cardinal);
+begin
+  FAllowedTimeClient := AAllowed;
+end;
+
 function TClient.GetTime: Cardinal;
 begin
   if FStatus in csInUse then
@@ -339,6 +360,12 @@ end;
 
 function TClient.GetIPAddress: string;
 begin
+  if FDisableCommandsToClient then
+  begin
+    Result := '';
+    Exit;
+  end;
+
   if FPreConfigIPAddress <> '' then
   begin
     Result := FPreConfigIPAddress;
@@ -531,7 +558,7 @@ begin
   begin
     Result := True;
     FStatus := csDisabled;
-    Status := 0;
+    Status := ReadStatusFile(Self);
     Exit;
   end;
 
@@ -730,7 +757,10 @@ procedure TClient.StopTimer(SendRemoteCommand: Boolean = True);
  *  de este.
  *)
 begin
-  FStatus := csVacant;
+  if FDisableCommandsToClient then
+    FStatus := csDisabled
+  else
+    FStatus := csVacant;
   if SendRemoteCommand then
     try CheckResponse(SendCommand(cmdStopTimer)); except { nada } end;
   if Assigned(FOnStopTimer) then

@@ -383,7 +383,6 @@ object ServerMainForm: TServerMainForm
             Top = 0
             Caption = 'Actualizar'
             ImageIndex = 8
-            OnClick = UpdateSSBtnClick
           end
           object SaveSSBtn: TToolButton
             Left = 90
@@ -487,14 +486,14 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.627283888890000000
+              Date = 38481.772419328710000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
               Left = 258
               Top = 0
               Width = 41
-              Height = 22
+              Height = 13
               Caption = '  hasta:  '
               Layout = tlCenter
             end
@@ -503,7 +502,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.627284062500000000
+              Date = 38481.772419502320000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
@@ -2347,6 +2346,7 @@ object ServerMainForm: TServerMainForm
       Hint = 'Enviar mensaje'
       ImageIndex = 1
       OnExecute = SendMessageCmdExecute
+      OnUpdate = UpdateClientCommandAction
     end
     object StopLockCmd: TAction
       Caption = 'Detener y bloquear'
@@ -2359,16 +2359,19 @@ object ServerMainForm: TServerMainForm
       Hint = 'Reiniciar'
       ImageIndex = 3
       OnExecute = RestartCmdExecute
+      OnUpdate = UpdateClientCommandAction
     end
     object PowerOffCmd: TAction
       Caption = 'Apagar'
       Hint = 'Apagar'
       ImageIndex = 4
       OnExecute = PowerOffCmdExecute
+      OnUpdate = UpdateClientCommandAction
     end
     object ShowSistemInfoCmd: TAction
       Caption = 'Informaci'#243'n del sistema'
       OnExecute = ShowSistemInfoCmdExecute
+      OnUpdate = UpdateClientCommandAction
     end
     object ShowTimerCmd: TAction
       Caption = 'Mostrar reloj'
@@ -2383,12 +2386,14 @@ object ServerMainForm: TServerMainForm
     object GetVersionCmd: TAction
       Caption = 'Versi'#243'n del cliente'
       OnExecute = GetVersionCmdExecute
+      OnUpdate = UpdateClientCommandAction
     end
     object ShowControlTabCmd: TAction
       OnExecute = ShowControlTabCmdExecute
     end
     object ShowScreenTabCmd: TAction
       OnExecute = ShowScreenTabCmdExecute
+      OnUpdate = UpdateClientCommandAction
     end
     object ShowInfoTabCmd: TAction
       OnExecute = ShowInfoTabCmdExecute
@@ -2400,6 +2405,32 @@ object ServerMainForm: TServerMainForm
     object SyncClientCmd: TAction
       Caption = 'Sincronizar'
       OnExecute = SyncClientCmdExecute
+      OnUpdate = UpdateClientCommandAction
+    end
+    object GetScreenCmd: TAction
+      Caption = 'Tomar pantalla'
+      OnExecute = GetScreenCmdExecute
+      OnUpdate = UpdateClientCommandAction
+    end
+    object FreezyScreenCmd: TAction
+      Caption = 'Congelar pantalla'
+      OnExecute = FreezyScreenCmdExecute
+      OnUpdate = UpdateClientCommandAction
+    end
+    object UnFreezyScreenCmd: TAction
+      Caption = 'Descongear pantalla'
+      OnExecute = UnFreezyScreenCmdExecute
+      OnUpdate = UpdateClientCommandAction
+    end
+    object ChangeWallpaperCmd: TAction
+      Caption = 'Cambiar fondo de escritorio'
+      OnExecute = ChangeWallpaperCmdExecute
+      OnUpdate = UpdateClientCommandAction
+    end
+    object ChangeLockBackgroundCmd: TAction
+      Caption = 'Cambiar fondo bloqueado'
+      OnExecute = ChangeWallpaperCmdExecute
+      OnUpdate = UpdateClientCommandAction
     end
   end
   object ListViewPopupMenu: TPopupMenu
@@ -2435,17 +2466,13 @@ object ServerMainForm: TServerMainForm
       Caption = '-'
     end
     object omarpantalla1: TMenuItem
-      Caption = 'Tomar pantalla'
-      ImageIndex = 6
-      OnClick = UpdateSSBtnClick
+      Action = GetScreenCmd
     end
     object Congelarpantalla1: TMenuItem
-      Caption = 'Congelar pantalla'
-      OnClick = Congelarpantalla1Click
+      Action = FreezyScreenCmd
     end
     object Descongelarpantall1: TMenuItem
-      Caption = 'Descongelar pantalla'
-      OnClick = Descongelarpantall1Click
+      Action = UnFreezyScreenCmd
     end
     object N6: TMenuItem
       Caption = '-'
@@ -2453,12 +2480,10 @@ object ServerMainForm: TServerMainForm
     object SetBackgroundMenuItem: TMenuItem
       Caption = 'Cambiar fondo'
       object BlockedBackGroundMenuItem: TMenuItem
-        Caption = 'Fondo bloqueado'
-        OnClick = BlockedBackGroundMenuItemClick
+        Action = ChangeLockBackgroundCmd
       end
       object DesktopBackgroundMenuItem: TMenuItem
-        Caption = 'Fondo de escritorio'
-        OnClick = BlockedBackGroundMenuItemClick
+        Action = ChangeWallpaperCmd
       end
     end
     object N11: TMenuItem
