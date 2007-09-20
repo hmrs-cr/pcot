@@ -126,9 +126,8 @@ type
     RestartBtn: TToolButton;
     PowerOffBtn: TToolButton;
     Panel1: TPanel;
-    Label1: TLabel;
     Splitter3: TSplitter;
-    AddDatasetDBGrid: THMDBGrid;
+    VentasDatasetDBGrid: THMDBGrid;
     Panel3: TPanel;
     Label2: TLabel;
     TotalAdicionalLbl: TLabel;
@@ -215,6 +214,15 @@ type
     UnFreezyScreenCmd: TAction;
     ChangeWallpaperCmd: TAction;
     ChangeLockBackgroundCmd: TAction;
+    GrindPopupMenu: TPopupMenu;
+    Agregar1: TMenuItem;
+    Eliminar1: TMenuItem;
+    Label8: TLabel;
+    Label1: TLabel;
+    NuevoLab1: TMenuItem;
+    AdminisLabs1: TMenuItem;
+    EliminarLab1: TMenuItem;
+    N14: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -245,7 +253,6 @@ type
     procedure FullScreenSSBtnClick(Sender: TObject);
     procedure FilterInfoChkClick(Sender: TObject);
     procedure ShowOptionsMenuItemClick(Sender: TObject);
-    procedure ShowMenuClick(Sender: TObject);
     procedure ModifyTimeCmdExecute(Sender: TObject);
     procedure SendMessageCmdExecute(Sender: TObject);
     procedure StopLockCmdExecute(Sender: TObject);
@@ -260,7 +267,7 @@ type
     procedure GetVersionCmdExecute(Sender: TObject);
     procedure AdDataSetTmpCalcFields(DataSet: TDataSet);
     procedure AdDataSetTmpAfterPost(DataSet: TDataSet);
-    procedure AddDatasetDBGridKeyDown(Sender: TObject; var Key: Word;
+    procedure VentasDatasetDBGridKeyDown(Sender: TObject; var Key: Word;
       Shift: TShiftState);
     procedure Memo1Exit(Sender: TObject);
     procedure ShowControlTabCmdExecute(Sender: TObject);
@@ -285,6 +292,13 @@ type
     procedure UnFreezyScreenCmdExecute(Sender: TObject);
     procedure ChangeWallpaperCmdExecute(Sender: TObject);
     procedure UpdateClientCommandAction(Sender: TObject);
+    procedure Agregar1Click(Sender: TObject);
+    procedure Eliminar1Click(Sender: TObject);
+    procedure GrindPopupMenuPopup(Sender: TObject);
+    procedure Splitter3Moved(Sender: TObject);
+    procedure Splitter3Paint(Sender: TObject);
+    procedure NuevoLab1Click(Sender: TObject);
+    procedure EliminarLab1Click(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -441,6 +455,22 @@ begin
     DataSetObject.CreateTable;
   DataSetObject.Open;
 end;
+
+function TryPackDataSet(DataSet: TDBF): Boolean;
+begin
+  Result := True;
+  try
+    DataSet.Close;
+    DataSet.Exclusive := True;
+    DataSet.Open;
+    DataSet.PackTable;
+    DataSet.Close;
+    DataSet.Exclusive := False;
+  except
+    Result := False;
+  end;
+end;
+
 
 
 { TServerMainForm }
@@ -626,8 +656,8 @@ begin
 
     Memo1.Width := UIConfig.ReadInteger('Status', 'NotesWidth', Memo1.Width);
     Panel1.Height := UIConfig.ReadInteger('Status', 'AddPanelHeight',Panel1.Height);
-
-    Splitter1Moved(Splitter1);
+    //Label1.Left := Panel1.Width - Memo1.Width;
+    Splitter3Moved(nil);
 
     InitFont(Self);
     TranslateActionList(ControlActionList);
@@ -677,6 +707,9 @@ begin
 
   UIConfig.Free;
   Config.Free;
+
+  while LabList <> nil do
+    TLab(LabList[0]).Free;
 end;
 
 
@@ -982,6 +1015,7 @@ begin
             OpenDataSet(DataSet1, Client1.GetFullNameLab(PathDelim), sAdditionalTableName);
             DataSet1.DisableControls;
             DataSet1.EmptyTable;
+            TryPackDataSet(DataSet1);
             DataSet2.DisableControls;
             DataSet2.First;
             try
@@ -994,6 +1028,7 @@ begin
                 DataSet2.Next;
               end;
                DataSet2.EmptyTable;
+               TryPackDataSet(DataSet2);
             finally
               DataSet2.EnableControls;
               DataSet1.EnableControls;
@@ -1385,27 +1420,8 @@ begin
     Exit;
   end;
 
-
-  with TConfigForm.Create(Self) do
-  try
-    ReadClientOptions;
-    ReadTarifas;
-    if ShowModal = mrOk then
-    begin
-      SaveClientOptions;
-      SaveTarifas;
-    end;
-  finally
-    Free;
-  end;
+  ShowConfigDialog;
 end;
-
-procedure TServerMainForm.ShowMenuClick(Sender: TObject);
-begin
-  { TODO: Revisar esto }
-//  ShowReportMenuItem.Enabled := Modulo.OpenTiemposQuery(CurrentClient.Hostname); DataSet.Active;
-end;
-
 
 procedure TServerMainForm.CreateParams(var Params: TCreateParams);
 begin
@@ -1727,7 +1743,7 @@ begin
   TotalAdicionalLbl.Caption := FormatCurr(Result);
 end;
 
-procedure TServerMainForm.AddDatasetDBGridKeyDown(Sender: TObject; var Key: Word;
+procedure TServerMainForm.VentasDatasetDBGridKeyDown(Sender: TObject; var Key: Word;
   Shift: TShiftState);
 begin
   if (Key = VK_RETURN) and (AdDataSetTmp.State in [dsInsert, dsEdit]) then
@@ -1738,8 +1754,9 @@ procedure TServerMainForm.ClearAdddataSet;
 var
   DataSet: TDBF;
 begin
-  DataSet := TDBf(AddDatasetDBGrid.DataSource.DataSet);
+  DataSet := TDBf(VentasDatasetDBGrid.DataSource.DataSet);
   DataSet.EmptyTable;
+  TryPackDataSet(DataSet);
   DataSet.Close;
   DataSet.Open;
 end;
@@ -2154,6 +2171,84 @@ begin
   if Sender is TAction then
     with TAction(Sender) do
       Enabled := (CurrentClient <> nil) and not CurrentClient.DisableCommandsToClient;
+end;
+
+procedure TServerMainForm.Agregar1Click(Sender: TObject);
+begin
+  VentasDatasetDBGrid.DataSource.DataSet.Append;
+end;
+
+procedure TServerMainForm.Eliminar1Click(Sender: TObject);
+begin
+  if (VentasDatasetDBGrid.DataSource.DataSet.RecordCount > 0) and
+    (QuestionDlg('¿Está seguro que desea eliminar el registro seleccionado?') = mrYes) then
+      VentasDatasetDBGrid.DataSource.DataSet.Delete;
+end;
+
+procedure TServerMainForm.GrindPopupMenuPopup(Sender: TObject);
+begin
+  Eliminar1.Enabled := VentasDatasetDBGrid.DataSource.DataSet.RecordCount > 0;
+end;
+
+procedure TServerMainForm.Splitter3Moved(Sender: TObject);
+begin
+  Label1.Left := Memo1.Left;
+end;
+
+procedure TServerMainForm.Splitter3Paint(Sender: TObject);
+begin
+   Splitter3Moved(Sender);
+end;
+
+procedure TServerMainForm.NuevoLab1Click(Sender: TObject);
+var
+  S: string;
+  Lab: TLab;
+begin
+  if InputQuery('Nuevo Lab', 'Escriba el nombre del nuevo Lab:', S) and
+    (S <> '') then
+  begin
+    Lab := FindLab(S);
+    if Lab = nil then
+    begin
+      if not CreateDir(GetLabsPath + S) then
+        ErrorDlg('No se pudo crear el Lab %s', [S])
+      else begin
+        Lab := TLab.Create(IncludeTrailingPathDelimiter(GetLabsPath + S) + sLabConfigFileName);
+        IconViewTabControl.TabIndex := IconViewTabControl.Tabs.IndexOf(Lab.LabName);
+        IconViewTabControlChange(IconViewTabControl);
+        ShowConfigDialog;
+      end;
+    end else
+      ErrorDlg('Ya exsiste un Lab con nombre %s', [S]);
+  end;
+end;
+
+procedure TServerMainForm.EliminarLab1Click(Sender: TObject);
+var
+  LabDel: TLab;
+begin
+  if IconViewTabControl.Tabs.Count = 1 then
+  begin
+    ErrorDlg('El último Lab no puede ser eliminado');
+    Exit;
+  end;
+
+  if QuestionDlg('¿Está seguro que desea eliminar el Lab %s y TODA su configuración?',
+    [ActiveLab.LabName]) = mrYes then
+  begin
+    LabDel := ActiveLab;
+    if FileOperation(ExtractFileDir(LabDel.ConfigFile.FileName), '',
+     FO_DELETE, FOF_SILENT or FOF_NOCONFIRMATION) then
+    begin
+       if IconViewTabControl.Tabs.IndexOf(LabDel.LabName) = 0 then
+         IconViewTabControl.TabIndex := 1
+       else
+         IconViewTabControl.TabIndex := 0;
+       IconViewTabControlChange(IconViewTabControl);
+       LabDel.Free;
+    end;
+  end;
 end;
 
 end.

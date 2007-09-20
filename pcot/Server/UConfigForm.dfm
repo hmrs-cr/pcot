@@ -99,7 +99,7 @@ object ConfigForm: TConfigForm
           Columns = <
             item
               Caption = 'Descripci'#243'n'
-              Width = 130
+              Width = 100
             end
             item
               Caption = 'Tarifa'
@@ -108,7 +108,7 @@ object ConfigForm: TConfigForm
             end
             item
               Caption = 'Redondeo'
-              Width = 75
+              Width = 195
             end>
           ColumnClick = False
           ReadOnly = True
@@ -244,54 +244,26 @@ object ConfigForm: TConfigForm
           object TabSheet2: TTabSheet
             Caption = 'Configuraci'#243'n individual'
             ImageIndex = 1
-            object SpeedButton1: TSpeedButton
+            object InsertBtn: TSpeedButton
               Left = 8
               Top = 7
               Width = 25
               Height = 25
               Hint = 'Agregar'
               Flat = True
-              Glyph.Data = {
-                76010000424D7601000000000000760000002800000020000000100000000100
-                0400000000000001000000000000000000001000000000000000000000000000
-                80000080000000808000800000008000800080800000C0C0C000808080000000
-                FF0000FF000000FFFF00FF000000FF00FF00FFFF0000FFFFFF00333333333333
-                3333333333333333333333333333333333333333333333333333333333333333
-                333333333333333333333333333333333333333F333333333333313333333333
-                3333338FF33333333F3331133333333433333388FF33333F8F3F311133333434
-                343333888FF333838F833111133333444333338888FF33F888FF311111334444
-                444333888883388888883111133333444333338888333338883F311133333434
-                34333388833333838F8331133333333433333388333333338333313333333333
-                3333338333333333333333333333333333333333333333333333333333333333
-                3333333333333333333333333333333333333333333333333333}
               Margin = 4
-              NumGlyphs = 2
               ParentShowHint = False
               ShowHint = True
               OnClick = Agregar1Click
             end
-            object SpeedButton2: TSpeedButton
+            object DelBtn: TSpeedButton
               Left = 58
               Top = 7
               Width = 25
               Height = 25
               Hint = 'Eliminar'
               Flat = True
-              Glyph.Data = {
-                76010000424D7601000000000000760000002800000020000000100000000100
-                0400000000000001000000000000000000001000000000000000000000000000
-                80000080000000808000800000008000800080800000C0C0C000808080000000
-                FF0000FF000000FFFF00FF000000FF00FF00FFFF0000FFFFFF00333333333333
-                3333333333333333333333333333333333333333333333333333333333333333
-                3333333333FFF33333FF333331883333388333F33888FF33388F313331188333
-                318338FF38888F3338833113381183338133388FF8888FF388F3311133118831
-                18333888FF8888F88833311113811881133338888F8888888333311111311111
-                3333388888388888F3333111133811183333388883F88888FF33311138811118
-                83333888388888888FF3311381133811883338838883388888FF313333333381
-                1883383333333388888333333333333311333333333333338833333333333333
-                3333333333333333333333333333333333333333333333333333}
               Margin = 4
-              NumGlyphs = 2
               ParentShowHint = False
               ShowHint = True
               OnClick = Eliminar1Click
@@ -310,28 +282,14 @@ object ConfigForm: TConfigForm
               Height = 13
               Caption = 'Direcci'#243'n IP:'
             end
-            object SpeedButton3: TSpeedButton
+            object EditBtn: TSpeedButton
               Left = 33
               Top = 7
               Width = 25
               Height = 25
               Hint = 'Eliminar'
               Flat = True
-              Glyph.Data = {
-                76010000424D7601000000000000760000002800000020000000100000000100
-                0400000000000001000000000000000000001000000000000000000000000000
-                80000080000000808000800000008000800080800000C0C0C000808080000000
-                FF0000FF000000FFFF00FF000000FF00FF00FFFF0000FFFFFF00333333333333
-                3333333333333333333333333333333333333333333333333333333333333333
-                333333F3F3F3F3333333330303030333333338383838FF333333333333330033
-                3333333333388FF3333333333333000333333333333888FF3333333333330B80
-                333333333338F88F3333333333330B703333333333383F8FF3333333333330B8
-                0333333333338F88F3333333333330B703333333333383F8FF3333333333330B
-                80333333333338F88F3333333333330B00333333333338388F33333333333330
-                1133333333333388833333333333333003333333333333883333333333333333
-                3333333333333333333333333333333333333333333333333333}
               Margin = 4
-              NumGlyphs = 2
               ParentShowHint = False
               ShowHint = True
               OnClick = Editar1Click
@@ -341,10 +299,13 @@ object ConfigForm: TConfigForm
               Top = 33
               Width = 129
               Height = 265
+              DragMode = dmAutomatic
               ItemHeight = 13
               PopupMenu = PopupMenu
               TabOrder = 0
               OnClick = ClientsListBoxClick
+              OnDragDrop = ClientsListBoxDragDrop
+              OnDragOver = ClientsListBoxDragOver
             end
             object IPAddEdt: TEdit
               Left = 144
@@ -410,18 +371,22 @@ object ConfigForm: TConfigForm
     end
   end
   object PopupMenu: TPopupMenu
+    Images = ServerMainForm.ImageList1
     Left = 177
     Top = 134
     object Agregar1: TMenuItem
       Caption = 'Agregar'
+      ImageIndex = 15
       OnClick = Agregar1Click
     end
     object Editar1: TMenuItem
       Caption = 'Editar'
+      ImageIndex = 13
       OnClick = Editar1Click
     end
     object Eliminar1: TMenuItem
       Caption = 'Eliminar'
+      ImageIndex = 14
       OnClick = Eliminar1Click
     end
   end

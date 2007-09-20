@@ -37,6 +37,7 @@ object Modulo: TModulo
     end
     object qryTiemposMontoCobrado: TFloatField
       FieldName = 'MontoCobrado'
+      currency = True
     end
     object qryTiemposTiempoUsoStr: TStringField
       FieldKind = fkCalculated

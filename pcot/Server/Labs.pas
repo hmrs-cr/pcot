@@ -77,10 +77,13 @@ const
   sLabNameDefault = 'Default';
 
   sClientSection = 'Client:';
+  sLabConfigFileName = 'config.ini';
+  sTabOrderFileName = 'taborder';
   ClientSectionLen = Length(sClientSection);
 
 
 function FindLab(const LabName: string): TLab;
+function GetLabsPAth: string;
 procedure CreateLabs;
 implementation
 uses
@@ -88,6 +91,12 @@ uses
 {$IFDEF MSWINDOWS}
    ShellAPI, ShlObj
 {$ENDIF} ;
+
+
+function GetLabsPath: string;
+begin
+  Result := GetWorkPath + 'Labs' + PathDelim;
+end;
 
 var
   gLabViewSeparatorMenuItem: TMenuItem = nil;
@@ -111,7 +120,7 @@ var
   aResult: Integer;
   WorkPath: string;
 begin
-  WorkPath := GetWorkPath + 'Labs' + PathDelim;
+  WorkPath := GetLabsPath;
   aResult := FindFirst(WorkPath + '*', faDirectory, SR);
   try
     if ServerMainForm.Config.ReadBool('GUI', 'AllowMultyLabs', True) then
@@ -119,7 +128,7 @@ begin
       while aResult = 0 do
       begin
         if (SR.Name <> '.') and (SR.Name <> '..') and DirectoryExists(WorkPath + SR.Name) then
-          TLab.Create(IncludeTrailingPathDelimiter(WorkPath + SR.Name) + 'config.ini');
+          TLab.Create(IncludeTrailingPathDelimiter(WorkPath + SR.Name) + sLabConfigFileName);
         aResult := FindNext(SR);
       end;
     end;
@@ -202,6 +211,11 @@ destructor TLab.Destroy;
 begin
   FConfigFile.Free;
   LabList.Remove(Self);
+
+  FLabViewMenuItem.Free;
+  FListView.Free;
+  ServerMainForm.IconViewTabControl.Tabs.Delete(ServerMainForm.IconViewTabControl.Tabs.IndexOf(LabName));
+  
 {******}
  { FCountDownList := '';
   for C := 0 to ListView.Items.Count - 1 do
@@ -336,6 +350,4 @@ end;
 
 initialization
 finalization
-  while LabList <> nil do
-    TLab(LabList[0]).Free;
 end.

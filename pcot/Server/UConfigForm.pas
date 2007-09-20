@@ -73,8 +73,8 @@ type
     ClientPortEdit: TEdit;
     StartCounterEdit: TEdit;
     ClientsListBox: TListBox;
-    SpeedButton1: TSpeedButton;
-    SpeedButton2: TSpeedButton;
+    InsertBtn: TSpeedButton;
+    DelBtn: TSpeedButton;
     IPAddEdt: TEdit;
     Label2: TLabel;
     PortEdt: TEdit;
@@ -84,7 +84,7 @@ type
     PopupMenu: TPopupMenu;
     Agregar1: TMenuItem;
     Eliminar1: TMenuItem;
-    SpeedButton3: TSpeedButton;
+    EditBtn: TSpeedButton;
     Editar1: TMenuItem;
     DisableSecNamesChk: TCheckBox;
     Bevel1: TBevel;
@@ -107,10 +107,15 @@ type
     procedure FormDestroy(Sender: TObject);
     procedure Editar1Click(Sender: TObject);
     procedure DisableSecNamesChkClick(Sender: TObject);
+    procedure ClientsListBoxDragOver(Sender, Source: TObject; X,
+      Y: Integer; State: TDragState; var Accept: Boolean);
+    procedure ClientsListBoxDragDrop(Sender, Source: TObject; X,
+      Y: Integer);
   private
     TempClientList: TStrings;
     DefStartCounter, DefClientCount, DefClientPort: Integer;
     procedure UpdateCtrlsEnabled;
+    procedure SetActivePageIndex(const Index: Integer);
   public
     procedure ReadTarifas;
     procedure SaveTarifas;
@@ -122,6 +127,7 @@ type
 var
   ConfigForm: TConfigForm;
 
+function ShowConfigDialog(const TabIndex: Integer = -1): Boolean;
 implementation
 uses
   Utils, VisualUtils, ServerMain, UCobrarForm, EditTarifaFrm, IniFiles, Labs;
@@ -133,6 +139,27 @@ uses
 {$R *.xfm}
 {$ENDIF}
 
+function ShowConfigDialog(const TabIndex: Integer = -1): Boolean;
+begin
+  with TConfigForm.Create(Application) do
+  try
+    ReadClientOptions;
+    ReadTarifas;
+    { TODO: REvisar por que PUTAS esta mierda se cambia sola }
+    if TabIndex > -1 then
+      SetActivePageIndex(TabIndex)
+    else
+      SetActivePageIndex(0);
+    Result := ShowModal = mrOk;
+    if Result  then
+    begin
+      SaveClientOptions;
+      SaveTarifas;
+    end;
+  finally
+    Free;
+  end;
+end;
 
 procedure TConfigForm.PaintBoxPaint(Sender: TObject);
 // De nuevo codigo tomado de InnoSetup (c) Jordan Russel http://jrsoftware.org/
@@ -179,14 +206,15 @@ begin
     with TreeView.Items.Add(nil, PageControl1.Pages[I].Caption) do
       Data := PageControl1.Pages[I];
   end;
-  PageControl1.ActivePageIndex := 0;
-  TreeViewChange(TreeView, TreeView.Items[PageControl1.ActivePageIndex]);
+  //PageControl1.ActivePageIndex := 0;
+  //TreeViewChange(TreeView, TreeView.Items[PageControl1.ActivePageIndex]);
   InitFont(Self);
   Caption := LangStr('ConfigFormCaption', Caption) + Format(' - [%s]', [ActiveLab.LabName]);
   TempClientList := TStringList.Create;
-  Agregar1.Bitmap.Assign(SpeedButton1.Glyph);
-  Editar1.Bitmap.Assign(SpeedButton3.Glyph);
-  Eliminar1.Bitmap.Assign(SpeedButton2.Glyph);
+
+  ServerMainForm.ImageList1.GetBitmap(Agregar1.ImageIndex, InsertBtn.Glyph);
+  ServerMainForm.ImageList1.GetBitmap(Editar1.ImageIndex, EditBtn.Glyph);
+  ServerMainForm.ImageList1.GetBitmap(Eliminar1.ImageIndex, DelBtn.Glyph);
 end;
 
 procedure TConfigForm.TreeViewChange(Sender: TObject; Node: TTreeNode);
@@ -300,8 +328,8 @@ end;
 procedure TConfigForm.TreeViewChanging(Sender: TObject; Node: TTreeNode;
   var AllowChange: Boolean);
 begin
-  if Node.Data = ClientsConfigTabSheet then
-    AllowChange := QuestionDlg('NoConfigDialogMsg', [GetConfigFileName]) = mrYes;
+  {if Node.Data = ClientsConfigTabSheet then
+    AllowChange := QuestionDlg('NoConfigDialogMsg', [GetConfigFileName]) = mrYes;}
 end;
 
 procedure TConfigForm.ReadClientOptions;
@@ -493,6 +521,28 @@ begin
   ClientCountEdit.Enabled := not DisableSecNamesChk.Checked;
   StartCounterEdit.Enabled := not DisableSecNamesChk.Checked;
   ClientPortEdit.Enabled := not DisableSecNamesChk.Checked;
+end;
+
+procedure TConfigForm.ClientsListBoxDragOver(Sender, Source: TObject; X,
+  Y: Integer; State: TDragState; var Accept: Boolean);
+begin
+  X := ClientsListBox.ItemAtPos(Point(X, Y), True);
+  Y := ClientsListBox.ItemIndex;
+  Accept := (ClientsListBox = Source) and (X > -1) and (Y > -1) and (X <> Y);
+end;
+
+procedure TConfigForm.ClientsListBoxDragDrop(Sender, Source: TObject; X,
+  Y: Integer);
+begin
+   X := ClientsListBox.ItemAtPos(Point(X, Y), True);
+   ClientsListBox.Items.Move(ClientsListBox.ItemIndex, X);
+   ClientsListBox.ItemIndex := X;
+end;
+
+procedure TConfigForm.SetActivePageIndex(const Index: Integer);
+begin
+  PageControl1.ActivePageIndex := Index;
+  TreeViewChange(TreeView, TreeView.Items[PageControl1.ActivePageIndex]);
 end;
 
 end.
