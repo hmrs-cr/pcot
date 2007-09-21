@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.5 2007/09/13 19:15:16 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.7 2007/09/20 18:50:42 ranametal Exp $ }
 
 interface
 
@@ -88,6 +88,7 @@ type
     Editar1: TMenuItem;
     DisableSecNamesChk: TCheckBox;
     Bevel1: TBevel;
+    Label3: TLabel;
     procedure PaintBoxPaint(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure TreeViewChange(Sender: TObject; Node: TTreeNode);

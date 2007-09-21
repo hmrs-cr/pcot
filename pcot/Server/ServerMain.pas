@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.51 2007/09/19 18:18:34 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.53 2007/09/20 18:50:42 ranametal Exp $ }
 
 interface
 
@@ -200,7 +200,6 @@ type
     VerKeylog1: TMenuItem;
     Borrarkeylog1: TMenuItem;
     Reportes1: TMenuItem;
-    N3: TMenuItem;
     Ventasdiarias1: TMenuItem;
     Ventasmensuales1: TMenuItem;
     Ventasanuales1: TMenuItem;

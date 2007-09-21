@@ -167,7 +167,7 @@ object ConfigForm: TConfigForm
             end
             object ClientCountLbl: TLabel
               Left = 24
-              Top = 96
+              Top = 128
               Width = 99
               Height = 13
               Caption = '&Cantidad de clientes:'
@@ -183,7 +183,7 @@ object ConfigForm: TConfigForm
             end
             object StartClientCountLbl: TLabel
               Left = 24
-              Top = 128
+              Top = 96
               Width = 117
               Height = 13
               Caption = '&Iniciar a partir del cliente:'
@@ -207,7 +207,7 @@ object ConfigForm: TConfigForm
             object ClientCountEdit: TEdit
               Tag = -666
               Left = 160
-              Top = 96
+              Top = 128
               Width = 49
               Height = 21
               TabOrder = 1
@@ -225,7 +225,7 @@ object ConfigForm: TConfigForm
             object StartCounterEdit: TEdit
               Tag = -666
               Left = 160
-              Top = 128
+              Top = 96
               Width = 49
               Height = 21
               TabOrder = 3
@@ -270,14 +270,14 @@ object ConfigForm: TConfigForm
             end
             object Label2: TLabel
               Left = 144
-              Top = 80
+              Top = 128
               Width = 34
               Height = 13
               Caption = 'Puerto:'
             end
             object Label1: TLabel
               Left = 144
-              Top = 32
+              Top = 80
               Width = 61
               Height = 13
               Caption = 'Direcci'#243'n IP:'
@@ -294,6 +294,17 @@ object ConfigForm: TConfigForm
               ShowHint = True
               OnClick = Editar1Click
             end
+            object Label3: TLabel
+              Left = 144
+              Top = 32
+              Width = 209
+              Height = 41
+              AutoSize = False
+              Caption = 
+                'Los siguientes par'#225'metros son opcionales y no es necesario espec' +
+                'ificarlos. Se recomienda dejarlos en blanco.'
+              WordWrap = True
+            end
             object ClientsListBox: TListBox
               Left = 8
               Top = 33
@@ -309,7 +320,7 @@ object ConfigForm: TConfigForm
             end
             object IPAddEdt: TEdit
               Left = 144
-              Top = 50
+              Top = 98
               Width = 153
               Height = 21
               Hint = 
@@ -323,7 +334,7 @@ object ConfigForm: TConfigForm
             end
             object PortEdt: TEdit
               Left = 144
-              Top = 98
+              Top = 146
               Width = 73
               Height = 21
               Hint = 
@@ -338,7 +349,7 @@ object ConfigForm: TConfigForm
             end
             object PortUpDown: TUpDown
               Left = 217
-              Top = 98
+              Top = 146
               Width = 15
               Height = 21
               Associate = PortEdt
@@ -350,7 +361,7 @@ object ConfigForm: TConfigForm
             end
             object DisComunChk: TCheckBox
               Left = 144
-              Top = 128
+              Top = 176
               Width = 217
               Height = 33
               Hint = 
