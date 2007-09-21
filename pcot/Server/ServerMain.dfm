@@ -258,50 +258,6 @@ object ServerMainForm: TServerMainForm
             Font.Style = [fsBold]
             ParentFont = False
           end
-          object VentasDatasetDBGrid: THMDBGrid
-            Left = 1
-            Top = 14
-            Width = 415
-            Height = 185
-            Align = alClient
-            DataSource = AdDataSourceTmp
-            PopupMenu = GrindPopupMenu
-            TabOrder = 0
-            TitleFont.Charset = DEFAULT_CHARSET
-            TitleFont.Color = clWindowText
-            TitleFont.Height = -11
-            TitleFont.Name = 'MS Sans Serif'
-            TitleFont.Style = []
-            OnKeyDown = VentasDatasetDBGridKeyDown
-            Columns = <
-              item
-                Expanded = False
-                FieldName = 'CANTIDAD'
-                Title.Caption = 'Cantidad'
-                Width = 73
-                Visible = True
-              end
-              item
-                Expanded = False
-                FieldName = 'DESCRIPCIO'
-                Title.Caption = 'Descripcion'
-                Width = 232
-                Visible = True
-              end
-              item
-                Expanded = False
-                FieldName = 'PRECIO'
-                Title.Caption = 'Precio'
-                Width = 68
-                Visible = True
-              end
-              item
-                Expanded = False
-                FieldName = 'Total'
-                Width = 69
-                Visible = True
-              end>
-          end
           object Panel3: TPanel
             Left = 1
             Top = 199
@@ -309,7 +265,7 @@ object ServerMainForm: TServerMainForm
             Height = 24
             Align = alBottom
             BevelOuter = bvNone
-            TabOrder = 1
+            TabOrder = 0
             object Label2: TLabel
               Left = 8
               Top = 4
@@ -350,8 +306,123 @@ object ServerMainForm: TServerMainForm
             Font.Style = []
             ParentFont = False
             ScrollBars = ssVertical
-            TabOrder = 2
+            TabOrder = 1
             OnExit = Memo1Exit
+          end
+          object PageControl1: TPageControl
+            Left = 1
+            Top = 14
+            Width = 415
+            Height = 185
+            ActivePage = TabSheet1
+            Align = alClient
+            Style = tsFlatButtons
+            TabOrder = 2
+            object TabSheet1: TTabSheet
+              Caption = 'Ventas'
+              object VentasDatasetDBGrid: THMDBGrid
+                Left = 0
+                Top = 0
+                Width = 407
+                Height = 154
+                Align = alClient
+                DataSource = AdDataSourceTmp
+                PopupMenu = GrindPopupMenu
+                TabOrder = 0
+                TitleFont.Charset = DEFAULT_CHARSET
+                TitleFont.Color = clWindowText
+                TitleFont.Height = -11
+                TitleFont.Name = 'MS Sans Serif'
+                TitleFont.Style = []
+                OnKeyDown = VentasDatasetDBGridKeyDown
+                Columns = <
+                  item
+                    Expanded = False
+                    FieldName = 'CANTIDAD'
+                    Title.Caption = 'Cantidad'
+                    Width = 73
+                    Visible = True
+                  end
+                  item
+                    Expanded = False
+                    FieldName = 'DESCRIPCIO'
+                    Title.Caption = 'Descripcion'
+                    Width = 232
+                    Visible = True
+                  end
+                  item
+                    Expanded = False
+                    FieldName = 'PRECIO'
+                    Title.Caption = 'Precio'
+                    Width = 68
+                    Visible = True
+                  end
+                  item
+                    Expanded = False
+                    FieldName = 'Total'
+                    Width = 69
+                    Visible = True
+                  end>
+              end
+            end
+            object TabSheet2: TTabSheet
+              Caption = 'Impresiones'
+              ImageIndex = 1
+              object HMDBGrid1: THMDBGrid
+                Left = 0
+                Top = 0
+                Width = 407
+                Height = 154
+                Align = alClient
+                DataSource = dsPrintsDataSet
+                PopupMenu = GrindPopupMenu
+                TabOrder = 0
+                TitleFont.Charset = DEFAULT_CHARSET
+                TitleFont.Color = clWindowText
+                TitleFont.Height = -11
+                TitleFont.Name = 'MS Sans Serif'
+                TitleFont.Style = []
+                OnKeyDown = VentasDatasetDBGridKeyDown
+                Columns = <
+                  item
+                    Expanded = False
+                    FieldName = 'FECHA'
+                    ReadOnly = True
+                    Title.Caption = 'Fecha'
+                    Width = 119
+                    Visible = True
+                  end
+                  item
+                    Expanded = False
+                    FieldName = 'DOCUMENTO'
+                    ReadOnly = True
+                    Title.Caption = 'Documento'
+                    Width = 174
+                    Visible = True
+                  end
+                  item
+                    Expanded = False
+                    FieldName = 'PAGINAS'
+                    ReadOnly = True
+                    Title.Caption = 'Paginas'
+                    Width = 45
+                    Visible = True
+                  end
+                  item
+                    Expanded = False
+                    FieldName = 'PRECIO'
+                    Title.Caption = 'Precio por pagina'
+                    Width = 91
+                    Visible = True
+                  end
+                  item
+                    Expanded = False
+                    FieldName = 'Total'
+                    Width = 62
+                    Visible = True
+                  end>
+              end
+            end
           end
         end
       end
@@ -502,7 +573,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.568064224540000000
+              Date = 38481.667243379630000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -518,7 +589,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.568064409720000000
+              Date = 38481.667243379630000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
@@ -2778,5 +2849,67 @@ object ServerMainForm: TServerMainForm
       ImageIndex = 14
       OnClick = Eliminar1Click
     end
+  end
+  object PrintsDataSet: TDbf
+    IndexDefs = <>
+    OpenMode = omAutoCreate
+    StoreDefs = True
+    TableName = 'test.db'
+    TableLevel = 3
+    FieldDefs = <
+      item
+        Name = 'ID'
+        DataType = ftInteger
+      end
+      item
+        Name = 'FECHA'
+        DataType = ftDate
+      end
+      item
+        Name = 'DOCUMENTO'
+        DataType = ftString
+        Size = 128
+      end
+      item
+        Name = 'PAGINAS'
+        DataType = ftInteger
+      end
+      item
+        Name = 'PRECIO'
+        DataType = ftFloat
+        Precision = 8
+      end>
+    AfterPost = AdDataSetTmpAfterPost
+    OnCalcFields = PrintsDataSetCalcFields
+    Left = 272
+    Top = 224
+    object PrintsDataSetID: TIntegerField
+      FieldName = 'ID'
+    end
+    object PrintsDataSetFECHA: TDateField
+      FieldName = 'FECHA'
+    end
+    object PrintsDataSetDOCUMENTO: TStringField
+      FieldName = 'DOCUMENTO'
+      Size = 128
+    end
+    object PrintsDataSetPAGINAS: TIntegerField
+      FieldName = 'PAGINAS'
+    end
+    object PrintsDataSetPRECIO: TFloatField
+      FieldName = 'PRECIO'
+      currency = True
+    end
+    object PrintsDataSetTotal: TFloatField
+      FieldKind = fkCalculated
+      FieldName = 'Total'
+      currency = True
+      Calculated = True
+    end
+  end
+  object dsPrintsDataSet: TDataSource
+    DataSet = PrintsDataSet
+    Left = 304
+    Top = 224
   end
 end

@@ -29,7 +29,7 @@ unit Commands;
  *  Definición de los comandos admitidos por el Cliente y el Servidor
  *)
  
-{ $Id: Commands.pas,v 1.5 2007/02/21 20:48:41 ranametal Exp $ }
+{ $Id: Commands.pas,v 1.6 2007/09/18 22:42:24 ranametal Exp $ }
 
 interface
 
@@ -198,6 +198,8 @@ const
 
   cmdClientReloadBackground = 'RELOADBACKGROUND';
   cmdReloadDesktopWallpaper = 'RELOADDESKTOPWALLPAPER';
+
+  cmdPrintNotification = 'PRINTNOTIFY: ';
 
 implementation
 

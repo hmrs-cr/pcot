@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.19 2007/09/19 18:18:34 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.20 2007/09/20 18:43:32 ranametal Exp $ }
 
 interface
 
@@ -51,6 +51,7 @@ type
 
    TNotifyInputStage = (nisStart, nisPar, nisNon, nisStop);
    TNotifyInputEvent = procedure(Sender: TObject; NotifyInputStage: TNotifyInputStage) of object;
+   TPrintNotifyEvent = procedure(Sender: TObject; const DocName: string; Pages, Time: Cardinal) of object;
 
    { Represanta un cliente de la red. Contiene metodos para controlar y obtener
      información sobre el cliente }
@@ -74,6 +75,7 @@ type
      FOnStartTimer: TNotifyEvent;
      FOnUpdateTimer: TNotifyEvent;
      FOnStopTimer: TNotifyEvent;
+     FOnPrintNotify: TPrintNotifyEvent;
      FOnNotifyInput: TNotifyInputEvent;
      FStatus: TClientStatus;
      FIPAddress: string;
@@ -94,6 +96,7 @@ type
      property OnUpdateTimer: TNotifyEvent read FOnUpdateTimer write FOnUpdateTimer;
      property OnStopTimer: TNotifyEvent read FOnStopTimer write FOnStopTimer;
      property OnNotifyInput: TNotifyInputEvent read FOnNotifyInput write FOnNotifyInput;
+     property OnPrintNotify: TPrintNotifyEvent read FOnPrintNotify write FOnPrintNotify;
      // Propiedades
      property LastScreenShootFileName: string read FLastScreenShootFileName write FLastScreenShootFileName;
      property HostName: string read FHostName;
@@ -117,6 +120,7 @@ type
      procedure CheckResponse(const CommandResult: string; Abort: Boolean = True);
      // Control del cliente
      procedure NotifyInput;
+     procedure NotifyPrint(const DocName: string; const Pages, Time: Cardinal);
      procedure FreezyScreen(const Freezy: Boolean);
      function SendCommand(const Command: string): string;
      function GetScreenShotStream: string;
@@ -516,6 +520,12 @@ begin
       else
         FOnNotifyInput(Self, nisNon)
     end;
+end;
+
+procedure TClient.NotifyPrint(const DocName: string; const Pages, Time: Cardinal);
+begin
+  if Assigned(FOnPrintNotify) then
+    FOnPrintNotify(Self, DocName, Pages, Time);
 end;
 
 procedure TClient.NotifyInput;

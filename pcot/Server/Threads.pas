@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.10 2007/09/19 18:18:34 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.11 2007/09/20 18:43:32 ranametal Exp $ }
 
 interface
 
@@ -170,6 +170,7 @@ begin
   FClient.OnStartTimer := ServerMainForm.ClientStartTimer;
   FClient.OnUpdateTimer := ServerMainForm.ClientUpdateTimer;
   FClient.OnStopTimer := ServerMainForm.ClientStopTimer;
+  FClient.OnPrintNotify := ServerMainForm.ClientNotifyPrint;
   FClient.OnNotifyInput := ServerMainForm.NotifyInput;
   FGetStatusOnStart := FLab.ConfigFile.ReadBool('Clients', 'GetStatusOnStart', True);
 end;

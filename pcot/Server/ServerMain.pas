@@ -127,7 +127,6 @@ type
     PowerOffBtn: TToolButton;
     Panel1: TPanel;
     Splitter3: TSplitter;
-    VentasDatasetDBGrid: THMDBGrid;
     Panel3: TPanel;
     Label2: TLabel;
     TotalAdicionalLbl: TLabel;
@@ -222,6 +221,19 @@ type
     AdminisLabs1: TMenuItem;
     EliminarLab1: TMenuItem;
     N14: TMenuItem;
+    PageControl1: TPageControl;
+    TabSheet1: TTabSheet;
+    TabSheet2: TTabSheet;
+    VentasDatasetDBGrid: THMDBGrid;
+    HMDBGrid1: THMDBGrid;
+    PrintsDataSet: TDbf;
+    PrintsDataSetID: TIntegerField;
+    PrintsDataSetFECHA: TDateField;
+    PrintsDataSetDOCUMENTO: TStringField;
+    PrintsDataSetPAGINAS: TIntegerField;
+    PrintsDataSetPRECIO: TFloatField;
+    dsPrintsDataSet: TDataSource;
+    PrintsDataSetTotal: TFloatField;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -298,6 +310,7 @@ type
     procedure Splitter3Paint(Sender: TObject);
     procedure NuevoLab1Click(Sender: TObject);
     procedure EliminarLab1Click(Sender: TObject);
+    procedure PrintsDataSetCalcFields(DataSet: TDataSet);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -336,6 +349,7 @@ type
     procedure ClientStartTimer(Sender: TObject);
     procedure ClientUpdateTimer(Sender: TObject);
     procedure ClientStopTimer(Sender: TObject);
+    procedure ClientNotifyPrint(Sender: TObject; const DocName: string; Pages, Time: Cardinal);
     procedure NotifyInput(Sender: TObject; NotifyInputStage: TNotifyInputStage);
     function CalcularAddTotal: Double;
     procedure ClearAdddataSet;
@@ -357,6 +371,7 @@ const
   sRecordTableName = 'record.dbf';
   sRecordOtrTableName =  'recordventas.dbf';
   sAdditionalTableName = 'additional.dbf';
+  sPrintsTableName = 'prints.dbf'; 
 
 procedure OpenDataSet(DataSetObject: TDBF; const SubPath, FileName: string);
 function CanNotRun: Boolean;
@@ -371,7 +386,7 @@ uses
   UCobrarForm, PrintDBGrid, UEnviarMsgForm, IdStreamVCL, IdCoderMIME,
   UFullScreenSSForm, UConfigForm, Threads,
   VisualUtils, ServerUtils, TypInfo, OnlineUpdate, Labs, Math, DateUtils,
-  UModulo, UReporteMaquina, Reportes, USelectDateRange, URepOptions;
+  UModulo, UReporteMaquina, Reportes, USelectDateRange, URepOptions, PrintMonitor;
 
                                   
 {$R *.dfm}
@@ -796,6 +811,7 @@ begin
       ;
 
     OpenDataSet(AdDataSetTmp, CurrentClient.GetFullNameLab(PathDelim), sAdditionalTableName);
+    OpenDataSet(PrintsDataSet, CurrentClient.GetFullNameLab(PathDelim), sPrintsTableName);
     try
       if FileExists(CurrentNotesFileName) then
         Memo1.Lines.LoadFromFile(CurrentNotesFileName)
@@ -2250,4 +2266,46 @@ begin
   end;
 end;
 
+procedure TServerMainForm.ClientNotifyPrint(Sender: TObject;
+  const DocName: string; Pages, Time: Cardinal);
+var
+  Client: TClient;
+  Id: Cardinal;
+begin
+  Client := TClient(Sender);
+  PrintsDataSet.DisableControls;
+  try
+    OpenDataSet(PrintsDataSet, Client.GetFullNameLab(PathDelim), sPrintsTableName);
+    Id := GetUniqueJobId(DocName, Time);
+    if PrintsDataSet.Locate('Id', Id, []) then
+    begin
+      PrintsDataSet.Edit;
+      PrintsDataSetFECHA.Value := Now;
+      PrintsDataSetPAGINAS.Value := Pages;
+      PrintsDataSet.Post;
+    end else
+    begin
+      PrintsDataSet.Append;
+      PrintsDataSetID.Value := Id;
+      PrintsDataSetFECHA.Value := Now;
+      PrintsDataSetDOCUMENTO.Value := DocName;
+      PrintsDataSetPAGINAS.Value := Pages;
+      PrintsDataSetPRECIO.Value := Config.ReadFloat('Misc', 'PrinterPrice', 25);
+      PrintsDataSet.Post;
+    end;
+
+
+    if CurrentClient <> nil then
+      OpenDataSet(PrintsDataSet, CurrentClient.GetFullNameLab(PathDelim), sPrintsTableName);
+  finally
+    PrintsDataSet.EnableControls;
+  end;
+end;
+
+procedure TServerMainForm.PrintsDataSetCalcFields(DataSet: TDataSet);
+begin
+  PrintsDataSetTotal.Value :=  PrintsDataSetPAGINAS.Value * PrintsDataSetPRECIO.Value;
+end;
+
+initialization
 end.

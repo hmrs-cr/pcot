@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.3 2006/03/01 19:08:37 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.4 2006/03/01 23:25:19 ranametal Exp $ }
 
 interface
 
@@ -174,6 +174,20 @@ begin
          SendError(cmdError)
        else
          Client.StartTimer(0, True, False, False);
+    end else
+    if IsCommand(cmdPrintNotification) then
+    begin
+      with TStringList.Create do
+      try
+        CommaText := GetCommandParams(cmdPrintNotification);
+        Client := FindHostName(Strings[0]);
+         if Client = nil then
+           SendError(cmdError)
+         else
+           Client.NotifyPrint(Strings[1], StrToInt(Strings[2]), StrToInt(Strings[3]));
+      finally
+        Free;
+      end;
     end else
       SendError(cmdNoValidCommand);
   finally

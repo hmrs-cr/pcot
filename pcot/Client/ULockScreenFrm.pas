@@ -6,7 +6,8 @@ uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
   Dialogs, ExtCtrls, StdCtrls, IdTCPConnection, IdTCPClient, IdRemoteCMDClient,
   IdRexec, IdBaseComponent, IdComponent, IdTCPServer, IdRemoteCMDServer,
-  IdRexecServer, IdContext, IniFiles, ActnList, Menus, ShellAPI, SyncObjs;
+  IdRexecServer, IdContext, IniFiles, ActnList, Menus, ShellAPI, SyncObjs,
+  PrintMonitor;
 
 const
   WM_ICONTRAY = WM_USER + 1;
@@ -79,6 +80,7 @@ type
     FOldCursorPos: TPoint;
     FHookKeyBoardHandle: HHOOK;
     FDebugMode: Boolean;
+    FPrintersMonitor: TPrintersMonitor;
 
     procedure FormDestroy(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -106,6 +108,10 @@ type
 
     procedure HookKeyBoard;
     procedure UnHookKeyboard;
+
+    procedure PrintNotify(Sender: TOBject; const PrinterName, DocumentName,
+      MachineName, UserName: string; const PagesPrinted,
+        TotalPages, Time: Cardinal);
   protected
     procedure CreateParams(var Params: TCreateParams); override;
   public
@@ -113,9 +119,10 @@ type
     property ScreenLocked: Boolean read FScreenLocked write FScreenLocked;
     property LastPostCtrlCmdResult: string read FLastPostCtrlCmdResult;
     property Config: TIniFile read FConfig;
+    property PrintersMonitor: TPrintersMonitor read FPrintersMonitor;
 
     constructor Create(AOwner: TComponent); override;
-    destructor Destroy; override;
+    destructor Destroy; override;                     
 
     procedure LockScreen(const LoadDefaultBackgraund: Boolean = True);
     procedure UnLockScreen;
@@ -155,6 +162,7 @@ type
     procedure ReactivateRexecServer;
 
     procedure HideTaskBarWindow;
+    procedure StartMonitoringPrinters;
   end;
 
 var
@@ -496,7 +504,9 @@ begin
     TranslateActionList(ActionList);
   except
     Application.HandleException(Self);
-  end;    
+  end;
+
+  StartMonitoringPrinters;
 end;
 
 procedure TLockScreenFrm.FormCloseQuery(Sender: TObject;
@@ -521,6 +531,12 @@ end;
 
 procedure TLockScreenFrm.FormDestroy(Sender: TObject);
 begin
+  try
+     FPrintersMonitor.Free;
+  except
+    Application.HandleException(Self);
+  end;
+
   FConfig.Free;
   FCriticalSection.Free;
   AddRemoveNotifyIcon(False);
@@ -1300,4 +1316,51 @@ begin
     ShowTimerCmd.Execute;
 end;
 
+procedure TLockScreenFrm.StartMonitoringPrinters;
+var
+  C: Integer;
+begin
+  try
+    FreeAndNil(FPrintersMonitor);
+  except
+    Application.HandleException(Self);
+  end;
+  try
+    with TStringList.Create do
+    try
+      CommaText := Config.ReadString('Misc', 'PrintersMonitored', '');
+      if Count > 0 then
+      begin
+        FPrintersMonitor := TPrintersMonitor.Create;
+        FPrintersMonitor.OnPrintNotify := PrintNotify;
+        for C := 0 to Count - 1 do
+          if PrinterExists(Strings[C]) then
+            FPrintersMonitor.StartMonitorPrinter(Strings[C]);
+      end;
+    finally
+      Free;
+    end;
+  except
+    Application.HandleException(Self);
+  end;
+end;
+
+procedure TLockScreenFrm.PrintNotify(Sender: TOBject; const PrinterName,
+  DocumentName, MachineName, UserName: string; const PagesPrinted,
+  TotalPages, Time: Cardinal);
+begin
+  { TODO: REvisar por que la notificacion se encia solo la primera vez }
+  with TStringList.Create do
+  try
+    Add(GStack.HostName);
+    Add(DocumentName);
+    Add(IntToStr(PagesPrinted));
+    Add(IntToStr(Time));
+    ExecRexecCommand(cmdPrintNotification + CommaText);
+  finally
+    Free;
+  end;
+end;
+
 end.
+

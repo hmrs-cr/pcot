@@ -30,7 +30,7 @@ unit UConfigForm;
  *   Actualmente solo se usa para Windows.
  *)
 
-{ $Id: UConfigForm.pas,v 1.3 2007/06/26 01:33:01 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.4 2007/09/12 21:12:13 ranametal Exp $ }
 
 interface
 
@@ -47,7 +47,7 @@ uses
   SysUtils, Variants, Classes, QGraphics, QControls, QForms,
   QDialogs, QComCtrls, QExtCtrls, QStdCtrls,
 {$ENDIF}
-  Types;
+  Types, CheckLst;
 
 type
   TConfigForm = class(TForm)
@@ -78,6 +78,9 @@ type
     ClaveActualBlqEdit: TEdit;
     NuevaClaveBlqEdit: TEdit;
     ConfirNuevaClaveBlqEdit: TEdit;
+    TabSheet3: TTabSheet;
+    PrintersChkListBox: TCheckListBox;
+    Label10: TLabel;
     procedure PaintBoxPaint(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure TreeViewChange(Sender: TObject; Node: TTreeNode);
@@ -119,11 +122,12 @@ implementation
 {$ENDIF}
 
 uses
-  Utils, VisualUtils, ULockScreenFrm;
+  Utils, VisualUtils, ULockScreenFrm, PrintMonitor, Printers;
 
 function ConfigureDialog: Boolean;
 var
   DefaultServPort: Integer;
+  C: Integer;
 begin
   Result := False;
   if ConfigForm <> nil then
@@ -142,6 +146,16 @@ begin
       LockScreenFrm.Config.WriteString('Server', 'Host', ConfigForm.ServerHostEdit.Text);
       LockScreenFrm.Config.WriteInteger('Server', 'Port',
         StrToIntDef(ConfigForm.ServerPortEdit.Text, DefaultServPort));
+      with TStringList.Create do
+      try
+        for C := 0 to ConfigForm.PrintersChkListBox.Count - 1 do
+          if ConfigForm.PrintersChkListBox.Checked[C] then
+            Add(ConfigForm.PrintersChkListBox.Items[C]);
+        LockScreenFrm.Config.WriteString('Misc', 'PrintersMonitored', CommaText);
+        LockScreenFrm.StartMonitoringPrinters;
+      finally
+        Free;
+      end;
     end;
   finally
     FreeAndNil(ConfigForm);
@@ -194,6 +208,13 @@ begin
   end;
   PageControl1.ActivePageIndex := 0;
   TreeViewChange(TreeView, TreeView.Items[PageControl1.ActivePageIndex]);
+
+  PrintersChkListBox.Items.Assign(Printer.Printers);
+
+  if LockScreenFrm.PrintersMonitor <> nil then
+    for I := 0 to PrintersChkListBox.Items.Count - 1 do
+      PrintersChkListBox.Checked[I] :=
+        LockScreenFrm.PrintersMonitor.IsPrinterMonitored(PrintersChkListBox.Items[I]);
 end;
 
 procedure TConfigForm.TreeViewChange(Sender: TObject; Node: TTreeNode);

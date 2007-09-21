@@ -1,10 +1,10 @@
 object ConfigForm: TConfigForm
-  Left = 182
-  Top = 116
+  Left = 258
+  Top = 200
   BorderStyle = bsDialog
   Caption = 'Configurac'#237'on'
   ClientHeight = 361
-  ClientWidth = 457
+  ClientWidth = 479
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -18,14 +18,14 @@ object ConfigForm: TConfigForm
   PixelsPerInch = 96
   TextHeight = 13
   object PaintBox: TPaintBox
-    Left = 136
+    Left = 160
     Top = 8
     Width = 313
     Height = 23
     OnPaint = PaintBoxPaint
   end
   object Label9: TLabel
-    Left = 144
+    Left = 168
     Top = 12
     Width = 7
     Height = 16
@@ -41,7 +41,7 @@ object ConfigForm: TConfigForm
   object TreeView: TTreeView
     Left = 8
     Top = 8
-    Width = 121
+    Width = 145
     Height = 310
     HotTrack = True
     Indent = 19
@@ -50,7 +50,7 @@ object ConfigForm: TConfigForm
     OnChange = TreeViewChange
   end
   object AceptarBtn: TButton
-    Left = 288
+    Left = 312
     Top = 329
     Width = 75
     Height = 25
@@ -60,7 +60,7 @@ object ConfigForm: TConfigForm
     OnClick = AceptarBtnClick
   end
   object CancelarBtn: TButton
-    Left = 374
+    Left = 398
     Top = 329
     Width = 75
     Height = 25
@@ -70,7 +70,7 @@ object ConfigForm: TConfigForm
     TabOrder = 2
   end
   object Panel2: TPanel
-    Left = 136
+    Left = 160
     Top = 31
     Width = 313
     Height = 289
@@ -81,7 +81,7 @@ object ConfigForm: TConfigForm
       Top = 1
       Width = 311
       Height = 287
-      ActivePage = TabSheet2
+      ActivePage = TabSheet3
       Align = alClient
       MultiLine = True
       Style = tsButtons
@@ -236,6 +236,28 @@ object ConfigForm: TConfigForm
           Height = 21
           TabOrder = 1
           Text = '0'
+        end
+      end
+      object TabSheet3: TTabSheet
+        Caption = 'Monitor de impresora'
+        ImageIndex = 2
+        TabVisible = False
+        object Label10: TLabel
+          Left = 8
+          Top = 8
+          Width = 289
+          Height = 25
+          AutoSize = False
+          Caption = 'Sseleccione las impresoras que desea sean monitoreadas:'
+          WordWrap = True
+        end
+        object PrintersChkListBox: TCheckListBox
+          Left = 8
+          Top = 40
+          Width = 289
+          Height = 225
+          ItemHeight = 13
+          TabOrder = 0
         end
       end
     end
