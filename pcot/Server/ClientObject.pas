@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.20 2007/09/20 18:43:32 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.21 2007/09/21 19:39:00 ranametal Exp $ }
 
 interface
 
@@ -51,7 +51,9 @@ type
 
    TNotifyInputStage = (nisStart, nisPar, nisNon, nisStop);
    TNotifyInputEvent = procedure(Sender: TObject; NotifyInputStage: TNotifyInputStage) of object;
-   TPrintNotifyEvent = procedure(Sender: TObject; const DocName: string; Pages, Time: Cardinal) of object;
+   TPrintNotifyEvent = procedure(Sender: TObject; const JobId: Cardinal;
+     const DocName: string; const PagesPrinted, TotalPages: Cardinal;
+     const TimeSubmited: TDateTime) of object;
 
    { Represanta un cliente de la red. Contiene metodos para controlar y obtener
      información sobre el cliente }
@@ -120,7 +122,8 @@ type
      procedure CheckResponse(const CommandResult: string; Abort: Boolean = True);
      // Control del cliente
      procedure NotifyInput;
-     procedure NotifyPrint(const DocName: string; const Pages, Time: Cardinal);
+     procedure NotifyPrint(const JobId: Cardinal; const DocName: string;
+        const PagesPrinted, TotalPages: Cardinal; const TimeSubmited: TDateTime);
      procedure FreezyScreen(const Freezy: Boolean);
      function SendCommand(const Command: string): string;
      function GetScreenShotStream: string;
@@ -522,10 +525,11 @@ begin
     end;
 end;
 
-procedure TClient.NotifyPrint(const DocName: string; const Pages, Time: Cardinal);
+procedure TClient.NotifyPrint(const JobId: Cardinal; const DocName: string;
+  const PagesPrinted, TotalPages: Cardinal; const TimeSubmited: TDateTime);
 begin
   if Assigned(FOnPrintNotify) then
-    FOnPrintNotify(Self, DocName, Pages, Time);
+    FOnPrintNotify(Self, JobId, DocName, PagesPrinted, TotalPages, TimeSubmited);
 end;
 
 procedure TClient.NotifyInput;

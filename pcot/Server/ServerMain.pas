@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.53 2007/09/20 18:50:42 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.55 2007/09/21 19:39:00 ranametal Exp $ }
 
 interface
 
@@ -222,18 +222,18 @@ type
     EliminarLab1: TMenuItem;
     N14: TMenuItem;
     PageControl1: TPageControl;
-    TabSheet1: TTabSheet;
-    TabSheet2: TTabSheet;
+    VentasTabSheet: TTabSheet;
+    PrintsTabSheet: TTabSheet;
     VentasDatasetDBGrid: THMDBGrid;
     HMDBGrid1: THMDBGrid;
     PrintsDataSet: TDbf;
     PrintsDataSetID: TIntegerField;
-    PrintsDataSetFECHA: TDateField;
     PrintsDataSetDOCUMENTO: TStringField;
     PrintsDataSetPAGINAS: TIntegerField;
     PrintsDataSetPRECIO: TFloatField;
     dsPrintsDataSet: TDataSource;
     PrintsDataSetTotal: TFloatField;
+    PrintsDataSetFecha: TDateTimeField;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -311,6 +311,7 @@ type
     procedure NuevoLab1Click(Sender: TObject);
     procedure EliminarLab1Click(Sender: TObject);
     procedure PrintsDataSetCalcFields(DataSet: TDataSet);
+    procedure UpdateSSBtnClick(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -349,7 +350,9 @@ type
     procedure ClientStartTimer(Sender: TObject);
     procedure ClientUpdateTimer(Sender: TObject);
     procedure ClientStopTimer(Sender: TObject);
-    procedure ClientNotifyPrint(Sender: TObject; const DocName: string; Pages, Time: Cardinal);
+    procedure ClientNotifyPrint(Sender: TObject; const JobId: Cardinal;
+     const DocName: string; const PagesPrinted, TotalPages: Cardinal;
+       const TimeSubmited: TDateTime);
     procedure NotifyInput(Sender: TObject; NotifyInputStage: TNotifyInputStage);
     function CalcularAddTotal: Double;
     procedure ClearAdddataSet;
@@ -701,6 +704,12 @@ begin
     Application.HandleException(Self);
     Halt(1);
   end;
+
+  PrintsTabSheet.TabVisible :=
+     not UIConfig.ReadBool('Config', 'PrintNotifyDisabled', True);
+  VentasTabSheet.TabVisible :=
+    PrintsTabSheet.TabVisible;
+  PageControl1.ActivePage := VentasTabSheet;
 end;
 
 procedure TServerMainForm.FormDestroy(Sender: TObject);
@@ -990,7 +999,7 @@ begin
     if Assigned(Item) and (Item <> ActiveLab.ListView.Selected) then
     begin
       Client := TClient(Item.Data);
-      Accept := Client.Status = csVacant;
+      Accept := Client.Status in [csVacant, csDisabled];
     end;
   end;
 end;
@@ -2266,22 +2275,31 @@ begin
   end;
 end;
 
-procedure TServerMainForm.ClientNotifyPrint(Sender: TObject;
-  const DocName: string; Pages, Time: Cardinal);
+procedure TServerMainForm.ClientNotifyPrint(Sender: TObject; const JobId: Cardinal;
+     const DocName: string; const PagesPrinted, TotalPages: Cardinal;
+       const TimeSubmited: TDateTime);
 var
   Client: TClient;
   Id: Cardinal;
+  Paginas: Cardinal;
 begin
+  if UIConfig.ReadBool('Config', 'PrintNotifyDisabled', True) then
+    Exit;
+
   Client := TClient(Sender);
   PrintsDataSet.DisableControls;
   try
     OpenDataSet(PrintsDataSet, Client.GetFullNameLab(PathDelim), sPrintsTableName);
-    Id := GetUniqueJobId(DocName, Time);
+    if PagesPrinted = 0 then
+      Paginas := TotalPages
+    else
+     Paginas := PagesPrinted;
+    Id := JobId;
     if PrintsDataSet.Locate('Id', Id, []) then
     begin
       PrintsDataSet.Edit;
       PrintsDataSetFECHA.Value := Now;
-      PrintsDataSetPAGINAS.Value := Pages;
+      PrintsDataSetPAGINAS.Value := Paginas;
       PrintsDataSet.Post;
     end else
     begin
@@ -2289,7 +2307,7 @@ begin
       PrintsDataSetID.Value := Id;
       PrintsDataSetFECHA.Value := Now;
       PrintsDataSetDOCUMENTO.Value := DocName;
-      PrintsDataSetPAGINAS.Value := Pages;
+      PrintsDataSetPAGINAS.Value := Paginas;
       PrintsDataSetPRECIO.Value := Config.ReadFloat('Misc', 'PrinterPrice', 25);
       PrintsDataSet.Post;
     end;
@@ -2307,5 +2325,9 @@ begin
   PrintsDataSetTotal.Value :=  PrintsDataSetPAGINAS.Value * PrintsDataSetPRECIO.Value;
 end;
 
-initialization
+procedure TServerMainForm.UpdateSSBtnClick(Sender: TObject);
+begin
+  UpdateClientScreenShotImage
+end;
+
 end.

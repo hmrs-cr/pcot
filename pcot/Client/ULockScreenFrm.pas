@@ -109,9 +109,7 @@ type
     procedure HookKeyBoard;
     procedure UnHookKeyboard;
 
-    procedure PrintNotify(Sender: TOBject; const PrinterName, DocumentName,
-      MachineName, UserName: string; const PagesPrinted,
-        TotalPages, Time: Cardinal);
+    procedure PrintNotify(Sender: TOBject; const Params: TPrintNotifyParams);
   protected
     procedure CreateParams(var Params: TCreateParams); override;
   public
@@ -1345,17 +1343,18 @@ begin
   end;
 end;
 
-procedure TLockScreenFrm.PrintNotify(Sender: TOBject; const PrinterName,
-  DocumentName, MachineName, UserName: string; const PagesPrinted,
-  TotalPages, Time: Cardinal);
+procedure TLockScreenFrm.PrintNotify(Sender: TOBject; const Params: TPrintNotifyParams);
 begin
   { TODO: REvisar por que la notificacion se encia solo la primera vez }
   with TStringList.Create do
   try
     Add(GStack.HostName);
-    Add(DocumentName);
-    Add(IntToStr(PagesPrinted));
-    Add(IntToStr(Time));
+    Add(IntToStr(Params.JobId));    
+    Add(Params.Document);
+    Add(IntToStr(Params.PagesPrinted));
+    Add(IntToStr(Params.TotalPages));
+    Add(FloatToStr(Params.Submitted));
+    Add(IntToStr(Params.Time));
     ExecRexecCommand(cmdPrintNotification + CommaText);
   finally
     Free;

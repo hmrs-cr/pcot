@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.4 2006/03/01 23:25:19 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.5 2007/09/21 19:39:00 ranametal Exp $ }
 
 interface
 
@@ -184,7 +184,8 @@ begin
          if Client = nil then
            SendError(cmdError)
          else
-           Client.NotifyPrint(Strings[1], StrToInt(Strings[2]), StrToInt(Strings[3]));
+           Client.NotifyPrint(StrToInt(Strings[1]), Strings[2], StrToInt(Strings[3]),
+              StrToInt(Strings[4]), StrToFloat(Strings[5]));
       finally
         Free;
       end;

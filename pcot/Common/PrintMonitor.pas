@@ -5,25 +5,42 @@ uses
   Windows, Messages, Winspool, Classes, SysUtils, Printers;
 
 type
-  TPrintNotifyEvent = procedure(Sender: TObject; const PrinterName, DocumentName,
-      MachineName, UserName: string; const PagesPrinted,
-        TotalPages, Time: Cardinal) of object;
+  TPrintNotifyParams = record
+    JobId: DWORD;
+    PrinterName: string;
+    MachineName: string;
+    UserName: string;
+    Document: string;
+    NotifyName: string;
+    Datatype: string;
+    PrintProcessor: string;
+    Parameters: string;
+    DriverName: string;
+    StatusStr: string;
+    Status: DWORD;
+    Priority: DWORD;
+    Position: DWORD;
+    StartTime: DWORD;
+    UntilTime: DWORD;
+    TotalPages: DWORD;
+    Submitted: TDateTime;
+    Time: DWORD;
+    PagesPrinted: DWORD;
+  end;
+
+
+  TPrintNotifyEvent = procedure(Sender: TObject;
+    const Params: TPrintNotifyParams) of object;
 
   TPrinterMonitorThread = class(TThread)
   private
     // Uso interno 
     //FPrinterName_: string;
-    FDocumentName: string;
-    FUserName: string;
-    FMachineName: string;
-    FPagesPrinted: Cardinal;
-    FTotalPages: Cardinal;
-    FTime: Cardinal;
+    FParams: TPrintNotifyParams;
     // Propiedades
     FPrinterName: string;
     FPrinterChange: Cardinal;
     FOnPrintNotify: TPrintNotifyEvent;
-    function GetIntJobId: Cardinal;
   protected
     procedure Execute; override;
     procedure DoOnPrintNotify;
@@ -31,7 +48,6 @@ type
     property PrinterName: string read FPrinterName;
     property PrinterChange: Cardinal read FPrinterChange;
     property OnPrintNotify: TPrintNotifyEvent read FOnPrintNotify write FOnPrintNotify;
-    property IntJobId: Cardinal read GetIntJobId;
 
     constructor CreateWithPrinter(const APrinterName: string;
       const APrinterChange: Cardinal);
@@ -47,9 +63,7 @@ type
     procedure AddThreadToList(Thread: TThread);
     procedure RemoveThreadFromList(Thread: TThread; FreeThread: Boolean = True);
     function FindMonitorThread(const PrinterName: string): TPrinterMonitorThread;
-    procedure PrintNotify(Sender: TObject; const PrinterName, DocumentName,
-      MachineName, UserName: string; const PagesPrinted,
-        TotalPages, Time: Cardinal);
+    procedure PrintNotify(Sender: TObject; const Params: TPrintNotifyParams);
   public
     property OnPrintNotify: TPrintNotifyEvent read FOnPrintNotify write FOnPrintNotify;
     property LastNotifyThread: TPrinterMonitorThread read FLastNotifyThread;
@@ -114,68 +128,12 @@ var
     pTypes: @Notifications[0];
     );
 
-function GetUniqueJobId(const JobTitle: string; const JobTime: Cardinal): Cardinal;
 function PrinterExists(const PrinterName: string): Boolean;
 implementation
 
 function PrinterExists(const PrinterName: string): Boolean;
 begin
   Result := Printer.Printers.IndexOf(PrinterName) >= 0;
-end;
-
-function GetUniqueJobId(const JobTitle: string; const JobTime: Cardinal): Cardinal;
-
-  // Rutinas para cacular un hash de 32 bits
-  // tomado de Inno Setup (c)2004 Jordan Russell
-  // http://jrsoftware.org/
-  var
-    CRC32TableInited: BOOL;
-    CRC32Table: array[Byte] of Longint;
-
-  procedure InitCRC32Table;
-  var
-    CRC: Longint;
-    I, N: Integer;
-  begin
-    for I := 0 to 255 do begin
-      CRC := I;
-      for N := 0 to 7 do begin
-        if Odd(CRC) then
-          CRC := (CRC shr 1) xor Longint($EDB88320)
-        else
-          CRC := CRC shr 1;
-      end;
-      Crc32Table[I] := CRC;
-    end;
-  end;
-
-  function UpdateCRC32(CurCRC: Longint; const Buf; BufSize: Cardinal): Longint;
-  var
-    P: ^Byte;
-  begin
-    if not CRC32TableInited then begin
-      InitCRC32Table;
-      InterlockedExchange(Integer(CRC32TableInited), Ord(True));
-    end;
-    P := @Buf;
-    while BufSize <> 0 do begin
-      CurCRC := CRC32Table[Lo(CurCRC) xor P^] xor (CurCRC shr 8);
-      Dec(BufSize);
-      Inc(P);
-    end;
-    Result := CurCRC;
-  end;
-
-  function GetCRC32(const Buf; BufSize: Cardinal): Longint;
-  begin
-    Result := UpdateCRC32(Longint($FFFFFFFF), Buf, BufSize) xor Longint($FFFFFFFF);
-  end;
-
-var
-  IdStr: string;
-begin
-  IdStr := JobTitle + ' - ' + IntToHex(JobTime, 8);
-  Result := GetCRC32(PChar(IdStr)^, Length(IdStr));
 end;
 
 { TPrinterMonitorThread }
@@ -198,8 +156,7 @@ end;
 procedure TPrinterMonitorThread.DoOnPrintNotify;
 begin
   if Assigned(FOnPrintNotify) then
-    FOnPrintNotify(Self, FPrinterName, FDocumentName, FMachineName, FUserName,
-      FPagesPrinted, FTotalPages, FTime);
+    FOnPrintNotify(Self, FParams);
 end;
 
 procedure TPrinterMonitorThread.Execute;
@@ -209,10 +166,6 @@ var
   P: Pointer;
   PNotifyInfo: PPRINTERNOTIFYINFO;
   C: Integer;
-
-  StatusPrinted: Boolean;
-//  StatusPrinting: Boolean;
-  //StatusDeleting: Boolean;
 begin
   if not OpenPrinter(PChar(FPrinterName), hPrinter, nil) then
     RaiseLastOSError;
@@ -245,7 +198,6 @@ begin
             NotificationOptions.Flags := OldFlags;
           end;
 
-          StatusPrinted := False;
           for C := 0 to PNotifyInfo.Count - 1 do
           begin
             if Terminated then
@@ -255,36 +207,33 @@ begin
               case PNotifyInfo.aData[C].field of
                 JOB_NOTIFY_FIELD_STATUS:
                   begin
- //                   StatusPrinted := (PNotifyInfo.aData[C].NotifyData.adwData[0] and JOB_STATUS_PRINTED) <> 0;
-                    StatusPrinted := ((PNotifyInfo.aData[C].NotifyData.adwData[0] and JOB_STATUS_PRINTED) <> 0);
-                    //Status := PNotifyInfo.aData[C].NotifyData.adwData[0];
-                      //and ((PNotifyInfo.aData[C].NotifyData.adwData[0] and JOB_STATUS_PRINTED) <> 0);
-
-                    //StatusPrinting := (PNotifyInfo.aData[C].NotifyData.adwData[0] and JOB_STATUS_PRINTING) <> 0;
+                    FParams.Status := PNotifyInfo.aData[C].NotifyData.adwData[0];
+                    FParams.JobId := PNotifyInfo.aData[C].Id;
                   end;
                 JOB_NOTIFY_FIELD_MACHINE_NAME:
                   begin
-                    FMachineName := PChar(PNotifyInfo.aData[C].NotifyData.Data.pbuf);
+                    FParams.MachineName := PChar(PNotifyInfo.aData[C].NotifyData.Data.pbuf);
                   end;
                 JOB_NOTIFY_FIELD_DOCUMENT:
                   begin
-                    FDocumentName := PChar(PNotifyInfo.aData[C].NotifyData.Data.pbuf);
+                    FParams.Document := PChar(PNotifyInfo.aData[C].NotifyData.Data.pbuf);
                   end;
                 JOB_NOTIFY_FIELD_USER_NAME:
                   begin
-                    FUserName := PChar(PNotifyInfo.aData[C].NotifyData.Data.pbuf);
+                    FParams.UserName := PChar(PNotifyInfo.aData[C].NotifyData.Data.pbuf);
                   end;
                 JOB_NOTIFY_FIELD_PAGES_PRINTED:
                   begin
-                    FPagesPrinted := PNotifyInfo.aData[C].NotifyData.adwData[0];
+                    FParams.PagesPrinted := PNotifyInfo.aData[C].NotifyData.adwData[0];
                   end;
                 JOB_NOTIFY_FIELD_TOTAL_PAGES:
                   begin
-                    FTotalPAges := PNotifyInfo.aData[C].NotifyData.adwData[0];
+                    FParams.TotalPages := PNotifyInfo.aData[C].NotifyData.adwData[0];
                   end;
                 JOB_NOTIFY_FIELD_SUBMITTED:
                   begin
-                    { TODO: Hacer algo}
+                    FParams.Submitted :=
+                      SystemTimeToDateTime(SYSTEMTIME(PNotifyInfo.aData[C].NotifyData.Data.pbuf^));
                   end;
                 JOB_NOTIFY_FIELD_PORT_NAME:
                   begin
@@ -292,7 +241,8 @@ begin
                   end;
                 JOB_NOTIFY_FIELD_NOTIFY_NAME:
                   begin
-
+                    FParams.NotifyName :=
+                      PChar(PNotifyInfo.aData[C].NotifyData.Data.pBuf);
                   end;
                 JOB_NOTIFY_FIELD_DATATYPE:
                   begin
@@ -300,7 +250,7 @@ begin
                   end;
                 JOB_NOTIFY_FIELD_PRINT_PROCESSOR:
                   begin
-                    //PNotifyInfo.aData[C].NotifyData.Data.pbuf
+                    FParams.PrintProcessor := PChar(PNotifyInfo.aData[C].NotifyData.Data.pbuf);
                   end;
                 JOB_NOTIFY_FIELD_PARAMETERS:
                   begin
@@ -340,7 +290,7 @@ begin
                   end;
                 JOB_NOTIFY_FIELD_TIME:
                   begin
-                    FTime := PNotifyInfo.aData[C].NotifyData.adwData[0]
+                    //FTime := PNotifyInfo.aData[C].NotifyData.adwData[0]
                   end;
                 JOB_NOTIFY_FIELD_TOTAL_BYTES:
                   begin
@@ -360,8 +310,7 @@ begin
 
              end;
           end;
-          if StatusPrinted  then
-            Synchronize(DoOnPrintNotify);
+          Synchronize(DoOnPrintNotify);
         finally
           FreePrinterNotifyInfo(P);
         end;
@@ -370,11 +319,6 @@ begin
   finally
     FindClosePrinterChangeNotification(hNotify);
   end;
-end;
-
-function TPrinterMonitorThread.GetIntJobId: Cardinal;
-begin
-  Result := GetUniqueJobId(FDocumentName, FTime);
 end;
 
 { TPrintersMonitor }
@@ -428,14 +372,11 @@ begin
   Result := FindMonitorThread(PrinterName) <> nil;
 end;
 
-procedure TPrintersMonitor.PrintNotify(Sender: TObject; const PrinterName,
-  DocumentName, MachineName, UserName: string; const PagesPrinted,
-  TotalPages, Time: Cardinal);
+procedure TPrintersMonitor.PrintNotify(Sender: TObject; const Params: TPrintNotifyParams);
 begin
   FLastNotifyThread := TPrinterMonitorThread(Sender);
   if Assigned(FOnPrintNotify) then
-    FOnPrintNotify(Self, PrinterName, DocumentName, MachineName, UserName,
-      PagesPrinted, TotalPages, Time);
+    FOnPrintNotify(Self, Params);
 end;
 
 procedure TPrintersMonitor.RemoveThreadFromList(Thread: TThread;

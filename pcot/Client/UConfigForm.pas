@@ -30,7 +30,7 @@ unit UConfigForm;
  *   Actualmente solo se usa para Windows.
  *)
 
-{ $Id: UConfigForm.pas,v 1.4 2007/09/12 21:12:13 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.5 2007/09/21 19:39:00 ranametal Exp $ }
 
 interface
 
@@ -151,7 +151,7 @@ begin
         for C := 0 to ConfigForm.PrintersChkListBox.Count - 1 do
           if ConfigForm.PrintersChkListBox.Checked[C] then
             Add(ConfigForm.PrintersChkListBox.Items[C]);
-        LockScreenFrm.Config.WriteString('Misc', 'PrintersMonitored', CommaText);
+        LockScreenFrm.Config.WriteString('Misc', 'PrintersMonitored', '"' + CommaText + '"');
         LockScreenFrm.StartMonitoringPrinters;
       finally
         Free;

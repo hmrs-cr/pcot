@@ -314,11 +314,11 @@ object ServerMainForm: TServerMainForm
             Top = 14
             Width = 415
             Height = 185
-            ActivePage = TabSheet1
+            ActivePage = VentasTabSheet
             Align = alClient
             Style = tsFlatButtons
             TabOrder = 2
-            object TabSheet1: TTabSheet
+            object VentasTabSheet: TTabSheet
               Caption = 'Ventas'
               object VentasDatasetDBGrid: THMDBGrid
                 Left = 0
@@ -365,7 +365,7 @@ object ServerMainForm: TServerMainForm
                   end>
               end
             end
-            object TabSheet2: TTabSheet
+            object PrintsTabSheet: TTabSheet
               Caption = 'Impresiones'
               ImageIndex = 1
               object HMDBGrid1: THMDBGrid
@@ -386,9 +386,8 @@ object ServerMainForm: TServerMainForm
                 Columns = <
                   item
                     Expanded = False
-                    FieldName = 'FECHA'
+                    FieldName = 'Fecha'
                     ReadOnly = True
-                    Title.Caption = 'Fecha'
                     Width = 119
                     Visible = True
                   end
@@ -470,6 +469,7 @@ object ServerMainForm: TServerMainForm
             Top = 0
             Caption = 'Actualizar'
             ImageIndex = 8
+            OnClick = UpdateSSBtnClick
           end
           object SaveSSBtn: TToolButton
             Left = 90
@@ -573,7 +573,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.667243379630000000
+              Date = 38481.803723402780000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -589,7 +589,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.667243379630000000
+              Date = 38481.803723402780000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
@@ -2863,7 +2863,7 @@ object ServerMainForm: TServerMainForm
       end
       item
         Name = 'FECHA'
-        DataType = ftDate
+        DataType = ftDateTime
       end
       item
         Name = 'DOCUMENTO'
@@ -2886,8 +2886,8 @@ object ServerMainForm: TServerMainForm
     object PrintsDataSetID: TIntegerField
       FieldName = 'ID'
     end
-    object PrintsDataSetFECHA: TDateField
-      FieldName = 'FECHA'
+    object PrintsDataSetFecha: TDateTimeField
+      FieldName = 'Fecha'
     end
     object PrintsDataSetDOCUMENTO: TStringField
       FieldName = 'DOCUMENTO'
