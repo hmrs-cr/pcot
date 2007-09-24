@@ -30,7 +30,7 @@ unit Labs;
  *
  *)
 
-{ $Id: Labs.pas,v 1.8 2007/09/19 18:18:34 ranametal Exp $ }
+{ $Id: Labs.pas,v 1.10 2007/09/20 18:50:42 ranametal Exp $ }
 
 interface
 
@@ -162,10 +162,6 @@ begin
   FListView.Align := alClient;
   FListView.DragMode := dmAutomatic;
   FListView.PopupMenu := ServerMainForm.ListViewPopupMenu;
-{$IFDEF PCOT_USE_CLX}
-  FListView.Images := ServerMainForm.SysImageList;
-  FListView.Spacing := 16;
-{$ELSE}
   FListView.LargeImages := ServerMainForm.SysImageList;
   FListView.SmallImages := ServerMainForm.SysImageList;
   FListView.StateImages := ServerMainForm.SysImageList;
@@ -175,14 +171,12 @@ begin
   FListView.OnInfoTip := ServerMainForm.ListViewInfoTip;
   FListView.OnCustomDrawItem := ServerMainForm.ListViewCustomDrawItem;
   FListView.HideSelection := False;
-{$ENDIF}
   FListView.OnSelectItem := ServerMainForm.ListViewSelectItem;
   FListView.OnDragOver := ServerMainForm.ListViewDragOver;
   FListView.OnDragDrop := ServerMainForm.ListViewDragDrop;
-{$IFNDEF PCOT_USE_CLX}
   // Check this ********
   FListView.OnDblClick := ServerMainForm.ListViewDblClick;
-{$ENDIF}
+  FListView.OnClick := ServerMainForm.ListViewClick;
 
   FLabName := FConfigFile.ReadString('Options', 'LabName',
      ExtractFileName(ExtractFileDir(ConfigFileName)));

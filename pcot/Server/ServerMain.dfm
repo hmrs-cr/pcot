@@ -1,8 +1,8 @@
 object ServerMainForm: TServerMainForm
-  Left = 37
-  Top = 92
-  Width = 907
-  Height = 645
+  Left = -4
+  Top = -4
+  Width = 1032
+  Height = 746
   Caption = 'HM PCOT Server'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -22,14 +22,15 @@ object ServerMainForm: TServerMainForm
     Left = 185
     Top = 0
     Width = 5
-    Height = 580
+    Height = 681
+    AutoSnap = False
     ResizeStyle = rsUpdate
     OnMoved = Splitter1Moved
   end
   object StatusBar: TStatusBar
     Left = 0
-    Top = 580
-    Width = 899
+    Top = 681
+    Width = 1024
     Height = 19
     Panels = <
       item
@@ -39,11 +40,34 @@ object ServerMainForm: TServerMainForm
         Width = 50
       end>
   end
+  object IconViewPanel: TPanel
+    Left = 0
+    Top = 0
+    Width = 185
+    Height = 681
+    Align = alLeft
+    BevelInner = bvLowered
+    BevelOuter = bvNone
+    FullRepaint = False
+    PopupMenu = TabControlPopupMenu
+    TabOrder = 1
+    object IconViewTabControl: TTabControl
+      Left = 1
+      Top = 1
+      Width = 183
+      Height = 679
+      Align = alClient
+      HotTrack = True
+      PopupMenu = TabControlPopupMenu
+      TabOrder = 0
+      OnChange = IconViewTabControlChange
+    end
+  end
   object BasePanel: TPanel
     Left = 190
     Top = 0
-    Width = 709
-    Height = 580
+    Width = 834
+    Height = 681
     Align = alClient
     BevelOuter = bvLowered
     Caption = 'Para comezar: clic en un icono de la izquierda'
@@ -54,11 +78,11 @@ object ServerMainForm: TServerMainForm
     Font.Name = 'Arial'
     Font.Style = []
     ParentFont = False
-    TabOrder = 1
+    TabOrder = 2
     object ClientIdPanel: TPanel
       Left = 1
       Top = 1
-      Width = 707
+      Width = 832
       Height = 48
       Align = alTop
       BevelOuter = bvNone
@@ -75,7 +99,7 @@ object ServerMainForm: TServerMainForm
       object Bevel1: TBevel
         Left = 0
         Top = 43
-        Width = 707
+        Width = 832
         Height = 5
         Align = alBottom
         Shape = bsTopLine
@@ -84,8 +108,8 @@ object ServerMainForm: TServerMainForm
     object PageControl: TPageControl
       Left = 1
       Top = 49
-      Width = 707
-      Height = 530
+      Width = 832
+      Height = 631
       ActivePage = ControlTabSheet
       Align = alClient
       Font.Charset = DEFAULT_CHARSET
@@ -105,8 +129,8 @@ object ServerMainForm: TServerMainForm
         ImageIndex = 7
         object Splitter2: TSplitter
           Left = 0
-          Top = 271
-          Width = 699
+          Top = 372
+          Width = 824
           Height = 3
           Cursor = crVSplit
           Align = alBottom
@@ -116,8 +140,8 @@ object ServerMainForm: TServerMainForm
         object TimePanel: TPanel
           Left = 0
           Top = 50
-          Width = 699
-          Height = 221
+          Width = 824
+          Height = 322
           Align = alClient
           BevelOuter = bvLowered
           Caption = '00:55:22'
@@ -131,8 +155,8 @@ object ServerMainForm: TServerMainForm
           TabOrder = 0
           object StartTimeLbl: TLabel
             Left = 1
-            Top = 176
-            Width = 697
+            Top = 277
+            Width = 822
             Height = 44
             Align = alBottom
             Alignment = taCenter
@@ -149,7 +173,7 @@ object ServerMainForm: TServerMainForm
           object TimeLbl: TLabel
             Left = 1
             Top = 1
-            Width = 697
+            Width = 822
             Height = 32
             Align = alTop
             Alignment = taCenter
@@ -167,7 +191,7 @@ object ServerMainForm: TServerMainForm
         object ToolBar2: TToolBar
           Left = 0
           Top = 0
-          Width = 699
+          Width = 824
           Height = 50
           AutoSize = True
           BorderWidth = 1
@@ -214,15 +238,15 @@ object ServerMainForm: TServerMainForm
         end
         object Panel1: TPanel
           Left = 0
-          Top = 274
-          Width = 699
+          Top = 375
+          Width = 824
           Height = 224
           Align = alBottom
           BevelOuter = bvLowered
           FullRepaint = False
           TabOrder = 2
           object Splitter3: TSplitter
-            Left = 416
+            Left = 541
             Top = 14
             Height = 185
             Align = alRight
@@ -234,7 +258,7 @@ object ServerMainForm: TServerMainForm
           object Label8: TLabel
             Left = 1
             Top = 1
-            Width = 697
+            Width = 822
             Height = 13
             Align = alTop
             Caption = 'Adicionales:'
@@ -261,17 +285,43 @@ object ServerMainForm: TServerMainForm
           object Panel3: TPanel
             Left = 1
             Top = 199
-            Width = 697
+            Width = 822
             Height = 24
             Align = alBottom
             BevelOuter = bvNone
             TabOrder = 0
-            object Label2: TLabel
-              Left = 8
-              Top = 4
-              Width = 38
-              Height = 13
+            object TotalCapLbl: TLabel
+              Left = 520
+              Top = 1
+              Width = 56
+              Height = 18
               Caption = 'Total: '
+              Font.Charset = ANSI_CHARSET
+              Font.Color = clWindowText
+              Font.Height = -16
+              Font.Name = 'Verdana'
+              Font.Style = [fsBold]
+              ParentFont = False
+            end
+            object TotalLbl: TLabel
+              Left = 576
+              Top = 1
+              Width = 114
+              Height = 18
+              Caption = 'c 560.325,00'
+              Font.Charset = ANSI_CHARSET
+              Font.Color = clMaroon
+              Font.Height = -16
+              Font.Name = 'Verdana'
+              Font.Style = [fsBold]
+              ParentFont = False
+            end
+            object Label9: TLabel
+              Left = 152
+              Top = 3
+              Width = 80
+              Height = 13
+              Caption = 'Total ventas: '
               Font.Charset = DEFAULT_CHARSET
               Font.Color = clWindowText
               Font.Height = -11
@@ -279,12 +329,64 @@ object ServerMainForm: TServerMainForm
               Font.Style = [fsBold]
               ParentFont = False
             end
-            object TotalAdicionalLbl: TLabel
-              Left = 56
-              Top = 4
-              Width = 6
+            object TotalVentasLbl: TLabel
+              Left = 232
+              Top = 3
+              Width = 76
               Height = 13
-              Caption = '*'
+              Caption = 'c 160.000,98'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clMaroon
+              Font.Height = -11
+              Font.Name = 'MS Sans Serif'
+              Font.Style = [fsBold]
+              ParentFont = False
+            end
+            object TotalPrintsCapLbl: TLabel
+              Left = 319
+              Top = 3
+              Width = 108
+              Height = 13
+              Caption = 'Total impresiones: '
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clWindowText
+              Font.Height = -11
+              Font.Name = 'MS Sans Serif'
+              Font.Style = [fsBold]
+              ParentFont = False
+            end
+            object TotalPrintsLbl: TLabel
+              Left = 426
+              Top = 3
+              Width = 76
+              Height = 13
+              Caption = 'c 160.000,98'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clMaroon
+              Font.Height = -11
+              Font.Name = 'MS Sans Serif'
+              Font.Style = [fsBold]
+              ParentFont = False
+            end
+            object Label10: TLabel
+              Left = 8
+              Top = 3
+              Width = 50
+              Height = 13
+              Caption = 'Tiempo: '
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clWindowText
+              Font.Height = -11
+              Font.Name = 'MS Sans Serif'
+              Font.Style = [fsBold]
+              ParentFont = False
+            end
+            object TiempoTotalLbl: TLabel
+              Left = 56
+              Top = 3
+              Width = 76
+              Height = 13
+              Caption = 'c 160.000,98'
               Font.Charset = DEFAULT_CHARSET
               Font.Color = clMaroon
               Font.Height = -11
@@ -294,7 +396,7 @@ object ServerMainForm: TServerMainForm
             end
           end
           object Memo1: TMemo
-            Left = 419
+            Left = 544
             Top = 14
             Width = 279
             Height = 185
@@ -312,9 +414,9 @@ object ServerMainForm: TServerMainForm
           object PageControl1: TPageControl
             Left = 1
             Top = 14
-            Width = 415
+            Width = 540
             Height = 185
-            ActivePage = VentasTabSheet
+            ActivePage = PrintsTabSheet
             Align = alClient
             Style = tsFlatButtons
             TabOrder = 2
@@ -323,7 +425,7 @@ object ServerMainForm: TServerMainForm
               object VentasDatasetDBGrid: THMDBGrid
                 Left = 0
                 Top = 0
-                Width = 407
+                Width = 532
                 Height = 154
                 Align = alClient
                 DataSource = AdDataSourceTmp
@@ -334,7 +436,7 @@ object ServerMainForm: TServerMainForm
                 TitleFont.Height = -11
                 TitleFont.Name = 'MS Sans Serif'
                 TitleFont.Style = []
-                OnKeyDown = VentasDatasetDBGridKeyDown
+                OnKeyDown = DBGridKeyDown
                 Columns = <
                   item
                     Expanded = False
@@ -368,10 +470,10 @@ object ServerMainForm: TServerMainForm
             object PrintsTabSheet: TTabSheet
               Caption = 'Impresiones'
               ImageIndex = 1
-              object HMDBGrid1: THMDBGrid
+              object PrintsDBGrid: THMDBGrid
                 Left = 0
                 Top = 0
-                Width = 407
+                Width = 532
                 Height = 154
                 Align = alClient
                 DataSource = dsPrintsDataSet
@@ -382,7 +484,7 @@ object ServerMainForm: TServerMainForm
                 TitleFont.Height = -11
                 TitleFont.Name = 'MS Sans Serif'
                 TitleFont.Style = []
-                OnKeyDown = VentasDatasetDBGridKeyDown
+                OnKeyDown = DBGridKeyDown
                 Columns = <
                   item
                     Expanded = False
@@ -523,8 +625,8 @@ object ServerMainForm: TServerMainForm
         object Panel2: TPanel
           Left = 0
           Top = 137
-          Width = 699
-          Height = 361
+          Width = 824
+          Height = 462
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 0
@@ -573,7 +675,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.803723402780000000
+              Date = 38481.645003425930000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -589,7 +691,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.803723402780000000
+              Date = 38481.645003796290000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
@@ -671,7 +773,7 @@ object ServerMainForm: TServerMainForm
               Font.Style = [fsBold]
               ParentFont = False
             end
-            object TiempoTotalLbl: TLabel
+            object TiempoTotalInfoLbl: TLabel
               Left = 136
               Top = 8
               Width = 4
@@ -690,18 +792,18 @@ object ServerMainForm: TServerMainForm
         object Panel5: TPanel
           Left = 0
           Top = 0
-          Width = 699
+          Width = 824
           Height = 137
           Align = alTop
           BevelOuter = bvNone
           TabOrder = 1
           DesignSize = (
-            699
+            824
             137)
           object Bevel2: TBevel
             Left = 0
             Top = 0
-            Width = 699
+            Width = 824
             Height = 17
             Align = alTop
             Shape = bsTopLine
@@ -807,7 +909,7 @@ object ServerMainForm: TServerMainForm
             Caption = '*'
           end
           object Button1: TButton
-            Left = 606
+            Left = 731
             Top = 104
             Width = 78
             Height = 25
@@ -818,29 +920,6 @@ object ServerMainForm: TServerMainForm
           end
         end
       end
-    end
-  end
-  object IconViewPanel: TPanel
-    Left = 0
-    Top = 0
-    Width = 185
-    Height = 580
-    Align = alLeft
-    BevelInner = bvLowered
-    BevelOuter = bvNone
-    FullRepaint = False
-    PopupMenu = TabControlPopupMenu
-    TabOrder = 2
-    object IconViewTabControl: TTabControl
-      Left = 1
-      Top = 1
-      Width = 183
-      Height = 578
-      Align = alClient
-      HotTrack = True
-      PopupMenu = TabControlPopupMenu
-      TabOrder = 0
-      OnChange = IconViewTabControlChange
     end
   end
   object MainMenu1: TMainMenu
@@ -2762,7 +2841,8 @@ object ServerMainForm: TServerMainForm
         Name = 'PRECIO'
         DataType = ftFloat
       end>
-    AfterPost = AdDataSetTmpAfterPost
+    AfterPost = DataSetChangeUpdateLabels
+    AfterDelete = DataSetChangeUpdateLabels
     OnCalcFields = AdDataSetTmpCalcFields
     Left = 208
     Top = 224
@@ -2879,7 +2959,8 @@ object ServerMainForm: TServerMainForm
         DataType = ftFloat
         Precision = 8
       end>
-    AfterPost = AdDataSetTmpAfterPost
+    AfterPost = DataSetChangeUpdateLabels
+    AfterDelete = DataSetChangeUpdateLabels
     OnCalcFields = PrintsDataSetCalcFields
     Left = 272
     Top = 224

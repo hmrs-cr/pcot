@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.7 2007/09/20 18:50:42 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.8 2007/09/21 18:32:03 ranametal Exp $ }
 
 interface
 
@@ -44,7 +44,7 @@ uses
 {$ELSE}
   Graphics, Controls, Forms, Dialogs, ComCtrls, ExtCtrls, StdCtrls,
 {$ENDIF}
-  Types, Buttons, Menus;
+  Types, Buttons, Menus, CheckLst;
 
 type
   TConfigForm = class(TForm)
@@ -89,6 +89,11 @@ type
     DisableSecNamesChk: TCheckBox;
     Bevel1: TBevel;
     Label3: TLabel;
+    PrintMonitorTabSheet: TTabSheet;
+    Label10: TLabel;
+    PrintersChkListBox: TCheckListBox;
+    RemoteImpMonChk: TRadioButton;
+    LocalImpMonChk: TRadioButton;
     procedure PaintBoxPaint(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure TreeViewChange(Sender: TObject; Node: TTreeNode);
@@ -112,6 +117,7 @@ type
       Y: Integer; State: TDragState; var Accept: Boolean);
     procedure ClientsListBoxDragDrop(Sender, Source: TObject; X,
       Y: Integer);
+    procedure LocalImpMonChkClick(Sender: TObject);
   private
     TempClientList: TStrings;
     DefStartCounter, DefClientCount, DefClientPort: Integer;
@@ -122,7 +128,7 @@ type
     procedure SaveTarifas;
 
     procedure ReadClientOptions;
-    procedure SaveClientOptions; 
+    procedure SaveClientOptions;
   end;
 
 var
@@ -131,7 +137,8 @@ var
 function ShowConfigDialog(const TabIndex: Integer = -1): Boolean;
 implementation
 uses
-  Utils, VisualUtils, ServerMain, UCobrarForm, EditTarifaFrm, IniFiles, Labs;
+  Utils, VisualUtils, ServerMain, UCobrarForm, EditTarifaFrm, IniFiles, Labs,
+  Printers;
 
 
 {$IFNDEF PCOT_USE_CLX}
@@ -151,6 +158,7 @@ begin
       SetActivePageIndex(TabIndex)
     else
       SetActivePageIndex(0);
+    LocalImpMonChkClick(nil);
     Result := ShowModal = mrOk;
     if Result  then
     begin
@@ -204,8 +212,9 @@ begin
   TranslateControls(Self);
   for I := 0 to PageControl1.PageCount - 1 do
   begin
-    with TreeView.Items.Add(nil, PageControl1.Pages[I].Caption) do
-      Data := PageControl1.Pages[I];
+    ///if PageControl1.Pages[I].Visible then
+      with TreeView.Items.Add(nil, PageControl1.Pages[I].Caption) do
+        Data := PageControl1.Pages[I];
   end;
   //PageControl1.ActivePageIndex := 0;
   //TreeViewChange(TreeView, TreeView.Items[PageControl1.ActivePageIndex]);
@@ -349,7 +358,7 @@ begin
 
   ActiveLab.GetAdditionalClientNames(ClientsListBox.Items);
   TempClientList.Assign(ClientsListBox.Items);
-  
+
   UpdateCtrlsEnabled;
 
   for C := 0 to ClientsListBox.Items.Count - 1 do
@@ -358,6 +367,21 @@ begin
     Activelab.ConfigFile.ReadSectionValues(sClientSection + ClientsListBox.Items[C],
       TStrings(ClientsListBox.Items.Objects[C]));
   end;
+
+  LocalImpMonChk.Checked := ServerMainForm.Config.ReadBool('Config', 'ImpMonitorLocal', True);
+  RemoteImpMonChk.Checked := not LocalImpMonChk.Checked;
+  LocalImpMonChkClick(nil);
+
+  PrintersChkListBox.Items.Assign(Printer.Printers);
+  if ServerMainForm.PrintersMonitor <> nil then
+    for C := 0 to PrintersChkListBox.Items.Count - 1 do
+      PrintersChkListBox.Checked[C] :=
+        ServerMainForm.PrintersMonitor.IsPrinterMonitored(PrintersChkListBox.Items[C]);
+
+  Label10.Enabled := not ServerMainForm.UIConfig.ReadBool('Config', 'PrintNotifyDisabled', True);
+  RemoteImpMonChk.Enabled := Label10.Enabled;
+  LocalImpMonChk.Enabled  := Label10.Enabled;
+  PrintersChkListBox.Enabled := Label10.Enabled;
 end;
 
 procedure TConfigForm.SaveClientOptions;
@@ -385,6 +409,18 @@ begin
       if Trim(ValsStrings.Values[ValsStrings.Names[I]]) <> '' then
         ActiveLab.ConfigFile.WriteString(sClientSection + ClientsListBox.Items[C],
            ValsStrings.Names[I], Trim(ValsStrings.Values[ValsStrings.Names[I]]));
+  end;
+
+  ServerMainForm.Config.WriteBool('Config', 'ImpMonitorLocal', LocalImpMonChk.Checked);
+  with TStringList.Create do
+  try
+    for C := 0 to PrintersChkListBox.Count - 1 do
+      if PrintersChkListBox.Checked[C] then
+        Add(PrintersChkListBox.Items[C]);
+    ServerMainForm.UIConfig.WriteString('Config', 'PrintersMonitored', '"' + CommaText + '"');
+    ServerMainForm.StartMonitoringPrinters;
+  finally
+    Free;
   end;
 end;
 
@@ -544,6 +580,12 @@ procedure TConfigForm.SetActivePageIndex(const Index: Integer);
 begin
   PageControl1.ActivePageIndex := Index;
   TreeViewChange(TreeView, TreeView.Items[PageControl1.ActivePageIndex]);
+end;
+
+procedure TConfigForm.LocalImpMonChkClick(Sender: TObject);
+begin
+   Label10.Enabled := LocalImpMonChk.Checked;
+   PrintersChkListBox.Enabled := Label10.Enabled;
 end;
 
 end.

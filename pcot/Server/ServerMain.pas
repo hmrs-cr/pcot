@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.55 2007/09/21 19:39:00 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.56 2007/09/22 01:23:18 ranametal Exp $ }
 
 interface
 
@@ -41,10 +41,10 @@ uses
   Windows, Messages,
   SysUtils, Variants, Classes, Graphics, Controls, Forms, Dialogs, ComCtrls,
   ExtCtrls, ToolWin, Menus, ImgList, StdCtrls, ExtDlgs, Grids, DBGrids,
-  HMDBGrid, ActnList, HMDatePicker, Clipbrd,
-  DB, IniFiles, IdBaseComponent, IdComponent, IdTCPServer, IdRemoteCMDServer,
-  IdRexecServer, IdContext, IdTCPClient, SyncObjs, IdAntiFreezeBase,
-  IdAntiFreeze, ClientObject, Types, dbf, ZAbstractRODataset, ZDataset;
+  HMDBGrid, ActnList, HMDatePicker, Clipbrd, DB, IniFiles, IdBaseComponent,
+  IdComponent, IdTCPServer, IdRemoteCMDServer,  IdRexecServer, IdContext,
+  IdTCPClient, SyncObjs, IdAntiFreezeBase, IdAntiFreeze, ClientObject, Types,
+  dbf, ZAbstractRODataset, ZDataset, PrintMonitor;
 
 const
   HM_SHOW_COBRAR_FORM = WM_USER + 1;
@@ -110,71 +110,11 @@ type
     N8: TMenuItem;
     Congelarpantalla1: TMenuItem;
     Descongelarpantall1: TMenuItem;
-    BasePanel: TPanel;
-    ClientIdPanel: TPanel;
-    Bevel1: TBevel;
-    PageControl: TPageControl;
-    ControlTabSheet: TTabSheet;
-    Splitter2: TSplitter;
-    TimePanel: TPanel;
-    StartTimeLbl: TLabel;
-    ToolBar2: TToolBar;
-    ModTimeBtn: TToolButton;
-    SendMsgBtn: TToolButton;
-    StopBtn: TToolButton;
-    ToolButton5: TToolButton;
-    RestartBtn: TToolButton;
-    PowerOffBtn: TToolButton;
-    Panel1: TPanel;
-    Splitter3: TSplitter;
-    Panel3: TPanel;
-    Label2: TLabel;
-    TotalAdicionalLbl: TLabel;
-    Memo1: TMemo;
-    ScreenShotTabSheet: TTabSheet;
-    ScreenShotScrollBox: TScrollBox;
-    ScreenShotImage: TImage;
-    ToolBar3: TToolBar;
-    UpdateSSBtn: TToolButton;
-    SaveSSBtn: TToolButton;
-    CopySSBtn: TToolButton;
-    ToolButton11: TToolButton;
-    AdjustSSBtn: TToolButton;
-    FullSizeSSBtn: TToolButton;
-    FullScreenSSBtn: TToolButton;
-    InfoTabSheet: TTabSheet;
     IconViewPanel: TPanel;
     Splitter1: TSplitter;
     ShowControlTabCmd: TAction;
     ShowScreenTabCmd: TAction;
     ShowInfoTabCmd: TAction;
-    Panel2: TPanel;
-    ToolBar1: TToolBar;
-    PrintReportBtn: TToolButton;
-    ToolButton2: TToolButton;
-    FilterInfoChk: TCheckBox;
-    DatePicker1: THMDatePicker;
-    FilterToLbl: TLabel;
-    DatePicker2: THMDatePicker;
-    DBGrid: THMDBGrid;
-    Panel4: TPanel;
-    UsageTimeLbl: TLabel;
-    TotalMoneyLbl: TLabel;
-    TiempoTotalLbl: TLabel;
-    TotalRecaudadoLbl: TLabel;
-    Panel5: TPanel;
-    Bevel2: TBevel;
-    Label3: TLabel;
-    OSLabel: TLabel;
-    Label4: TLabel;
-    UsrLabel: TLabel;
-    Label5: TLabel;
-    MemLabel: TLabel;
-    Label7: TLabel;
-    ResourceLabel: TLabel;
-    Label6: TLabel;
-    ProcLabel: TLabel;
-    Button1: TButton;
     SlowUpdateClientStatusCmd: TAction;
     IconViewTabControl: TTabControl;
     TabControlPopupMenu: TPopupMenu;
@@ -187,7 +127,6 @@ type
     ConfigLabMenuItem: TMenuItem;
     N10: TMenuItem;
     ManualMenuItem: TMenuItem;
-    TimeLbl: TLabel;
     PowerOffAllAvaliableMenuItem: TMenuItem;
     N11: TMenuItem;
     SetBackgroundMenuItem: TMenuItem;
@@ -215,17 +154,10 @@ type
     GrindPopupMenu: TPopupMenu;
     Agregar1: TMenuItem;
     Eliminar1: TMenuItem;
-    Label8: TLabel;
-    Label1: TLabel;
     NuevoLab1: TMenuItem;
     AdminisLabs1: TMenuItem;
     EliminarLab1: TMenuItem;
     N14: TMenuItem;
-    PageControl1: TPageControl;
-    VentasTabSheet: TTabSheet;
-    PrintsTabSheet: TTabSheet;
-    VentasDatasetDBGrid: THMDBGrid;
-    HMDBGrid1: THMDBGrid;
     PrintsDataSet: TDbf;
     PrintsDataSetID: TIntegerField;
     PrintsDataSetDOCUMENTO: TStringField;
@@ -234,6 +166,80 @@ type
     dsPrintsDataSet: TDataSource;
     PrintsDataSetTotal: TFloatField;
     PrintsDataSetFecha: TDateTimeField;
+    BasePanel: TPanel;
+    ClientIdPanel: TPanel;
+    Bevel1: TBevel;
+    PageControl: TPageControl;
+    ControlTabSheet: TTabSheet;
+    Splitter2: TSplitter;
+    TimePanel: TPanel;
+    StartTimeLbl: TLabel;
+    TimeLbl: TLabel;
+    ToolBar2: TToolBar;
+    ModTimeBtn: TToolButton;
+    SendMsgBtn: TToolButton;
+    StopBtn: TToolButton;
+    ToolButton5: TToolButton;
+    RestartBtn: TToolButton;
+    PowerOffBtn: TToolButton;
+    Panel1: TPanel;
+    Splitter3: TSplitter;
+    Label8: TLabel;
+    Label1: TLabel;
+    Panel3: TPanel;
+    TotalCapLbl: TLabel;
+    TotalLbl: TLabel;
+    Label9: TLabel;
+    TotalVentasLbl: TLabel;
+    TotalPrintsCapLbl: TLabel;
+    TotalPrintsLbl: TLabel;
+    Label10: TLabel;
+    TiempoTotalLbl: TLabel;
+    Memo1: TMemo;
+    PageControl1: TPageControl;
+    VentasTabSheet: TTabSheet;
+    VentasDatasetDBGrid: THMDBGrid;
+    PrintsTabSheet: TTabSheet;
+    PrintsDBGrid: THMDBGrid;
+    ScreenShotTabSheet: TTabSheet;
+    ScreenShotScrollBox: TScrollBox;
+    ScreenShotImage: TImage;
+    ToolBar3: TToolBar;
+    UpdateSSBtn: TToolButton;
+    SaveSSBtn: TToolButton;
+    CopySSBtn: TToolButton;
+    ToolButton11: TToolButton;
+    AdjustSSBtn: TToolButton;
+    FullSizeSSBtn: TToolButton;
+    FullScreenSSBtn: TToolButton;
+    InfoTabSheet: TTabSheet;
+    Panel2: TPanel;
+    ToolBar1: TToolBar;
+    PrintReportBtn: TToolButton;
+    ToolButton2: TToolButton;
+    FilterInfoChk: TCheckBox;
+    DatePicker1: THMDatePicker;
+    FilterToLbl: TLabel;
+    DatePicker2: THMDatePicker;
+    DBGrid: THMDBGrid;
+    Panel4: TPanel;
+    UsageTimeLbl: TLabel;
+    TotalMoneyLbl: TLabel;
+    TiempoTotalInfoLbl: TLabel;
+    TotalRecaudadoLbl: TLabel;
+    Panel5: TPanel;
+    Bevel2: TBevel;
+    Label3: TLabel;
+    OSLabel: TLabel;
+    Label4: TLabel;
+    UsrLabel: TLabel;
+    Label5: TLabel;
+    MemLabel: TLabel;
+    Label7: TLabel;
+    ResourceLabel: TLabel;
+    Label6: TLabel;
+    ProcLabel: TLabel;
+    Button1: TButton;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -277,8 +283,8 @@ type
     procedure HideTimerCmdUpdate(Sender: TObject);
     procedure GetVersionCmdExecute(Sender: TObject);
     procedure AdDataSetTmpCalcFields(DataSet: TDataSet);
-    procedure AdDataSetTmpAfterPost(DataSet: TDataSet);
-    procedure VentasDatasetDBGridKeyDown(Sender: TObject; var Key: Word;
+    procedure DataSetChangeUpdateLabels(DataSet: TDataSet);
+    procedure DBGridKeyDown(Sender: TObject; var Key: Word;
       Shift: TShiftState);
     procedure Memo1Exit(Sender: TObject);
     procedure ShowControlTabCmdExecute(Sender: TObject);
@@ -318,6 +324,7 @@ type
     FSaveStatusFileCount: Integer;
     procedure TimerOnTimer(Sender: TObject);
     procedure UpdateClientScreenShotImage;
+    procedure UpdateTotalLabelValues; 
     procedure HMShowCobrarForm(var Msg: TMessage); message HM_SHOW_COBRAR_FORM;
     procedure HMShowWindow(var Msg: TMessage); message HM_SHOW_WINDOW;
     procedure HMHaltApp(var Msg: TMessage); message HM_HALT_APP;
@@ -325,11 +332,14 @@ type
     procedure UpdateInfoPageValues;
     procedure ResetDatePickerValues;
     procedure CheckIfResponde(aClient: TClient = nil);
+    procedure PrintNotifyLocal(Sender: TOBject; const Params: TPrintNotifyParams);
   protected
     procedure CreateParams(var Params: TCreateParams); override;
   public
     Config: TCustomIniFile;
     UIConfig: TCustomIniFile;
+    PrintersMonitor: TPrintersMonitor;
+
     procedure ListViewDragOver(Sender, Source: TObject; X, Y: Integer;
       State: TDragState; var Accept: Boolean);
     procedure ListViewDragDrop(Sender, Source: TObject; X, Y: Integer);
@@ -343,6 +353,7 @@ type
       Selected: Boolean);
     procedure ListViewCompare(Sender: TObject; Item1, Item2: TListItem;
       Data: Integer; var Compare: Integer);
+    procedure ListViewClick(Sender: TObject);
     procedure UpdateIconImageIndex(Client: TClient);
     procedure AddTiemposEntry(const TiempoUso: Cardinal; const MontoCobrado: Double);
     procedure RepaintClientIcon(Client: TClient; UpdateLeftPanel: Boolean = True);
@@ -350,12 +361,12 @@ type
     procedure ClientStartTimer(Sender: TObject);
     procedure ClientUpdateTimer(Sender: TObject);
     procedure ClientStopTimer(Sender: TObject);
-    procedure ClientNotifyPrint(Sender: TObject; const JobId: Cardinal;
-     const DocName: string; const PagesPrinted, TotalPages: Cardinal;
-       const TimeSubmited: TDateTime);
+    procedure ClientNotifyPrint(Sender: TObject; const Params: TClientNotifyPrintParams);
     procedure NotifyInput(Sender: TObject; NotifyInputStage: TNotifyInputStage);
-    function CalcularAddTotal: Double;
-    procedure ClearAdddataSet;
+    function CalcularTotalVentas: Double;
+    function CalcularTotalImpresioines: Double;
+    procedure ClearVentasDataSet;
+    procedure ClearPrintsDataSet;
     function CurrentNotesFileName: string;
     function GetNotesFileName(const HostName: string): string;
     procedure AddVentasEntries;
@@ -364,6 +375,7 @@ type
     procedure UpdateClientSysInfoLabels;
 
     procedure OpenTiemposQuery;
+    procedure StartMonitoringPrinters;
   end;
 
 var
@@ -387,9 +399,9 @@ uses
 {$ENDIF}
   Utils, ULimit, IdStack, Commands,
   UCobrarForm, PrintDBGrid, UEnviarMsgForm, IdStreamVCL, IdCoderMIME,
-  UFullScreenSSForm, UConfigForm, Threads,
-  VisualUtils, ServerUtils, TypInfo, OnlineUpdate, Labs, Math, DateUtils,
-  UModulo, UReporteMaquina, Reportes, USelectDateRange, URepOptions, PrintMonitor;
+  UFullScreenSSForm, UConfigForm, Threads, VisualUtils, ServerUtils, TypInfo,
+  OnlineUpdate, Labs, Math, DateUtils, UModulo, UReporteMaquina, Reportes,
+  USelectDateRange, URepOptions, ExceptionHandler;
 
                                   
 {$R *.dfm}
@@ -534,7 +546,7 @@ begin
     TimeLbl.Caption := LangStr('UsageTime');
     StartTimeLbl.Caption := LangStr('StartTime', 'Hora de inicio: ') + TimeToStr(TClient(Sender).StartTime);
   end;
-  RepaintClientIcon(TClient(Sender));
+  RepaintClientIcon(TClient(Sender), Sender = CurrentClient);
   UpdateIconImageIndex(TClient(Sender));
 end;
 
@@ -552,7 +564,7 @@ begin
     end;
   end;
   TClient(Sender).StartTime := -1;
-  RepaintClientIcon(TClient(Sender));
+  RepaintClientIcon(TClient(Sender), Sender = CurrentClient);
   UpdateIconImageIndex(TClient(Sender));
 end;
 
@@ -710,6 +722,13 @@ begin
   VentasTabSheet.TabVisible :=
     PrintsTabSheet.TabVisible;
   PageControl1.ActivePage := VentasTabSheet;
+  TotalPrintsCapLbl.Visible := PrintsTabSheet.TabVisible;
+  TotalPrintsLbl.Visible := TotalPrintsCapLbl.Visible;
+  if not TotalPrintsCapLbl.Visible then
+  begin
+    TotalCapLbl.Left := TotalPrintsCapLbl.Left;
+    TotalLbl.Left := TotalCapLbl.Left + 50;
+  end;
 end;
 
 procedure TServerMainForm.FormDestroy(Sender: TObject);
@@ -730,6 +749,7 @@ begin
 
   UIConfig.Free;
   Config.Free;
+  PrintersMonitor.Free;
 
   while LabList <> nil do
     TLab(LabList[0]).Free;
@@ -829,7 +849,7 @@ begin
     except
       Memo1.Clear;
     end;
-    CalcularAddTotal;
+    UpdateTotalLabelValues;
     ResetDatePickerValues;
 //  except
     { DATA }
@@ -1024,7 +1044,7 @@ begin
     begin
       Client1 := TClient(Item.Data);
       Client2 := TClient(ActiveLab.ListView.Selected.Data);
-      if Client1.Status = csVacant then
+      if Client1.Status in [csVacant, csDisabled] then
       begin
         Client1.TranslateData(Client2);
         DeleteFile(GetNotesFileName(Client1.HostName));
@@ -1218,7 +1238,7 @@ begin
     Modulo.qryTiempos.FreeBookmark(BookMark);
     Modulo.qryTiempos.EnableControls;
   end;
-  TiempoTotalLbl.Caption := SecToStr(TotalUso);
+  TiempoTotalInfoLbl.Caption := SecToStr(TotalUso);
   TotalRecaudadoLbl.Caption := FormatCurr(MontoTotal);
 end;
 
@@ -1248,7 +1268,7 @@ begin
         ' ' + LangStr('To') + ' ' + DateToStr(DatePicker2.Date);
   end else
     Title := CurrentClient.HostName;
-  PrintGrid(DBGrid, Title, TiempoTotalLbl.Caption, TotalRecaudadoLbl.Caption);
+  PrintGrid(DBGrid, Title, TiempoTotalInfoLbl.Caption, TotalRecaudadoLbl.Caption);
 end;
 
 
@@ -1586,6 +1606,8 @@ begin
   CheckIfResponde;
   if Cobrar(CurrentClient.ElapsedTime, CurrentClient.GetFullName) then
     CurrentClient.StopTimer;
+
+  UpdateTotalLabelValues;  
 end;
 
 procedure TServerMainForm.RestartCmdExecute(Sender: TObject);
@@ -1740,49 +1762,42 @@ begin
   AdDataSetTmpTotal.Value := AdDataSetTmpPRECIO.Value * AdDataSetTmpCANTIDAD.Value;
 end;
 
-procedure TServerMainForm.AdDataSetTmpAfterPost(DataSet: TDataSet);
+procedure TServerMainForm.DataSetChangeUpdateLabels(DataSet: TDataSet);
 begin
-  CalcularAddTotal;
+  UpdateTotalLabelValues;
 end;
 
-function TServerMainForm.CalcularAddTotal: Double;
-var
-  Bookmark: TBookmark;
+function TServerMainForm.CalcularTotalVentas: Double;
 begin
-  Result := 0;
-  Bookmark := AdDataSetTmp.GetBookmark;
-  AdDataSetTmp.DisableControls;
-  try
-    AdDataSetTmp.First;
-    while not AdDataSetTmp.Eof do
-    begin
-      Result := Result + AdDataSetTmpTotal.Value;
-      AdDataSetTmp.Next;
-    end;
-    AdDataSetTmp.GotoBookmark(Bookmark);
-  finally
-    AdDataSetTmp.EnableControls;
-    AdDataSetTmp.FreeBookmark(Bookmark);
-  end;
-  TotalAdicionalLbl.Caption := FormatCurr(Result);
+  Result := Modulo.SumarCampo(AdDataSetTmpTotal);
 end;
 
-procedure TServerMainForm.VentasDatasetDBGridKeyDown(Sender: TObject; var Key: Word;
+procedure TServerMainForm.DBGridKeyDown(Sender: TObject; var Key: Word;
   Shift: TShiftState);
+var
+  DataSet: TDataSet;
 begin
-  if (Key = VK_RETURN) and (AdDataSetTmp.State in [dsInsert, dsEdit]) then
-    AdDataSetTmp.Post;
+  DataSet := TDBGrid(Sender).DataSource.DataSet;
+  if (Key = VK_RETURN) and (DataSet.State in [dsInsert, dsEdit]) then
+    DataSet.Post;
 end;
 
-procedure TServerMainForm.ClearAdddataSet;
-var
-  DataSet: TDBF;
+procedure ClearDataSet(DataSet: TDBF);
 begin
-  DataSet := TDBf(VentasDatasetDBGrid.DataSource.DataSet);
   DataSet.EmptyTable;
   TryPackDataSet(DataSet);
   DataSet.Close;
   DataSet.Open;
+end;
+
+procedure TServerMainForm.ClearVentasDataSet;
+begin
+  ClearDataSet(TDBf(VentasDatasetDBGrid.DataSource.DataSet));
+end;
+
+procedure TServerMainForm.ClearPrintsDataSet;
+begin
+  ClearDataSet(TDBf(PrintsDBGrid.DataSource.DataSet));
 end;
 
 function TServerMainForm.GetNotesFileName(const HostName: string): string;
@@ -1814,19 +1829,25 @@ var
   C: Integer;
   Client: TClient;
 begin
+  Inc(FSaveStatusFileCount);
+  
   for C := 0 to ClientList.Count - 1 do
   begin
     Client := TClient(ClientList[C]);
-    if ((Client = CurrentClient) and (Client.Status in csInUse)) or
-      (Client.Status = csCountDown) then
-        Client.UpdateTimer;
+    if (Client = CurrentClient) and (Client.Status in csInUse) then
+    begin
+      Client.UpdateTimer;
+      if FSaveStatusFileCount = 60 then
+        UpdateTotalLabelValues
+      else
+        Exit;
+    end;
+    if FSaveStatusFileCount = 60 then
+      SaveStatusFile(Client);
   end;
-  Inc(FSaveStatusFileCount);
+
   if FSaveStatusFileCount = 60 then
-  begin
     FSaveStatusFileCount := 0;
-    SaveAllClientsStatus;
-  end;
 end;
 
 
@@ -2275,9 +2296,8 @@ begin
   end;
 end;
 
-procedure TServerMainForm.ClientNotifyPrint(Sender: TObject; const JobId: Cardinal;
-     const DocName: string; const PagesPrinted, TotalPages: Cardinal;
-       const TimeSubmited: TDateTime);
+procedure TServerMainForm.ClientNotifyPrint(Sender: TObject;
+  const Params: TClientNotifyPrintParams);
 var
   Client: TClient;
   Id: Cardinal;
@@ -2290,15 +2310,17 @@ begin
   PrintsDataSet.DisableControls;
   try
     OpenDataSet(PrintsDataSet, Client.GetFullNameLab(PathDelim), sPrintsTableName);
-    if PagesPrinted = 0 then
-      Paginas := TotalPages
-    else
-     Paginas := PagesPrinted;
-    Id := JobId;
+
+    Id := Params.JobId; { TODO: Usar los demas campos para tener un Id mas presiso }
+    Paginas := Params.PagesPrinted;
+    if Paginas = 0 then
+      Paginas := Params.TotalPages;
+
     if PrintsDataSet.Locate('Id', Id, []) then
     begin
       PrintsDataSet.Edit;
       PrintsDataSetFECHA.Value := Now;
+      PrintsDataSetDOCUMENTO.Value := Params.DocName;
       PrintsDataSetPAGINAS.Value := Paginas;
       PrintsDataSet.Post;
     end else
@@ -2306,15 +2328,15 @@ begin
       PrintsDataSet.Append;
       PrintsDataSetID.Value := Id;
       PrintsDataSetFECHA.Value := Now;
-      PrintsDataSetDOCUMENTO.Value := DocName;
+      PrintsDataSetDOCUMENTO.Value := Params.DocName;
       PrintsDataSetPAGINAS.Value := Paginas;
       PrintsDataSetPRECIO.Value := Config.ReadFloat('Misc', 'PrinterPrice', 25);
       PrintsDataSet.Post;
     end;
 
-
     if CurrentClient <> nil then
       OpenDataSet(PrintsDataSet, CurrentClient.GetFullNameLab(PathDelim), sPrintsTableName);
+
   finally
     PrintsDataSet.EnableControls;
   end;
@@ -2330,4 +2352,96 @@ begin
   UpdateClientScreenShotImage
 end;
 
+procedure TServerMainForm.StartMonitoringPrinters;
+var
+  C: Integer;
+begin
+  try
+    FreeAndNil(PrintersMonitor);
+  except
+    Application.HandleException(Self);
+  end;
+  if Config.ReadBool('Config', 'ImpMonitorLocal', True) then
+  begin  
+    try
+      with TStringList.Create do
+      try
+        CommaText := UIConfig.ReadString('Config', 'PrintersMonitored', '');
+        if Count > 0 then
+        begin
+          PrintersMonitor := TPrintersMonitor.Create;
+          PrintersMonitor.OnPrintNotify := PrintNotifyLocal;
+          for C := 0 to Count - 1 do
+            if PrinterExists(Strings[C]) then
+              PrintersMonitor.StartMonitorPrinter(Strings[C]);
+        end;
+      finally
+        Free;
+      end;
+    except
+      Application.HandleException(Self);
+    end;
+  end;
+end;
+
+function PrintNotifyParamsToClientPrintNotifyParams
+  (const Params: TPrintNotifyParams): TClientNotifyPrintParams;
+begin
+  FillChar(Result, SizeOf(Result), 0);
+  Result.JobId := Params.JobId;
+  Result.Status := Params.Status;
+  Result.PrinterName := Params.PrinterName;
+  Result.DocName := Params.Document;
+  Result.PagesPrinted := Params.PagesPrinted;
+  Result.TotalPages := Params.TotalPages;
+  Result.TimeSubmited := Params.Submitted;
+end;
+
+procedure TServerMainForm.PrintNotifyLocal(Sender: TOBject;
+  const Params: TPrintNotifyParams);
+var
+  Client: TClient;
+  PMachineName: PChar;
+begin
+  PMachineName := PChar(Params.MachineName);
+  while PMachineName^ = '\' do
+    Inc(PMachineName);
+  Client := FindHostName(PMachineName);
+  if Client <> nil then
+    if (Params.TotalPages > 0) and (Params.PagesPrinted > 0) then
+      Client.NotifyPrint(PrintNotifyParamsToClientPrintNotifyParams(Params));
+end;
+
+procedure TServerMainForm.UpdateTotalLabelValues;
+var
+  Tiempo, Ventas, Impresiones: Double;
+begin
+  Tiempo := CalculateActiveLabDefaultCobro(CurrentClient.ElapsedTime);
+  Ventas := CalcularTotalVentas;
+  Impresiones := CalcularTotalImpresioines;
+  TiempoTotalLbl.Caption := FormatCurr(Tiempo);
+  TotalVentasLbl.Caption := FormatCurr(Ventas);
+  TotalPrintsLbl.Caption := FormatCurr(Impresiones);
+  TotalLbl.Caption := FormatCurr(Tiempo + Ventas + Impresiones);
+end;
+
+function TServerMainForm.CalcularTotalImpresioines: Double;
+begin        
+  if UIConfig.ReadBool('Config', 'PrintNotifyDisabled', True) then
+    Result := 0
+  else
+    Result := Modulo.SumarCampo(PrintsDataSetTotal);
+end;
+
+procedure TServerMainForm.ListViewClick(Sender: TObject);
+begin
+  if (TListView(Sender).Selected = nil) or
+    (TListView(Sender).Selected.Data = nil) then
+  begin
+    PageControl.Visible := False;
+    ClientIdPanel.Visible := False;
+  end;
+end;
+
 end.
+

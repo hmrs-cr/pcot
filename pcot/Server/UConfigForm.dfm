@@ -4,7 +4,7 @@ object ConfigForm: TConfigForm
   BorderStyle = bsDialog
   Caption = 'Configurac'#237'on'
   ClientHeight = 436
-  ClientWidth = 541
+  ClientWidth = 550
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -13,19 +13,20 @@ object ConfigForm: TConfigForm
   Font.Style = []
   OldCreateOrder = False
   Position = poMainFormCenter
+  ShowHint = True
   OnCreate = FormCreate
   OnDestroy = FormDestroy
   PixelsPerInch = 96
   TextHeight = 13
   object PaintBox: TPaintBox
-    Left = 136
+    Left = 152
     Top = 8
     Width = 393
     Height = 23
     OnPaint = PaintBoxPaint
   end
   object Label9: TLabel
-    Left = 144
+    Left = 160
     Top = 12
     Width = 7
     Height = 16
@@ -41,7 +42,7 @@ object ConfigForm: TConfigForm
   object TreeView: TTreeView
     Left = 8
     Top = 8
-    Width = 121
+    Width = 137
     Height = 385
     HotTrack = True
     Indent = 19
@@ -51,7 +52,7 @@ object ConfigForm: TConfigForm
     OnChanging = TreeViewChanging
   end
   object OkBtn: TButton
-    Left = 368
+    Left = 384
     Top = 401
     Width = 75
     Height = 25
@@ -61,7 +62,7 @@ object ConfigForm: TConfigForm
     TabOrder = 1
   end
   object CancelBtn: TButton
-    Left = 454
+    Left = 470
     Top = 401
     Width = 75
     Height = 25
@@ -71,7 +72,7 @@ object ConfigForm: TConfigForm
     TabOrder = 2
   end
   object Panel2: TPanel
-    Left = 136
+    Left = 152
     Top = 31
     Width = 393
     Height = 362
@@ -82,7 +83,7 @@ object ConfigForm: TConfigForm
       Top = 1
       Width = 391
       Height = 360
-      ActivePage = ClientsConfigTabSheet
+      ActivePage = PrintMonitorTabSheet
       Align = alClient
       MultiLine = True
       Style = tsButtons
@@ -379,12 +380,63 @@ object ConfigForm: TConfigForm
           end
         end
       end
+      object PrintMonitorTabSheet: TTabSheet
+        Caption = 'Monitor de impresora'
+        ImageIndex = 2
+        TabVisible = False
+        object Label10: TLabel
+          Left = 56
+          Top = 88
+          Width = 289
+          Height = 25
+          AutoSize = False
+          Caption = 'Seleccione las impresoras que desea sean monitoreadas:'
+          WordWrap = True
+        end
+        object PrintersChkListBox: TCheckListBox
+          Left = 56
+          Top = 112
+          Width = 289
+          Height = 225
+          ItemHeight = 13
+          TabOrder = 0
+        end
+        object RemoteImpMonChk: TRadioButton
+          Left = 16
+          Top = 24
+          Width = 313
+          Height = 17
+          HelpType = htKeyword
+          HelpKeyword = 
+            'Al marcar esta casilla se monitorean los trabajos de impresi'#243'n q' +
+            'ue se hagan en  cualquier m'#225'quina de la red a las impresoras loc' +
+            'ales de cada una, para esto es necesario que el cliente HM-PCOT ' +
+            'este instalado en cada una.'
+          Caption = 'Monitorear impresoras remotas '
+          TabOrder = 1
+          OnClick = LocalImpMonChkClick
+        end
+        object LocalImpMonChk: TRadioButton
+          Left = 16
+          Top = 64
+          Width = 329
+          Height = 17
+          Hint = 
+            'Al marcar esta casilla se monitorean los trabajos de impresi'#243'n q' +
+            'ue sean enviados desde cualquier m'#225'quina a alguna de la impresor' +
+            'as compartidas instaladas en esta m'#225'quina. No es necesario que e' +
+            'l cliente HM-PCOT este instalado en las maquinas.'
+          Caption = 'Monitorear impresoras localmente'
+          TabOrder = 2
+          OnClick = LocalImpMonChkClick
+        end
+      end
     end
   end
   object PopupMenu: TPopupMenu
     Images = ServerMainForm.ImageList1
-    Left = 177
-    Top = 134
+    Left = 465
+    Top = 350
     object Agregar1: TMenuItem
       Caption = 'Agregar'
       ImageIndex = 15

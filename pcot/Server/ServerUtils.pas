@@ -3,7 +3,7 @@ unit ServerUtils;
  *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
  *
  *******************************************************************************
- *   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+ *   Copyright (c) 2004-2007  Hector Mauricio Rodríguez Segura
  *   ranametal at users dot sourceforge dot net
  *
  *   This software is provided 'as-is', without any express or implied warranty.
@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.5 2007/09/21 19:39:00 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.6 2007/09/22 01:23:18 ranametal Exp $ }
 
 interface
 
@@ -105,6 +105,7 @@ procedure RexecServerProcessCommand(RexecServer: TIdRexecServer; AThread: TIdCon
 
 var
   Client: TClient;
+  PrintNotifyParams: TClientNotifyPrintParams;
 begin
   CS.Enter;
   try
@@ -181,11 +182,19 @@ begin
       try
         CommaText := GetCommandParams(cmdPrintNotification);
         Client := FindHostName(Strings[0]);
-         if Client = nil then
+         if (Client = nil) or (Client.RemotePrintNotifyDisabled) then
            SendError(cmdError)
-         else
-           Client.NotifyPrint(StrToInt(Strings[1]), Strings[2], StrToInt(Strings[3]),
-              StrToInt(Strings[4]), StrToFloat(Strings[5]));
+         else begin
+           FillChar(PrintNotifyParams, SizeOF(PrintNotifyParams), 0);
+           PrintNotifyParams.JobId := StrToIntDef(Strings[1], 0);
+           PrintNotifyParams.Status := StrToIntDef(Strings[2], 0);
+           PrintNotifyParams.PrinterName := Strings[3];
+           PrintNotifyParams.DocName := Strings[4];
+           PrintNotifyParams.PagesPrinted := StrToIntDef(Strings[5], 0);
+           PrintNotifyParams.TotalPages := StrToIntDef(Strings[6], 0);
+           PrintNotifyParams.TimeSubmited := StrToFloatDef(Strings[7], Now);
+           Client.NotifyPrint(PrintNotifyParams);
+         end;
       finally
         Free;
       end;

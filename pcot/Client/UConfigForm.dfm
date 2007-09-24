@@ -248,7 +248,7 @@ object ConfigForm: TConfigForm
           Width = 289
           Height = 25
           AutoSize = False
-          Caption = 'Sseleccione las impresoras que desea sean monitoreadas:'
+          Caption = 'Seleccione las impresoras que desea sean monitoreadas:'
           WordWrap = True
         end
         object PrintersChkListBox: TCheckListBox

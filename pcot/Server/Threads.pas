@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.11 2007/09/20 18:43:32 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.12 2007/09/21 19:39:00 ranametal Exp $ }
 
 interface
 
@@ -116,9 +116,6 @@ begin
     Caption := FClient.HostName;
     ImageIndex := ClientImageIndex;
     Data := FClient;
-{$IFDEF PCOT_USE_CLX}
-    AllowRename := False;
-{$ENDIF}
   end;
 
   SavedStatus := ReadStatusFile(FClient);
@@ -166,6 +163,9 @@ begin
   FClient.PreConfigIPAddress := FLab.ConfigFile.ReadString(ConfigSection, 'IPAddress', '');
   FClient.DisableCommandsToClient := FLab.ConfigFile.ReadBool(ConfigSection,
     'DisableCommandsToClient', False);
+
+  FClient.RemotePrintNotifyDisabled :=
+    ServerMainForm.Config.ReadBool('Config', 'ImpMonitorLocal', True);
 
   FClient.OnStartTimer := ServerMainForm.ClientStartTimer;
   FClient.OnUpdateTimer := ServerMainForm.ClientUpdateTimer;

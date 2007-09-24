@@ -3,7 +3,7 @@ unit ClientObject;
  *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
  *
  *******************************************************************************
- *   Copyright (c) 2004-2006  Hector Mauricio Rodríguez Segura
+ *   Copyright (c) 2004-2007  Hector Mauricio Rodríguez Segura
  *   ranametal at users dot sourceforge dot net
  *
  *   This software is provided 'as-is', without any express or implied warranty.
@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.21 2007/09/21 19:39:00 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.22 2007/09/22 01:23:18 ranametal Exp $ }
 
 interface
 
@@ -49,11 +49,19 @@ uses
 type
    TClientStatus = (csUnknow, csDisabled, csFreeTime, csCountDown, csVacant);
 
+   TClientNotifyPrintParams = record
+    JobId: Cardinal;
+    Status: Cardinal;
+    PrinterName: string;
+    DocName: string;
+    PagesPrinted: Cardinal;
+    TotalPages: Cardinal;
+    TimeSubmited: TDateTime;
+   end;
+
    TNotifyInputStage = (nisStart, nisPar, nisNon, nisStop);
    TNotifyInputEvent = procedure(Sender: TObject; NotifyInputStage: TNotifyInputStage) of object;
-   TPrintNotifyEvent = procedure(Sender: TObject; const JobId: Cardinal;
-     const DocName: string; const PagesPrinted, TotalPages: Cardinal;
-     const TimeSubmited: TDateTime) of object;
+   TPrintNotifyEvent = procedure(Sender: TObject; const Params: TClientNotifyPrintParams) of object;
 
    { Represanta un cliente de la red. Contiene metodos para controlar y obtener
      información sobre el cliente }
@@ -86,6 +94,7 @@ type
      FPreConfigIPAddress: string;
      FStartTime: TDateTime;
      FDisableCommandsToClient: Boolean;
+     FRemotePrintNotifyDisabled: Boolean;
      procedure NotifyInputTimerTimer(Sender: TObject);
      function GetElapsedTime: Cardinal;
      function GetAllowedTime: Cardinal;
@@ -114,6 +123,7 @@ type
      property Lab: TLab read FLab;
      property StartTime: TDateTime read FStartTime write FStartTime;
      property DisableCommandsToClient: Boolean read FDisableCommandsToClient write FDisableCommandsToClient;
+     property RemotePrintNotifyDisabled: Boolean read FRemotePrintNotifyDisabled write FRemotePrintNotifyDisabled;
      // Metodos
      constructor Create(const AHostName: string; aLab: TLab);
      destructor Destroy; override;
@@ -122,8 +132,7 @@ type
      procedure CheckResponse(const CommandResult: string; Abort: Boolean = True);
      // Control del cliente
      procedure NotifyInput;
-     procedure NotifyPrint(const JobId: Cardinal; const DocName: string;
-        const PagesPrinted, TotalPages: Cardinal; const TimeSubmited: TDateTime);
+     procedure NotifyPrint(const Params: TClientNotifyPrintParams);
      procedure FreezyScreen(const Freezy: Boolean);
      function SendCommand(const Command: string): string;
      function GetScreenShotStream: string;
@@ -525,11 +534,10 @@ begin
     end;
 end;
 
-procedure TClient.NotifyPrint(const JobId: Cardinal; const DocName: string;
-  const PagesPrinted, TotalPages: Cardinal; const TimeSubmited: TDateTime);
+procedure TClient.NotifyPrint(const Params: TClientNotifyPrintParams);
 begin
   if Assigned(FOnPrintNotify) then
-    FOnPrintNotify(Self, JobId, DocName, PagesPrinted, TotalPages, TimeSubmited);
+    FOnPrintNotify(Self, Params);
 end;
 
 procedure TClient.NotifyInput;

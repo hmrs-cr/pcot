@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.9 2007/09/06 02:26:42 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.10 2007/09/14 00:46:31 ranametal Exp $ }
 
 interface
 
@@ -69,6 +69,9 @@ type
     UsageLbl: TLabel;
     Bevel1: TBevel;
     MontoHoraLbl: TLabel;
+    Label2: TLabel;
+    CurrencyStrLbl5: TLabel;
+    MontoPrintsEdt: TEdit;
     procedure FormCreate(Sender: TObject);
     procedure TotalPagarEditKeyPress(Sender: TObject; var Key: Char);
     procedure CalcularCambio(Sender: TObject);
@@ -100,7 +103,8 @@ const
   sRedondeo = 'Redondeo';
   
 function Cobrar(const TiempoUso: Cardinal; const HostName: string): Boolean;
-function GetTarifasConfigFile(Lab: TLab): string; 
+function GetTarifasConfigFile(Lab: TLab): string;
+function CalculateActiveLabDefaultCobro(const Time: Cardinal): Double;
 implementation
 
 uses
@@ -137,8 +141,13 @@ begin
     begin
       ServerMainForm.AddTiemposEntry(TiempoUso, CobrarForm.GetTarifa);
       if CobrarForm.ModalResult = mrOk then
+      begin
         ServerMainForm.AddVentasEntries;
-      ServerMainForm.ClearAdddataSet;
+        { TODO: Agregar las impresiones a algun lugar para llevar registro
+           y generar reportes }
+      end;
+      ServerMainForm.ClearVentasDataSet;
+      ServerMainForm.ClearPrintsDataSet;
     end;
   finally
     FreeAndNil(CobrarForm);
@@ -271,6 +280,26 @@ begin
   Result := (Mins <= _End) and (Mins >= _Start);
 end;
 
+function CalculateActiveLabDefaultCobro(const Time: Cardinal): Double;
+var
+  TarifaObj: TTarifasObject;
+  Sections: TStrings;
+begin
+  TarifaObj := TTarifasObject.Create('');
+  try
+    Sections := TStringList.Create;
+    try
+      TarifaObj.Config.ReadSections(Sections);
+      TarifaObj.FTarifaId := Sections[ActiveLab.LastCoborIndex];
+      Result := TarifaObj.CalcularCobro(Time);
+    finally
+      Sections.Free;
+    end;
+  finally
+    TarifaObj.Free;
+  end;
+end;
+
 procedure TCobrarForm.CalcularCobro;
 var
   Tarifa: Double;
@@ -279,7 +308,8 @@ begin
   TarifaObj := TTarifasObject(TarifasCombo.Items.Objects[TarifasCombo.ItemIndex]);
   Tarifa := TarifaObj.CalcularCobro(FTiempoUso);
   MontoPCEdt.Text := FloatToStr(Tarifa);
-  MontoExtrasEdt.Text := IntToStr(Round(ServerMainForm.CalcularAddTotal));
+  MontoPrintsEdt.Text := FloatToStr(ServerMainForm.CalcularTotalImpresioines);
+  MontoExtrasEdt.Text := IntToStr(Round(ServerMainForm.CalcularTotalVentas));
   SumarCobros;
 end;
 
@@ -288,12 +318,24 @@ begin
   CurrencyStrLbl2.Caption := CurrencyString;
   CurrencyStrLbl3.Caption := CurrencyString;
   CurrencyStrLbl4.Caption := CurrencyString;
+  CurrencyStrLbl5.Caption := CurrencyString;
   FTarifa := ServerMainForm.Config.ReadFloat('Tarifas', 'Hora', 300);
   StopWithoutCash.Visible := ServerMainForm.UIConfig.ReadBool('Config', 'BloquearSinCobrar', False);
   MontoHoraLbl.Caption := FormatCurr(FTarifa);
   InitFont(Self);
   Caption := LangStr('StopFormCaption', Caption);
   TranslateControls(Self);
+
+  if ServerMainForm.UIConfig.ReadBool('Config', 'PrintNotifyDisabled', True) then
+  begin
+    Label2.Visible := False;
+    CurrencyStrLbl5.Visible := False;
+    MontoPrintsEdt.Visible := False;
+
+    MontoExtrasEdt.Top :=  MontoExtrasEdt.Top - 32 div 2;
+    CurrencyStrLbl4.Top := MontoExtrasEdt.Top;
+    Label3.Top := MontoExtrasEdt.Top;
+  end;
 end;
 
 function TCobrarForm.GetTarifa: Double;
@@ -347,11 +389,12 @@ end;
 
 procedure TCobrarForm.SumarCobros;
 var
-  MontoPC, MontoExtra: Double;
+  MontoPC, MontoPrints, MontoExtra: Double;
 begin
   MontoPC := StrToFloatDef(MontoPCEdt.Text, 0);
   MontoExtra := StrToFloatDef(MontoExtrasEdt.Text, 0);
-  FTotalAPagar := MontoPC + MontoExtra;
+  MontoPrints := StrToFloatDef(MontoPrintsEdt.Text, 0);
+  FTotalAPagar := MontoPC + MontoExtra + MontoPrints;
   TotalPagarLbl.Caption := FormatCurr(FTotalAPagar);
 end;
 

@@ -14,6 +14,8 @@ const
   HM_SHOW_WINDOW = WM_USER + 2;
   HM_PCOT_CTRL_COMMAND = WM_USER + 4;
   HM_SHOUTDOW_WARNING = WM_USER + 6;
+  HM_SEND_PRINTNOTIFY = WM_USER + 8;
+
   WH_KEYBOARD_LL = 13;
   LLKHF_ALTDOWN = $20;
 
@@ -88,6 +90,8 @@ type
     procedure HMShoutdowWarning(var Msg: TMessage); message HM_SHOUTDOW_WARNING;
     procedure WMQueryEndSession(var Msg: TWMQueryEndSession); message WM_QUERYENDSESSION;
     procedure HMShowWindow(var Msg: TMessage); message HM_SHOW_WINDOW;
+    procedure HMSendPrintNotify(var Msg: TMessage); message HM_SEND_PRINTNOTIFY;
+
     procedure AcomodateBackground;
     procedure LoadDefaultBackground;
 
@@ -1344,20 +1348,42 @@ begin
 end;
 
 procedure TLockScreenFrm.PrintNotify(Sender: TOBject; const Params: TPrintNotifyParams);
+var
+  ParamsStr: TStringList;
 begin
-  { TODO: REvisar por que la notificacion se encia solo la primera vez }
-  with TStringList.Create do
+  if (Params.PagesPrinted = 0) and (Params.TotalPages = 0) then
+    Exit;
+    
+  ParamsStr := TStringList.Create;
   try
-    Add(GStack.HostName);
-    Add(IntToStr(Params.JobId));    
-    Add(Params.Document);
-    Add(IntToStr(Params.PagesPrinted));
-    Add(IntToStr(Params.TotalPages));
-    Add(FloatToStr(Params.Submitted));
-    Add(IntToStr(Params.Time));
-    ExecRexecCommand(cmdPrintNotification + CommaText);
+    {0}ParamsStr.Add(GStack.HostName);
+    {1}ParamsStr.Add(IntToStr(Params.JobId));
+    {2}ParamsStr.Add(IntToStr(Params.Status));
+    {3}ParamsStr.Add(Params.PrinterName);
+    {4}ParamsStr.Add(Params.Document);
+    {5}ParamsStr.Add(IntToStr(Params.PagesPrinted));
+    {6}ParamsStr.Add(IntToStr(Params.TotalPages));
+    {7}ParamsStr.Add(FloatToStr(Params.Submitted));
+    PostMessage(Handle, HM_SEND_PRINTNOTIFY, Integer(ParamsStr), 0);
+  except
+    ParamsStr.Free;
+    raise;
+  end;
+end;
+
+procedure TLockScreenFrm.HMSendPrintNotify(var Msg: TMessage);
+var
+  Params: TStringList;
+begin
+  Params := TStringList(Msg.WParam);
+  try
+    try
+      ExecRexecCommand(cmdPrintNotification + Params.CommaText);
+    except
+      { Se ignora la excepcion pero se podria "loggear" silenciosamente }
+    end;
   finally
-    Free;
+    Params.Free;
   end;
 end;
 

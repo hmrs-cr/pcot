@@ -31,6 +31,7 @@ type
     procedure ExecSQLQuery(const aSQL: string);
     procedure CreateDatabaseIfNotExists;
     function DatabaseDirectoy: string;
+    function SumarCampo(Field: TFloatField): Double;
   end;
 
 var
@@ -235,6 +236,32 @@ end;
 function TModulo.DatabaseDirectoy: string;
 begin
   Result := IncludeTrailingPathDelimiter(MySQLDataDir) + DBConnection.Database;
+end;
+
+function TModulo.SumarCampo(Field: TFloatField): Double;
+var
+  DataSet: TDataSet;
+  Bookmark: TBookmark;
+begin
+  DataSet := Field.DataSet;
+  Bookmark := DataSet.GetBookmark;
+  try
+    DataSet.DisableControls;
+    try
+      Result := 0;
+      DataSet.First;
+      while not DataSet.Eof do
+      begin
+        Result := Result + Field.Value;
+        DataSet.Next;
+      end;
+      DataSet.GotoBookmark(Bookmark);
+    finally
+      DataSet.EnableControls;
+    end;
+  finally
+    DataSet.FreeBookmark(Bookmark);
+  end;
 end;
 
 end.
