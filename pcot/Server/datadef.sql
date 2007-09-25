@@ -33,4 +33,21 @@ KEY VentasByFechaHora (Fecha DESC,Hora DESC),
 KEY VentasByFactId (FactId)
 );
 
+CREATE TABLE IF NOT EXISTS Impresiones(
+Id             INTEGER NOT NULL auto_increment,
+Maquina        VARCHAR(32) NOT NULL,
+FactId         INTEGER NULL,
+Fecha          DATE NOT NULL,
+Hora           TIME NOT NULL,
+Impresora      VARCHAR(64) NOT NULL,
+Documento      VARCHAR(64) NOT NULL,
+Paginas        INTEGER NOT NULL,
+Precio         FLOAT NOT NULL,
+
+PRIMARY KEY (Id),
+KEY PrintsByMaquina (Maquina),
+KEY PrintsByFechaHora (Fecha DESC,Hora DESC),
+KEY PrintsByFactId (FactId)
+);
+
 COMMIT;

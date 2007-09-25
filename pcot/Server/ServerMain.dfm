@@ -416,7 +416,7 @@ object ServerMainForm: TServerMainForm
             Top = 14
             Width = 652
             Height = 185
-            ActivePage = PrintsTabSheet
+            ActivePage = VentasTabSheet
             Align = alClient
             Style = tsFlatButtons
             TabOrder = 2
@@ -560,9 +560,9 @@ object ServerMainForm: TServerMainForm
                 object TotalPaginasLbl: TLabel
                   Left = 88
                   Top = 3
-                  Width = 15
+                  Width = 8
                   Height = 13
-                  Caption = '10'
+                  Caption = '0'
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = clMaroon
                   Font.Height = -11
@@ -723,7 +723,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.752598182870000000
+              Date = 38481.606494317130000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -739,7 +739,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.752598368050000000
+              Date = 38481.606494317130000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
@@ -2869,7 +2869,7 @@ object ServerMainForm: TServerMainForm
       end
     end
   end
-  object AdDataSetTmp: TDbf
+  object VentasDataSet: TDbf
     IndexDefs = <>
     OpenMode = omAutoCreate
     StoreDefs = True
@@ -2891,21 +2891,21 @@ object ServerMainForm: TServerMainForm
       end>
     AfterPost = DataSetChangeUpdateLabels
     AfterDelete = DataSetChangeUpdateLabels
-    OnCalcFields = AdDataSetTmpCalcFields
+    OnCalcFields = VentasDataSetCalcFields
     Left = 208
     Top = 224
-    object AdDataSetTmpCANTIDAD: TSmallintField
+    object VentasDataSetCANTIDAD: TSmallintField
       FieldName = 'CANTIDAD'
     end
-    object AdDataSetTmpDESCRIPCIO: TStringField
+    object VentasDataSetDESCRIPCIO: TStringField
       FieldName = 'DESCRIPCIO'
       Size = 128
     end
-    object AdDataSetTmpPRECIO: TFloatField
+    object VentasDataSetPRECIO: TFloatField
       FieldName = 'PRECIO'
       currency = True
     end
-    object AdDataSetTmpTotal: TFloatField
+    object VentasDataSetTotal: TFloatField
       FieldKind = fkCalculated
       FieldName = 'Total'
       currency = True
@@ -2913,7 +2913,7 @@ object ServerMainForm: TServerMainForm
     end
   end
   object AdDataSourceTmp: TDataSource
-    DataSet = AdDataSetTmp
+    DataSet = VentasDataSet
     Left = 240
     Top = 224
   end

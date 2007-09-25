@@ -81,7 +81,7 @@ object ConfigForm: TConfigForm
       Top = 1
       Width = 311
       Height = 287
-      ActivePage = TabSheet3
+      ActivePage = PrintMonitorTabSheet
       Align = alClient
       MultiLine = True
       Style = tsButtons
@@ -238,7 +238,7 @@ object ConfigForm: TConfigForm
           Text = '0'
         end
       end
-      object TabSheet3: TTabSheet
+      object PrintMonitorTabSheet: TTabSheet
         Caption = 'Monitor de impresora'
         ImageIndex = 2
         TabVisible = False

@@ -83,6 +83,7 @@ type
     FHookKeyBoardHandle: HHOOK;
     FDebugMode: Boolean;
     FPrintersMonitor: TPrintersMonitor;
+    FPrintMonitorDisabled: Boolean;
 
     procedure FormDestroy(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -117,6 +118,7 @@ type
   protected
     procedure CreateParams(var Params: TCreateParams); override;
   public
+    property PrintMonitorDisabled: Boolean read FPrintMonitorDisabled;
     property ScreenFreezed: Boolean read FScreenFreezed write FScreenFreezed;
     property ScreenLocked: Boolean read FScreenLocked write FScreenLocked;
     property LastPostCtrlCmdResult: string read FLastPostCtrlCmdResult;
@@ -508,6 +510,7 @@ begin
     Application.HandleException(Self);
   end;
 
+  FPrintMonitorDisabled :=  FConfig.ReadBool('Misc', 'PrintMonitorDisabled', True);
   StartMonitoringPrinters;
 end;
 
@@ -1327,23 +1330,27 @@ begin
   except
     Application.HandleException(Self);
   end;
-  try
-    with TStringList.Create do
+
+  if not FPrintMonitorDisabled then
+  begin
     try
-      CommaText := Config.ReadString('Misc', 'PrintersMonitored', '');
-      if Count > 0 then
-      begin
-        FPrintersMonitor := TPrintersMonitor.Create;
-        FPrintersMonitor.OnPrintNotify := PrintNotify;
-        for C := 0 to Count - 1 do
-          if PrinterExists(Strings[C]) then
-            FPrintersMonitor.StartMonitorPrinter(Strings[C]);
+      with TStringList.Create do
+      try
+        CommaText := Config.ReadString('Misc', 'PrintersMonitored', '');
+        if Count > 0 then
+        begin
+          FPrintersMonitor := TPrintersMonitor.Create;
+          FPrintersMonitor.OnPrintNotify := PrintNotify;
+          for C := 0 to Count - 1 do
+            if PrinterExists(Strings[C]) then
+              FPrintersMonitor.StartMonitorPrinter(Strings[C]);
+        end;
+      finally
+        Free;
       end;
-    finally
-      Free;
+    except
+      Application.HandleException(Self);
     end;
-  except
-    Application.HandleException(Self);
   end;
 end;
 

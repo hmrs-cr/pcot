@@ -396,7 +396,7 @@ object ConfigForm: TConfigForm
         object PrintersChkListBox: TCheckListBox
           Left = 56
           Top = 112
-          Width = 289
+          Width = 321
           Height = 225
           ItemHeight = 13
           TabOrder = 0

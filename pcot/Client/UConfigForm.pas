@@ -30,7 +30,7 @@ unit UConfigForm;
  *   Actualmente solo se usa para Windows.
  *)
 
-{ $Id: UConfigForm.pas,v 1.5 2007/09/21 19:39:00 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.6 2007/09/22 01:23:17 ranametal Exp $ }
 
 interface
 
@@ -78,9 +78,9 @@ type
     ClaveActualBlqEdit: TEdit;
     NuevaClaveBlqEdit: TEdit;
     ConfirNuevaClaveBlqEdit: TEdit;
-    TabSheet3: TTabSheet;
     PrintersChkListBox: TCheckListBox;
     Label10: TLabel;
+    PrintMonitorTabSheet: TTabSheet;
     procedure PaintBoxPaint(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure TreeViewChange(Sender: TObject; Node: TTreeNode);
@@ -203,18 +203,21 @@ var
 begin
   for I := 0 to PageControl1.PageCount - 1 do
   begin
-    with TreeView.Items.Add(nil, PageControl1.Pages[I].Caption) do
-      Data := PageControl1.Pages[I];
+    if not (LockScreenFrm.PrintMonitorDisabled and (PageControl1.Pages[I] = PrintMonitorTabSheet)) then
+      with TreeView.Items.Add(nil, PageControl1.Pages[I].Caption) do
+        Data := PageControl1.Pages[I];
   end;
   PageControl1.ActivePageIndex := 0;
   TreeViewChange(TreeView, TreeView.Items[PageControl1.ActivePageIndex]);
 
-  PrintersChkListBox.Items.Assign(Printer.Printers);
-
-  if LockScreenFrm.PrintersMonitor <> nil then
-    for I := 0 to PrintersChkListBox.Items.Count - 1 do
-      PrintersChkListBox.Checked[I] :=
+  if not LockScreenFrm.PrintMonitorDisabled then
+  begin
+    PrintersChkListBox.Items.Assign(Printer.Printers);
+    if LockScreenFrm.PrintersMonitor <> nil then
+      for I := 0 to PrintersChkListBox.Items.Count - 1 do
+        PrintersChkListBox.Checked[I] :=
         LockScreenFrm.PrintersMonitor.IsPrinterMonitored(PrintersChkListBox.Items[I]);
+  end;
 end;
 
 procedure TConfigForm.TreeViewChange(Sender: TObject; Node: TTreeNode);

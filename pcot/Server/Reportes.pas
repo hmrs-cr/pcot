@@ -197,7 +197,8 @@ var
   Client: TClient;
 
   TiempoUsoStr: string;
-  TotalRecaudadoTiempo, TotalRecaudadVentas, TotalNeto: Double;    
+  TotalRecaudadoTiempo, TotalRecaudadVentas, TotalRecaudadoImpresiones,
+  TotalNeto: Double;    
 
   GlobTotalTiempo: Cardinal;
   GlobTotalRecaudadoTiempo, GlobTotalRecaudadVentas, GlobTotalNeto: Double;
@@ -254,11 +255,25 @@ begin
       FQuery.Close;
 
       FQuery.SQL.Text := Format('SELECT SUM(Cantidad * Precio) AS Total FROM Ventas WHERE ' +
-        GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
-        ' AND (Maquina LIKE ''%s'')',  [Client.HostName]);
+      GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
+      ' AND (Maquina LIKE ''%s'')',  [Client.HostName]);
       FQuery.Open;
       TotalRecaudadVentas := FQuery.FieldByName('Total').AsFloat;
       FQuery.Close;
+
+      { TODO : Agregar opcion para incluir las impresiones en una columna diferente }
+      { TODO : Incluir las impresiones para el resto de reportes }
+      { TODO : Incluir reportes especificos de impresiones }
+      FQuery.SQL.Text := Format('SELECT SUM(Paginas * Precio) AS Total FROM Impresiones WHERE ' +
+        GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
+        ' AND (Maquina LIKE ''%s'')',  [Client.HostName]);
+      FQuery.Open;
+      TotalRecaudadoImpresiones := FQuery.FieldByName('Total').AsFloat;
+      FQuery.Close;
+      {***}
+      TotalRecaudadVentas := TotalRecaudadVentas + TotalRecaudadoImpresiones;
+
+
       GlobTotalRecaudadVentas := GlobTotalRecaudadVentas + TotalRecaudadVentas;
       TotalNeto := TotalRecaudadVentas + TotalRecaudadoTiempo;
       GlobTotalNeto := GlobTotalNeto + TotalNeto;
@@ -443,6 +458,34 @@ begin
       MontoCobradoTotalVentas := MontoCobradoTotalVentas + FQuery.FieldByName('Cantidad').AsInteger * FQuery.FieldByName('Precio').AsFloat;
          FQuery.Next;
     end;
+
+    { Se incluyen la simpresiones en el detalle }
+
+    { TODO : Las impresiones deben salir en orden de fecha conparado con ventas }
+    FQuery.Close;
+    FQuery.SQL.Text := Format('SELECT * FROM Impresiones WHERE (Maquina LIKE ''%s'') AND ' +
+      GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
+      ' ORDER By Fecha, HORA',
+        [FHostName, Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+     FQuery.Open;
+
+    FQuery.First;
+    while not FQuery.Eof do
+    begin
+      WriteToFile('<tr class=detailyrow><td class=ByMachineReportDetailC1>%s</td>' +
+        '<td class=ByMachineReportDetailC2>%s</td><td class=ByMachineReportDetailC3>%s</td>' +
+        '<td class=ByMachineReportDetailC4>%s</td><td class=ByMachineReportDetailC5>%s</td>' +
+        '<td class=ByMachineReportDetailC6>%s</td></tr>',
+        [FQuery.FieldByName('Fecha').DisplayText,
+        FQuery.FieldByName('Hora').DisplayText,
+        FQuery.FieldByName('Paginas').AsString,
+        FQuery.FieldByName('Impresora').AsString,
+        FormatCurr(FQuery.FieldByName('Precio').AsFloat),
+        FormatCurr(FQuery.FieldByName('Paginas').AsInteger * FQuery.FieldByName('Precio').AsFloat)]);
+        MontoCobradoTotalVentas := MontoCobradoTotalVentas + FQuery.FieldByName('Paginas').AsInteger * FQuery.FieldByName('Precio').AsFloat;
+        FQuery.Next;
+    end;
+
     WriteToFile('<tr class=detailyrow><th class=ByMachineReportDetailF1>&nbsp;</th>' +
     '<th class=ByMachineReportDetailF2>&nbsp;</th><th class=ByMachineReportDetailF3>&nbsp;</th>' +
     '<th class=ByMachineReportDetailF4>&nbsp;</th><th class=ByMachineReportDetailF5>Total:</th>' +

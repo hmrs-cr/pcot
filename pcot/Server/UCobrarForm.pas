@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.10 2007/09/14 00:46:31 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.11 2007/09/24 19:17:41 ranametal Exp $ }
 
 interface
 
@@ -143,8 +143,7 @@ begin
       if CobrarForm.ModalResult = mrOk then
       begin
         ServerMainForm.AddVentasEntries;
-        { TODO: Agregar las impresiones a algun lugar para llevar registro
-           y generar reportes }
+        ServerMainForm.AddPrintEntries;
       end;
       ServerMainForm.ClearVentasDataSet;
       ServerMainForm.ClearPrintsDataSet;
@@ -308,7 +307,7 @@ begin
   TarifaObj := TTarifasObject(TarifasCombo.Items.Objects[TarifasCombo.ItemIndex]);
   Tarifa := TarifaObj.CalcularCobro(FTiempoUso);
   MontoPCEdt.Text := FloatToStr(Tarifa);
-  MontoPrintsEdt.Text := FloatToStr(ServerMainForm.CalcularTotalImpresioines);
+  MontoPrintsEdt.Text := FloatToStr(ServerMainForm.CalcularTotalImpresiones);
   MontoExtrasEdt.Text := IntToStr(Round(ServerMainForm.CalcularTotalVentas));
   SumarCobros;
 end;
@@ -326,7 +325,7 @@ begin
   Caption := LangStr('StopFormCaption', Caption);
   TranslateControls(Self);
 
-  if ServerMainForm.UIConfig.ReadBool('Config', 'PrintNotifyDisabled', True) then
+  if ServerMainForm.PrintMonitorDisabled then
   begin
     Label2.Visible := False;
     CurrencyStrLbl5.Visible := False;

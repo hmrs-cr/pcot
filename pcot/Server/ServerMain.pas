@@ -100,11 +100,11 @@ type
     N7: TMenuItem;
     Reiniciar1: TMenuItem;
     Apagar1: TMenuItem;
-    AdDataSetTmp: TDbf;
-    AdDataSetTmpCANTIDAD: TSmallintField;
-    AdDataSetTmpDESCRIPCIO: TStringField;
-    AdDataSetTmpPRECIO: TFloatField;
-    AdDataSetTmpTotal: TFloatField;
+    VentasDataSet: TDbf;
+    VentasDataSetCANTIDAD: TSmallintField;
+    VentasDataSetDESCRIPCIO: TStringField;
+    VentasDataSetPRECIO: TFloatField;
+    VentasDataSetTotal: TFloatField;
     AdDataSourceTmp: TDataSource;
     omarpantalla1: TMenuItem;
     N8: TMenuItem;
@@ -287,7 +287,7 @@ type
     procedure ShowTimerCmdUpdate(Sender: TObject);
     procedure HideTimerCmdUpdate(Sender: TObject);
     procedure GetVersionCmdExecute(Sender: TObject);
-    procedure AdDataSetTmpCalcFields(DataSet: TDataSet);
+    procedure VentasDataSetCalcFields(DataSet: TDataSet);
     procedure DataSetChangeUpdateLabels(DataSet: TDataSet);
     procedure DBGridKeyDown(Sender: TObject; var Key: Word;
       Shift: TShiftState);
@@ -344,6 +344,7 @@ type
   public
     Config: TCustomIniFile;
     UIConfig: TCustomIniFile;
+    PrintMonitorDisabled: Boolean;
     PrintersMonitor: TPrintersMonitor;
 
     procedure ListViewDragOver(Sender, Source: TObject; X, Y: Integer;
@@ -370,12 +371,13 @@ type
     procedure ClientNotifyPrint(Sender: TObject; const Params: TClientNotifyPrintParams);
     procedure NotifyInput(Sender: TObject; NotifyInputStage: TNotifyInputStage);
     function CalcularTotalVentas: Double;
-    function CalcularTotalImpresioines: Double;
+    function CalcularTotalImpresiones: Double;
     procedure ClearVentasDataSet;
     procedure ClearPrintsDataSet;
     function CurrentNotesFileName: string;
     function GetNotesFileName(const HostName: string): string;
     procedure AddVentasEntries;
+    procedure AddPrintEntries;
     procedure SaveAllClientsStatus;
     procedure ClientSysInfoLabelsSetUknow;
     procedure UpdateClientSysInfoLabels;
@@ -723,10 +725,9 @@ begin
     Halt(1);
   end;
 
-  PrintsTabSheet.TabVisible :=
-     not UIConfig.ReadBool('Config', 'PrintNotifyDisabled', True);
-  VentasTabSheet.TabVisible :=
-    PrintsTabSheet.TabVisible;
+  PrintMonitorDisabled := Config.ReadBool('Config', 'PrintMonitorDisabled', True);
+  PrintsTabSheet.TabVisible :=  not PrintMonitorDisabled;
+  VentasTabSheet.TabVisible := PrintsTabSheet.TabVisible;
   PageControl1.ActivePage := VentasTabSheet;
   TotalPrintsCapLbl.Visible := PrintsTabSheet.TabVisible;
   TotalPrintsLbl.Visible := TotalPrintsCapLbl.Visible;
@@ -846,7 +847,7 @@ begin
     if PageControl.ActivePage = InfoTabSheet then
       ;
 
-    OpenDataSet(AdDataSetTmp, CurrentClient.GetFullNameLab(PathDelim), sAdditionalTableName);
+    OpenDataSet(VentasDataSet, CurrentClient.GetFullNameLab(PathDelim), sAdditionalTableName);
     OpenDataSet(PrintsDataSet, CurrentClient.GetFullNameLab(PathDelim), sPrintsTableName);
     try
       if FileExists(CurrentNotesFileName) then
@@ -1184,28 +1185,28 @@ var
   TempSQL, DescripcionStr: string;
   ExecInsert: Boolean;
 begin
-  if AdDataSetTmp.RecordCount = 0 then
+  if VentasDataSet.RecordCount = 0 then
     Exit;
 
   ExecInsert := False;
-  AdDataSetTmp.DisableControls;
+  VentasDataSet.DisableControls;
   try
     TempSQL := 'INSERT INTO Ventas VALUES ';
-    AdDataSetTmp.First;
-    while not AdDataSetTmp.Eof do
+    VentasDataSet.First;
+    while not VentasDataSet.Eof do
     begin
-      if AdDataSetTmpTotal.Value > 0 then
+      if VentasDataSetTotal.Value > 0 then
       begin
         ExecInsert := True;
-        DescripcionStr := StringReplace(AdDataSetTmpDESCRIPCIO.Value, '''', '''''', [rfReplaceAll]);
+        DescripcionStr := StringReplace(VentasDataSetDESCRIPCIO.Value, '''', '''''', [rfReplaceAll]);
         if DescripcionStr = '' then
           DescripcionStr := 'N/E';
         TempSQL := TempSQL + Format('(NULL, ''%s'', NULL, ''%s'', ''%s'', %d, ''%s'', %s),',
           [CurrentClient.HostName, Date2SQLDate(Date), Time2SQLTime(Time),
-          AdDataSetTmpCANTIDAD.Value, DescripcionStr,
-          MyFloat2Str(AdDataSetTmpPRECIO.Value)]);
+          VentasDataSetCANTIDAD.Value, DescripcionStr,
+          MyFloat2Str(VentasDataSetPRECIO.Value)]);
       end;
-      AdDataSetTmp.Next;
+      VentasDataSet.Next;
     end;
     if ExecInsert then
     begin
@@ -1217,7 +1218,64 @@ begin
       end;
     end;
   finally
-    AdDataSetTmp.EnableControls;
+    VentasDataSet.EnableControls;
+  end;
+end;
+
+procedure TServerMainForm.AddPrintEntries;
+var
+  TempSQL, PrinterStr, DocumentStr: string;
+  PrintDate, PrintTime: TDateTime;
+  ExecInsert: Boolean;
+begin
+  if PrintsDataSet.RecordCount = 0 then
+    Exit;
+
+  ExecInsert := False;
+  PrintsDataSet.DisableControls;
+  try
+    TempSQL := 'INSERT INTO Impresiones VALUES ';
+    PrintsDataSet.First;
+    while not PrintsDataSet.Eof do
+    begin
+      if PrintsDataSetPAGINAS.Value > 0 then
+      begin
+        ExecInsert := True;
+
+        PrinterStr := StringReplace(PrintsDataSetImpresora.Value, '''', '''''', [rfReplaceAll]);
+        DocumentStr := StringReplace(PrintsDataSetDOCUMENTO.Value, '''', '''''', [rfReplaceAll]);
+        if PrinterStr = '' then
+          PrinterStr := 'N/E';
+        if DocumentStr = '' then
+          DocumentStr := 'N/E';
+
+        PrintTime := Frac(PrintsDataSetFecha.Value);
+        PrintDate := Trunc(PrintsDataSetFecha.Value);
+        if PrintTime = 0 then
+          PrintTime := Time;
+        if PrintDate = 0 then
+          PrintDate := Date;
+        
+        TempSQL := TempSQL + Format('(NULL, ''%s'', NULL, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s''),',
+          [CurrentClient.HostName, Date2SQLDate(PrintDate),
+            Time2SQLTime(PrintTime),
+            PrinterStr, DocumentStr,
+            PrintsDataSetPAGINAS.Value,
+            MyFloat2Str(PrintsDataSetPRECIO.Value)]);
+      end;
+      PrintsDataSet.Next;
+    end;
+    if ExecInsert then
+    begin
+      SetLength(TempSQL, Length(TempSQL) - 1);
+      try
+        Modulo.ExecSQLQuery(TempSQL);
+      except
+        Application.HandleException(Self);
+      end;
+    end;
+  finally
+    PrintsDataSet.EnableControls;
   end;
 end;
 
@@ -1764,9 +1822,9 @@ begin
   InfoDlg('ClientVersion', [CurrentClient.HostName, CurrentClient.GetVersion]);
 end;
 
-procedure TServerMainForm.AdDataSetTmpCalcFields(DataSet: TDataSet);
+procedure TServerMainForm.VentasDataSetCalcFields(DataSet: TDataSet);
 begin
-  AdDataSetTmpTotal.Value := AdDataSetTmpPRECIO.Value * AdDataSetTmpCANTIDAD.Value;
+  VentasDataSetTotal.Value := VentasDataSetPRECIO.Value * VentasDataSetCANTIDAD.Value;
 end;
 
 procedure TServerMainForm.DataSetChangeUpdateLabels(DataSet: TDataSet);
@@ -1776,7 +1834,7 @@ end;
 
 function TServerMainForm.CalcularTotalVentas: Double;
 begin
-  Result := Modulo.SumarCampo(AdDataSetTmpTotal);
+  Result := Modulo.SumarCampo(VentasDataSetTotal);
 end;
 
 procedure TServerMainForm.DBGridKeyDown(Sender: TObject; var Key: Word;
@@ -2310,7 +2368,7 @@ var
   Id: Cardinal;
   Paginas: Cardinal;
 begin
-  if UIConfig.ReadBool('Config', 'PrintNotifyDisabled', True) then
+  if PrintMonitorDisabled then
     Exit;
 
   Client := TClient(Sender);
@@ -2318,7 +2376,6 @@ begin
   {LogToFile(Format('%s %s %s %d %d', [Client.HostName, Params.PrinterName,
     Params.DocName, Params.PagesPrinted, Params.TotalPages]),
       GetWorkPath + 'print.log');}
-
 
   PrintsDataSet.DisableControls;
   try
@@ -2376,12 +2433,13 @@ begin
   except
     Application.HandleException(Self);
   end;
-  if Config.ReadBool('Config', 'ImpMonitorLocal', True) then
+  if Config.ReadBool('Config', 'ImpMonitorLocal', True) and
+    not PrintMonitorDisabled then
   begin  
     try
       with TStringList.Create do
       try
-        CommaText := UIConfig.ReadString('Config', 'PrintersMonitored', '');
+        CommaText := Config.ReadString('Config', 'PrintersMonitored', '');
         if Count > 0 then
         begin
           PrintersMonitor := TPrintersMonitor.Create;
@@ -2436,16 +2494,16 @@ var
 begin
   Tiempo := CalculateActiveLabDefaultCobro(CurrentClient.ElapsedTime);
   Ventas := CalcularTotalVentas;
-  Impresiones := CalcularTotalImpresioines;
+  Impresiones := CalcularTotalImpresiones;
   TiempoTotalLbl.Caption := FormatCurr(Tiempo);
   TotalVentasLbl.Caption := FormatCurr(Ventas);
   TotalPrintsLbl.Caption := FormatCurr(Impresiones);
   TotalLbl.Caption := FormatCurr(Tiempo + Ventas + Impresiones);
 end;
 
-function TServerMainForm.CalcularTotalImpresioines: Double;
+function TServerMainForm.CalcularTotalImpresiones: Double;
 begin        
-  if UIConfig.ReadBool('Config', 'PrintNotifyDisabled', True) then
+  if PrintMonitorDisabled then
     Result := 0
   else
     Result := Modulo.SumarCampo(PrintsDataSetTotal);
@@ -2466,6 +2524,7 @@ begin
   TotalPaginasLbl.Caption := IntToStr(Trunc(Modulo.SumarCampo(PrintsDataSetPAGINAS)));
   DataSetChangeUpdateLabels(DataSet);
 end;
+
 
 end.
 
