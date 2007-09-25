@@ -214,6 +214,10 @@ begin
                   begin
                     FParams.MachineName := PChar(PNotifyInfo.aData[C].NotifyData.Data.pbuf);
                   end;
+                JOB_NOTIFY_FIELD_PRINTER_NAME:
+                  begin
+                    FParams.PrinterName := PChar(PNotifyInfo.aData[C].NotifyData.Data.pbuf);
+                  end;
                 JOB_NOTIFY_FIELD_DOCUMENT:
                   begin
                     FParams.Document := PChar(PNotifyInfo.aData[C].NotifyData.Data.pbuf);

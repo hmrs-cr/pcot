@@ -31,7 +31,8 @@ type
     procedure ExecSQLQuery(const aSQL: string);
     procedure CreateDatabaseIfNotExists;
     function DatabaseDirectoy: string;
-    function SumarCampo(Field: TFloatField): Double;
+
+    function SumarCampo(Field: TNumericField): Double;
   end;
 
 var
@@ -238,7 +239,7 @@ begin
   Result := IncludeTrailingPathDelimiter(MySQLDataDir) + DBConnection.Database;
 end;
 
-function TModulo.SumarCampo(Field: TFloatField): Double;
+function TModulo.SumarCampo(Field: TNumericField): Double;
 var
   DataSet: TDataSet;
   Bookmark: TBookmark;
@@ -252,7 +253,10 @@ begin
       DataSet.First;
       while not DataSet.Eof do
       begin
-        Result := Result + Field.Value;
+        if Field is TintegerField then
+          Result := Result + Field.AsInteger
+        else
+          Result := Result + Field.AsFloat;
         DataSet.Next;
       end;
       DataSet.GotoBookmark(Bookmark);
@@ -263,5 +267,6 @@ begin
     DataSet.FreeBookmark(Bookmark);
   end;
 end;
+
 
 end.

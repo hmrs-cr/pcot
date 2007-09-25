@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.56 2007/09/22 01:23:18 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.57 2007/09/24 19:17:41 ranametal Exp $ }
 
 interface
 
@@ -44,7 +44,7 @@ uses
   HMDBGrid, ActnList, HMDatePicker, Clipbrd, DB, IniFiles, IdBaseComponent,
   IdComponent, IdTCPServer, IdRemoteCMDServer,  IdRexecServer, IdContext,
   IdTCPClient, SyncObjs, IdAntiFreezeBase, IdAntiFreeze, ClientObject, Types,
-  dbf, ZAbstractRODataset, ZDataset, PrintMonitor;
+  dbf, ZAbstractRODataset, ZDataset, WinSpool, PrintMonitor;
 
 const
   HM_SHOW_COBRAR_FORM = WM_USER + 1;
@@ -240,6 +240,11 @@ type
     Label6: TLabel;
     ProcLabel: TLabel;
     Button1: TButton;
+    PrintsDataSetImpresora: TStringField;
+    Panel6: TPanel;
+    Label2: TLabel;
+    TotalPaginasLbl: TLabel;
+    Bevel3: TBevel;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -318,6 +323,7 @@ type
     procedure EliminarLab1Click(Sender: TObject);
     procedure PrintsDataSetCalcFields(DataSet: TDataSet);
     procedure UpdateSSBtnClick(Sender: TObject);
+    procedure PrintsDataSetAfterPost(DataSet: TDataSet);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -729,6 +735,7 @@ begin
     TotalCapLbl.Left := TotalPrintsCapLbl.Left;
     TotalLbl.Left := TotalCapLbl.Left + 50;
   end;
+  StartMonitoringPrinters;
 end;
 
 procedure TServerMainForm.FormDestroy(Sender: TObject);
@@ -2307,6 +2314,12 @@ begin
     Exit;
 
   Client := TClient(Sender);
+
+  {LogToFile(Format('%s %s %s %d %d', [Client.HostName, Params.PrinterName,
+    Params.DocName, Params.PagesPrinted, Params.TotalPages]),
+      GetWorkPath + 'print.log');}
+
+
   PrintsDataSet.DisableControls;
   try
     OpenDataSet(PrintsDataSet, Client.GetFullNameLab(PathDelim), sPrintsTableName);
@@ -2320,6 +2333,7 @@ begin
     begin
       PrintsDataSet.Edit;
       PrintsDataSetFECHA.Value := Now;
+      PrintsDataSetImpresora.Value := Params.PrinterName;
       PrintsDataSetDOCUMENTO.Value := Params.DocName;
       PrintsDataSetPAGINAS.Value := Paginas;
       PrintsDataSet.Post;
@@ -2328,9 +2342,10 @@ begin
       PrintsDataSet.Append;
       PrintsDataSetID.Value := Id;
       PrintsDataSetFECHA.Value := Now;
+      PrintsDataSetImpresora.Value := Params.PrinterName; 
       PrintsDataSetDOCUMENTO.Value := Params.DocName;
       PrintsDataSetPAGINAS.Value := Paginas;
-      PrintsDataSetPRECIO.Value := Config.ReadFloat('Misc', 'PrinterPrice', 25);
+      PrintsDataSetPRECIO.Value := Config.ReadFloat('PrintPrices', Params.PrinterName, 25);
       PrintsDataSet.Post;
     end;
 
@@ -2403,13 +2418,16 @@ var
   Client: TClient;
   PMachineName: PChar;
 begin
-  PMachineName := PChar(Params.MachineName);
-  while PMachineName^ = '\' do
-    Inc(PMachineName);
-  Client := FindHostName(PMachineName);
-  if Client <> nil then
-    if (Params.TotalPages > 0) and (Params.PagesPrinted > 0) then
+  if (Params.Status and JOB_STATUS_PRINTING <> 0) or
+     (Params.Status and JOB_STATUS_PRINTED <> 0) then
+  begin
+    PMachineName := PChar(Params.MachineName);
+    while PMachineName^ = '\' do
+      Inc(PMachineName);
+    Client := FindHostName(PMachineName);
+    if (Client <> nil) and ((Params.PagesPrinted > 0) or (Params.TotalPages > 0)) then
       Client.NotifyPrint(PrintNotifyParamsToClientPrintNotifyParams(Params));
+  end;
 end;
 
 procedure TServerMainForm.UpdateTotalLabelValues;
@@ -2441,6 +2459,12 @@ begin
     PageControl.Visible := False;
     ClientIdPanel.Visible := False;
   end;
+end;
+
+procedure TServerMainForm.PrintsDataSetAfterPost(DataSet: TDataSet);
+begin
+  TotalPaginasLbl.Caption := IntToStr(Trunc(Modulo.SumarCampo(PrintsDataSetPAGINAS)));
+  DataSetChangeUpdateLabels(DataSet);
 end;
 
 end.

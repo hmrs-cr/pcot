@@ -1,6 +1,6 @@
 object ServerMainForm: TServerMainForm
-  Left = -4
-  Top = -4
+  Left = 50
+  Top = 43
   Width = 1032
   Height = 746
   Caption = 'HM PCOT Server'
@@ -246,7 +246,7 @@ object ServerMainForm: TServerMainForm
           FullRepaint = False
           TabOrder = 2
           object Splitter3: TSplitter
-            Left = 541
+            Left = 653
             Top = 14
             Height = 185
             Align = alRight
@@ -396,9 +396,9 @@ object ServerMainForm: TServerMainForm
             end
           end
           object Memo1: TMemo
-            Left = 544
+            Left = 656
             Top = 14
-            Width = 279
+            Width = 167
             Height = 185
             Align = alRight
             Font.Charset = ANSI_CHARSET
@@ -414,7 +414,7 @@ object ServerMainForm: TServerMainForm
           object PageControl1: TPageControl
             Left = 1
             Top = 14
-            Width = 540
+            Width = 652
             Height = 185
             ActivePage = PrintsTabSheet
             Align = alClient
@@ -425,7 +425,7 @@ object ServerMainForm: TServerMainForm
               object VentasDatasetDBGrid: THMDBGrid
                 Left = 0
                 Top = 0
-                Width = 532
+                Width = 644
                 Height = 154
                 Align = alClient
                 DataSource = AdDataSourceTmp
@@ -473,8 +473,8 @@ object ServerMainForm: TServerMainForm
               object PrintsDBGrid: THMDBGrid
                 Left = 0
                 Top = 0
-                Width = 532
-                Height = 154
+                Width = 644
+                Height = 133
                 Align = alClient
                 DataSource = dsPrintsDataSet
                 PopupMenu = GrindPopupMenu
@@ -490,7 +490,13 @@ object ServerMainForm: TServerMainForm
                     Expanded = False
                     FieldName = 'Fecha'
                     ReadOnly = True
-                    Width = 119
+                    Width = 94
+                    Visible = True
+                  end
+                  item
+                    Expanded = False
+                    FieldName = 'Impresora'
+                    Width = 146
                     Visible = True
                   end
                   item
@@ -498,30 +504,72 @@ object ServerMainForm: TServerMainForm
                     FieldName = 'DOCUMENTO'
                     ReadOnly = True
                     Title.Caption = 'Documento'
-                    Width = 174
+                    Width = 152
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'PAGINAS'
                     ReadOnly = True
-                    Title.Caption = 'Paginas'
+                    Title.Caption = 'P'#225'ginas'
                     Width = 45
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'PRECIO'
-                    Title.Caption = 'Precio por pagina'
-                    Width = 91
+                    Title.Caption = 'Precio por p'#225'gina'
+                    Width = 88
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'Total'
-                    Width = 62
+                    Width = 53
                     Visible = True
                   end>
+              end
+              object Panel6: TPanel
+                Left = 0
+                Top = 133
+                Width = 644
+                Height = 21
+                Align = alBottom
+                BevelOuter = bvNone
+                TabOrder = 1
+                object Bevel3: TBevel
+                  Left = 0
+                  Top = -29
+                  Width = 644
+                  Height = 50
+                  Align = alBottom
+                end
+                object Label2: TLabel
+                  Left = 2
+                  Top = 3
+                  Width = 82
+                  Height = 13
+                  Caption = 'Total p'#225'ginas:'
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = clWindowText
+                  Font.Height = -11
+                  Font.Name = 'MS Sans Serif'
+                  Font.Style = [fsBold]
+                  ParentFont = False
+                end
+                object TotalPaginasLbl: TLabel
+                  Left = 88
+                  Top = 3
+                  Width = 15
+                  Height = 13
+                  Caption = '10'
+                  Font.Charset = DEFAULT_CHARSET
+                  Font.Color = clMaroon
+                  Font.Height = -11
+                  Font.Name = 'MS Sans Serif'
+                  Font.Style = [fsBold]
+                  ParentFont = False
+                end
               end
             end
           end
@@ -675,7 +723,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.645003425930000000
+              Date = 38481.752598182870000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -691,7 +739,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.645003796290000000
+              Date = 38481.752598368050000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
@@ -2946,6 +2994,11 @@ object ServerMainForm: TServerMainForm
         DataType = ftDateTime
       end
       item
+        Name = 'Impresora'
+        DataType = ftString
+        Size = 128
+      end
+      item
         Name = 'DOCUMENTO'
         DataType = ftString
         Size = 128
@@ -2959,8 +3012,8 @@ object ServerMainForm: TServerMainForm
         DataType = ftFloat
         Precision = 8
       end>
-    AfterPost = DataSetChangeUpdateLabels
-    AfterDelete = DataSetChangeUpdateLabels
+    AfterPost = PrintsDataSetAfterPost
+    AfterDelete = PrintsDataSetAfterPost
     OnCalcFields = PrintsDataSetCalcFields
     Left = 272
     Top = 224
@@ -2969,6 +3022,10 @@ object ServerMainForm: TServerMainForm
     end
     object PrintsDataSetFecha: TDateTimeField
       FieldName = 'Fecha'
+    end
+    object PrintsDataSetImpresora: TStringField
+      FieldName = 'Impresora'
+      Size = 128
     end
     object PrintsDataSetDOCUMENTO: TStringField
       FieldName = 'DOCUMENTO'

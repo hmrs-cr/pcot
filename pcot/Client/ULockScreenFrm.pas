@@ -7,7 +7,7 @@ uses
   Dialogs, ExtCtrls, StdCtrls, IdTCPConnection, IdTCPClient, IdRemoteCMDClient,
   IdRexec, IdBaseComponent, IdComponent, IdTCPServer, IdRemoteCMDServer,
   IdRexecServer, IdContext, IniFiles, ActnList, Menus, ShellAPI, SyncObjs,
-  PrintMonitor;
+  WinSpool, PrintMonitor;
 
 const
   WM_ICONTRAY = WM_USER + 1;
@@ -198,7 +198,7 @@ implementation
 uses
   Utils, VisualUtils, IdStack, UTimer, Commands, PNGImage, Jpeg, IdCoderMIME,
   IdStreamVCL, IdSocketHandle, SysInfoUtils, ExceptionHandler, UConfigForm,
-  PermUtils;
+  PermUtils, IdException;
 
 {$R *.dfm}
 
@@ -1347,13 +1347,17 @@ begin
   end;
 end;
 
-procedure TLockScreenFrm.PrintNotify(Sender: TOBject; const Params: TPrintNotifyParams);
+procedure TLockScreenFrm.PrintNotify(Sender: TObject; const Params: TPrintNotifyParams);
 var
   ParamsStr: TStringList;
 begin
+  if not ((Params.Status and JOB_STATUS_PRINTING <> 0) or
+     (Params.Status and JOB_STATUS_PRINTED <> 0)) then
+    Exit;
+
   if (Params.PagesPrinted = 0) and (Params.TotalPages = 0) then
     Exit;
-    
+
   ParamsStr := TStringList.Create;
   try
     {0}ParamsStr.Add(GStack.HostName);
@@ -1380,7 +1384,9 @@ begin
     try
       ExecRexecCommand(cmdPrintNotification + Params.CommaText);
     except
-      { Se ignora la excepcion pero se podria "loggear" silenciosamente }
+      on E: Exception do
+       if not (E is EIdSilentException) then
+        HandleException(Self, E, True);
     end;
   finally
     Params.Free;

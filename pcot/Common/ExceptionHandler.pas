@@ -29,7 +29,7 @@ unit ExceptionHandler;
  *  Manejador de errores y excepciones
  *)
 
-{ $Id: ExceptionHandler.pas,v 1.4 2005/05/29 13:56:15 hm Exp $ }
+{ $Id: ExceptionHandler.pas,v 1.1 2005/12/15 20:26:13 ranametal Exp $ }
 
 interface
 
@@ -61,7 +61,8 @@ var
 const
   SLogDateFormat = 'dd/MM/yyyy hh:mm:ss AMPM';
 
-procedure HandleException(Sender: TObject; E: Exception);  
+procedure HandleException(Sender: TObject; E: Exception;
+  const OnlyLog: Boolean = False);
 function ExceptionLogFileName: string;
 procedure CreateExceptionLogFile;
 procedure LogToFile(const S, FileName: string);
@@ -97,7 +98,8 @@ begin
   end;
 end;
 
-procedure HandleException(Sender: TObject; E: Exception);
+procedure HandleException(Sender: TObject; E: Exception;
+  const OnlyLog: Boolean = False);
 var
   CurrentDateTime: TDateTime;
 
@@ -135,7 +137,7 @@ var
 begin
   try
     CurrentDateTime := Now;
-    ShowException := True;
+    ShowException := not OnlyLog;
 
 {   Se usa EPCOTSilentException para ignorar el mensaje de error y solo
     loggear el mensaje al registro. Esto es para errores comunes que lo único
