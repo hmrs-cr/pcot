@@ -1,6 +1,6 @@
 object ServerMainForm: TServerMainForm
-  Left = 50
-  Top = 43
+  Left = -4
+  Top = -4
   Width = 1032
   Height = 746
   Caption = 'HM PCOT Server'
@@ -129,7 +129,7 @@ object ServerMainForm: TServerMainForm
         ImageIndex = 7
         object Splitter2: TSplitter
           Left = 0
-          Top = 372
+          Top = 205
           Width = 824
           Height = 3
           Cursor = crVSplit
@@ -141,7 +141,7 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 50
           Width = 824
-          Height = 322
+          Height = 155
           Align = alClient
           BevelOuter = bvLowered
           Caption = '00:55:22'
@@ -155,7 +155,7 @@ object ServerMainForm: TServerMainForm
           TabOrder = 0
           object StartTimeLbl: TLabel
             Left = 1
-            Top = 277
+            Top = 110
             Width = 822
             Height = 44
             Align = alBottom
@@ -238,9 +238,9 @@ object ServerMainForm: TServerMainForm
         end
         object Panel1: TPanel
           Left = 0
-          Top = 375
+          Top = 208
           Width = 824
-          Height = 224
+          Height = 391
           Align = alBottom
           BevelOuter = bvLowered
           FullRepaint = False
@@ -248,7 +248,7 @@ object ServerMainForm: TServerMainForm
           object Splitter3: TSplitter
             Left = 653
             Top = 14
-            Height = 185
+            Height = 352
             Align = alRight
             AutoSnap = False
             ResizeStyle = rsUpdate
@@ -261,7 +261,7 @@ object ServerMainForm: TServerMainForm
             Width = 822
             Height = 13
             Align = alTop
-            Caption = 'Adicionales:'
+            Caption = 'Ventas:'
             Font.Charset = DEFAULT_CHARSET
             Font.Color = clWindowText
             Font.Height = -11
@@ -284,7 +284,7 @@ object ServerMainForm: TServerMainForm
           end
           object Panel3: TPanel
             Left = 1
-            Top = 199
+            Top = 366
             Width = 822
             Height = 24
             Align = alBottom
@@ -399,7 +399,7 @@ object ServerMainForm: TServerMainForm
             Left = 656
             Top = 14
             Width = 167
-            Height = 185
+            Height = 352
             Align = alRight
             Font.Charset = ANSI_CHARSET
             Font.Color = clWindowText
@@ -411,73 +411,100 @@ object ServerMainForm: TServerMainForm
             TabOrder = 1
             OnExit = Memo1Exit
           end
-          object PageControl1: TPageControl
+          object Panel6: TPanel
             Left = 1
             Top = 14
             Width = 652
-            Height = 185
-            ActivePage = VentasTabSheet
+            Height = 352
             Align = alClient
-            Style = tsFlatButtons
+            BevelOuter = bvNone
+            FullRepaint = False
             TabOrder = 2
-            object VentasTabSheet: TTabSheet
-              Caption = 'Ventas'
-              object VentasDatasetDBGrid: THMDBGrid
+            object Splitter4: TSplitter
+              Left = 0
+              Top = 141
+              Width = 652
+              Height = 3
+              Cursor = crVSplit
+              Align = alBottom
+              AutoSnap = False
+              ResizeStyle = rsUpdate
+              OnMoved = Splitter4Moved
+            end
+            object VentasDatasetDBGrid: THMDBGrid
+              Left = 0
+              Top = 0
+              Width = 652
+              Height = 141
+              Align = alClient
+              DataSource = AdDataSourceTmp
+              PopupMenu = GrindPopupMenu
+              TabOrder = 0
+              TitleFont.Charset = DEFAULT_CHARSET
+              TitleFont.Color = clWindowText
+              TitleFont.Height = -11
+              TitleFont.Name = 'MS Sans Serif'
+              TitleFont.Style = []
+              OnKeyDown = DBGridKeyDown
+              Columns = <
+                item
+                  Expanded = False
+                  FieldName = 'CANTIDAD'
+                  Title.Caption = 'Cantidad'
+                  Width = 73
+                  Visible = True
+                end
+                item
+                  Expanded = False
+                  FieldName = 'DESCRIPCIO'
+                  Title.Caption = 'Descripcion'
+                  Width = 232
+                  Visible = True
+                end
+                item
+                  Expanded = False
+                  FieldName = 'PRECIO'
+                  Title.Caption = 'Precio'
+                  Width = 68
+                  Visible = True
+                end
+                item
+                  Expanded = False
+                  FieldName = 'Total'
+                  Width = 69
+                  Visible = True
+                end>
+            end
+            object Panel7: TPanel
+              Left = 0
+              Top = 144
+              Width = 652
+              Height = 208
+              Align = alBottom
+              BevelOuter = bvNone
+              FullRepaint = False
+              TabOrder = 1
+              object Label11: TLabel
                 Left = 0
                 Top = 0
-                Width = 644
-                Height = 154
-                Align = alClient
-                DataSource = AdDataSourceTmp
-                PopupMenu = GrindPopupMenu
-                TabOrder = 0
-                TitleFont.Charset = DEFAULT_CHARSET
-                TitleFont.Color = clWindowText
-                TitleFont.Height = -11
-                TitleFont.Name = 'MS Sans Serif'
-                TitleFont.Style = []
-                OnKeyDown = DBGridKeyDown
-                Columns = <
-                  item
-                    Expanded = False
-                    FieldName = 'CANTIDAD'
-                    Title.Caption = 'Cantidad'
-                    Width = 73
-                    Visible = True
-                  end
-                  item
-                    Expanded = False
-                    FieldName = 'DESCRIPCIO'
-                    Title.Caption = 'Descripcion'
-                    Width = 232
-                    Visible = True
-                  end
-                  item
-                    Expanded = False
-                    FieldName = 'PRECIO'
-                    Title.Caption = 'Precio'
-                    Width = 68
-                    Visible = True
-                  end
-                  item
-                    Expanded = False
-                    FieldName = 'Total'
-                    Width = 69
-                    Visible = True
-                  end>
+                Width = 652
+                Height = 13
+                Align = alTop
+                Caption = 'Impresiones:'
+                Font.Charset = DEFAULT_CHARSET
+                Font.Color = clWindowText
+                Font.Height = -11
+                Font.Name = 'MS Sans Serif'
+                Font.Style = [fsBold]
+                ParentFont = False
               end
-            end
-            object PrintsTabSheet: TTabSheet
-              Caption = 'Impresiones'
-              ImageIndex = 1
               object PrintsDBGrid: THMDBGrid
                 Left = 0
-                Top = 0
-                Width = 644
-                Height = 133
+                Top = 13
+                Width = 652
+                Height = 176
                 Align = alClient
                 DataSource = dsPrintsDataSet
-                PopupMenu = GrindPopupMenu
                 TabOrder = 0
                 TitleFont.Charset = DEFAULT_CHARSET
                 TitleFont.Color = clWindowText
@@ -490,13 +517,13 @@ object ServerMainForm: TServerMainForm
                     Expanded = False
                     FieldName = 'Fecha'
                     ReadOnly = True
-                    Width = 94
+                    Width = 85
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'Impresora'
-                    Width = 146
+                    Width = 142
                     Visible = True
                   end
                   item
@@ -504,7 +531,7 @@ object ServerMainForm: TServerMainForm
                     FieldName = 'DOCUMENTO'
                     ReadOnly = True
                     Title.Caption = 'Documento'
-                    Width = 152
+                    Width = 140
                     Visible = True
                   end
                   item
@@ -529,27 +556,22 @@ object ServerMainForm: TServerMainForm
                     Visible = True
                   end>
               end
-              object Panel6: TPanel
+              object Panel8: TPanel
                 Left = 0
-                Top = 133
-                Width = 644
-                Height = 21
+                Top = 189
+                Width = 652
+                Height = 19
                 Align = alBottom
                 BevelOuter = bvNone
+                FullRepaint = False
                 TabOrder = 1
-                object Bevel3: TBevel
-                  Left = 0
-                  Top = -29
-                  Width = 644
-                  Height = 50
-                  Align = alBottom
-                end
                 object Label2: TLabel
-                  Left = 2
-                  Top = 3
-                  Width = 82
+                  Left = 8
+                  Top = 4
+                  Width = 86
                   Height = 13
-                  Caption = 'Total p'#225'ginas:'
+                  Align = alCustom
+                  Caption = 'Total p'#225'ginas: '
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = clWindowText
                   Font.Height = -11
@@ -558,10 +580,11 @@ object ServerMainForm: TServerMainForm
                   ParentFont = False
                 end
                 object TotalPaginasLbl: TLabel
-                  Left = 88
-                  Top = 3
+                  Left = 95
+                  Top = 4
                   Width = 8
                   Height = 13
+                  Align = alCustom
                   Caption = '0'
                   Font.Charset = DEFAULT_CHARSET
                   Font.Color = clMaroon
@@ -723,7 +746,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.606494317130000000
+              Date = 38481.725374872690000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -739,7 +762,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.606494317130000000
+              Date = 38481.725374872690000000
               OnDateChange = UpdateDataSetFiltered
             end
           end

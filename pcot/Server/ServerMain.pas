@@ -3,7 +3,7 @@ unit ServerMain;
  *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
  *
  *******************************************************************************
- *   Copyright (c) 2004-2006  Hector Mauricio Rodríguez Segura
+ *   Copyright (c) 2004-2007  Hector Mauricio Rodríguez Segura
  *   ranametal at users dot sourceforge dot net
  *
  *   This software is provided 'as-is', without any express or implied warranty.
@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.57 2007/09/24 19:17:41 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.59 2007/09/25 20:18:02 ranametal Exp $ }
 
 interface
 
@@ -196,11 +196,6 @@ type
     Label10: TLabel;
     TiempoTotalLbl: TLabel;
     Memo1: TMemo;
-    PageControl1: TPageControl;
-    VentasTabSheet: TTabSheet;
-    VentasDatasetDBGrid: THMDBGrid;
-    PrintsTabSheet: TTabSheet;
-    PrintsDBGrid: THMDBGrid;
     ScreenShotTabSheet: TTabSheet;
     ScreenShotScrollBox: TScrollBox;
     ScreenShotImage: TImage;
@@ -242,9 +237,14 @@ type
     Button1: TButton;
     PrintsDataSetImpresora: TStringField;
     Panel6: TPanel;
+    VentasDatasetDBGrid: THMDBGrid;
+    Splitter4: TSplitter;
+    Panel7: TPanel;
+    PrintsDBGrid: THMDBGrid;
+    Panel8: TPanel;
     Label2: TLabel;
     TotalPaginasLbl: TLabel;
-    Bevel3: TBevel;
+    Label11: TLabel;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -324,6 +324,7 @@ type
     procedure PrintsDataSetCalcFields(DataSet: TDataSet);
     procedure UpdateSSBtnClick(Sender: TObject);
     procedure PrintsDataSetAfterPost(DataSet: TDataSet);
+    procedure Splitter4Moved(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -692,6 +693,7 @@ begin
     WindowState := TWindowState(UIConfig.ReadInteger('Status', 'WindowState', Ord(WindowState)));
 
     Memo1.Width := UIConfig.ReadInteger('Status', 'NotesWidth', Memo1.Width);
+    PrintsDBGrid.Height := UIConfig.ReadInteger('Status', 'PrintsDBGrid.Height', PrintsDBGrid.Height);
     Panel1.Height := UIConfig.ReadInteger('Status', 'AddPanelHeight',Panel1.Height);
     //Label1.Left := Panel1.Width - Memo1.Width;
     Splitter3Moved(nil);
@@ -726,15 +728,15 @@ begin
   end;
 
   PrintMonitorDisabled := Config.ReadBool('Config', 'PrintMonitorDisabled', True);
-  PrintsTabSheet.TabVisible :=  not PrintMonitorDisabled;
-  VentasTabSheet.TabVisible := PrintsTabSheet.TabVisible;
-  PageControl1.ActivePage := VentasTabSheet;
-  TotalPrintsCapLbl.Visible := PrintsTabSheet.TabVisible;
-  TotalPrintsLbl.Visible := TotalPrintsCapLbl.Visible;
+  PrintsDBGrid.Visible :=  not PrintMonitorDisabled;
+  Splitter4.Visible := PrintsDBGrid.Visible;
+  Panel7.Visible := PrintsDBGrid.Visible;
+  TotalPrintsCapLbl.Visible := PrintsDBGrid.Visible;
+  TotalPrintsLbl.Visible := PrintsDBGrid.Visible;
   if not TotalPrintsCapLbl.Visible then
   begin
     TotalCapLbl.Left := TotalPrintsCapLbl.Left;
-    TotalLbl.Left := TotalCapLbl.Left + 50;
+    TotalLbl.Left := TotalCapLbl.Left + 52;
   end;
   StartMonitoringPrinters;
 end;
@@ -743,6 +745,7 @@ procedure TServerMainForm.FormDestroy(Sender: TObject);
 begin
   UIConfig.WriteInteger('Status', 'NotesWidth', Memo1.Width);
   UIConfig.WriteInteger('Status', 'AddPanelHeight',Panel1.Height);
+  UIConfig.WriteInteger('Status', 'PrintsDBGrid.Height', PrintsDBGrid.Height);
 
   UIConfig.WriteInteger('Status', 'ListView.Width', IconViewPanel.Width);
   UIConfig.WriteBool('Status', 'StatusBar.Visible', StatusBar.Visible);
@@ -2525,6 +2528,11 @@ begin
   DataSetChangeUpdateLabels(DataSet);
 end;
 
+
+procedure TServerMainForm.Splitter4Moved(Sender: TObject);
+begin
+  TotalPaginasLbl.Top := Label2.Top;
+end;
 
 end.
 
