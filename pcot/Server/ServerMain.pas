@@ -392,9 +392,7 @@ var
   DebugMode: Boolean;
 
 const
-  sRecordTableName = 'record.dbf';
-  sRecordOtrTableName =  'recordventas.dbf';
-  sAdditionalTableName = 'additional.dbf';
+  sVentasTableName = 'ventas.dbf';
   sPrintsTableName = 'prints.dbf'; 
 
 procedure OpenDataSet(DataSetObject: TDBF; const SubPath, FileName: string);
@@ -495,15 +493,23 @@ begin
 end;
 
 function TryPackDataSet(DataSet: TDBF): Boolean;
+var
+  SaveActive, SaveExclusive: Boolean;
 begin
   Result := True;
   try
-    DataSet.Close;
-    DataSet.Exclusive := True;
-    DataSet.Open;
-    DataSet.PackTable;
-    DataSet.Close;
-    DataSet.Exclusive := False;
+    SaveActive := DataSet.Active;
+    SaveExclusive := DataSet.Exclusive;
+    try
+      DataSet.Close;
+      DataSet.Exclusive := True;
+      DataSet.Open;
+      DataSet.PackTable;
+      DataSet.Close;
+    finally
+      DataSet.Exclusive := SaveExclusive;
+      DataSet.Active := SaveActive;
+    end;
   except
     Result := False;
   end;
@@ -850,7 +856,7 @@ begin
     if PageControl.ActivePage = InfoTabSheet then
       ;
 
-    OpenDataSet(VentasDataSet, CurrentClient.GetFullNameLab(PathDelim), sAdditionalTableName);
+    OpenDataSet(VentasDataSet, CurrentClient.GetFullNameLab(PathDelim), sVentasTableName);
     OpenDataSet(PrintsDataSet, CurrentClient.GetFullNameLab(PathDelim), sPrintsTableName);
     try
       if FileExists(CurrentNotesFileName) then
@@ -1045,8 +1051,46 @@ procedure TServerMainForm.ListViewDragDrop(Sender, Source: TObject; X,
 var
   Item: TListItem;
   Client1, Client2: TClient;
-  DataSet1, Dataset2: TDbf;
-  C: Integer;
+
+  procedure TransalateDataSets(const DatasetName: string);
+  var
+    C: Integer;
+    DataSet1, Dataset2: TDbf;
+  begin
+    DataSet1 := TDbf.Create(Self);
+    DataSet2 := TDbf.Create(Self);
+    try
+      OpenDataSet(DataSet2, Client2.GetFullNameLab(PathDelim), DatasetName);
+      if DataSet2.RecordCount > 0 then
+      begin
+        OpenDataSet(DataSet1, Client1.GetFullNameLab(PathDelim), DatasetName);
+        DataSet1.DisableControls;
+        DataSet1.EmptyTable;
+        TryPackDataSet(DataSet1);
+        DataSet2.DisableControls;
+        DataSet2.First;
+        try
+          while not DataSet2.Eof do
+          begin
+            DataSet1.Append;
+            for C := 0 to DataSet1.Fields.Count - 1 do
+              DataSet1.Fields[C] := DataSet2.Fields[C];
+            DataSet1.Post;
+            DataSet2.Next;
+          end;
+           DataSet2.EmptyTable;
+           TryPackDataSet(DataSet2);
+        finally
+          DataSet2.EnableControls;
+          DataSet1.EnableControls;
+        end;
+      end;
+    finally
+      DataSet2.Free;
+      DataSet1.Free;
+    end;
+  end;
+
 begin
   if (Sender = ActiveLab.ListView) and (Source = ActiveLab.ListView) and (ActiveLab.ListView.SelCount = 1) then
   begin
@@ -1058,42 +1102,16 @@ begin
       if Client1.Status in [csVacant, csDisabled] then
       begin
         Client1.TranslateData(Client2);
+        { TODO : Revisar por que PUTAS??!!!!! el archivo de notas no se traslada }
         DeleteFile(GetNotesFileName(Client1.HostName));
-        CopyFile(CurrentNotesFileName, GetNotesFileName(Client1.HostName), False);
-        DeleteFile(CurrentNotesFileName);
+        CopyFile(GetNotesFileName(Client2.HostName), GetNotesFileName(Client1.HostName), False);
+        DeleteFile(GetNotesFileName(Client2.HostName));
         try
-          DataSet1 := TDbf.Create(Self);
-          DataSet2 := TDbf.Create(Self);
-          OpenDataSet(DataSet2, Client2.GetFullNameLab(PathDelim), sAdditionalTableName);
-          if Dataset2.RecordCount > 0 then
-          begin
-            OpenDataSet(DataSet1, Client1.GetFullNameLab(PathDelim), sAdditionalTableName);
-            DataSet1.DisableControls;
-            DataSet1.EmptyTable;
-            TryPackDataSet(DataSet1);
-            DataSet2.DisableControls;
-            DataSet2.First;
-            try
-              while not DataSet2.Eof do
-              begin
-                DataSet1.Append;
-                for C := 0 to DataSet1.Fields.Count - 1 do
-                  DataSet1.Fields[C] := DataSet2.Fields[C];
-                DataSet1.Post;
-                DataSet2.Next;
-              end;
-               DataSet2.EmptyTable;
-               TryPackDataSet(DataSet2);
-            finally
-              DataSet2.EnableControls;
-              DataSet1.EnableControls;
-            end;
-          end;
-          DataSet1.Free;
-          DataSet2.Free;
+          TransalateDataSets(sVentasTableName);
+          TransalateDataSets(sPrintsTableName);
         except
           Application.HandleException(Self);
-        end;
+        end;                             
       end;
     end;
     ActiveLab.ListView.Selected := nil;
@@ -2449,7 +2467,7 @@ begin
           PrintersMonitor.OnPrintNotify := PrintNotifyLocal;
           for C := 0 to Count - 1 do
             if PrinterExists(Strings[C]) then
-              PrintersMonitor.StartMonitorPrinter(Strings[C]);
+              PrintersMonitor.StartMonitorPrinter(Strings[C], PRINTER_CHANGE_DELETE_JOB);
         end;
       finally
         Free;
@@ -2479,16 +2497,12 @@ var
   Client: TClient;
   PMachineName: PChar;
 begin
-  if (Params.Status and JOB_STATUS_PRINTING <> 0) or
-     (Params.Status and JOB_STATUS_PRINTED <> 0) then
-  begin
-    PMachineName := PChar(Params.MachineName);
-    while PMachineName^ = '\' do
-      Inc(PMachineName);
-    Client := FindHostName(PMachineName);
-    if (Client <> nil) and ((Params.PagesPrinted > 0) or (Params.TotalPages > 0)) then
-      Client.NotifyPrint(PrintNotifyParamsToClientPrintNotifyParams(Params));
-  end;
+  PMachineName := PChar(Params.MachineName);
+  while PMachineName^ = '\' do
+    Inc(PMachineName);
+  Client := FindHostName(PMachineName);
+  if (Client <> nil) and ((Params.PagesPrinted > 0) or (Params.TotalPages > 0)) then
+    Client.NotifyPrint(PrintNotifyParamsToClientPrintNotifyParams(Params));
 end;
 
 procedure TServerMainForm.UpdateTotalLabelValues;

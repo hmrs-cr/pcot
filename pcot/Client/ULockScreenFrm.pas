@@ -1343,7 +1343,7 @@ begin
           FPrintersMonitor.OnPrintNotify := PrintNotify;
           for C := 0 to Count - 1 do
             if PrinterExists(Strings[C]) then
-              FPrintersMonitor.StartMonitorPrinter(Strings[C]);
+              FPrintersMonitor.StartMonitorPrinter(Strings[C], PRINTER_CHANGE_DELETE_JOB);
         end;
       finally
         Free;
@@ -1358,10 +1358,6 @@ procedure TLockScreenFrm.PrintNotify(Sender: TObject; const Params: TPrintNotify
 var
   ParamsStr: TStringList;
 begin
-  if not ((Params.Status and JOB_STATUS_PRINTING <> 0) or
-     (Params.Status and JOB_STATUS_PRINTED <> 0)) then
-    Exit;
-
   if (Params.PagesPrinted = 0) and (Params.TotalPages = 0) then
     Exit;
 

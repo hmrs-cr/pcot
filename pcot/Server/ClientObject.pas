@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.22 2007/09/22 01:23:18 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.23 2007/09/24 19:17:41 ranametal Exp $ }
 
 interface
 
@@ -252,8 +252,9 @@ begin
   for C := 0 to ClientList.Count - 1 do
   begin
     Result := TClient(ClientList[C]);
-    if SameText(Result.HostName, Host) then
-      Exit;
+    if SameText(Result.HostName, Host) or
+      (GStack.IsIP(Host) and SameText(Result.FIPAddress, Host))then
+        Exit;
   end;
   Result := nil;
 end;
@@ -385,6 +386,7 @@ begin
   if FPreConfigIPAddress <> '' then
   begin
     Result := FPreConfigIPAddress;
+    FIPAddress := FPreConfigIPAddress;
     Exit;
   end;
 

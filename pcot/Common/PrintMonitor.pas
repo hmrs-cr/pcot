@@ -1,4 +1,33 @@
 unit PrintMonitor;
+{ *******************************************************************************
+ *   Copyright (c) 2004-2007  Hector Mauricio Rodríguez Segura
+ *   ranametal at users dot sourceforge dot net
+ *
+ *   This software is provided 'as-is', without any express or implied warranty.
+ *   In no event will the authors be held liable for any damages arising from the
+ *   use of this software.
+ *
+ *   Permission is granted to anyone to use this software for any purpose,
+ *   including commercial applications, and to alter it and redistribute it
+ *   freely, subject to the following restrictions:
+ *
+ *   1. The origin of this software must not be misrepresented; you must not claim
+ *      that you wrote the original software. If you use this software in a product,
+ *      an acknowledgment in the product documentation would be appreciated but
+ *      is not required.
+ *
+ *   2. Altered source versions must be plainly marked as such, and must not be
+ *      misrepresented as being the original software.
+ *
+ *  3. This notice may not be removed or altered from any source distribution.
+ *
+ ********************************************************************************
+ *
+ *  Un objeto que lanza un evento cada vez que un cambio en la cola de impresion
+ *  ocurre.
+ *)
+
+{ $Id: ExceptionHandler.pas,v 1.2 2007/09/25 19:37:37 ranametal Exp $ }
 
 interface
 uses
@@ -26,6 +55,7 @@ type
     Submitted: TDateTime;
     Time: DWORD;
     PagesPrinted: DWORD;
+    ChangeFlags: DWORD;    
   end;
 
 
@@ -35,11 +65,11 @@ type
   TPrinterMonitorThread = class(TThread)
   private
     // Uso interno 
-    //FPrinterName_: string;
     FParams: TPrintNotifyParams;
     // Propiedades
     FPrinterName: string;
     FPrinterChange: Cardinal;
+    FPrinterChangeNext: Cardinal;
     FOnPrintNotify: TPrintNotifyEvent;
   protected
     procedure Execute; override;
@@ -72,7 +102,8 @@ type
     destructor Destroy; override;
 
     function IsPrinterMonitored(const PrinterName: string): Boolean;
-    procedure StartMonitorPrinter(const PrinterName: string);
+    procedure StartMonitorPrinter(const PrinterName: string;
+      const ChangesToMonitor: Cardinal = PRINTER_CHANGE_ALL);
     procedure EndMonitorPrinter(const PrinterName: string);
   end;
 
@@ -130,6 +161,8 @@ var
 
 function PrinterExists(const PrinterName: string): Boolean;
 implementation
+uses
+  ExceptionHandler;
 
 function PrinterExists(const PrinterName: string): Boolean;
 begin
@@ -143,6 +176,7 @@ constructor TPrinterMonitorThread.CreateWithPrinter(const APrinterName: string;
 begin
   FPrinterName := APrinterName;
   FPrinterChange := APrinterChange;
+  FPrinterChangeNext := APrinterChange;
   inherited Create(False);
 end;
 
@@ -156,9 +190,11 @@ end;
 procedure TPrinterMonitorThread.DoOnPrintNotify;
 begin
   if Assigned(FOnPrintNotify) then
+  begin
     FOnPrintNotify(Self, FParams);
+  end;
 end;
-
+                   
 procedure TPrinterMonitorThread.Execute;
 var
   hNotify, hPrinter: Cardinal;
@@ -177,13 +213,10 @@ begin
 
     while hNotify <> INVALID_HANDLE_VALUE do
     begin
-      if Terminated then
-        Exit;
-
       if WaitForSingleObject(hNotify, INFINITE) = WAIT_OBJECT_0 then
       begin
         try
-          if not FindNextPrinterChangeNotification(hNotify, FPrinterChange,
+          if not FindNextPrinterChangeNotification(hNotify, FPrinterChangeNext,
             @NotificationOptions, P) then
               RaiseLastOSError;
 
@@ -193,16 +226,14 @@ begin
             Oldflags := NotificationOptions.Flags;
             NotificationOptions.Flags := PRINTER_NOTIFY_OPTIONS_REFRESH;
             FreePrinterNotifyInfo(P);
-            FindNextPrinterChangeNotification(hNotify, FPrinterChange, @NotificationOptions, P);
+            FindNextPrinterChangeNotification(hNotify, FPrinterChangeNext, @NotificationOptions, P);
             //PNotifyInfo := P;
             NotificationOptions.Flags := OldFlags;
           end;
 
+          FParams.ChangeFlags := FPrinterChangeNext;
           for C := 0 to PNotifyInfo.Count - 1 do
           begin
-            if Terminated then
-              Exit;
-
             if (PNotifyInfo.aData[C].wType = JOB_NOTIFY_TYPE) then
               case PNotifyInfo.aData[C].field of
                 JOB_NOTIFY_FIELD_STATUS:
@@ -311,14 +342,19 @@ begin
              end else
              if (PNotifyInfo.aData[C].wType = PRINTER_NOTIFY_TYPE) then
              begin
-
+               { Por ahora nada }
              end;
           end;
-          Synchronize(DoOnPrintNotify);
+          // Se notifica unicamente el cambio solicitado
+          if (FPrinterChangeNext and FPrinterChange) <> 0 then
+            Synchronize(DoOnPrintNotify);
         finally
           FreePrinterNotifyInfo(P);
         end;
       end;
+      // Se termina la monitorizacion si asi fue solisitado
+      if Terminated then
+        Exit;
     end;
   finally
     FindClosePrinterChangeNotification(hNotify);
@@ -396,11 +432,12 @@ begin
   end;
 end;
 
-procedure TPrintersMonitor.StartMonitorPrinter(const PrinterName: string);
+procedure TPrintersMonitor.StartMonitorPrinter(const PrinterName: string;
+  const ChangesToMonitor: Cardinal = PRINTER_CHANGE_ALL);
 var
   Thread: TPrinterMonitorThread;
-begin
-  Thread := TPrinterMonitorThread.CreateWithPrinter(PrinterName, PRINTER_CHANGE_JOB);
+begin                    
+  Thread := TPrinterMonitorThread.CreateWithPrinter(PrinterName, ChangesToMonitor);
   Thread.OnPrintNotify := PrintNotify;
   AddThreadToList(Thread);
 end;
