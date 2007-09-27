@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.59 2007/09/25 20:18:02 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.61 2007/09/26 19:16:59 ranametal Exp $ }
 
 interface
 
@@ -2516,6 +2516,7 @@ begin
   TotalVentasLbl.Caption := FormatCurr(Ventas);
   TotalPrintsLbl.Caption := FormatCurr(Impresiones);
   TotalLbl.Caption := FormatCurr(Tiempo + Ventas + Impresiones);
+  TotalPaginasLbl.Caption := IntToStr(Trunc(Modulo.SumarCampo(PrintsDataSetPAGINAS)));
 end;
 
 function TServerMainForm.CalcularTotalImpresiones: Double;
@@ -2538,7 +2539,7 @@ end;
 
 procedure TServerMainForm.PrintsDataSetAfterPost(DataSet: TDataSet);
 begin
-  TotalPaginasLbl.Caption := IntToStr(Trunc(Modulo.SumarCampo(PrintsDataSetPAGINAS)));
+
   DataSetChangeUpdateLabels(DataSet);
 end;
 

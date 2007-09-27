@@ -27,7 +27,7 @@ unit PrintMonitor;
  *  ocurre.
  *)
 
-{ $Id: ExceptionHandler.pas,v 1.2 2007/09/25 19:37:37 ranametal Exp $ }
+{ $Id$ }
 
 interface
 uses
@@ -39,25 +39,20 @@ type
     PrinterName: string;
     MachineName: string;
     UserName: string;
+    Parametres: string;
     Document: string;
-    NotifyName: string;
-    Datatype: string;
-    PrintProcessor: string;
-    Parameters: string;
-    DriverName: string;
-    StatusStr: string;
     Status: DWORD;
-    Priority: DWORD;
-    Position: DWORD;
-    StartTime: DWORD;
-    UntilTime: DWORD;
-    TotalPages: DWORD;
     Submitted: TDateTime;
-    Time: DWORD;
     PagesPrinted: DWORD;
-    ChangeFlags: DWORD;    
+    TotalPages: DWORD;
+    ChangeFlags: DWORD;
   end;
 
+  { Record to Class "wrapper" }
+  TPrintJob = class(TObject)
+  public
+    Params: TPrintNotifyParams;
+  end;
 
   TPrintNotifyEvent = procedure(Sender: TObject;
     const Params: TPrintNotifyParams) of object;
@@ -71,6 +66,10 @@ type
     FPrinterChange: Cardinal;
     FPrinterChangeNext: Cardinal;
     FOnPrintNotify: TPrintNotifyEvent;
+    FJobList: TList;
+    function FindJob(JobId: Cardinal): TPrintJob;
+    function NewJob(Id: Cardinal): TPrintJob;
+    procedure RemoveJob(Job: TPrintJob);
   protected
     procedure Execute; override;
     procedure DoOnPrintNotify;
@@ -83,7 +82,6 @@ type
       const APrinterChange: Cardinal);
     destructor Destroy; override;
   end;
-
 
   TPrintersMonitor = class(TObject)
   private
@@ -102,14 +100,13 @@ type
     destructor Destroy; override;
 
     function IsPrinterMonitored(const PrinterName: string): Boolean;
-    procedure StartMonitorPrinter(const PrinterName: string;
-      const ChangesToMonitor: Cardinal = PRINTER_CHANGE_ALL);
+    procedure StartMonitorPrinter(const PrinterName: string);
     procedure EndMonitorPrinter(const PrinterName: string);
   end;
 
 var
   // initialised variables ... needed
-  JobFields: array[0..8] of WORD =
+  JobFields: array[0..7] of WORD =
   (
     JOB_NOTIFY_FIELD_PRINTER_NAME,
     JOB_NOTIFY_FIELD_MACHINE_NAME,
@@ -118,21 +115,10 @@ var
     JOB_NOTIFY_FIELD_USER_NAME, // Name of Documents owner
     JOB_NOTIFY_FIELD_TOTAL_PAGES, // Total pages in the job
     JOB_NOTIFY_FIELD_PAGES_PRINTED, // # of pages of the job that have printed
-    JOB_NOTIFY_FIELD_SUBMITTED, // The time and date job was submitted
-    JOB_NOTIFY_FIELD_TIME
+    JOB_NOTIFY_FIELD_SUBMITTED // The time and date job was submitted
     );
 
-  PrinterFields: array[0..4] of WORD =
-  (
-    PRINTER_NOTIFY_FIELD_STATUS, // Status bits of printer queue
-    PRINTER_NOTIFY_FIELD_CJOBS, // # of jobs in printer queue
-    PRINTER_NOTIFY_FIELD_PRINTER_NAME, // Name of the printer queue
-    PRINTER_NOTIFY_FIELD_SERVER_NAME, // Name of the server when the queue is remote
-    PRINTER_NOTIFY_FIELD_SHARE_NAME // The queue's sharename
-    );
-
-  Notifications: array[0..1] of PRINTER_NOTIFY_OPTIONS_TYPE =
-  (
+  Notifications: PRINTER_NOTIFY_OPTIONS_TYPE =
     (
     wType: JOB_NOTIFY_TYPE;
     Reserved0: 0;
@@ -140,23 +126,14 @@ var
     Reserved2: 0;
     Count: sizeof(JobFields) div sizeof(JobFields[0]);
     pFields: @JobFields[0];
-    ),
-    (
-    wType: PRINTER_NOTIFY_TYPE;
-    Reserved0: 0;
-    Reserved1: 0;
-    Reserved2: 0;
-    Count: sizeof(PrinterFields) div sizeof(PrinterFields[0]);
-    pFields: @PrinterFields[0];
-    )
     );
 
   NotificationOptions: PRINTER_NOTIFY_OPTIONS =
   (
     Version: 2;
     Flags: PRINTER_NOTIFY_OPTIONS_REFRESH;
-    Count: 2;
-    pTypes: @Notifications[0];
+    Count: 1;
+    pTypes: @Notifications;
     );
 
 function PrinterExists(const PrinterName: string): Boolean;
@@ -184,6 +161,8 @@ destructor TPrinterMonitorThread.Destroy;
 begin
   Terminate;
   TerminateThread(Handle, 0);
+  while FJobList <> nil do
+    RemoveJob(FJobList[0]);
   inherited Destroy;
 end;
 
@@ -202,6 +181,58 @@ var
   P: Pointer;
   PNotifyInfo: PPRINTERNOTIFYINFO;
   C: Integer;
+  Job: TPrintJob;
+  JobCanceled: Boolean;
+
+  procedure UpdateJobFields;
+  var
+    C: Integer;
+    Job: TPrintJob;
+  begin
+    for C := 0 to PNotifyInfo.Count - 1 do
+    begin
+       Job := FindJob(PNotifyInfo.aData[C].Id);
+       if Job = nil then
+         Job := NewJob(PNotifyInfo.aData[C].Id);
+
+        case PNotifyInfo.aData[C].field of
+          JOB_NOTIFY_FIELD_STATUS:
+            begin
+              Job.Params.Status := PNotifyInfo.aData[C].NotifyData.adwData[0];
+            end;
+          JOB_NOTIFY_FIELD_MACHINE_NAME:
+            begin
+              Job.Params.MachineName := PChar(PNotifyInfo.aData[C].NotifyData.Data.pbuf);
+            end;
+          JOB_NOTIFY_FIELD_PRINTER_NAME:
+            begin
+              Job.Params.PrinterName := PChar(PNotifyInfo.aData[C].NotifyData.Data.pbuf);
+            end;
+          JOB_NOTIFY_FIELD_DOCUMENT:
+            begin
+              Job.Params.Document := PChar(PNotifyInfo.aData[C].NotifyData.Data.pbuf);
+            end;
+          JOB_NOTIFY_FIELD_USER_NAME:
+            begin
+              Job.Params.UserName := PChar(PNotifyInfo.aData[C].NotifyData.Data.pbuf);
+            end;
+          JOB_NOTIFY_FIELD_PAGES_PRINTED:
+            begin
+              Job.Params.PagesPrinted := PNotifyInfo.aData[C].NotifyData.adwData[0];
+            end;
+          JOB_NOTIFY_FIELD_TOTAL_PAGES:
+            begin
+              Job.Params.TotalPages := PNotifyInfo.aData[C].NotifyData.adwData[0];
+            end;
+          JOB_NOTIFY_FIELD_SUBMITTED:
+            begin
+              Job.Params.Submitted :=
+                SystemTimeToDateTime(SYSTEMTIME(PNotifyInfo.aData[C].NotifyData.Data.pbuf^));
+            end;
+       end;
+    end;
+  end;
+
 begin
   if not OpenPrinter(PChar(FPrinterName), hPrinter, nil) then
     RaiseLastOSError;
@@ -231,123 +262,33 @@ begin
             NotificationOptions.Flags := OldFlags;
           end;
 
-          FParams.ChangeFlags := FPrinterChangeNext;
-          for C := 0 to PNotifyInfo.Count - 1 do
+          if (FPrinterChangeNext and PRINTER_CHANGE_DELETE_JOB) <> 0 then
           begin
-            if (PNotifyInfo.aData[C].wType = JOB_NOTIFY_TYPE) then
-              case PNotifyInfo.aData[C].field of
-                JOB_NOTIFY_FIELD_STATUS:
-                  begin
-                    FParams.Status := PNotifyInfo.aData[C].NotifyData.adwData[0];
-                    FParams.JobId := PNotifyInfo.aData[C].Id;
-                  end;
-                JOB_NOTIFY_FIELD_MACHINE_NAME:
-                  begin
-                    FParams.MachineName := PChar(PNotifyInfo.aData[C].NotifyData.Data.pbuf);
-                  end;
-                JOB_NOTIFY_FIELD_PRINTER_NAME:
-                  begin
-                    FParams.PrinterName := PChar(PNotifyInfo.aData[C].NotifyData.Data.pbuf);
-                  end;
-                JOB_NOTIFY_FIELD_DOCUMENT:
-                  begin
-                    FParams.Document := PChar(PNotifyInfo.aData[C].NotifyData.Data.pbuf);
-                  end;
-                JOB_NOTIFY_FIELD_USER_NAME:
-                  begin
-                    FParams.UserName := PChar(PNotifyInfo.aData[C].NotifyData.Data.pbuf);
-                  end;
-                JOB_NOTIFY_FIELD_PAGES_PRINTED:
-                  begin
-                    FParams.PagesPrinted := PNotifyInfo.aData[C].NotifyData.adwData[0];
-                  end;
-                JOB_NOTIFY_FIELD_TOTAL_PAGES:
-                  begin
-                    FParams.TotalPages := PNotifyInfo.aData[C].NotifyData.adwData[0];
-                  end;
-                JOB_NOTIFY_FIELD_SUBMITTED:
-                  begin
-                    FParams.Submitted :=
-                      SystemTimeToDateTime(SYSTEMTIME(PNotifyInfo.aData[C].NotifyData.Data.pbuf^));
-                  end;
-                JOB_NOTIFY_FIELD_PORT_NAME:
-                  begin
-                    //PNotifyInfo.aData[C].NotifyData.Data.pbuf
-                  end;
-                JOB_NOTIFY_FIELD_NOTIFY_NAME:
-                  begin
-                    FParams.NotifyName :=
-                      PChar(PNotifyInfo.aData[C].NotifyData.Data.pBuf);
-                  end;
-                JOB_NOTIFY_FIELD_DATATYPE:
-                  begin
-                    //PNotifyInfo.aData[C].NotifyData.Data.pbuf
-                  end;
-                JOB_NOTIFY_FIELD_PRINT_PROCESSOR:
-                  begin
-                    FParams.PrintProcessor := PChar(PNotifyInfo.aData[C].NotifyData.Data.pbuf);
-                  end;
-                JOB_NOTIFY_FIELD_PARAMETERS:
-                  begin
-                    //PNotifyInfo.aData[C].NotifyData.Data.pbuf
-                  end;
-                JOB_NOTIFY_FIELD_DRIVER_NAME:
-                  begin
-                    //PNotifyInfo.aData[C].NotifyData.Data.pbuf
-                  end;
-                JOB_NOTIFY_FIELD_DEVMODE:
-                  begin
-                    { TODO: Hacer Algo aqui }
-                  end;
-                JOB_NOTIFY_FIELD_STATUS_STRING:
-                  begin
-                     //StatusStr := PChar(PNotifyInfo.aData[C].NotifyData.Data.pbuf)
-                  end;
-                JOB_NOTIFY_FIELD_SECURITY_DESCRIPTOR:
-                  begin
-                    { TODO: Hacer algo aqui }
-                  end;
-                JOB_NOTIFY_FIELD_PRIORITY:
-                  begin
-                    //PNotifyInfo.aData[C].NotifyData.adwData[0]
-                  end;
-                JOB_NOTIFY_FIELD_POSITION:
-                  begin
-                    //PNotifyInfo.aData[C].NotifyData.adwData[0]
-                  end;
-                JOB_NOTIFY_FIELD_START_TIME:
-                  begin
-                    //StartTime := PNotifyInfo.aData[C].NotifyData.adwData[0]
-                  end;
-                JOB_NOTIFY_FIELD_UNTIL_TIME:
-                  begin
-                    //StartTime := PNotifyInfo.aData[C].NotifyData.adwData[0]
-                  end;
-                JOB_NOTIFY_FIELD_TIME:
-                  begin
-                    //FTime := PNotifyInfo.aData[C].NotifyData.adwData[0]
-                  end;
-                JOB_NOTIFY_FIELD_TOTAL_BYTES:
-                  begin
-                    { TODO: Hacer algo aqui }
-                   end;
-                JOB_NOTIFY_FIELD_BYTES_PRINTED:
-                  begin
-                    { TODO: Hacer algo aqui }
-                  end;
-              else
-                begin
-                    { TODO: Hacer algo aqui }
-                end;
-             end else
-             if (PNotifyInfo.aData[C].wType = PRINTER_NOTIFY_TYPE) then
-             begin
-               { Por ahora nada }
-             end;
-          end;
-          // Se notifica unicamente el cambio solicitado
-          if (FPrinterChangeNext and FPrinterChange) <> 0 then
+            UpdateJobFields;
+
+            { Cuando un documento se imprime correctamente el trabajo de
+               impresion eliminado es el primero en la cola. Pero si el usuario
+               elimina manualmente un trabajo en una posicion arbitratia de la
+               cola podriamos tener problemas usando este metodo, ya que si por
+               ejemplo el usuario cancela el trabajo en la posición 3 de la
+               cola el trabajo que será eliminado internamente y notificado como
+               impreso correctamente será el primero en la cola }
+
+            { No he encontrado una manera de saber cual fue el trabajo que se
+              canceló manualmente. Solamente me he dado cuenta que al eliminarse
+              un trabajo de la cola ya sea canelado manualamento o impreso
+              correctamente todos los  trabajos en la cola actualizan su valores
+              excepto el trabajo que fue eliminado }
+
+            { TODO: Revisar cuando se elimina un trabajo manualmente en una
+              posicion de la cola que no sea la primera }
+            Job := FJobList[0];
+            FParams := Job.Params;
+            FParams.ChangeFlags := FPrinterChangeNext;
             Synchronize(DoOnPrintNotify);
+            RemoveJob(Job);
+          end else
+            UpdateJobFields;
         finally
           FreePrinterNotifyInfo(P);
         end;
@@ -359,6 +300,37 @@ begin
   finally
     FindClosePrinterChangeNotification(hNotify);
   end;
+end;
+
+function TPrinterMonitorThread.FindJob(JobId: Cardinal): TPrintJob;
+var
+  C: Integer;
+begin
+  if FJobList <> nil then
+    for C := 0 to FJobList.Count - 1 do
+    begin
+      Result := FJobList[C];
+      if Result.Params.JobId = JobId then
+        Exit;
+    end;
+  Result := nil;
+end;
+
+function TPrinterMonitorThread.NewJob(Id: Cardinal): TPrintJob;
+begin
+  Result := TPrintJob.Create;
+  Result.Params.JobId := Id;
+  if FJobList = nil then
+    FJobList := TList.Create;
+  FJobList.Add(Result);
+end;
+
+procedure TPrinterMonitorThread.RemoveJob(Job: TPrintJob);
+begin
+  FJobList.Remove(Job);
+  Job.Free;
+  if FJobList.Count = 0 then
+    FreeAndNil(FJobList);
 end;
 
 { TPrintersMonitor }
@@ -432,12 +404,11 @@ begin
   end;
 end;
 
-procedure TPrintersMonitor.StartMonitorPrinter(const PrinterName: string;
-  const ChangesToMonitor: Cardinal = PRINTER_CHANGE_ALL);
+procedure TPrintersMonitor.StartMonitorPrinter(const PrinterName: string);
 var
   Thread: TPrinterMonitorThread;
 begin                    
-  Thread := TPrinterMonitorThread.CreateWithPrinter(PrinterName, ChangesToMonitor);
+  Thread := TPrinterMonitorThread.CreateWithPrinter(PrinterName, PRINTER_CHANGE_DELETE_JOB);
   Thread.OnPrintNotify := PrintNotify;
   AddThreadToList(Thread);
 end;

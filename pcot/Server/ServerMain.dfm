@@ -746,7 +746,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.725374872690000000
+              Date = 38481.557796932870000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -762,7 +762,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.725374872690000000
+              Date = 38481.557796932870000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
@@ -3035,8 +3035,8 @@ object ServerMainForm: TServerMainForm
         DataType = ftFloat
         Precision = 8
       end>
-    AfterPost = PrintsDataSetAfterPost
-    AfterDelete = PrintsDataSetAfterPost
+    AfterPost = DataSetChangeUpdateLabels
+    AfterDelete = DataSetChangeUpdateLabels
     OnCalcFields = PrintsDataSetCalcFields
     Left = 272
     Top = 224
