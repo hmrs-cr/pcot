@@ -27,7 +27,7 @@ unit PrintMonitor;
  *  ocurre.
  *)
 
-{ $Id$ }
+{ $Id: PrintMonitor.pas,v 1.5 2007/09/27 20:03:59 ranametal Exp $ }
 
 interface
 uses
@@ -41,6 +41,7 @@ type
     UserName: string;
     Parametres: string;
     Document: string;
+    OtrasVaras: string;
     Status: DWORD;
     Submitted: TDateTime;
     PagesPrinted: DWORD;
@@ -173,7 +174,65 @@ begin
     FOnPrintNotify(Self, FParams);
   end;
 end;
-                   
+
+(*// Debe de haber una manera mas eficiente de hacer esto
+// pero ni modo....
+type
+  TCardinalList = class(TObject)
+  private
+    FArray: array of Cardinal;
+    function GetValue(I: Integer): Cardinal;
+    procedure SetValue(Index: Integer; I: Cardinal);
+    function GetCount: Integer;
+  public
+    property Values[Index: Integer]: Cardinal read GetValue write SetValue; default;
+    property Count: Integer read GetCount;
+    function ValueExists(const Value: Cardinal): Boolean;
+    procedure Add(const Value: Cardinal);
+  end;
+
+{ TCardinalList }
+
+procedure TCardinalList.Add(const Value: Cardinal);
+begin
+  if not ValueExists(Value) then
+  begin
+    SetLength(FArray, GetCount + 1);
+    SetValue(GetCount - 1, Value);
+  end;
+end;
+
+function TCardinalList.GetCount: Integer;
+begin
+  Result := Length(FArray);
+end;
+
+function TCardinalList.GetValue(I: Integer): Cardinal;
+begin
+  Result := FArray[I];
+end;
+
+procedure TCardinalList.SetValue(Index: Integer; I: Cardinal);
+begin
+  FArray[Index] := I;
+end;
+
+function TCardinalList.ValueExists(const Value: Cardinal): Boolean;
+var
+  C: Integer;
+begin
+  for C := 0 to Length(FArray) - 1 do
+    if FArray[C] = Value then
+    begin
+      Result := True;
+      Exit;
+    end;
+  Result := False;
+end;*)
+
+
+{ TPrinterMonitorThread }
+
 procedure TPrinterMonitorThread.Execute;
 var
   hNotify, hPrinter: Cardinal;
@@ -266,27 +325,29 @@ begin
           begin
             UpdateJobFields;
 
-            { Cuando un documento se imprime correctamente el trabajo de
-               impresion eliminado es el primero en la cola. Pero si el usuario
-               elimina manualmente un trabajo en una posicion arbitratia de la
-               cola podriamos tener problemas usando este metodo, ya que si por
+            {  Cuando un documento se imprime correctamente el trabajo de
+               impresión eliminado es el primero en la cola. Pero si el usuario
+               elimina manualmente un trabajo en una posición arbitraria de la
+               cola podríamos tener problemas usando este método, ya que si por
                ejemplo el usuario cancela el trabajo en la posición 3 de la
                cola el trabajo que será eliminado internamente y notificado como
                impreso correctamente será el primero en la cola }
 
             { No he encontrado una manera de saber cual fue el trabajo que se
               canceló manualmente. Solamente me he dado cuenta que al eliminarse
-              un trabajo de la cola ya sea canelado manualamento o impreso
+              un trabajo de la cola ya sea canelado manualmente o impreso
               correctamente todos los  trabajos en la cola actualizan su valores
               excepto el trabajo que fue eliminado }
 
+
             { TODO: Revisar cuando se elimina un trabajo manualmente en una
               posicion de la cola que no sea la primera }
-            Job := FJobList[0];
-            FParams := Job.Params;
-            FParams.ChangeFlags := FPrinterChangeNext;
-            Synchronize(DoOnPrintNotify);
-            RemoveJob(Job);
+
+             Job := FJobList[0];
+             FParams := Job.Params;
+             FParams.ChangeFlags := FPrinterChangeNext;
+             Synchronize(DoOnPrintNotify);
+             RemoveJob(Job);
           end else
             UpdateJobFields;
         finally
