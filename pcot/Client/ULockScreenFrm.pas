@@ -1394,12 +1394,11 @@ begin
   try
     {0}ParamsStr.Add(GStack.HostName);
     {1}ParamsStr.Add(IntToStr(Params.JobId));
-    {2}ParamsStr.Add(IntToStr(Params.Status));
-    {3}ParamsStr.Add(Params.PrinterName);
-    {4}ParamsStr.Add(Params.Document);
+    {2}ParamsStr.Add(Params.PrinterName);
+    {3}ParamsStr.Add(Params.Document);
+    {4}ParamsStr.Add(IntToStr(Params.Copies));
     {5}ParamsStr.Add(IntToStr(Params.PagesPrinted));
     {6}ParamsStr.Add(IntToStr(Params.TotalPages));
-    {7}ParamsStr.Add(FloatToStr(Params.Submitted));
     PostMessage(Handle, HM_SEND_PRINTNOTIFY, Integer(ParamsStr), 0);
   except
     ParamsStr.Free;

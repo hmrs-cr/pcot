@@ -245,6 +245,8 @@ type
     Label2: TLabel;
     TotalPaginasLbl: TLabel;
     Label11: TLabel;
+    PrintsDataSetCopias: TSmallintField;
+    PrintsDataSetTotalPaginas: TSmallintField;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -1259,7 +1261,7 @@ begin
     PrintsDataSet.First;
     while not PrintsDataSet.Eof do
     begin
-      if PrintsDataSetPAGINAS.Value > 0 then
+      if PrintsDataSetTotalPaginas.Value > 0 then
       begin
         ExecInsert := True;
 
@@ -1277,10 +1279,11 @@ begin
         if PrintDate = 0 then
           PrintDate := Date;
         
-        TempSQL := TempSQL + Format('(NULL, ''%s'', NULL, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s''),',
+        TempSQL := TempSQL + Format('(NULL, ''%s'', NULL, ''%s'', ''%s'', ''%s'', ''%s'', %d, %d, ''%s''),',
           [CurrentClient.HostName, Date2SQLDate(PrintDate),
             Time2SQLTime(PrintTime),
             PrinterStr, DocumentStr,
+            PrintsDataSetCopias.Value,
             PrintsDataSetPAGINAS.Value,
             MyFloat2Str(PrintsDataSetPRECIO.Value)]);
       end;
@@ -2388,6 +2391,7 @@ var
   Client: TClient;
   Id: Cardinal;
   Paginas: Cardinal;
+  Copias: ShortInt;
 begin
   if PrintMonitorDisabled then
     Exit;
@@ -2402,10 +2406,13 @@ begin
   try
     OpenDataSet(PrintsDataSet, Client.GetFullNameLab(PathDelim), sPrintsTableName);
 
-    Id := Params.JobId; { TODO: Usar los demas campos para tener un Id mas presiso }
+    Id := Params.JobId; 
     Paginas := Params.PagesPrinted;
     if Paginas = 0 then
       Paginas := Params.TotalPages;
+    Copias := Params.Copies;
+    if Copias = 0 then
+      Copias := 1;  
 
     if PrintsDataSet.Locate('Id', Id, []) then
     begin
@@ -2413,6 +2420,7 @@ begin
       PrintsDataSetFECHA.Value := Now;
       PrintsDataSetImpresora.Value := Params.PrinterName;
       PrintsDataSetDOCUMENTO.Value := Params.DocName;
+      PrintsDataSetCopias.Value := Copias;
       PrintsDataSetPAGINAS.Value := Paginas;
       PrintsDataSet.Post;
     end else
@@ -2422,6 +2430,7 @@ begin
       PrintsDataSetFECHA.Value := Now;
       PrintsDataSetImpresora.Value := Params.PrinterName; 
       PrintsDataSetDOCUMENTO.Value := Params.DocName;
+      PrintsDataSetCopias.Value := Copias;
       PrintsDataSetPAGINAS.Value := Paginas;
       PrintsDataSetPRECIO.Value := Config.ReadFloat('PrintPrices', Params.PrinterName, 25);
       PrintsDataSet.Post;
@@ -2437,7 +2446,8 @@ end;
 
 procedure TServerMainForm.PrintsDataSetCalcFields(DataSet: TDataSet);
 begin
-  PrintsDataSetTotal.Value :=  PrintsDataSetPAGINAS.Value * PrintsDataSetPRECIO.Value;
+  PrintsDataSetTotalPaginas.Value := PrintsDataSetPAGINAS.Value * PrintsDataSetCopias.Value;
+  PrintsDataSetTotal.Value :=  PrintsDataSetTotalPaginas.Value * PrintsDataSetPRECIO.Value;
 end;
 
 procedure TServerMainForm.UpdateSSBtnClick(Sender: TObject);
@@ -2467,7 +2477,7 @@ begin
           PrintersMonitor.OnPrintNotify := PrintNotifyLocal;
           for C := 0 to Count - 1 do
             if PrinterExists(Strings[C]) then
-              PrintersMonitor.StartMonitorPrinter(Strings[C], PRINTER_CHANGE_DELETE_JOB);
+              PrintersMonitor.StartMonitorPrinter(Strings[C]);
         end;
       finally
         Free;
@@ -2483,12 +2493,11 @@ function PrintNotifyParamsToClientPrintNotifyParams
 begin
   FillChar(Result, SizeOf(Result), 0);
   Result.JobId := Params.JobId;
-  Result.Status := Params.Status;
   Result.PrinterName := Params.PrinterName;
   Result.DocName := Params.Document;
+  Result.Copies := Params.Copies;
   Result.PagesPrinted := Params.PagesPrinted;
   Result.TotalPages := Params.TotalPages;
-  Result.TimeSubmited := Params.Submitted;
 end;
 
 procedure TServerMainForm.PrintNotifyLocal(Sender: TOBject;
@@ -2516,7 +2525,7 @@ begin
   TotalVentasLbl.Caption := FormatCurr(Ventas);
   TotalPrintsLbl.Caption := FormatCurr(Impresiones);
   TotalLbl.Caption := FormatCurr(Tiempo + Ventas + Impresiones);
-  TotalPaginasLbl.Caption := IntToStr(Trunc(Modulo.SumarCampo(PrintsDataSetPAGINAS)));
+  TotalPaginasLbl.Caption := IntToStr(Trunc(Modulo.SumarCampo(PrintsDataSetTotalPaginas)));
 end;
 
 function TServerMainForm.CalcularTotalImpresiones: Double;

@@ -27,7 +27,7 @@ unit PrintMonitor;
  *  ocurre.
  *)
 
-{ $Id: PrintMonitor.pas,v 1.5 2007/09/27 20:03:59 ranametal Exp $ }
+{ $Id: PrintMonitor.pas,v 1.6 2007/09/28 01:20:19 ranametal Exp $ }
 
 interface
 uses
@@ -41,16 +41,16 @@ type
     UserName: string;
     Parametres: string;
     Document: string;
-    OtrasVaras: string;
-    Status: DWORD;
-    Submitted: TDateTime;
+    Copies: SHORT;
     PagesPrinted: DWORD;
     TotalPages: DWORD;
-    ChangeFlags: DWORD;
   end;
 
   { Record to Class "wrapper" }
   TPrintJob = class(TObject)
+  private
+    // Cuando True el trabajo debe ser eliminado de la cola
+    FMustDelete: Boolean;
   public
     Params: TPrintNotifyParams;
   end;
@@ -105,19 +105,29 @@ type
     procedure EndMonitorPrinter(const PrinterName: string);
   end;
 
+function PrinterExists(const PrinterName: string): Boolean;
+implementation
+uses
+  ExceptionHandler;
+
+function PrinterExists(const PrinterName: string): Boolean;
+begin
+  Result := Printer.Printers.IndexOf(PrinterName) >= 0;
+end;
+
+{ TPrinterMonitorThread }
+
 var
-  // initialised variables ... needed
-  JobFields: array[0..7] of WORD =
-  (
-    JOB_NOTIFY_FIELD_PRINTER_NAME,
+  JobFields: array[0..6] of WORD =
+   (JOB_NOTIFY_FIELD_PRINTER_NAME,
     JOB_NOTIFY_FIELD_MACHINE_NAME,
-    JOB_NOTIFY_FIELD_STATUS, // Status bits
-    JOB_NOTIFY_FIELD_DOCUMENT, // Document Name
-    JOB_NOTIFY_FIELD_USER_NAME, // Name of Documents owner
-    JOB_NOTIFY_FIELD_TOTAL_PAGES, // Total pages in the job
-    JOB_NOTIFY_FIELD_PAGES_PRINTED, // # of pages of the job that have printed
-    JOB_NOTIFY_FIELD_SUBMITTED // The time and date job was submitted
-    );
+    //JOB_NOTIFY_FIELD_STATUS,
+    JOB_NOTIFY_FIELD_DOCUMENT,
+    JOB_NOTIFY_FIELD_USER_NAME,
+    JOB_NOTIFY_FIELD_TOTAL_PAGES,
+    JOB_NOTIFY_FIELD_PAGES_PRINTED,
+    //JOB_NOTIFY_FIELD_SUBMITTED,
+    JOB_NOTIFY_FIELD_DEVMODE);
 
   Notifications: PRINTER_NOTIFY_OPTIONS_TYPE =
     (
@@ -136,18 +146,6 @@ var
     Count: 1;
     pTypes: @Notifications;
     );
-
-function PrinterExists(const PrinterName: string): Boolean;
-implementation
-uses
-  ExceptionHandler;
-
-function PrinterExists(const PrinterName: string): Boolean;
-begin
-  Result := Printer.Printers.IndexOf(PrinterName) >= 0;
-end;
-
-{ TPrinterMonitorThread }
 
 constructor TPrinterMonitorThread.CreateWithPrinter(const APrinterName: string;
   const APrinterChange: Cardinal);
@@ -170,68 +168,8 @@ end;
 procedure TPrinterMonitorThread.DoOnPrintNotify;
 begin
   if Assigned(FOnPrintNotify) then
-  begin
     FOnPrintNotify(Self, FParams);
-  end;
 end;
-
-(*// Debe de haber una manera mas eficiente de hacer esto
-// pero ni modo....
-type
-  TCardinalList = class(TObject)
-  private
-    FArray: array of Cardinal;
-    function GetValue(I: Integer): Cardinal;
-    procedure SetValue(Index: Integer; I: Cardinal);
-    function GetCount: Integer;
-  public
-    property Values[Index: Integer]: Cardinal read GetValue write SetValue; default;
-    property Count: Integer read GetCount;
-    function ValueExists(const Value: Cardinal): Boolean;
-    procedure Add(const Value: Cardinal);
-  end;
-
-{ TCardinalList }
-
-procedure TCardinalList.Add(const Value: Cardinal);
-begin
-  if not ValueExists(Value) then
-  begin
-    SetLength(FArray, GetCount + 1);
-    SetValue(GetCount - 1, Value);
-  end;
-end;
-
-function TCardinalList.GetCount: Integer;
-begin
-  Result := Length(FArray);
-end;
-
-function TCardinalList.GetValue(I: Integer): Cardinal;
-begin
-  Result := FArray[I];
-end;
-
-procedure TCardinalList.SetValue(Index: Integer; I: Cardinal);
-begin
-  FArray[Index] := I;
-end;
-
-function TCardinalList.ValueExists(const Value: Cardinal): Boolean;
-var
-  C: Integer;
-begin
-  for C := 0 to Length(FArray) - 1 do
-    if FArray[C] = Value then
-    begin
-      Result := True;
-      Exit;
-    end;
-  Result := False;
-end;*)
-
-
-{ TPrinterMonitorThread }
 
 procedure TPrinterMonitorThread.Execute;
 var
@@ -241,7 +179,6 @@ var
   PNotifyInfo: PPRINTERNOTIFYINFO;
   C: Integer;
   Job: TPrintJob;
-  JobCanceled: Boolean;
 
   procedure UpdateJobFields;
   var
@@ -254,11 +191,16 @@ var
        if Job = nil then
          Job := NewJob(PNotifyInfo.aData[C].Id);
 
+        { Cuando el cambio incluye PRINTER_CHANGE_DELETE_JOB se actualizan los valores
+          de todos los trabajos de la cola excepto de el o los trabajos que van a ser eliminados
+          de esta manera cambiamos el campo FMustDelete para saber cuales se deben eliminar }
+        Job.FMustDelete := (FPrinterChangeNext and PRINTER_CHANGE_DELETE_JOB) = 0;
+
         case PNotifyInfo.aData[C].field of
-          JOB_NOTIFY_FIELD_STATUS:
+          {JOB_NOTIFY_FIELD_STATUS:
             begin
               Job.Params.Status := PNotifyInfo.aData[C].NotifyData.adwData[0];
-            end;
+            end;}
           JOB_NOTIFY_FIELD_MACHINE_NAME:
             begin
               Job.Params.MachineName := PChar(PNotifyInfo.aData[C].NotifyData.Data.pbuf);
@@ -283,11 +225,16 @@ var
             begin
               Job.Params.TotalPages := PNotifyInfo.aData[C].NotifyData.adwData[0];
             end;
-          JOB_NOTIFY_FIELD_SUBMITTED:
+          {JOB_NOTIFY_FIELD_SUBMITTED:
             begin
               Job.Params.Submitted :=
                 SystemTimeToDateTime(SYSTEMTIME(PNotifyInfo.aData[C].NotifyData.Data.pbuf^));
-            end;
+            end;}
+          JOB_NOTIFY_FIELD_DEVMODE:
+            with PDeviceMode(PNotifyInfo.aData[C].NotifyData.Data.pbuf)^ do
+            begin
+              Job.Params.Copies := dmCopies;
+            end;  
        end;
     end;
   end;
@@ -325,29 +272,19 @@ begin
           begin
             UpdateJobFields;
 
-            {  Cuando un documento se imprime correctamente el trabajo de
-               impresión eliminado es el primero en la cola. Pero si el usuario
-               elimina manualmente un trabajo en una posición arbitraria de la
-               cola podríamos tener problemas usando este método, ya que si por
-               ejemplo el usuario cancela el trabajo en la posición 3 de la
-               cola el trabajo que será eliminado internamente y notificado como
-               impreso correctamente será el primero en la cola }
-
-            { No he encontrado una manera de saber cual fue el trabajo que se
-              canceló manualmente. Solamente me he dado cuenta que al eliminarse
-              un trabajo de la cola ya sea canelado manualmente o impreso
-              correctamente todos los  trabajos en la cola actualizan su valores
-              excepto el trabajo que fue eliminado }
-
-
-            { TODO: Revisar cuando se elimina un trabajo manualmente en una
-              posicion de la cola que no sea la primera }
-
-             Job := FJobList[0];
-             FParams := Job.Params;
-             FParams.ChangeFlags := FPrinterChangeNext;
-             Synchronize(DoOnPrintNotify);
-             RemoveJob(Job);
+            C := 0;
+            while (FJobList <> nil) and (C < FJobList.Count) do
+            begin
+               Job := FJobList[C];
+               if Job.FMustDelete then
+               begin
+                 FParams := Job.Params;
+                 //FParams.ChangeFlags := FPrinterChangeNext;
+                 Synchronize(DoOnPrintNotify);
+                 RemoveJob(Job);
+               end else
+                 Inc(C);
+            end;   
           end else
             UpdateJobFields;
         finally

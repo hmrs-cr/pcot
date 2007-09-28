@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.23 2007/09/24 19:17:41 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.24 2007/09/26 19:16:59 ranametal Exp $ }
 
 interface
 
@@ -51,12 +51,11 @@ type
 
    TClientNotifyPrintParams = record
     JobId: Cardinal;
-    Status: Cardinal;
     PrinterName: string;
     DocName: string;
+    Copies: ShortInt;
     PagesPrinted: Cardinal;
     TotalPages: Cardinal;
-    TimeSubmited: TDateTime;
    end;
 
    TNotifyInputStage = (nisStart, nisPar, nisNon, nisStop);

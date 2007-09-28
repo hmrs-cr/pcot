@@ -33,6 +33,7 @@ KEY VentasByFechaHora (Fecha DESC,Hora DESC),
 KEY VentasByFactId (FactId)
 );
 
+/* ALTER TABLE Impresiones ADD COLUMN Copias INTEGER NOT NULL DEFAULT 1 AFTER Documento */
 CREATE TABLE IF NOT EXISTS Impresiones(
 Id             INTEGER NOT NULL auto_increment,
 Maquina        VARCHAR(32) NOT NULL,
@@ -41,6 +42,7 @@ Fecha          DATE NOT NULL,
 Hora           TIME NOT NULL,
 Impresora      VARCHAR(64) NOT NULL,
 Documento      VARCHAR(64) NOT NULL,
+Copias         INTEGER NOT NULL DEFAULT 1,
 Paginas        INTEGER NOT NULL,
 Precio         FLOAT NOT NULL,
 

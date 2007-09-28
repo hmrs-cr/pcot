@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.6 2007/09/22 01:23:18 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.7 2007/09/24 19:17:41 ranametal Exp $ }
 
 interface
 
@@ -187,12 +187,11 @@ begin
          else begin
            FillChar(PrintNotifyParams, SizeOF(PrintNotifyParams), 0);
            PrintNotifyParams.JobId := StrToIntDef(Strings[1], 0);
-           PrintNotifyParams.Status := StrToIntDef(Strings[2], 0);
-           PrintNotifyParams.PrinterName := Strings[3];
-           PrintNotifyParams.DocName := Strings[4];
+           PrintNotifyParams.PrinterName := Strings[2];
+           PrintNotifyParams.DocName := Strings[3];
+           PrintNotifyParams.Copies := StrToIntDef(Strings[4], 1);
            PrintNotifyParams.PagesPrinted := StrToIntDef(Strings[5], 0);
            PrintNotifyParams.TotalPages := StrToIntDef(Strings[6], 0);
-           PrintNotifyParams.TimeSubmited := StrToFloatDef(Strings[7], Now);
            Client.NotifyPrint(PrintNotifyParams);
          end;
       finally

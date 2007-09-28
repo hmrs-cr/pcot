@@ -246,7 +246,7 @@ object ServerMainForm: TServerMainForm
           FullRepaint = False
           TabOrder = 2
           object Splitter3: TSplitter
-            Left = 653
+            Left = 701
             Top = 14
             Height = 352
             Align = alRight
@@ -396,9 +396,9 @@ object ServerMainForm: TServerMainForm
             end
           end
           object Memo1: TMemo
-            Left = 656
+            Left = 704
             Top = 14
-            Width = 167
+            Width = 119
             Height = 352
             Align = alRight
             Font.Charset = ANSI_CHARSET
@@ -414,7 +414,7 @@ object ServerMainForm: TServerMainForm
           object Panel6: TPanel
             Left = 1
             Top = 14
-            Width = 652
+            Width = 700
             Height = 352
             Align = alClient
             BevelOuter = bvNone
@@ -423,7 +423,7 @@ object ServerMainForm: TServerMainForm
             object Splitter4: TSplitter
               Left = 0
               Top = 141
-              Width = 652
+              Width = 700
               Height = 3
               Cursor = crVSplit
               Align = alBottom
@@ -434,7 +434,7 @@ object ServerMainForm: TServerMainForm
             object VentasDatasetDBGrid: THMDBGrid
               Left = 0
               Top = 0
-              Width = 652
+              Width = 700
               Height = 141
               Align = alClient
               DataSource = AdDataSourceTmp
@@ -478,7 +478,7 @@ object ServerMainForm: TServerMainForm
             object Panel7: TPanel
               Left = 0
               Top = 144
-              Width = 652
+              Width = 700
               Height = 208
               Align = alBottom
               BevelOuter = bvNone
@@ -487,7 +487,7 @@ object ServerMainForm: TServerMainForm
               object Label11: TLabel
                 Left = 0
                 Top = 0
-                Width = 652
+                Width = 700
                 Height = 13
                 Align = alTop
                 Caption = 'Impresiones:'
@@ -501,7 +501,7 @@ object ServerMainForm: TServerMainForm
               object PrintsDBGrid: THMDBGrid
                 Left = 0
                 Top = 13
-                Width = 652
+                Width = 700
                 Height = 176
                 Align = alClient
                 DataSource = dsPrintsDataSet
@@ -517,13 +517,13 @@ object ServerMainForm: TServerMainForm
                     Expanded = False
                     FieldName = 'Fecha'
                     ReadOnly = True
-                    Width = 85
+                    Width = 77
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'Impresora'
-                    Width = 142
+                    Width = 145
                     Visible = True
                   end
                   item
@@ -531,7 +531,13 @@ object ServerMainForm: TServerMainForm
                     FieldName = 'DOCUMENTO'
                     ReadOnly = True
                     Title.Caption = 'Documento'
-                    Width = 140
+                    Width = 146
+                    Visible = True
+                  end
+                  item
+                    Expanded = False
+                    FieldName = 'Copias'
+                    Width = 45
                     Visible = True
                   end
                   item
@@ -544,22 +550,28 @@ object ServerMainForm: TServerMainForm
                   end
                   item
                     Expanded = False
+                    FieldName = 'TotalPaginas'
+                    Title.Caption = 'Total p'#225'ginas'
+                    Visible = True
+                  end
+                  item
+                    Expanded = False
                     FieldName = 'PRECIO'
-                    Title.Caption = 'Precio por p'#225'gina'
-                    Width = 88
+                    Title.Caption = 'Precio/p'#225'gina'
+                    Width = 73
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'Total'
-                    Width = 53
+                    Width = 61
                     Visible = True
                   end>
               end
               object Panel8: TPanel
                 Left = 0
                 Top = 189
-                Width = 652
+                Width = 700
                 Height = 19
                 Align = alBottom
                 BevelOuter = bvNone
@@ -746,7 +758,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.557796932870000000
+              Date = 38481.659183298610000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -762,7 +774,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.557796932870000000
+              Date = 38481.659183298610000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
@@ -3027,6 +3039,10 @@ object ServerMainForm: TServerMainForm
         Size = 128
       end
       item
+        Name = 'Copias'
+        DataType = ftSmallint
+      end
+      item
         Name = 'PAGINAS'
         DataType = ftInteger
       end
@@ -3054,8 +3070,16 @@ object ServerMainForm: TServerMainForm
       FieldName = 'DOCUMENTO'
       Size = 128
     end
+    object PrintsDataSetCopias: TSmallintField
+      FieldName = 'Copias'
+    end
     object PrintsDataSetPAGINAS: TIntegerField
       FieldName = 'PAGINAS'
+    end
+    object PrintsDataSetTotalPaginas: TSmallintField
+      FieldKind = fkCalculated
+      FieldName = 'TotalPaginas'
+      Calculated = True
     end
     object PrintsDataSetPRECIO: TFloatField
       FieldName = 'PRECIO'
