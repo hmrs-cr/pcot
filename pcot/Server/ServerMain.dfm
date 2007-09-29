@@ -431,7 +431,7 @@ object ServerMainForm: TServerMainForm
               ResizeStyle = rsUpdate
               OnMoved = Splitter4Moved
             end
-            object VentasDatasetDBGrid: THMDBGrid
+            object VentasDBGrid: THMDBGrid
               Left = 0
               Top = 0
               Width = 700
@@ -523,6 +523,7 @@ object ServerMainForm: TServerMainForm
                   item
                     Expanded = False
                     FieldName = 'Impresora'
+                    ReadOnly = True
                     Width = 145
                     Visible = True
                   end
@@ -716,7 +717,7 @@ object ServerMainForm: TServerMainForm
           object ToolBar1: TToolBar
             Left = 0
             Top = 0
-            Width = 699
+            Width = 824
             Height = 28
             AutoSize = True
             BorderWidth = 1
@@ -758,7 +759,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.659183298610000000
+              Date = 38481.724254363430000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -774,15 +775,15 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.659183298610000000
+              Date = 38481.724254548610000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
-          object DBGrid: THMDBGrid
+          object InfoDBGrid: THMDBGrid
             Left = 0
             Top = 28
-            Width = 699
-            Height = 279
+            Width = 824
+            Height = 380
             Align = alClient
             DataSource = Modulo.dsTiempos
             Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgRowSelect, dgConfirmDelete, dgCancelOnExit]
@@ -824,8 +825,8 @@ object ServerMainForm: TServerMainForm
           end
           object Panel4: TPanel
             Left = 0
-            Top = 307
-            Width = 699
+            Top = 408
+            Width = 824
             Height = 54
             Align = alBottom
             Caption = ' '
@@ -2909,7 +2910,7 @@ object ServerMainForm: TServerMainForm
     OpenMode = omAutoCreate
     StoreDefs = True
     TableName = 'test.db'
-    TableLevel = 3
+    TableLevel = 7
     FieldDefs = <
       item
         Name = 'CANTIDAD'
@@ -3018,7 +3019,7 @@ object ServerMainForm: TServerMainForm
     OpenMode = omAutoCreate
     StoreDefs = True
     TableName = 'test.db'
-    TableLevel = 3
+    TableLevel = 7
     FieldDefs = <
       item
         Name = 'ID'

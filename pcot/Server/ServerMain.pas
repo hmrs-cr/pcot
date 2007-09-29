@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.61 2007/09/26 19:16:59 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.63 2007/09/28 19:38:03 ranametal Exp $ }
 
 interface
 
@@ -216,7 +216,7 @@ type
     DatePicker1: THMDatePicker;
     FilterToLbl: TLabel;
     DatePicker2: THMDatePicker;
-    DBGrid: THMDBGrid;
+    InfoDBGrid: THMDBGrid;
     Panel4: TPanel;
     UsageTimeLbl: TLabel;
     TotalMoneyLbl: TLabel;
@@ -237,7 +237,7 @@ type
     Button1: TButton;
     PrintsDataSetImpresora: TStringField;
     Panel6: TPanel;
-    VentasDatasetDBGrid: THMDBGrid;
+    VentasDBGrid: THMDBGrid;
     Splitter4: TSplitter;
     Panel7: TPanel;
     PrintsDBGrid: THMDBGrid;
@@ -350,6 +350,7 @@ type
     PrintMonitorDisabled: Boolean;
     PrintersMonitor: TPrintersMonitor;
 
+    procedure AppShowHint(var HintStr: string; var CanShow: Boolean; var HintInfo: THintInfo);
     procedure ListViewDragOver(Sender, Source: TObject; X, Y: Integer;
       State: TDragState; var Accept: Boolean);
     procedure ListViewDragDrop(Sender, Source: TObject; X, Y: Integer);
@@ -623,7 +624,7 @@ end;
 
 procedure TServerMainForm.FormCreate(Sender: TObject);
 
-  procedure TranslateColumns(DataSet: TDBGrid);
+  procedure TranslateColumns(DBGrid: TDBGrid);
   var
     C: Integer;
   begin
@@ -711,7 +712,7 @@ begin
     TranslateTopMenu(MainMenu1);
     TranslePopupMenu(TabControlPopupMenu);
     TranslateControls(Self);
-    TranslateColumns(DBGrid);
+    TranslateColumns(InfoDBGrid);
     Caption := LangStr('MainFormCaption', Caption);
     S := LangStr('CurrencyString', CurrencyString);
     if S <> 'SystemDefault' then
@@ -728,6 +729,7 @@ begin
     Caption := UIConfig.ReadString('Config', 'MainWindowCaption',
       Config.ReadString('GUI', 'DefaultMainWindowCaption', Caption));
     Application.Title := Caption;
+    Application.OnShowHint := AppShowHint;
 
     try CheckForUpdateNewProc except end;
   except
@@ -746,11 +748,20 @@ begin
     TotalCapLbl.Left := TotalPrintsCapLbl.Left;
     TotalLbl.Left := TotalCapLbl.Left + 52;
   end;
+
   StartMonitoringPrinters;
+
+  VentasDBGrid.LoadOptions;
+  PrintsDBGrid.LoadOptions;
+  InfoDBGrid.LoadOptions;
 end;
 
 procedure TServerMainForm.FormDestroy(Sender: TObject);
 begin
+  InfoDBGrid.SaveOptions;
+  PrintsDBGrid.SaveOptions;
+  VentasDBGrid.SaveOptions;
+
   UIConfig.WriteInteger('Status', 'NotesWidth', Memo1.Width);
   UIConfig.WriteInteger('Status', 'AddPanelHeight',Panel1.Height);
   UIConfig.WriteInteger('Status', 'PrintsDBGrid.Height', PrintsDBGrid.Height);
@@ -892,7 +903,7 @@ begin
     FilterInfoChk.Enabled := Modulo.qryTiempos.Active;
     DatePicker1.Enabled := Modulo.qryTiempos.Active;
     DatePicker2.Enabled := Modulo.qryTiempos.Active;
-    DBGrid.Enabled := Modulo.qryTiempos.Active;
+    InfoDBGrid.Enabled := Modulo.qryTiempos.Active;
     FilterToLbl.Enabled := Modulo.qryTiempos.Active;
     if Modulo.qryTiempos.Active then
       UpdateInfoPageValues;
@@ -1357,7 +1368,7 @@ begin
         ' ' + LangStr('To') + ' ' + DateToStr(DatePicker2.Date);
   end else
     Title := CurrentClient.HostName;
-  PrintGrid(DBGrid, Title, TiempoTotalInfoLbl.Caption, TotalRecaudadoLbl.Caption);
+  PrintGrid(InfoDBGrid, Title, TiempoTotalInfoLbl.Caption, TotalRecaudadoLbl.Caption);
 end;
 
 
@@ -1881,7 +1892,7 @@ end;
 
 procedure TServerMainForm.ClearVentasDataSet;
 begin
-  ClearDataSet(TDBf(VentasDatasetDBGrid.DataSource.DataSet));
+  ClearDataSet(TDBf(VentasDBGrid.DataSource.DataSet));
 end;
 
 procedure TServerMainForm.ClearPrintsDataSet;
@@ -2309,19 +2320,19 @@ end;
 
 procedure TServerMainForm.Agregar1Click(Sender: TObject);
 begin
-  VentasDatasetDBGrid.DataSource.DataSet.Append;
+  VentasDBGrid.DataSource.DataSet.Append;
 end;
 
 procedure TServerMainForm.Eliminar1Click(Sender: TObject);
 begin
-  if (VentasDatasetDBGrid.DataSource.DataSet.RecordCount > 0) and
+  if (VentasDBGrid.DataSource.DataSet.RecordCount > 0) and
     (QuestionDlg('¿Está seguro que desea eliminar el registro seleccionado?') = mrYes) then
-      VentasDatasetDBGrid.DataSource.DataSet.Delete;
+      VentasDBGrid.DataSource.DataSet.Delete;
 end;
 
 procedure TServerMainForm.GrindPopupMenuPopup(Sender: TObject);
 begin
-  Eliminar1.Enabled := VentasDatasetDBGrid.DataSource.DataSet.RecordCount > 0;
+  Eliminar1.Enabled := VentasDBGrid.DataSource.DataSet.RecordCount > 0;
 end;
 
 procedure TServerMainForm.Splitter3Moved(Sender: TObject);
@@ -2556,6 +2567,21 @@ end;
 procedure TServerMainForm.Splitter4Moved(Sender: TObject);
 begin
   TotalPaginasLbl.Top := Label2.Top;
+end;
+
+procedure TServerMainForm.AppShowHint(var HintStr: string;
+  var CanShow: Boolean; var HintInfo: THintInfo);
+var
+  Cell: TGridCoord;
+begin
+  if HintInfo.HintControl = PrintsDBGrid then
+  begin
+    HintInfo.HideTimeout := 30;
+    HintInfo.ReshowTimeout := 1;
+    Cell := PrintsDBGrid.GetDataCellUnderMouse;
+    if (Cell.X >= 0) and (Cell.Y >= 0) then
+      HintStr := PrintsDBGrid.GetCellText(Cell.X, Cell.Y);
+  end;
 end;
 
 end.

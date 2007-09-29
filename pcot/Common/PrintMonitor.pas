@@ -27,7 +27,7 @@ unit PrintMonitor;
  *  ocurre.
  *)
 
-{ $Id: PrintMonitor.pas,v 1.6 2007/09/28 01:20:19 ranametal Exp $ }
+{ $Id: PrintMonitor.pas,v 1.7 2007/09/28 19:38:03 ranametal Exp $ }
 
 interface
 uses
@@ -104,6 +104,10 @@ type
     procedure StartMonitorPrinter(const PrinterName: string);
     procedure EndMonitorPrinter(const PrinterName: string);
   end;
+
+const
+  DMNUP_SYSTEM = 1;
+  DMNUP_ONEUP  = 2;
 
 function PrinterExists(const PrinterName: string): Boolean;
 implementation

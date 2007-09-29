@@ -1,57 +1,100 @@
-{$IFNDEF HM_USE_CLX}
 unit HMDBGrid;
-{$ENDIF}
-
-{ Copyright (c) Hector Mauricio Rodríguez Segura }
 
 // Esta es una nueva DBGrid con un mejor soporte para la rueda del ratón
 // y otras pequeñas mejoras.
 
-{ $Id: HMDBGrid.pas,v 1.4 2005/05/24 19:50:48 hm Exp $ }
+{ $Id: HMDBGrid.pas,v 1.4 2007/07/24 19:42:05 ranametal Exp $ }
 
 interface
 
 uses
-  SysUtils, Classes,
-{$IFNDEF HM_USE_CLX}
-  Graphics, Controls, Forms, Dialogs, Grids, DBGrids,
-{$ELSE}
-  QGraphics, QControls, QForms, QDialogs, QGrids, QDBGrids,
-{$ENDIF}
-  Types;
+  Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
+  Grids, DBGrids;
 
 type
   TCanSelectColEvent = procedure (Sender: TObject; Column: TColumn;
      Var Canselect: Boolean) of object;
+  TFirstColumnCheckCheckedChangeEvent = procedure(Sender: TObject;
+    NewCheckedVal: Boolean) of object;
 
   THMDBGrid = class(TDBGrid)
   private
     FCanSelectCol: TCanSelectColEvent;
+    FOnFirstColumnCheckCheckedChange: TFirstColumnCheckCheckedChangeEvent;
+    FFirstColumnChecks: Boolean;
+    FFirstColumnCheckChecked: Boolean;
+    procedure SetFirstColumnCheckChecked(const Value: Boolean);
   protected
     function DoMouseWheelDown(Shift: TShiftState;
-      {$IFDEF HM_USE_CLX}const{$ENDIF} MousePos: TPoint): Boolean; override;
+      MousePos: TPoint): Boolean; override;
     function DoMouseWheelUp(Shift: TShiftState;
-       {$IFDEF HM_USE_CLX}const{$ENDIF} MousePos: TPoint): Boolean; override;
+       MousePos: TPoint): Boolean; override;
     function SelectCell(ACol, ARow: Longint): Boolean;  override;
+    procedure DblClick; override;
+    procedure TitleClick(Column: TColumn); override;
+    procedure DrawCell(ACol, ARow: Longint; ARect: TRect; AState: TGridDrawState); override;
   public
     constructor Create(AOwner: TComponent); override;
     procedure DoPageUp;
     procedure DoPageDown;
     function GetDataCellUnderMouse: TGridCoord;
     procedure ShowEditor;
+    function GetCellText(const ACol, ARow: Integer): string;
+
+    procedure LoadOptions;
+    procedure SaveOptions;
   published
+    property FirstColumnChecks: Boolean read FFirstColumnChecks write FFirstColumnChecks;
+    property FirstColumnCheckChecked: Boolean read FFirstColumnCheckChecked write SetFirstColumnCheckChecked;
     Property OnCanSelectCol: TCanSelectColEvent  Read FCanSelectCol write FCanSelectCol;
+    property OnFirstColumnCheckCheckedChange: TFirstColumnCheckCheckedChangeEvent
+      read FOnFirstColumnCheckCheckedChange write FOnFirstColumnCheckCheckedChange;
     Property OnResize;
   end;
 
 Procedure Register;
 implementation
+uses
+  EditGrd, Themes, Utils;
 
 procedure Register;
 begin
   RegisterComponents('Data Controls', [THMDBGrid]);
 end;
 
+procedure DrawCheckBox(const ACanvas: TCanvas; const ARect: TRect; const Checked: Boolean);
+var
+  uState: UINT;
+  ElementDetails: TThemedElementDetails;
+begin
+   if ThemeServices.ThemesEnabled then
+   begin
+    if Checked then
+      ElementDetails := ThemeServices.GetElementDetails(tbCheckBoxCheckedNormal)
+    else
+      ElementDetails := ThemeServices.GetElementDetails(tbCheckBoxUncheckedNormal);
+    ThemeServices.DrawElement(ACanvas.Handle, ElementDetails, ARect);
+  end else
+  begin
+    uState := DFCS_BUTTONCHECK;
+    if Checked then
+      uState := uState or DFCS_CHECKED;
+    DrawFrameControl(ACanvas.Handle, ARect, DFC_BUTTON, uState)
+  end;
+end;
+
+
+procedure THMDBGrid.TitleClick(Column: TColumn);
+begin
+  if (FFirstColumnChecks and (Column.Index = 0)) then
+  begin
+    FFirstColumnCheckChecked := not FFirstColumnCheckChecked;
+    if Assigned(FOnFirstColumnCheckCheckedChange) then
+      FOnFirstColumnCheckCheckedChange(Self, FFirstColumnCheckChecked);
+    Repaint;
+  end;
+  inherited TitleClick(Column);
+end;
 
 constructor THMDBGrid.Create(AOwner: TComponent);
 Begin
@@ -60,20 +103,39 @@ Begin
 end;
 
 
-Function THMDBGrid.DoMouseWheelDown(Shift: TShiftState;
-  {$IFDEF HM_USE_CLX}const{$ENDIF} MousePos: TPoint): Boolean;
-Begin
-  Result := True;
-  if Assigned(DataLink.DataSet) and (DataLink.DataSet.Active) then
-    DataLink.DataSet.Next;
+procedure THMDBGrid.DblClick;
+var
+  Cell: TGridCoord;
+begin
+  Cell := GetDataCellUnderMouse;
+  if (Cell.Y = -1) and not(FFirstColumnChecks and (Cell.X = 0)) then
+    EditGrid(Self, Cell.X)
+  else
+    inherited DblClick;
 end;
 
-Function THMDBGrid.DoMouseWheelUp(Shift: TShiftState;
-  {$IFDEF HM_USE_CLX}const{$ENDIF} MousePos: TPoint): Boolean;
+Function THMDBGrid.DoMouseWheelDown(Shift: TShiftState; MousePos: TPoint): Boolean;
+var
+  Key: Word;
 Begin
   Result := True;
   if Assigned(DataLink.DataSet) and (DataLink.DataSet.Active) then
-    DataLink.DataSet.Prior;
+  begin
+    Key := VK_DOWN;
+    KeyDown(Key, []);
+  end;
+end;
+
+Function THMDBGrid.DoMouseWheelUp(Shift: TShiftState; MousePos: TPoint): Boolean;
+var
+  Key: Word;
+Begin
+  Result := True;
+  if Assigned(DataLink.DataSet) and (DataLink.DataSet.Active) then
+  begin
+    Key := VK_UP;
+    KeyDown(Key, []);
+  end;
 end;
 
 
@@ -87,6 +149,14 @@ procedure THMDBGrid.DoPageUp;
 begin
   if Assigned(DataLink.DataSet) and (DataLink.DataSet.Active) then
     DataLink.DataSet.MoveBy(-VisibleRowCount);
+end;
+
+procedure THMDBGrid.DrawCell(ACol, ARow: Integer; ARect: TRect;
+  AState: TGridDrawState);
+begin
+  inherited DrawCell(ACol, ARow, ARect, AState);
+  if FFirstColumnChecks and (gdFixed in AState) and (RawToDataColumn(ACol) = 0) then
+    DrawCheckBox(Canvas, ARect, FFirstColumnCheckChecked);
 end;
 
 function THMDBGrid.GetDataCellUnderMouse: TGridCoord;
@@ -112,6 +182,47 @@ begin
   Self.Show;
   inherited ShowEditor;
   Self.SetFocus;
+end;
+
+procedure THMDBGrid.SetFirstColumnCheckChecked(const Value: Boolean);
+begin
+  if Value <> FFirstColumnCheckChecked then
+  begin
+    FFirstColumnCheckChecked := Value;
+    if Assigned(FOnFirstColumnCheckCheckedChange) then
+      FOnFirstColumnCheckCheckedChange(Self, FFirstColumnCheckChecked);
+  end;
+end;
+
+procedure THMDBGrid.LoadOptions;
+begin
+  try
+    LoadGridFromFile(GetWorkPath + Self.Name + '.grd', Self);
+  except
+    { nada }
+  end;
+end;
+
+procedure THMDBGrid.SaveOptions;
+begin
+  try
+    SaveGridToFile(GetWorkPath + Self.Name + '.grd', Self);
+  except
+   { nada }
+  end;
+end;
+
+function THMDBGrid.GetCellText(const ACol, ARow: Integer): string;
+var
+  OldActive: Integer;
+begin
+  OldActive := DataLink.ActiveRecord;
+  try
+    DataLink.ActiveRecord := ARow;
+    Result := GetFieldValue(ACol);
+  finally
+    DataLink.ActiveRecord := OldActive;
+  end;
 end;
 
 end.
