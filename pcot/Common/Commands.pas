@@ -29,7 +29,7 @@ unit Commands;
  *  Definición de los comandos admitidos por el Cliente y el Servidor
  *)
  
-{ $Id: Commands.pas,v 1.6 2007/09/18 22:42:24 ranametal Exp $ }
+{ $Id: Commands.pas,v 1.7 2007/09/21 19:39:00 ranametal Exp $ }
 
 interface
 
@@ -66,6 +66,8 @@ const
   cmdClientGetStatusResponseVacant = 'VACANT';
   cmdClientGetStatusResponseRemainderTime = 'REMAIN: ';
   cmdClientGetStatusResponseFreeTime = 'FREETIME: ';
+  cmdClientGetStatusResponsePausedFreeTime = 'PAUSEDFREETIME: ';
+  cmdClientGetStatusResponsePausedRemainderTime = 'PAUSEDREMAIN: ';
   cmdClientGetStatusResponseError = cmdError;
 
   // El cliente debe apagar la computadora al recibir este comando y responder
@@ -200,6 +202,10 @@ const
   cmdReloadDesktopWallpaper = 'RELOADDESKTOPWALLPAPER';
 
   cmdPrintNotification = 'PRINTNOTIFY: ';
+
+  // PAra despausar se usa cmdStartTimer y amigos
+  cmdPauseClient = 'PAUSE: ';
+  cmdPauseclientLockScreen = cmdPauseClient + 'LOCK';
 
 implementation
 

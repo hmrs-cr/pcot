@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.24 2007/09/26 19:16:59 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.25 2007/09/28 19:38:03 ranametal Exp $ }
 
 interface
 
@@ -94,6 +94,9 @@ type
      FStartTime: TDateTime;
      FDisableCommandsToClient: Boolean;
      FRemotePrintNotifyDisabled: Boolean;
+     FData: Pointer;
+     FTimerPaused: Boolean;
+     FPausedTickCount: Cardinal;
      procedure NotifyInputTimerTimer(Sender: TObject);
      function GetElapsedTime: Cardinal;
      function GetAllowedTime: Cardinal;
@@ -123,6 +126,8 @@ type
      property StartTime: TDateTime read FStartTime write FStartTime;
      property DisableCommandsToClient: Boolean read FDisableCommandsToClient write FDisableCommandsToClient;
      property RemotePrintNotifyDisabled: Boolean read FRemotePrintNotifyDisabled write FRemotePrintNotifyDisabled;
+     property Data: Pointer read FData write FData;
+     property TimerPaused: Boolean read FTimerPaused;
      // Metodos
      constructor Create(const AHostName: string; aLab: TLab);
      destructor Destroy; override;
@@ -135,16 +140,13 @@ type
      procedure FreezyScreen(const Freezy: Boolean);
      function SendCommand(const Command: string): string;
      function GetScreenShotStream: string;
-{$IFDEF CONSOLE}
-     function GetScreenShot(const SaveFileName: string): Boolean;
-{$ELSE}
      function GetScreenShot(Picture: TBitmap;
        const SaveFileName: string = ''): Boolean;
-{$ENDIF}
      function PowerOffClient: Boolean;
      function RestartClient: Boolean;
      function SendMessage(const AMessage: string): string;
-     function GetStatus(var Status: Integer; AutoStartTimer: Boolean = True): Boolean;
+     function GetStatus(var Status: Integer; var Paused: Boolean;
+       AutoStartTimer: Boolean = True): Boolean;
      function GetIPAddress: string;
      function GetFullName: string;
      procedure SetDesktopWallpaper(const FileName: string);
@@ -165,6 +167,9 @@ type
     function GetKeylog(Strings: TStrings): Boolean;
     function DeleteKeyLog: Boolean;
     procedure SyncClientWithServer(OldStatus: TClientStatus);
+    procedure PauseClient(LockScreen: Boolean; 
+      DisableDontRespondAlert: Boolean = False);
+    procedure ReanudeClient;
    end;
 
 const
@@ -194,6 +199,7 @@ const
   sStartTime = 'StartTime';
   sAllowedTime = 'AllowedTime';
   sWasInCountDown = 'WasInCountDown';
+  sPaused = 'Paused';
 
 var
   GStatusFile: TIniFile = nil;
@@ -210,6 +216,7 @@ begin
   try
     CreateStatusFile;
     GStatusFile.WriteDateTime(Client.HostName, sStartTime, Client.StartTime);
+    GStatusFile.WriteBool(Client.HostName, sPaused, Client.TimerPaused);
     if Client.Status = csFreeTime then
       GStatusFile.WriteInteger(Client.HostName, sStatus, Client.GetElapsedTime)
     else if Client.Status = csCountDown then
@@ -242,6 +249,8 @@ begin
     else if Result > 0 then
       Result := SecondsBetween(Now, Client.StartTime);
   end;
+  if GStatusFile.ReadBool(Client.HostName, sPaused, False) then
+    Client.PauseClient(False, True);
 end;
 
 function FindHostName(const Host: string): TClient;
@@ -412,12 +421,8 @@ begin
   CheckResponse(Result);
 end;
 
-{$IFDEF CONSOLE}
-function TClient.GetScreenShot(const SaveFileName: string): Boolean;
-{$ELSE}
 function TClient.GetScreenShot(Picture: TBitmap;
   const SaveFileName: string = ''): Boolean;
-{$ENDIF}
 (*
  * Obtiene una imagen de la pantalla del cliente.
  *
@@ -561,7 +566,8 @@ begin
     SendCommand(cmdUnFreezyScreen);
 end;
 
-function TClient.GetStatus(var Status: Integer; AutoStartTimer: Boolean = True): Boolean;
+function TClient.GetStatus(var Status: Integer; var Paused: Boolean;
+  AutoStartTimer: Boolean = True): Boolean;
 (*
  *  Obtiene el estado del cliente.
  *
@@ -589,31 +595,45 @@ begin
   if not Result then
     Exit;
   try
+    Paused := IsCommand(CommandResult, cmdClientGetStatusResponsePausedRemainderTime) or
+      IsCommand(CommandResult, cmdClientGetStatusResponsePausedFreeTime);
     if IsCommand(CommandResult, cmdClientGetStatusResponseVacant) then
     begin
       FAllowedTimeClient := StrToInt64(GetCommandParams(cmdClientGetStatusResponseVacant, CommandResult));
       Status := 0;
       FStatus := csVacant;
     end else
-    if IsCommand(CommandResult, cmdClientGetStatusResponseRemainderTime) then
+    if IsCommand(CommandResult, cmdClientGetStatusResponseRemainderTime) or
+      IsCommand(CommandResult, cmdClientGetStatusResponsePausedRemainderTime) then
     begin
-      S := GetCommandParams(cmdClientGetStatusResponseRemainderTime, CommandResult);
+      if Paused then
+        S := GetCommandParams(cmdClientGetStatusResponsePausedRemainderTime, CommandResult)
+      else
+        S := GetCommandParams(cmdClientGetStatusResponseRemainderTime, CommandResult);
       Secs := StrToInt64(ExtractStr(S, ';'));
       FAllowedTimeClient := StrToInt64(ExtractStr(S, ';'));
       if AutoStartTimer then
       begin
         StartTimer(Secs, True, False);
+        if Paused then
+          PauseClient(False);
       end;
       Status := 0 - Secs;
       FStatus := csCountDown;
     end else
-    if IsCommand(CommandResult, cmdClientGetStatusResponseFreeTime) then
+    if IsCommand(CommandResult, cmdClientGetStatusResponseFreeTime) or
+      IsCommand(CommandResult, cmdClientGetStatusResponsePausedFreeTime) then
     begin
-      Secs := StrToInt64(GetCommandParams(cmdClientGetStatusResponseFreeTime, CommandResult));
+      if Paused then
+        Secs := StrToInt64(GetCommandParams(cmdClientGetStatusResponsePausedFreeTime, CommandResult))
+      else
+        Secs := StrToInt64(GetCommandParams(cmdClientGetStatusResponseFreeTime, CommandResult));
       if AutoStartTimer then
       begin
         StartTimer(Secs, True, True);
         UpdateStartTickCount(Secs);
+        if Paused then
+          PauseClient(False);
       end;
       Status := Secs;
       FStatus := csFreeTime;
@@ -769,9 +789,9 @@ begin
     FStatus := csFreeTime
   else
     FStatus := csCountDown;
+  UpdateTimer;
   if Assigned(FOnStartTimer) then
     FOnStartTimer(Self);
-  UpdateTimer;
 end;
 
 procedure TClient.StopTimer(SendRemoteCommand: Boolean = True);
@@ -789,6 +809,7 @@ begin
   if Assigned(FOnStopTimer) then
     FOnStopTimer(Self);
   SaveStatusFile(Self);
+  FTimerPaused := False;
 end;
 
 procedure TClient.SyncClientWithServer(OldStatus: TClientStatus);
@@ -822,12 +843,15 @@ begin
     S := SendCommand(cmdContinueCountDown + IntToStr(SourceCliente.FTime) + ';' +
       IntToStr(SourceCliente.GetAllowedTime));
   CheckResponse(S, False);
-  StartTimer(SourceCliente.FTime, True, SourceCliente.FFreeTime);
-  FStartTickCount := SourceCliente.FStartTickCount;
-  FAllowedTime := SourceCliente.FAllowedTime;
-  FAllowedTimeClient := SourceCliente.FAllowedTimeClient;
-  FStartTime := SourceCliente.StartTime;
-  SourceCliente.StopTimer;
+  if SourceCliente <> Self then
+  begin
+    StartTimer(SourceCliente.FTime, True, SourceCliente.FFreeTime);
+    FStartTickCount := SourceCliente.FStartTickCount;
+    FAllowedTime := SourceCliente.FAllowedTime;
+    FAllowedTimeClient := SourceCliente.FAllowedTimeClient;
+    FStartTime := SourceCliente.StartTime;
+    SourceCliente.StopTimer;
+  end;
 end;
 
 procedure TClient.UpdateStartTickCount(const Secs: Cardinal);
@@ -843,6 +867,8 @@ procedure TClient.UpdateTimer(CallEvent: Boolean = True);
 var
   TimerStoped: Boolean;
 begin
+  if FTimerPaused then
+    Exit;
   TimerStoped := False;
   if FFreeTime then
     FTime := (IdGlobal.Ticks - FStartTickCount) div 1000
@@ -857,6 +883,33 @@ begin
   end;
   if CallEvent and (not TimerStoped) and Assigned(FOnUpdateTimer) then
     FOnUpdateTimer(Self);
+end;
+
+
+procedure TClient.PauseClient(LockScreen: Boolean;
+  DisableDontRespondAlert: Boolean = False);
+var
+  S: string;
+begin
+  if FTimerPaused = True then
+    Exit;
+  FPausedTickCount := IdGlobal.Ticks;
+  FTimerPaused := True;
+  if LockScreen then
+    S := SendCommand(cmdPauseclientLockScreen)
+  else
+    S := SendCommand(cmdPauseClient);
+  if not DisableDontRespondAlert then
+    CheckREsponse(S);
+end;
+
+procedure TClient.ReanudeClient;
+begin
+  if FTimerPaused = False then
+    Exit;
+  FStartTickCount := FStartTickCount + (IdGlobal.Ticks - FPausedTickCount);
+  FTimerPaused := False;
+  TranslateData(Self);
 end;
 
 initialization

@@ -28,7 +28,7 @@ unit UEnviarMsgForm;
  *
  *)
 
-{ $Id: UEnviarMsgForm.pas,v 1.5 2005/05/29 18:21:51 hm Exp $ }
+{ $Id: UEnviarMsgForm.pas,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
 
 interface
 
@@ -62,16 +62,32 @@ var
 
 
 function EnviarMensaje(const Title: string; var Mensaje: string): Boolean;
+function InputQueryMultyLine(const ACaption, APrompt: string; var Text: string): Boolean;
 implementation
 uses
   Utils, VisualUtils;
-  
+
 {$IFNDEF PCOT_USE_CLX}
 {$R *.dfm}
 {$ELSE}
 {$R *.xfm}
 {$ENDIF}
 
+
+function InputQueryMultyLine(const ACaption, APrompt: string; var Text: string): Boolean;
+begin
+  EnviarMsgForm := TEnviarMsgForm.Create(Application);
+  try
+    EnviarMsgForm.Caption := ACaption;
+    EnviarMsgForm.SendMessageLbl.Caption := APrompt;
+    EnviarMsgForm.Memo1.Text := Text;
+    Result := EnviarMsgForm.ShowModal = mrOk;
+    if Result then
+      Text := EnviarMsgForm.Memo1.Text;
+  finally
+    FreeAndNil(EnviarMsgForm);
+  end;
+end;
 
 function EnviarMensaje(const Title: string; var Mensaje: string): Boolean;
 begin

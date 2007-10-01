@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.63 2007/09/28 19:38:03 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.64 2007/09/29 01:47:17 ranametal Exp $ }
 
 interface
 
@@ -247,6 +247,14 @@ type
     Label11: TLabel;
     PrintsDataSetCopias: TSmallintField;
     PrintsDataSetTotalPaginas: TSmallintField;
+    ListViewImageList: TImageList;
+    Pausar1: TMenuItem;
+    PauseUnpauseClientCmd: TAction;
+    Tiempodecadamaquina: TMenuItem;
+    AnularClientCmd: TAction;
+    PopupMenu1: TPopupMenu;
+    Anulartiempo1: TMenuItem;
+    Detenerycobrar1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -327,13 +335,18 @@ type
     procedure UpdateSSBtnClick(Sender: TObject);
     procedure PrintsDataSetAfterPost(DataSet: TDataSet);
     procedure Splitter4Moved(Sender: TObject);
+    procedure PauseUnpauseClientCmdUpdate(Sender: TObject);
+    procedure PauseUnpauseClientCmdExecute(Sender: TObject);
+    procedure TiempodecadamaquinaClick(Sender: TObject);
+    procedure Dsiponibles1Click(Sender: TObject);
+    procedure AnularClientCmdExecute(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
     FSaveStatusFileCount: Integer;
     procedure TimerOnTimer(Sender: TObject);
     procedure UpdateClientScreenShotImage;
-    procedure UpdateTotalLabelValues; 
+    procedure UpdateTotalLabelValues;
     procedure HMShowCobrarForm(var Msg: TMessage); message HM_SHOW_COBRAR_FORM;
     procedure HMShowWindow(var Msg: TMessage); message HM_SHOW_WINDOW;
     procedure HMHaltApp(var Msg: TMessage); message HM_HALT_APP;
@@ -350,7 +363,9 @@ type
     PrintMonitorDisabled: Boolean;
     PrintersMonitor: TPrintersMonitor;
 
+    procedure UpdateItemIconCaption(Item: TListItem);
     procedure AppShowHint(var HintStr: string; var CanShow: Boolean; var HintInfo: THintInfo);
+    procedure ListViewGetImageIndex(Sender: TObject; Item: TListItem);
     procedure ListViewDragOver(Sender, Source: TObject; X, Y: Integer;
       State: TDragState; var Accept: Boolean);
     procedure ListViewDragDrop(Sender, Source: TObject; X, Y: Integer);
@@ -566,6 +581,7 @@ begin
   end;
   RepaintClientIcon(TClient(Sender), Sender = CurrentClient);
   UpdateIconImageIndex(TClient(Sender));
+  UpdateItemIconCaption(TClient(Sender).Data);
 end;
 
 procedure TServerMainForm.ClientStopTimer(Sender: TObject);
@@ -584,6 +600,7 @@ begin
   TClient(Sender).StartTime := -1;
   RepaintClientIcon(TClient(Sender), Sender = CurrentClient);
   UpdateIconImageIndex(TClient(Sender));
+  UpdateItemIconCaption(TClient(Sender).Data);
 end;
 
 procedure TServerMainForm.ClientUpdateTimer(Sender: TObject);
@@ -754,6 +771,7 @@ begin
   VentasDBGrid.LoadOptions;
   PrintsDBGrid.LoadOptions;
   InfoDBGrid.LoadOptions;
+  Tiempodecadamaquina.Checked := UIConfig.ReadBool('Config', 'ShowTimeLabel', True);
 end;
 
 procedure TServerMainForm.FormDestroy(Sender: TObject);
@@ -884,6 +902,7 @@ begin
 //  except
     { DATA }
 //  end;
+  UpdateItemIconCaption(Item);
 end;
 
 procedure TServerMainForm.PageControlChange(Sender: TObject);
@@ -1528,6 +1547,7 @@ end;
 procedure TServerMainForm.CheckIfResponde(aClient: TClient = nil);
 var
   aStatus: Integer;
+  aPaused: Boolean;
 begin
   if IsShiftPressed then
     Exit;
@@ -1535,7 +1555,7 @@ begin
     aClient := CurrentClient;
   if aClient.Status = csUnknow then
   begin
-    if not aClient.GetStatus(aStatus) then
+    if not aClient.GetStatus(aStatus, aPaused) then
     begin
       ErrorDlg('DontRespond2', [aClient.HostName]);
       if UIConfig.ReadBool('Config', 'AbortOnNoResponce', False) then
@@ -1681,8 +1701,9 @@ var
   C: Integer;
   Client: TClient;
 begin
-  if UIConfig.ReadBool('Config', 'BloquearSinCobrar', False) then
-    if IsShiftPressed then
+  if IsShiftPressed then
+  begin
+    if UIConfig.ReadBool('Config', 'BloquearSinCobrar', False) then
     begin
       for C := 0 to ActiveLab.ListView.Items.Count - 1 do
         if ActiveLab.ListView.Items[C].Selected then
@@ -1698,16 +1719,25 @@ begin
         end;
       StatusBar.Panels[1].Text := '';
       Exit;
-    end;
+    end else
+    begin
+      AnularClientCmd.Execute;
+      Exit;
+    end;  
+  end;
 
   if CurrentClient.Status in [csVacant, csUnknow] then
     Exit;
 
   CheckIfResponde;
-  if Cobrar(CurrentClient.ElapsedTime, CurrentClient.GetFullName) then
-    CurrentClient.StopTimer;
 
-  UpdateTotalLabelValues;  
+  CurrentClient.PauseClient(True);
+  if Cobrar(CurrentClient.ElapsedTime, CurrentClient.GetFullName) then
+    CurrentClient.StopTimer
+  else
+    CurrentClient.ReanudeClient;
+
+  UpdateTotalLabelValues;
 end;
 
 procedure TServerMainForm.RestartCmdExecute(Sender: TObject);
@@ -1928,9 +1958,10 @@ procedure TServerMainForm.TimerOnTimer(Sender: TObject);
 var
   C: Integer;
   Client: TClient;
+//  ShowTimeLabel: Boolean;
 begin
   Inc(FSaveStatusFileCount);
-  
+
   for C := 0 to ClientList.Count - 1 do
   begin
     Client := TClient(ClientList[C]);
@@ -1940,10 +1971,16 @@ begin
       if FSaveStatusFileCount = 60 then
         UpdateTotalLabelValues
       else
-        Exit;
+        if not (Tiempodecadamaquina.Checked and (FSaveStatusFileCount = 60)) then
+          Exit;
     end;
+
     if FSaveStatusFileCount = 60 then
+    begin
+      if Tiempodecadamaquina.Checked then
+        UpdateItemIconCaption(Client.Data);
       SaveStatusFile(Client);
+    end;
   end;
 
   if FSaveStatusFileCount = 60 then
@@ -2018,13 +2055,14 @@ procedure TServerMainForm.SlowUpdateClientStatusCmdExecute(
 var
   C: Integer;
   aStatus: Integer;
+  aPaused: Boolean;
 begin
   for C := 0 to ClientList.Count - 1 do
     with TClient(ClientList[C]) do
     begin
       StatusBar.Panels[1].Text := LangStr('GetingStatusClient', 'Geting status on ' + HostName);
       Application.ProcessMessages;
-      GetStatus(aStatus);
+      GetStatus(aStatus, aPaused);
       RepaintClientIcon(TClient(ClientList[C]));
     end;
   StatusBar.Panels[1].Text := '';
@@ -2221,13 +2259,14 @@ var
   Client: TClient;
   Status: Integer;
   OldStatus: TClientStatus;
+  Paused: Boolean;
 begin
   Item := ActiveLab.ListView.Selected;
   if (Item = nil) or (Item.Data = nil) then
     Exit;
   Client := TClient(Item.Data);
   OldStatus := Client.Status;
-  Client.GetStatus(Status);
+  Client.GetStatus(Status, Paused);
   if (Client.Status = csVacant) and (OldStatus in csInUse) then
     Client.SyncClientWithServer(OldStatus);
 end;
@@ -2581,6 +2620,79 @@ begin
     Cell := PrintsDBGrid.GetDataCellUnderMouse;
     if (Cell.X >= 0) and (Cell.Y >= 0) then
       HintStr := PrintsDBGrid.GetCellText(Cell.X, Cell.Y);
+  end;
+end;
+
+procedure TServerMainForm.UpdateItemIconCaption(Item: TListItem);
+var
+  Client: TClient;
+begin
+  if (Item = nil) or (Item.Data = nil) then
+    Exit;
+  Client := TClient(Item.Data);
+  if Tiempodecadamaquina.Checked and (Client.Status in csInUse) then
+    Item.Caption := Client.HostName + sLineBreak + SecToStr(Client.Time, False)
+  else
+    Item.Caption := Client.HostName;
+end;
+
+procedure TServerMainForm.ListViewGetImageIndex(Sender: TObject;
+  Item: TListItem);
+begin
+  if Item.Data = nil then
+    Exit;
+  case TClient(Item.Data).Status of
+    csUnknow: Item.ImageIndex := 0; 
+    csDisabled, csVacant: Item.ImageIndex := 1;
+    csFreeTime, csCountDown: Item.ImageIndex := 2;
+  end;
+end;
+
+procedure TServerMainForm.PauseUnpauseClientCmdUpdate(Sender: TObject);
+begin
+    PauseUnpauseClientCmd.Visible :=  CurrentClient.Status in csInUse;
+   if CurrentClient.TimerPaused then
+     PauseUnpauseClientCmd.Caption := LangStr('UnPauseClientCmd', 'Reaunadar')
+   else
+     PauseUnpauseClientCmd.Caption := LangStr('UnPauseClientCmd', 'Pausar');
+end;
+
+procedure TServerMainForm.PauseUnpauseClientCmdExecute(Sender: TObject);
+begin
+  if CurrentClient.TimerPaused then
+    CurrentClient.ReanudeClient
+  else
+    CurrentClient.PauseClient(False);
+end;
+
+procedure TServerMainForm.TiempodecadamaquinaClick(Sender: TObject);
+var
+  C: Integer;
+begin
+  Tiempodecadamaquina.Checked := not Tiempodecadamaquina.Checked;
+  UIConfig.WriteBool('Config', 'ShowTimeLabel', Tiempodecadamaquina.Checked);
+  for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+    UpdateItemIconCaption(ActiveLab.ListView.Items[C]);
+end;
+
+procedure TServerMainForm.Dsiponibles1Click(Sender: TObject);
+begin
+  TMenuItem(Sender).Checked := not TMenuItem(Sender).Checked;
+//  ActiveLab.ListView.Items[C].
+end;
+
+procedure TServerMainForm.AnularClientCmdExecute(Sender: TObject);
+var
+  S: string;
+begin
+  if CurrentClient.Status in [csVacant, csUnknow] then
+    Exit;
+  S := '';
+  if InputQueryMultyLine('Anular tiempo de ' + CurrentClient.GetFullName,
+    'Escriba el motivo por el cual el tiempo es anulado:', S) and (S <> '') then
+  begin
+    { TODO : Guardar el motivo en alguna parte para la posterior consulta }
+    CurrentClient.StopTimer;
   end;
 end;
 

@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.11 2007/09/24 19:17:41 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.12 2007/09/25 20:18:02 ranametal Exp $ }
 
 interface
 
@@ -88,6 +88,7 @@ type
     FTotalAPagar: Double;
     procedure ReadTarifas;
     procedure DestroyTarifas;
+    function RoundTimeUso: Cardinal;
   public
     procedure CalcularCobro;
     function GetTarifa: Double;
@@ -132,7 +133,6 @@ begin
   try
     CobrarForm.Caption := Format(CobrarForm.Caption, [HostName]);
     CobrarForm.FTiempoUso := TiempoUso;
-    CobrarForm.TiempoUsoLbl.Caption := SecToStr(TiempoUso);
     CobrarForm.ReadTarifas;
     CobrarForm.TarifasCombo.ItemIndex := ActiveLab.LastCoborIndex;
     CobrarForm.CalcularCobro;
@@ -162,6 +162,7 @@ type
     constructor Create(const TarifaId: string);
     destructor Destroy; override;
     function CalcularCobro(const Segundos: Cardinal): Double;
+    function RoundToEndRange(const Time: Cardinal): Cardinal;
   end;
 
   TMinRangs = class(TObject)
@@ -199,6 +200,7 @@ begin
   Horas := HorasEsactas(Segundos);
   Minutos := Segundos div 60;
   Result := MontoXHora * Horas;
+
   S := Config.ReadString(FTarifaId, sRedondeo, '');
   if S = '' then
     Result := CalcularSinRedondeo(Minutos)
@@ -256,6 +258,29 @@ begin
 end;
 
 
+function TTarifasObject.RoundToEndRange(const Time: Cardinal): Cardinal;
+var
+  S, S2: string;
+  MinRangs: TMinRangs;
+begin
+  Result := Time;
+  S := Config.ReadString(FTarifaId, sRedondeo, '');
+  while S <> '' do
+  begin
+    S2 := ExtractStr(S, ';');
+    MinRangs := TMinRangs.Create(S2);
+    try
+      if MinRangs.IsInRange(Time div 60) then
+      begin
+        Result := MinRangs._End * 60;
+        Exit;
+      end;
+    finally
+      MinRangs.Free;
+    end;
+  end;
+end;
+
 { TMinRangs }
 
 constructor TMinRangs.Create(Str: string);
@@ -306,6 +331,7 @@ var
 begin
   TarifaObj := TTarifasObject(TarifasCombo.Items.Objects[TarifasCombo.ItemIndex]);
   Tarifa := TarifaObj.CalcularCobro(FTiempoUso);
+  TiempoUsoLbl.Caption := SecToStr(RoundTimeUso);
   MontoPCEdt.Text := FloatToStr(Tarifa);
   MontoPrintsEdt.Text := FloatToStr(ServerMainForm.CalcularTotalImpresiones);
   MontoExtrasEdt.Text := IntToStr(Round(ServerMainForm.CalcularTotalVentas));
@@ -454,6 +480,18 @@ procedure TCobrarForm.FormKeyUp(Sender: TObject; var Key: Word;
   Shift: TShiftState);
 begin
     StopWithoutCash.Enabled := False;
+end;
+
+function TCobrarForm.RoundTimeUso: Cardinal;
+var
+  TarifaObj: TTarifasObject;
+begin
+  Result := FTiempoUso;
+  if ServerMainForm.UIConfig.ReadBool('Config', 'RoundTime', False) then
+  begin
+    TarifaObj := TTarifasObject(TarifasCombo.Items.Objects[TarifasCombo.ItemIndex]);
+    Result := TarifaObj.RoundToEndRange(FTiempoUso);
+  end;
 end;
 
 end.

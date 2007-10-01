@@ -30,7 +30,7 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.32 2007/09/26 19:16:59 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.33 2007/09/29 01:47:01 ranametal Exp $ }
 
 interface
 uses
@@ -566,7 +566,7 @@ begin
   if Ceros then
     Result := Format('%.2d:%.2d:%.2d', [Horas, Minutos, Segundos])
   else
-    Result := Format('%.2d:%.2d', [Minutos, Segundos]);
+    Result := Format('%.2d:%.2d', [Horas, Minutos]);
 end;
 
 function MiliToStr(const Milli: Cardinal; const Ceros: Boolean = True) : String;

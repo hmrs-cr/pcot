@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.12 2007/09/21 19:39:00 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.13 2007/09/24 19:17:41 ranametal Exp $ }
 
 interface
 
@@ -53,6 +53,7 @@ type
     FLab: TLab;
     GetStatusResult: Boolean;
     GlobalStatus: Integer;
+    GlobalPaused: Boolean;
     FGetStatusOnStart: Boolean;
     procedure AddClientIcon;
   protected
@@ -69,7 +70,7 @@ type
 implementation
 
 uses
-  Utils, ServerMain, IniFiles;
+  Utils, ServerMain, IniFiles, ComCtrls;
 
 
 { TAddClientThread }
@@ -103,7 +104,7 @@ end;
 procedure TAddClientThread.Execute;
 begin
  if (not DebugMode) and (FGetStatusOnStart) then
-    GetStatusResult := FClient.GetStatus(GlobalStatus, False);
+    GetStatusResult := FClient.GetStatus(GlobalStatus, GlobalPaused, False);
   Synchronize(AddClientIcon);
 end;
 
@@ -111,7 +112,8 @@ procedure TAddClientThread.AddClientIcon;
 var
   SavedStatus: Integer;
 begin
-  with FLab.ListView.Items.Add do
+  FClient.Data := FLab.ListView.Items.Add;
+  with TListItem(FClient.Data) do
   begin
     Caption := FClient.HostName;
     ImageIndex := ClientImageIndex;
@@ -125,11 +127,15 @@ begin
   if GlobalStatus < 0 then
   begin
     FClient.StartTimer(Abs(GlobalStatus), True, False);
+    if GlobalPaused then
+      FClient.PauseClient(False);
   end else
   if GlobalStatus > 0 then
   begin
     FClient.StartTimer(GlobalStatus, True, True, False);
     FClient.UpdateStartTickCount(GlobalStatus);
+    if GlobalPaused then
+      FClient.PauseClient(False);
   end else
   begin
     if SavedStatus < 0 then
@@ -141,6 +147,7 @@ begin
   FLab.ListView.Sort := True;
 {$ENDIF}
 
+  ServerMainForm.UpdateItemIconCaption(FClient.Data);
   ServerMainForm.UpdateIconImageIndex(FClient);
 end;
 

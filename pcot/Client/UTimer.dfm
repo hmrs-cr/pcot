@@ -3,7 +3,7 @@ object TimerFrm: TTimerFrm
   Top = 118
   BorderStyle = bsNone
   ClientHeight = 55
-  ClientWidth = 107
+  ClientWidth = 115
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -20,7 +20,7 @@ object TimerFrm: TTimerFrm
   object Shape1: TShape
     Left = 0
     Top = 0
-    Width = 107
+    Width = 115
     Height = 55
     Align = alClient
     Brush.Color = clBtnFace
@@ -39,7 +39,7 @@ object TimerFrm: TTimerFrm
   object TimerPanel: TPanel
     Left = 8
     Top = 16
-    Width = 89
+    Width = 97
     Height = 33
     BevelOuter = bvNone
     BorderStyle = bsSingle
@@ -58,6 +58,6 @@ object TimerFrm: TTimerFrm
     Enabled = False
     OnTimer = TimerTimer
     Left = 64
-    Top = 16
+    Top = 8
   end
 end

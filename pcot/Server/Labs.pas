@@ -3,7 +3,7 @@ unit Labs;
  *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
  *
  *******************************************************************************
- *   Copyright (c) 2004-2006  Hector Mauricio Rodríguez Segura
+ *   Copyright (c) 2004-2007  Hector Mauricio Rodríguez Segura
  *   ranametal at users dot sourceforge dot net
  *
  *   This software is provided 'as-is', without any express or implied warranty.
@@ -30,7 +30,7 @@ unit Labs;
  *
  *)
 
-{ $Id: Labs.pas,v 1.10 2007/09/20 18:50:42 ranametal Exp $ }
+{ $Id: Labs.pas,v 1.11 2007/09/24 19:17:41 ranametal Exp $ }
 
 interface
 
@@ -133,12 +133,12 @@ begin
       end;
     end;
     if (LabList = nil) or (LabList.Count = 0) then
-    with TLab.Create(GetConfigFileName) do
-    begin
-      FreeAndNil(FLabViewMenuItem);
-      FreeAndNil(gLabViewSeparatorMenuItem);
-      LabName := sLabNameDefault;
-    end;
+      with TLab.Create(GetConfigFileName) do
+      begin
+        FreeAndNil(FLabViewMenuItem);
+        FreeAndNil(gLabViewSeparatorMenuItem);
+        LabName := sLabNameDefault;
+      end;
   finally
     FindClose(SR);
   end;
@@ -160,11 +160,12 @@ begin
 
   FListView.Parent := ServerMainForm.IconViewTabControl;
   FListView.Align := alClient;
+  //FListView.OwnerDraw := True;
   FListView.DragMode := dmAutomatic;
   FListView.PopupMenu := ServerMainForm.ListViewPopupMenu;
-  FListView.LargeImages := ServerMainForm.SysImageList;
-  FListView.SmallImages := ServerMainForm.SysImageList;
-  FListView.StateImages := ServerMainForm.SysImageList;
+  FListView.LargeImages := ServerMainForm.ListViewImageList;
+  FListView.SmallImages := ServerMainForm.ListViewImageList;
+  FListView.StateImages := nil;//ServerMainForm.ListViewImageList;
   FListView.ReadOnly := True;
   FListView.SortType := stData;
   FListView.OnCompare := ServerMainForm.ListViewCompare;
@@ -174,6 +175,7 @@ begin
   FListView.OnSelectItem := ServerMainForm.ListViewSelectItem;
   FListView.OnDragOver := ServerMainForm.ListViewDragOver;
   FListView.OnDragDrop := ServerMainForm.ListViewDragDrop;
+  FListView.OnGetImageIndex := ServerMainForm.ListViewGetImageIndex;
   // Check this ********
   FListView.OnDblClick := ServerMainForm.ListViewDblClick;
   FListView.OnClick := ServerMainForm.ListViewClick;

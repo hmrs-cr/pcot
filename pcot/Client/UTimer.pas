@@ -3,7 +3,7 @@ unit UTimer;
  *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
  *
  *******************************************************************************
- *   Copyright (c) 2004-2006  Hector Mauricio Rodríguez Segura
+ *   Copyright (c) 2004-2007  Hector Mauricio Rodríguez Segura
  *   ranametal at users dot sourceforge dot net
  *
  *   This software is provided 'as-is', without any express or implied warranty.
@@ -29,7 +29,7 @@ unit UTimer;
  *   Ventana del reloj. Muestra el tiempo de uso de la PC.
  *)
 
-{ $Id: UTimer.pas,v 1.13 2007/09/15 02:41:43 ranametal Exp $ }
+{ $Id: UTimer.pas,v 1.16 2007/09/19 18:18:34 ranametal Exp $ }
 
 interface
 
@@ -62,20 +62,26 @@ type
     FStartStatusFreeTime: Boolean;
     FStartStatusTime: Cardinal;
     FStartStatusAllowedTime: Cardinal;
+    FStartStatusPaused: Boolean;
+    FTimerPaused: Boolean;
+    FPausedTickCount: Cardinal;
     procedure UpdateTimer;
     function GetAllowedTime: Cardinal;
   public
     procedure StartTimer(const Seconds: Cardinal;
       const AllowedTimeServer: Cardinal = 0);
     procedure ContinueFreeTimer(const  Seconds: Cardinal);
-    procedure StopTimer;                                            
-    procedure UpdateStatusRunning(const Running: Boolean);
+    procedure StopTimer;
     function CheckStatus: Boolean;
     procedure SaveStatusFile;
+
+    procedure PauseTimer;
+    procedure UnPauseTimer;
 
     property FreeTime: Boolean read FFreeTime;
     property SecondCount: Cardinal read FSecondCount;
     property AllowedTime: Cardinal read GetAllowedTime;
+    property TimerPaused: Boolean read FTimerPaused;
   end;
 
 var
@@ -86,6 +92,7 @@ const
   sStatusRunning = 'Running';
   sStatusFreeTime = 'FreeTime';
   sStatusAllowedTime = 'AllowedTime';
+  sStatusPaused = 'Paused';
   sStatusTime = 'Time';
 
   SaveStatusCount = 60;
@@ -102,7 +109,7 @@ begin
   if not Timer.Enabled  then
     Exit;
   UpdateTimer;
-  if (LockScreenFrm.Visible and not LockScreenFrm.ScreenFreezed) and
+  if (LockScreenFrm.Visible and (not LockScreenFrm.ScreenFreezed) and (not FTimerPaused)) and
      Timer.Enabled  then
         LockScreenFrm.UnLockScreen;
 
@@ -128,6 +135,7 @@ begin
   SetForegroundWindow(Handle);
   FormShow(Self);
   LockScreenFrm.HideTaskBarWindow;
+  FTimerPaused := False;
 end;
 
 procedure TTimerFrm.StopTimer;
@@ -153,10 +161,13 @@ begin
   FormShow(Self);
   Timer.Enabled := True;
   LockScreenFrm.HideTaskBarWindow;
+  FTimerPaused := False;
 end;
 
 procedure TTimerFrm.UpdateTimer;
 begin
+  if FTimerPaused then
+    Exit;
   if FFreeTime then
     FSecondCount := (IdGlobal.Ticks - FStartTickCount) div 1000
   else begin
@@ -199,28 +210,26 @@ begin
   FStartStatusFreeTime := FStatusFile.ReadBool(sStatusStatus, sStatusFreeTime, False);
   FStartStatusTime := FStatusFile.ReadInteger(sStatusStatus, sStatusTime, 0);
   FStartStatusAllowedTime := FStatusFile.ReadInteger(sStatusStatus, sStatusAllowedTime, 0);
+  FStartStatusPaused := FStatusFile.ReadBool(sStatusStatus, sStatusPaused, False);
+
   PopupMenu := LockScreenFrm.PopupMenu;
 end;
 
 procedure TTimerFrm.FormDestroy(Sender: TObject);
 begin
-  UpdateStatusRunning(False);
+  SaveStatusFile;
   FStatusFile.Free;
 end;
 
 function TTimerFrm.CheckStatus: Boolean;
 begin                        
-  // Si StartStatusRunning = True esto quiere decir que el programa no se cerró
-  // correctamente entonces intentamos recuperar donde nos quedamos.
-  Result := False;
-  if FStartStatusRunning and (FStartStatusTime > 0) then
-  begin
-    Result := True;
-    if FStartStatusFreeTime then
-      ContinueFreeTimer(FStartStatusTime)
-    else
-      StartTimer(FStartStatusTime, FStartStatusAllowedTime);
-  end;
+  Result := True;
+  if FStartStatusFreeTime then
+    ContinueFreeTimer(FStartStatusTime)
+  else
+    StartTimer(FStartStatusTime, FStartStatusAllowedTime);
+  if FStartStatusPaused then
+    PauseTimer;
 end;
 
 function TTimerFrm.GetAllowedTime: Cardinal;
@@ -231,17 +240,13 @@ begin
     Result := FAllowedTimeServer;
 end;
 
-procedure TTimerFrm.UpdateStatusRunning(const Running: Boolean);
-begin
-  FStatusFile.WriteBool(sStatusStatus, sStatusRunning, Running);
-  FStatusFile.UpdateFile;
-end;
-
 procedure TTimerFrm.SaveStatusFile;
 begin
   FStatusFile.WriteBool(sStatusStatus, sStatusFreeTime, FFreeTime);
+  FStatusFile.WriteBool(sStatusStatus, sStatusFreeTime, FFreeTime);
   FStatusFile.WriteInteger(sStatusStatus, sStatusTime, FSecondCount);
   FStatusFile.WriteInteger(sStatusStatus, sStatusAllowedTime, GetAllowedTime);
+  FStatusFile.WriteBool(sStatusStatus, sStatusPaused, FTimerPaused);
   if LockScreenFrm <> nil then
      FStatusFile.WriteBool(sStatusStatus, sStatusRunning, not LockScreenFrm.Visible);
   FStatusFile.UpdateFile;
@@ -250,6 +255,22 @@ end;
 procedure TTimerFrm.TimerPanelDblClick(Sender: TObject);
 begin
   Hide;
+end;
+
+procedure TTimerFrm.PauseTimer;
+begin
+  if FTimerPaused then
+    Exit;
+  FTimerPaused := True;
+  FPausedTickCount := Ticks;
+end;
+
+procedure TTimerFrm.UnPauseTimer;
+begin
+  if not FTimerPaused then
+    Exit;
+  FTimerPaused := False;
+  FStartTickCount := FStartTickCount + (IdGlobal.Ticks - FPausedTickCount);
 end;
 
 end.

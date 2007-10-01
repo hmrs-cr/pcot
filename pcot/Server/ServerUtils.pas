@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.7 2007/09/24 19:17:41 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.8 2007/09/28 19:38:03 ranametal Exp $ }
 
 interface
 
@@ -121,11 +121,22 @@ begin
       if Client = nil then
         SendError(cmdHelloErrorNoPC)
       else if Client.Status = csFreeTime then
-        SendResults(cmdClientGetStatusResponseFreeTime + IntToStr(Client.Time))
-      else if Client.Status = csCountDown then
-        SendResults(cmdClientGetStatusResponseRemainderTime +
-          IntToStr(Client.Time) + ';' + IntToStr(Client.AllowedTime))
-      else begin
+      begin
+        if Client.TimerPaused then
+          SendResults(cmdClientGetStatusResponsePausedFreeTime + IntToStr(Client.Time))
+        else
+          SendResults(cmdClientGetStatusResponseFreeTime + IntToStr(Client.Time));
+      end else
+      if Client.Status = csCountDown then
+      begin
+        if Client.TimerPaused then
+          SendResults(cmdClientGetStatusResponsePausedRemainderTime +
+            IntToStr(Client.Time) + ';' + IntToStr(Client.AllowedTime))
+        else
+          SendResults(cmdClientGetStatusResponseRemainderTime +
+            IntToStr(Client.Time) + ';' + IntToStr(Client.AllowedTime));
+      end else
+      begin
         Client.StopTimer(False);
         SendResults(cmdClientGetStatusResponseVacant);
       end;

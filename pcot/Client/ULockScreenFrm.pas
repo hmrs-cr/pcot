@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ExceptionHandler.pas,v 1.3 2007/09/26 19:16:59 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.16 2007/09/28 19:38:03 ranametal Exp $ }
 interface
 
 uses
@@ -55,7 +55,7 @@ type
   TCtrlCommand = (hmcStartTimer, hmcReloadBackground, hmcShowTimer,
      hmcFreezyScreen, hmcShowMessage, hmcClientGetStatus, hmcGetScreenShoot,
      hmcRestartComputer, hmcPowerOffClient, hmcChangeClientBackGround,
-     hmcGetOSInfo, hmcGetVersion, hmcSetWallDesktopWallpaper);
+     hmcGetOSInfo, hmcGetVersion, hmcSetWallDesktopWallpaper, hmcPauseClient);
 
   TLockScreenFrm = class(TForm)
     HostNameLabel: TLabel;
@@ -839,6 +839,7 @@ var
 
   S: string;
   Stream: TStream;
+  P: PChar;
 begin
   Result := '';
   case Command of
@@ -860,18 +861,37 @@ begin
       end;
     hmcFreezyScreen:
       FreezyUnFreezyScreeen(CommandData = stcTrue);
-    hmcShowMessage: MessageBox(GetForegroundWindow, PChar(FCtrlCmdStr),
-       PChar(LangStr('InformationDlgCaption')), MB_ICONINFORMATION or MB_OK);
+    hmcShowMessage:
+      begin
+        FCtrlCmdStr := Trim(FCtrlCmdStr);
+        if AnsiLastChar(FCtrlCmdStr)^ = '"' then
+          SetLength(FCtrlCmdStr, Length(FCtrlCmdStr) - 1);
+        P := PChar(FCtrlCmdStr);
+        if P^ = '"' then
+          Inc(P);
+        MessageBox(GetForegroundWindow, P, PChar(LangStr('InformationDlgCaption')),
+          MB_ICONINFORMATION or MB_OK);
+      end;
     hmcClientGetStatus:
       begin
-        if ScreenLocked and (not ScreenFreezed) then
+        if ScreenLocked and (not ScreenFreezed) and (not TimerFrm.TimerPaused) then
           Result := cmdClientGetStatusResponseVacant + IntToStr(TimerFrm.AllowedTime)
         else begin
           if TimerFrm.FreeTime then
-            Result := cmdClientGetStatusResponseFreeTime + IntToStr(TimerFrm.SecondCount)
-          else
-            Result := cmdClientGetStatusResponseRemainderTime +
-              IntToStr(TimerFrm.SecondCount) + ';' + IntToStr(TimerFrm.AllowedTime);
+          begin
+            if TimerFrm.TimerPaused then
+              Result := cmdClientGetStatusResponsePausedFreeTime + IntToStr(TimerFrm.SecondCount)
+            else
+              Result := cmdClientGetStatusResponseFreeTime + IntToStr(TimerFrm.SecondCount);
+          end else
+          begin
+            if TimerFrm.TimerPaused then
+              Result := cmdClientGetStatusResponsePausedRemainderTime +
+                IntToStr(TimerFrm.SecondCount) + ';' + IntToStr(TimerFrm.AllowedTime)
+            else
+              Result := cmdClientGetStatusResponseRemainderTime +
+                IntToStr(TimerFrm.SecondCount) + ';' + IntToStr(TimerFrm.AllowedTime);
+          end;
         end;
       end;
     hmcGetScreenShoot:
@@ -937,6 +957,12 @@ begin
         finally
           Stream.Free;
         end;
+      end;
+    hmcPauseClient:
+      begin
+        TimerFrm.PauseTimer;
+        if Boolean(CommandData) then
+          LockScreen;
       end;
   end;
 end;
@@ -1031,7 +1057,7 @@ function TLockScreenFrm.GetStatusFromServer: string;
 var
   S: string;
   Secs, At: Cardinal;
-  ForceLockScreen, MustLockScreen: Boolean;
+  IsPaused, ForceLockScreen, MustLockScreen: Boolean;
 begin
   MustLockScreen := True;
   ForceLockScreen := False;
@@ -1040,26 +1066,40 @@ begin
   except
     Result := cmdError;
   end;
-  
+
   if Result = cmdHelloErrorNoPC then
     RaiseException('NoServerConfigured');
 
   if Result <> cmdError then
   begin
-    if IsCommand(Result, cmdClientGetStatusResponseFreeTime) then
+    IsPaused := IsCommand(Result, cmdClientGetStatusResponsePausedFreeTime) or
+      IsCommand(Result, cmdClientGetStatusResponsePausedRemainderTime);
+    if IsCommand(Result, cmdClientGetStatusResponseFreeTime) or
+      IsCommand(Result, cmdClientGetStatusResponsePausedFreeTime) then
     begin
-      Secs := StrToInt64(GetCommandParams(cmdClientGetStatusResponseFreeTime, Result));
+      if IsPaused then
+        Secs := StrToInt64(GetCommandParams(cmdClientGetStatusResponsePausedFreeTime, Result))
+      else
+        Secs := StrToInt64(GetCommandParams(cmdClientGetStatusResponseFreeTime, Result));
       TimerFrm.ContinueFreeTimer(Secs);
       MustLockScreen := False;
+      if IsPaused then
+        TimerFrm.PauseTimer;
     end else
-    if IsCommand(Result, cmdClientGetStatusResponseRemainderTime) then
+    if IsCommand(Result, cmdClientGetStatusResponseRemainderTime) or
+      IsCommand(Result, cmdClientGetStatusResponsePausedRemainderTime) then
     begin
-      S := GetCommandParams(cmdClientGetStatusResponseRemainderTime, Result);
+      if IsPaused then
+        S := GetCommandParams(cmdClientGetStatusResponsePausedRemainderTime, Result)
+      else
+        S := GetCommandParams(cmdClientGetStatusResponseRemainderTime, Result);
       Secs := StrToInt64Def(ExtractStr(S, ';'), 0);
       At := StrToInt64Def(ExtractStr(S, ';'), 0);
       TimerFrm.StartTimer(Secs, At);
       MustLockScreen := False;
-    end else
+      if IsPaused then
+        TimerFrm.PauseTimer;
+     end else
       ForceLockScreen := True;
   end else
     if TimerFrm.CheckStatus then
@@ -1190,6 +1230,11 @@ begin
   begin
     Params := GetCommandParams(cmdSetWallDesktopWallpaper);
     ExecCtrlCommand(hmcSetWallDesktopWallpaper, 0, Params);
+    Result := cmdOk;
+  end;
+  if IsCommand(cmdPauseClient) or IsCommand(cmdPauseclientLockScreen) then
+  begin
+    ExecCtrlCommand(hmcPauseClient, Integer(IsCommand(cmdPauseclientLockScreen)));
     Result := cmdOk;
   end;
 end;
