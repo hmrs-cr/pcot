@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: client.nsi,v 1.6 2007/09/13 19:15:25 ranametal Exp $ }
+; { $Id: client.nsi,v 1.7 2007/09/14 23:53:36 ranametal Exp $ }
 
 !define HMPCOT_CLIENT
 !include "config.nsh"
@@ -155,7 +155,7 @@ start:
   !insertmacro MUI_LANGDLL_DISPLAY
 FunctionEnd
 
-Section "Main" SEC01
+Section "Archivos principales" SEC01
   SetOutPath "$INSTDIR"
   SetOverwrite ifnewer
   File "..\..\Client\pcotc.exe"
@@ -169,6 +169,52 @@ Section "Main" SEC01
   SetOverwrite lastused
   SetOutPath "$INSTDIR\Lang"
   File "..\..\Client\Lang\*.lng"
+SectionEnd
+
+Section "Escritorio remoto"
+  SetOutPath "$INSTDIR"
+  File "..\..\Client\VNC\WinVNC.exe"
+  File "..\..\Client\VNC\VNCHooks.dll"
+  
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3" "ConnectPriority" 2
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3" "LoopbackOnly" 0
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3" "EnableHTTPDaemon" 1
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3" "EnableURLParams" 1
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3" "AllowLoopback" 0
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3" "AuthRequired" 1
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3" "DebugMode" 0
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3" "DebugLevel" 2
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3" "DisableTrayIcon" 1
+
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "SocketConnect" 1
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "AutoPortSelect" 1
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "InputsEnabled" 1
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "LocalInputsDisabled" 1
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "IdleTimeout" 0
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "LocalInputsPriorityTime" 3
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "QuerySetting" 2
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "QueryTimeout" 30
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "QueryAccept" 0
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "QueryAllowNoPass" 0
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "LockSetting" 0
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "RemoveWallpaper" 0
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "BlankScreen" 0
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "EnableFileTransfers" 1
+  WriteRegBin HKLM "SOFTWARE\ORL\WinVNC3\Default" "Password" d3b8d88a7e829acc
+  WriteRegBin HKLM "SOFTWARE\ORL\WinVNC3\Default" "PasswordViewOnly" d3b8d88a7e829acc
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "PollUnderCursor" 0
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "PollForeground" 1
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "PollFullScreen" 0
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "OnlyPollConsole" 1
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "OnlyPollOnEvent" 0
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "PollingCycle" 300
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "DontSetHooks" 0
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "DontUseDriver" 0
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "DriverDirectAccess" 1
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "LocalInputsPriority" 0
+
+  ExecWait '"$INSTDIR\WinVNC.exe" -install'
+  nsExec::ExecToStack "net start winvnc"
 SectionEnd
 
 Section -Post
@@ -229,6 +275,13 @@ Section Uninstall
   Delete /REBOOTOK "$INSTDIR\Lang\*.lng"
   Delete /REBOOTOK "$INSTDIR\Work\image.jpg"
   Delete /REBOOTOK "$INSTDIR\Work\exception.log"
+  
+  ExecWait '"$INSTDIR\WinVNC.exe" -remove'
+  ExecWait '"$INSTDIR\WinVNC.exe" -kill'
+  Delete /REBOOTOK "$INSTDIR\WinVNC.exe"
+  Delete /REBOOTOK "$INSTDIR\VNCHooks.dll"
+  DeleteRegKey HKLM "SOFTWARE\ORL\WinVNC3"
+  
   Delete "$INSTDIR\Work\pcotc.status"
   RMDir "$INSTDIR\Lang"
   RMDir "$INSTDIR\Work"

@@ -22,14 +22,14 @@ object ServerMainForm: TServerMainForm
     Left = 185
     Top = 0
     Width = 5
-    Height = 510
+    Height = 518
     AutoSnap = False
     ResizeStyle = rsUpdate
     OnMoved = Splitter1Moved
   end
   object StatusBar: TStatusBar
     Left = 0
-    Top = 510
+    Top = 518
     Width = 783
     Height = 19
     Panels = <
@@ -44,7 +44,7 @@ object ServerMainForm: TServerMainForm
     Left = 0
     Top = 0
     Width = 185
-    Height = 510
+    Height = 518
     Align = alLeft
     BevelInner = bvLowered
     BevelOuter = bvNone
@@ -55,7 +55,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 1
       Width = 183
-      Height = 508
+      Height = 516
       Align = alClient
       HotTrack = True
       PopupMenu = TabControlPopupMenu
@@ -67,7 +67,7 @@ object ServerMainForm: TServerMainForm
     Left = 190
     Top = 0
     Width = 593
-    Height = 510
+    Height = 518
     Align = alClient
     BevelOuter = bvLowered
     Caption = 'Para comezar: clic en un icono de la izquierda'
@@ -109,7 +109,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 49
       Width = 591
-      Height = 460
+      Height = 468
       ActivePage = ControlTabSheet
       Align = alClient
       Font.Charset = DEFAULT_CHARSET
@@ -129,7 +129,7 @@ object ServerMainForm: TServerMainForm
         ImageIndex = 7
         object Splitter2: TSplitter
           Left = 0
-          Top = 34
+          Top = 42
           Width = 583
           Height = 3
           Cursor = crVSplit
@@ -240,7 +240,7 @@ object ServerMainForm: TServerMainForm
         end
         object Panel1: TPanel
           Left = 0
-          Top = 37
+          Top = 45
           Width = 583
           Height = 391
           Align = alBottom
@@ -712,7 +712,7 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 137
           Width = 583
-          Height = 291
+          Height = 299
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 0
@@ -761,7 +761,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.656958912030000000
+              Date = 38481.792439942130000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -777,7 +777,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.656958912030000000
+              Date = 38481.792439942130000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
@@ -2962,6 +2962,11 @@ object ServerMainForm: TServerMainForm
       ImageIndex = 2
       OnExecute = AnularClientCmdExecute
     end
+    object StartVNCCmd: TAction
+      Caption = 'Controlar cliente'
+      OnExecute = StartVNCCmdExecute
+      OnUpdate = StartVNCCmdUpdate
+    end
   end
   object ListViewPopupMenu: TPopupMenu
     Images = ImageList1
@@ -2982,6 +2987,9 @@ object ServerMainForm: TServerMainForm
     end
     object Pausar1: TMenuItem
       Action = PauseUnpauseClientCmd
+    end
+    object Controlarcliente1: TMenuItem
+      Action = StartVNCCmd
     end
     object Sincronisar1: TMenuItem
       Action = SyncClientCmd

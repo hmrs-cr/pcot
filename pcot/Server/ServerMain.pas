@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.64 2007/09/29 01:47:17 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.65 2007/10/01 22:50:03 ranametal Exp $ }
 
 interface
 
@@ -255,6 +255,8 @@ type
     PopupMenu1: TPopupMenu;
     Anulartiempo1: TMenuItem;
     Detenerycobrar1: TMenuItem;
+    StartVNCCmd: TAction;
+    Controlarcliente1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -340,6 +342,8 @@ type
     procedure TiempodecadamaquinaClick(Sender: TObject);
     procedure Dsiponibles1Click(Sender: TObject);
     procedure AnularClientCmdExecute(Sender: TObject);
+    procedure StartVNCCmdUpdate(Sender: TObject);
+    procedure StartVNCCmdExecute(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -2694,6 +2698,67 @@ begin
     { TODO : Guardar el motivo en alguna parte para la posterior consulta }
     CurrentClient.StopTimer;
   end;
+end;
+
+procedure TServerMainForm.StartVNCCmdUpdate(Sender: TObject);
+begin
+  StartVNCCmd.Visible := FileExists(ExtractFilePath(ParamStr(0)) + 'vncviewer.exe');
+  StartVNCCmd.Enabled := StartVNCCmd.Visible;
+end;
+
+procedure TServerMainForm.StartVNCCmdExecute(Sender: TObject);
+const
+  sVNCViewerDefaultOptions =       
+  '[connection]' + sLineBreak +
+  'host=%s' + sLineBreak +
+  'port=5900' + sLineBreak +
+  { TODO : Cambiar la clave por una mas segura }
+  'password=d3b8d88a7e829acc' + sLineBreak +
+  '[options]' + sLineBreak +
+  'use_encoding_0=1' + sLineBreak +
+  'use_encoding_1=1' + sLineBreak +
+  'use_encoding_2=1' + sLineBreak +
+  'use_encoding_3=0' + sLineBreak +
+  'use_encoding_4=1' + sLineBreak +
+  'use_encoding_5=1' + sLineBreak +
+  'use_encoding_6=1' + sLineBreak +
+  'use_encoding_7=1' + sLineBreak +
+  'use_encoding_8=1' + sLineBreak +
+  'preferred_encoding=5' + sLineBreak +
+  'restricted=0' + sLineBreak +
+  'viewonly=0' + sLineBreak +
+  'fullscreen=0' + sLineBreak +
+  '8bit=0' + sLineBreak +
+  'shared=1' + sLineBreak +
+  'swapmouse=0' + sLineBreak +
+  'belldeiconify=0' + sLineBreak +
+  'emulate3=1' + sLineBreak +
+  'emulate3timeout=100' + sLineBreak +
+  'emulate3fuzz=4' + sLineBreak +
+  'disableclipboard=0' + sLineBreak +
+  'localcursor=1' + sLineBreak +
+  'fitwindow=1' + sLineBreak +
+  'scale_den=28' + sLineBreak +
+  'scale_num=25' + sLineBreak +
+  'cursorshape=1' + sLineBreak +
+  'noremotecursor=0' + sLineBreak +
+  'compresslevel=-1' + sLineBreak +
+  'quality=6';
+
+var
+  TempVNCConfig: string;
+begin
+  with TStringList.Create do
+  try
+    TempVNCConfig := GetWorkPath + 'tempvncconfig.vcn';
+    Text := Format(sVNCViewerDefaultOptions, [CurrentClient.HostName]);
+    SaveToFile(TempVNCConfig);
+  finally
+    Free;
+  end;
+  ExecAndWait(Format('"%s" -config "%s"',
+    [ExtractFilePath(ParamStr(0)) + 'vncviewer.exe',
+    TempVNCConfig]), SW_NORMAL, False);
 end;
 
 end.
