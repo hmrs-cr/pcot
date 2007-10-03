@@ -1,0 +1,137 @@
+unit URemoteDesktopFFrm;
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
+  Dialogs, StdCtrls, ClientObject;
+
+type
+  TRemoteDesktopFrm = class(TForm)
+    FullScreenChk: TCheckBox;
+    Label1: TLabel;
+    ViewOnluChk: TCheckBox;
+    Label2: TLabel;
+    CheckBox3: TCheckBox;
+    Label3: TLabel;
+    Button1: TButton;
+    Button2: TButton;
+  private
+    FClient: TClient;
+    procedure StartVNCViewerProcess;
+  public
+    { Public declarations }
+  end;
+
+var
+  RemoteDesktopFrm: TRemoteDesktopFrm;
+
+function FindVNCViewerWindow(Client: TClient): HWND;
+function ShowConnectVNC(Client: TClient): Boolean;
+implementation
+uses
+  Utils, IniFiles;
+
+{$R *.dfm}
+
+const
+  sVNCViewerClass = 'VNCviewer';
+    
+function FindVNCViewerWindow(Client: TClient): HWND;
+begin
+  Result := FindWindow(sVNCViewerClass, PChar(Client.HostName));
+end;
+
+function ShowConnectVNC(Client: TClient): Boolean;
+begin
+  with TRemoteDesktopFrm.Create(nil) do
+  try
+    FClient := Client;
+    Caption := Format(Caption, [Client.Hostname]);
+    Result := ShowModal = mrOk;
+    if Result then
+      StartVNCViewerProcess;
+  finally
+    Free;
+  end;
+end;
+
+
+{ TRemoteDesktopFrm }
+
+procedure TRemoteDesktopFrm.StartVNCViewerProcess;
+const
+  sVNCViewerDefaultOptions =
+  '[connection]' + sLineBreak +
+  'host=hostname' + sLineBreak +
+  'port=5900' + sLineBreak +
+  'password=5302e2706819e393' + sLineBreak +
+  '[options]' + sLineBreak +
+  'use_encoding_0=1' + sLineBreak +
+  'use_encoding_1=1' + sLineBreak +
+  'use_encoding_2=1' + sLineBreak +
+  'use_encoding_3=0' + sLineBreak +
+  'use_encoding_4=1' + sLineBreak +
+  'use_encoding_5=1' + sLineBreak +
+  'use_encoding_6=1' + sLineBreak +
+  'use_encoding_7=1' + sLineBreak +
+  'use_encoding_8=1' + sLineBreak +
+  'preferred_encoding=5' + sLineBreak +
+  'restricted=0' + sLineBreak +
+  'viewonly=0' + sLineBreak +
+  'fullscreen=0' + sLineBreak +
+  '8bit=0' + sLineBreak +
+  'shared=1' + sLineBreak +
+  'swapmouse=0' + sLineBreak +
+  'belldeiconify=0' + sLineBreak +
+  'emulate3=1' + sLineBreak +
+  'emulate3timeout=100' + sLineBreak +
+  'emulate3fuzz=4' + sLineBreak +
+  'disableclipboard=0' + sLineBreak +
+  'localcursor=1' + sLineBreak +
+  'fitwindow=1' + sLineBreak +
+  'scale_den=28' + sLineBreak +
+  'scale_num=25' + sLineBreak +
+  'cursorshape=1' + sLineBreak +
+  'noremotecursor=0' + sLineBreak +
+  'compresslevel=-1' + sLineBreak +
+  'quality=6';
+var
+  TempVNCConfig: string;
+  DefaultSettings, RealSettings: TStrings;
+  C: Integer;
+begin
+  DefaultSettings := nil;
+  RealSettings := TStringList.Create;
+  try
+    RealSettings.Text := sVNCViewerDefaultOptions;
+
+    TempVNCConfig := GetWorkPath + 'default.vnc';
+    if FileExists(TempVNCConfig) then
+    begin
+      DefaultSettings := TStringList.Create;
+      try
+         DefaultSettings.LoadFromFile(TempVNCConfig);
+      except
+        { nada }
+      end;
+      for C := 0 to DefaultSettings.Count - 1 do
+        RealSettings.Values[DefaultSettings.Names[C]] :=
+          DefaultSettings.Values[DefaultSettings.Names[C]];
+    end;
+
+    RealSettings.Values['host'] := FClient.HostName;
+    RealSettings.Values['fullscreen'] := IntToStr(Ord(FullScreenChk.Checked));
+    RealSettings.Values['viewonly'] := IntToStr(Ord(ViewOnluChk.Checked));
+    TempVNCConfig := GetWorkPath + 'tempvncconfig.pcotvcn';
+    RealSettings.SaveToFile(TempVNCConfig);
+  finally
+    DefaultSettings.Free;
+    RealSettings.Free;
+  end;
+  FClient.VNCViewerProcessHandle := ExecAndWait(Format('"%s" -config "%s"',
+      [ExtractFilePath(ParamStr(0)) + 'vncviewer.exe', TempVNCConfig]),
+         SW_NORMAL, False);
+end;
+
+end.

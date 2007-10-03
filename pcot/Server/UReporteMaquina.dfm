@@ -2,7 +2,7 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
   Left = 324
   Top = 224
   BorderStyle = bsDialog
-  Caption = 'Imprimir reporte por maquina'
+  Caption = 'Imprimir reporte por m'#225'quina'
   ClientHeight = 306
   ClientWidth = 315
   Color = clBtnFace
@@ -50,14 +50,14 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
       Top = 48
       Width = 153
       Height = 21
-      Date = 38483.718543645830000000
+      Date = 38483.598245254630000000
     end
     object DatePicker2: THMDatePicker
       Left = 24
       Top = 112
       Width = 153
       Height = 21
-      Date = 38483.718543831020000000
+      Date = 38483.598245254630000000
     end
   end
   object OkBtn: TButton

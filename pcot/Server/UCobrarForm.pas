@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.12 2007/09/25 20:18:02 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.13 2007/10/01 22:50:03 ranametal Exp $ }
 
 interface
 
@@ -109,7 +109,7 @@ function CalculateActiveLabDefaultCobro(const Time: Cardinal): Double;
 implementation
 
 uses
-  Utils, VisualUtils, ServerMain, IniFiles;
+  Utils, VisualUtils, ServerMain, IniFiles, UModulo;
 
 
 {$IFNDEF PCOT_USE_CLX}
@@ -128,6 +128,8 @@ begin
 end;
 
 function Cobrar(const TiempoUso: Cardinal; const HostName: string): Boolean;
+var
+  FactId: Integer;
 begin
   CobrarForm := TCobrarForm.Create(Application);
   try
@@ -139,11 +141,12 @@ begin
     Result := CobrarForm.ShowModal in [mrYes, mrOk];
     if Result then
     begin
-      ServerMainForm.AddTiemposEntry(TiempoUso, CobrarForm.GetTarifa);
+      FactId := Modulo.CreateNewFact(HostName);
+      ServerMainForm.AddTiemposEntry(FactId, TiempoUso, CobrarForm.GetTarifa);
       if CobrarForm.ModalResult = mrOk then
       begin
-        ServerMainForm.AddVentasEntries;
-        ServerMainForm.AddPrintEntries;
+        ServerMainForm.AddVentasEntries(FactId);
+        ServerMainForm.AddPrintEntries(FactId);
       end;
       ServerMainForm.ClearVentasDataSet;
       ServerMainForm.ClearPrintsDataSet;

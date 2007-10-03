@@ -33,6 +33,7 @@ type
     function DatabaseDirectoy: string;
 
     function SumarCampo(Field: TNumericField): Double;
+    function CreateNewFact(const Hostname: string): Integer;
   end;
 
 var
@@ -268,5 +269,21 @@ begin
   end;
 end;
 
+
+function TModulo.CreateNewFact(const Hostname: string): Integer;
+begin
+  with TZReadOnlyQuery.Create(nil) do
+  try
+    SQL.Text :=  Format('INSERT INTO Facturas VALUES(NULL, ''%s'', ''%s'', ''%s'')',
+      [Hostname, Date2SQLDate(Date), Time2SQLTime(Time)]);
+    ExecSQL;
+    Close;
+    SQL.Text := 'SELECT LAST_INSERT_ID() as LastId';
+    Open;
+    Result := FieldByName('LastId').AsInteger;
+  finally
+    Free;
+  end;
+end;
 
 end.

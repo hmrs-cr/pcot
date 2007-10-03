@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.66 2007/10/02 21:01:55 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.67 2007/10/03 01:02:59 ranametal Exp $ }
 
 interface
 
@@ -385,7 +385,8 @@ type
       Data: Integer; var Compare: Integer);
     procedure ListViewClick(Sender: TObject);
     procedure UpdateIconImageIndex(Client: TClient);
-    procedure AddTiemposEntry(const TiempoUso: Cardinal; const MontoCobrado: Double);
+    procedure AddTiemposEntry(const FactId: Integer; const TiempoUso: Cardinal;
+      const MontoCobrado: Double);
     procedure RepaintClientIcon(Client: TClient; UpdateLeftPanel: Boolean = True);
     { Client eventes }
     procedure ClientStartTimer(Sender: TObject);
@@ -399,8 +400,8 @@ type
     procedure ClearPrintsDataSet;
     function CurrentNotesFileName: string;
     function GetNotesFileName(const HostName: string): string;
-    procedure AddVentasEntries;
-    procedure AddPrintEntries;
+    procedure AddVentasEntries(const FactId: Integer = 0);
+    procedure AddPrintEntries(const FactId: Integer = 0);
     procedure SaveAllClientsStatus;
     procedure ClientSysInfoLabelsSetUknow;
     procedure UpdateClientSysInfoLabels;
@@ -784,7 +785,7 @@ var
   VNCviewerWinHandle: HWND;
 begin
   for C := 0 to ClientList.Count - 1 do
-  // Se cierran todas las centanas del VNCViewer que esten abiertas
+  // Se cierran todas las ventanas del VNCViewer que esten abiertas
   begin
     VNCviewerWinHandle := FindVNCViewerWindow(TClient(ClientList[C]));
     if IsWindow(VNCviewerWinHandle) then
@@ -1240,15 +1241,15 @@ begin
   UpdateIconImageIndex(aClient);
 end;
 
-procedure TServerMainForm.AddTiemposEntry(const TiempoUso: Cardinal;
+procedure TServerMainForm.AddTiemposEntry(const FactId: Integer; const TiempoUso: Cardinal;
   const MontoCobrado: Double);
 begin
-  Modulo.ExecSQLQuery(Format('INSERT INTO Tiempos VALUES(NULL, ''%s'', NULL, ''%s'', ''%s'', %d, %s)',
-    [CurrentClient.HostName, Date2SQLDate(Date), Time2SQLTime(Time),
+  Modulo.ExecSQLQuery(Format('INSERT INTO Tiempos VALUES(NULL, ''%s'', %d, ''%s'', ''%s'', %d, %s)',
+    [CurrentClient.HostName, FactId, Date2SQLDate(Date), Time2SQLTime(Time),
     TiempoUso, MyFloat2Str(MontoCobrado)]));
 end;
 
-procedure TServerMainForm.AddVentasEntries;
+procedure TServerMainForm.AddVentasEntries(const FactId: Integer = 0);
 var
   TempSQL, DescripcionStr: string;
   ExecInsert: Boolean;
@@ -1269,8 +1270,8 @@ begin
         DescripcionStr := StringReplace(VentasDataSetDESCRIPCIO.Value, '''', '''''', [rfReplaceAll]);
         if DescripcionStr = '' then
           DescripcionStr := 'N/E';
-        TempSQL := TempSQL + Format('(NULL, ''%s'', NULL, ''%s'', ''%s'', %d, ''%s'', %s),',
-          [CurrentClient.HostName, Date2SQLDate(Date), Time2SQLTime(Time),
+        TempSQL := TempSQL + Format('(NULL, ''%s'', %d, ''%s'', ''%s'', %d, ''%s'', %s),',
+          [CurrentClient.HostName, FactId, Date2SQLDate(Date), Time2SQLTime(Time),
           VentasDataSetCANTIDAD.Value, DescripcionStr,
           MyFloat2Str(VentasDataSetPRECIO.Value)]);
       end;
@@ -1290,7 +1291,7 @@ begin
   end;
 end;
 
-procedure TServerMainForm.AddPrintEntries;
+procedure TServerMainForm.AddPrintEntries(const FactId: Integer = 0);
 var
   TempSQL, PrinterStr, DocumentStr: string;
   PrintDate, PrintTime: TDateTime;
@@ -1324,8 +1325,8 @@ begin
         if PrintDate = 0 then
           PrintDate := Date;
         
-        TempSQL := TempSQL + Format('(NULL, ''%s'', NULL, ''%s'', ''%s'', ''%s'', ''%s'', %d, %d, ''%s''),',
-          [CurrentClient.HostName, Date2SQLDate(PrintDate),
+        TempSQL := TempSQL + Format('(NULL, ''%s'', %d, ''%s'', ''%s'', ''%s'', ''%s'', %d, %d, ''%s''),',
+          [CurrentClient.HostName, FactId, Date2SQLDate(PrintDate),
             Time2SQLTime(PrintTime),
             PrinterStr, DocumentStr,
             PrintsDataSetCopias.Value,
@@ -2722,7 +2723,8 @@ end;
 procedure TServerMainForm.StartVNCCmdUpdate(Sender: TObject);
 begin
   StartVNCCmd.Visible := FileExists(ExtractFilePath(ParamStr(0)) + 'vncviewer.exe');
-  StartVNCCmd.Enabled := StartVNCCmd.Visible;
+  StartVNCCmd.Enabled := StartVNCCmd.Visible and (CurrentClient <> nil) and
+    not CurrentClient.DisableCommandsToClient;
 end;
 
 procedure TServerMainForm.StartVNCCmdExecute(Sender: TObject);

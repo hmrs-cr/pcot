@@ -30,7 +30,7 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.35 2007/10/02 21:01:54 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.36 2007/10/03 01:02:59 ranametal Exp $ }
 
 interface
 uses
@@ -446,18 +446,9 @@ function ExecAndWait(const CommandLine: string;
 const
   BufferSize = 1024; 
 var
-  Buffer: PChar;
-  rb: Integer;
-  Line, TempString: string;
-{$IFDEF MSWINDOWS}
   StartupInfo: TStartupInfo;
   ProcessInfo: TProcessInformation;
-{$ENDIF}
-{$IFDEF LINUX}
-  OutputPipe: PIOFile;
-{$ENDIF}
 begin
-{$IFDEF MSWINDOWS}
   FillChar(StartupInfo, SizeOf(TStartupInfo), 0);
   StartupInfo.cb := SizeOf(TStartupInfo);
   StartupInfo.dwFlags := STARTF_USESHOWWINDOW;
@@ -474,41 +465,6 @@ begin
     CloseHandle(ProcessInfo.hProcess);
   end else
     Result := ProcessInfo.hProcess;
-{$ENDIF}
-{$IFDEF LINUX}
-  Result := 0; // Arreglar esto ***
-  if WaitTruly then
-  begin
-    if Assigned(OutPut) then
-    begin
-      OutputPipe := popen(PChar(CommandLine), 'r');
-      if Assigned(OutputPipe) then
-      begin
-        GetMem(Buffer, BufferSize);
-
-        while feof(OutputPipe) = 0 do
-        begin
-          rb := Libc.fread(Buffer, 1, BufferSize, OutputPipe);
-          SetLength(TempString, Length(TempString)+rb);
-          memcpy(@TempString[length(TempString)-(rb-1)],Buffer,rb);
-
-          while Pos(#10, TempString) > 0 do
-          begin
-            Line := copy(TempString,1,pos(#10,TempString)-1);
-            Output.Add(Line);
-            TempString := copy(TempString,pos(#10,TempString)+1,length(TempString));
-          end;
-        end;
-        Libc.pclose(OutputPipe);
-        wait(nil);
-        FreeMem(Buffer, BufferSize);
-      end else
-        Libc.system(PChar(CommandLine));
-    end else
-      Libc.system(PChar(CommandLine))
-  end else
-    Libc.system(PChar(CommandLine + ' &'));
-{$ENDIF}
 end;
 
 procedure RaiseException(const LangID: string);
@@ -550,7 +506,7 @@ end;
 
 function HorasEsactas(Segundos: Cardinal): Cardinal;
 var
-  Horas, Minutos : Cardinal;
+  {Horas,} Minutos : Cardinal;
 begin
   Minutos :=  Segundos div 60;
   Result := Minutos div 60;
