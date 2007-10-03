@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.25 2007/09/28 19:38:03 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.26 2007/10/01 22:50:03 ranametal Exp $ }
 
 interface
 
@@ -97,6 +97,7 @@ type
      FData: Pointer;
      FTimerPaused: Boolean;
      FPausedTickCount: Cardinal;
+     FVNCViewerProcessHandle: THandle;
      procedure NotifyInputTimerTimer(Sender: TObject);
      function GetElapsedTime: Cardinal;
      function GetAllowedTime: Cardinal;
@@ -128,6 +129,7 @@ type
      property RemotePrintNotifyDisabled: Boolean read FRemotePrintNotifyDisabled write FRemotePrintNotifyDisabled;
      property Data: Pointer read FData write FData;
      property TimerPaused: Boolean read FTimerPaused;
+     property VNCViewerProcessHandle: THandle read FVNCViewerProcessHandle write FVNCViewerProcessHandle;
      // Metodos
      constructor Create(const AHostName: string; aLab: TLab);
      destructor Destroy; override;

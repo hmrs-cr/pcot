@@ -30,7 +30,7 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.34 2007/10/01 22:50:03 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.35 2007/10/02 21:01:54 ranametal Exp $ }
 
 interface
 uses
@@ -46,7 +46,7 @@ const
   sProdName = 'HM-PCOT';
   sVerMayor = '0';
   sVerMinor = '1';
-  sVerRevision = '37';
+  sVerRevision = '38';
   sContactEMail = 'hmrod.riguez+pcot@gmail.com';
   sContactURL = 'mailto:' + sContactEMail;
   sCopyRightStr = '(c) 2004-2007 HM Software';
@@ -59,7 +59,8 @@ const
     sLineBreak + sLineBreak + 'Construido usando: ' + sLineBreak +
     #9'ZeosDBO - http://zeoslib.sf.net/' + sLineBreak +
     #9'Indy Sockets - http://indyproject.org/' + sLineBreak +
-    #9'MySQL Embedded - http://mysql.com/';
+    #9'MySQL Embedded - http://mysql.com/' + sLineBreak +
+    #9'TightVNC - http://www.tightvnc.com/' + sLineBreak;
 
   sSetupACLParam = '-setupacls';
 

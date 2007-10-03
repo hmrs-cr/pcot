@@ -27,7 +27,7 @@ program pcots;
  ********************************************************************************
  *)
 
-{ $Id: pcots.dpr,v 1.7 2007/09/13 19:15:16 ranametal Exp $ }
+{ $Id: pcots.dpr,v 1.8 2007/09/26 19:16:59 ranametal Exp $ }
 
 {$I config.inc}
 
@@ -55,7 +55,8 @@ uses
   USelectDateRange in 'USelectDateRange.pas' {SelectDateRangeFrm},
   URepOptions in 'URepOptions.pas' {RepOptionsFrm},
   ReportCharts in 'ReportCharts.pas',
-  UWebBrowserFrm in 'UWebBrowserFrm.pas' {WebBrowserFrm};
+  UWebBrowserFrm in 'UWebBrowserFrm.pas' {WebBrowserFrm},
+  URemoteDesktopFFrm in 'URemoteDesktopFFrm.pas' {RemoteDesktopFrm};
 
 {$R *.res}
 

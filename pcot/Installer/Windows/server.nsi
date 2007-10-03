@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.17 2007/09/13 19:15:26 ranametal Exp $ }
+; { $Id: server.nsi,v 1.18 2007/09/14 23:53:37 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -191,6 +191,7 @@ Section "main" SEC01
   SetOverwrite ifnewer
   File "..\..\Server\pcots.exe"
   File "..\..\Server\libmysqld50.dll"
+  File "..\..\Server\vncviewer.exe"
   File /nonfatal "..\..\Server\manual-pdf.pdf"
   SetShellVarContext all
   CreateShortCut "$DESKTOP\HM-PCOT.lnk" "$INSTDIR\pcots.exe"

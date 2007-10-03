@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.65 2007/10/01 22:50:03 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.66 2007/10/02 21:01:55 ranametal Exp $ }
 
 interface
 
@@ -430,7 +430,7 @@ uses
   UCobrarForm, PrintDBGrid, UEnviarMsgForm, IdStreamVCL, IdCoderMIME,
   UFullScreenSSForm, UConfigForm, Threads, VisualUtils, ServerUtils, TypInfo,
   OnlineUpdate, Labs, Math, DateUtils, UModulo, UReporteMaquina, Reportes,
-  USelectDateRange, URepOptions, ExceptionHandler;
+  USelectDateRange, URepOptions, ExceptionHandler, URemoteDesktopFFrm;
 
                                   
 {$R *.dfm}
@@ -779,7 +779,18 @@ begin
 end;
 
 procedure TServerMainForm.FormDestroy(Sender: TObject);
+var
+  C: Integer;
+  VNCviewerWinHandle: HWND;
 begin
+  for C := 0 to ClientList.Count - 1 do
+  // Se cierran todas las centanas del VNCViewer que esten abiertas
+  begin
+    VNCviewerWinHandle := FindVNCViewerWindow(TClient(ClientList[C]));
+    if IsWindow(VNCviewerWinHandle) then
+      PostMessage(VNCviewerWinHandle, WM_CLOSE, 0, 0);
+  end;
+
   InfoDBGrid.SaveOptions;
   PrintsDBGrid.SaveOptions;
   VentasDBGrid.SaveOptions;
@@ -1704,6 +1715,7 @@ procedure TServerMainForm.StopLockCmdExecute(Sender: TObject);
 var
   C: Integer;
   Client: TClient;
+  PauseWhileCobrando: Boolean;
 begin
   if IsShiftPressed then
   begin
@@ -1735,11 +1747,18 @@ begin
 
   CheckIfResponde;
 
-  CurrentClient.PauseClient(True);
+  PauseWhileCobrando := UIConfig.ReadBool('Config', 'PausarTiempoAlCobrar', False);
+
+  if PauseWhileCobrando then
+    CurrentClient.PauseClient(True);
   if Cobrar(CurrentClient.ElapsedTime, CurrentClient.GetFullName) then
-    CurrentClient.StopTimer
-  else
-    CurrentClient.ReanudeClient;
+  begin
+    if PauseWhileCobrando then
+      CurrentClient.ReanudeClient;
+    CurrentClient.StopTimer;
+  end else
+  if PauseWhileCobrando then
+    CurrentClient.ReanudeClient;           
 
   UpdateTotalLabelValues;
 end;
@@ -2707,58 +2726,14 @@ begin
 end;
 
 procedure TServerMainForm.StartVNCCmdExecute(Sender: TObject);
-const
-  sVNCViewerDefaultOptions =       
-  '[connection]' + sLineBreak +
-  'host=%s' + sLineBreak +
-  'port=5900' + sLineBreak +
-  { TODO : Cambiar la clave por una mas segura }
-  'password=d3b8d88a7e829acc' + sLineBreak +
-  '[options]' + sLineBreak +
-  'use_encoding_0=1' + sLineBreak +
-  'use_encoding_1=1' + sLineBreak +
-  'use_encoding_2=1' + sLineBreak +
-  'use_encoding_3=0' + sLineBreak +
-  'use_encoding_4=1' + sLineBreak +
-  'use_encoding_5=1' + sLineBreak +
-  'use_encoding_6=1' + sLineBreak +
-  'use_encoding_7=1' + sLineBreak +
-  'use_encoding_8=1' + sLineBreak +
-  'preferred_encoding=5' + sLineBreak +
-  'restricted=0' + sLineBreak +
-  'viewonly=0' + sLineBreak +
-  'fullscreen=0' + sLineBreak +
-  '8bit=0' + sLineBreak +
-  'shared=1' + sLineBreak +
-  'swapmouse=0' + sLineBreak +
-  'belldeiconify=0' + sLineBreak +
-  'emulate3=1' + sLineBreak +
-  'emulate3timeout=100' + sLineBreak +
-  'emulate3fuzz=4' + sLineBreak +
-  'disableclipboard=0' + sLineBreak +
-  'localcursor=1' + sLineBreak +
-  'fitwindow=1' + sLineBreak +
-  'scale_den=28' + sLineBreak +
-  'scale_num=25' + sLineBreak +
-  'cursorshape=1' + sLineBreak +
-  'noremotecursor=0' + sLineBreak +
-  'compresslevel=-1' + sLineBreak +
-  'quality=6';
-
 var
-  TempVNCConfig: string;
+  VNCviewerWinHandle: HWND;
 begin
-  with TStringList.Create do
-  try
-    TempVNCConfig := GetWorkPath + 'tempvncconfig.vcn';
-    Text := Format(sVNCViewerDefaultOptions, [CurrentClient.HostName]);
-    SaveToFile(TempVNCConfig);
-  finally
-    Free;
-  end;
-  ExecAndWait(Format('"%s" -config "%s"',
-    [ExtractFilePath(ParamStr(0)) + 'vncviewer.exe',
-    TempVNCConfig]), SW_NORMAL, False);
+  VNCviewerWinHandle := FindVNCViewerWindow(CurrentClient);
+  if IsWindow(VNCviewerWinHandle) then
+    ForceForegroundWindow(VNCviewerWinHandle)
+  else
+    ShowConnectVNC(CurrentClient);
 end;
 
 end.

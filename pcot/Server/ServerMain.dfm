@@ -761,7 +761,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.792439942130000000
+              Date = 38481.722153483800000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -777,7 +777,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.792439942130000000
+              Date = 38481.722153668980000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
@@ -2963,7 +2963,7 @@ object ServerMainForm: TServerMainForm
       OnExecute = AnularClientCmdExecute
     end
     object StartVNCCmd: TAction
-      Caption = 'Controlar cliente'
+      Caption = 'Escritorio remoto'
       OnExecute = StartVNCCmdExecute
       OnUpdate = StartVNCCmdUpdate
     end
@@ -2988,9 +2988,6 @@ object ServerMainForm: TServerMainForm
     object Pausar1: TMenuItem
       Action = PauseUnpauseClientCmd
     end
-    object Controlarcliente1: TMenuItem
-      Action = StartVNCCmd
-    end
     object Sincronisar1: TMenuItem
       Action = SyncClientCmd
     end
@@ -3014,6 +3011,9 @@ object ServerMainForm: TServerMainForm
     end
     object Descongelarpantall1: TMenuItem
       Action = UnFreezyScreenCmd
+    end
+    object Controlarcliente1: TMenuItem
+      Action = StartVNCCmd
     end
     object N6: TMenuItem
       Caption = '-'

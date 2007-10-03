@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: client.nsi,v 1.7 2007/09/14 23:53:36 ranametal Exp $ }
+; { $Id: client.nsi,v 1.8 2007/10/02 21:02:01 ranametal Exp $ }
 
 !define HMPCOT_CLIENT
 !include "config.nsh"
@@ -189,7 +189,7 @@ Section "Escritorio remoto"
   WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "SocketConnect" 1
   WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "AutoPortSelect" 1
   WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "InputsEnabled" 1
-  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "LocalInputsDisabled" 1
+  WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "LocalInputsDisabled" 0
   WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "IdleTimeout" 0
   WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "LocalInputsPriorityTime" 3
   WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "QuerySetting" 2
@@ -200,8 +200,8 @@ Section "Escritorio remoto"
   WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "RemoveWallpaper" 0
   WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "BlankScreen" 0
   WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "EnableFileTransfers" 1
-  WriteRegBin HKLM "SOFTWARE\ORL\WinVNC3\Default" "Password" d3b8d88a7e829acc
-  WriteRegBin HKLM "SOFTWARE\ORL\WinVNC3\Default" "PasswordViewOnly" d3b8d88a7e829acc
+  WriteRegBin HKLM "SOFTWARE\ORL\WinVNC3\Default" "Password" 5302e2706819e393
+  WriteRegBin HKLM "SOFTWARE\ORL\WinVNC3\Default" "PasswordViewOnly" 5302e2706819e393
   WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "PollUnderCursor" 0
   WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "PollForeground" 1
   WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "PollFullScreen" 0
