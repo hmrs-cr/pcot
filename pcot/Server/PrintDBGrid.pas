@@ -28,7 +28,7 @@ unit PrintDBGrid;
  *
  *)
 
-{ $Id: PrintDBGrid.pas,v 1.5 2007/09/10 21:57:28 ranametal Exp $ }
+{ $Id: PrintDBGrid.pas,v 1.6 2007/09/14 23:53:50 ranametal Exp $ }
 
 interface
 
@@ -375,8 +375,8 @@ begin
   inherited;
   Totales := '';
   if (FTiempoTotal <> '') and (FTotalRecaudado <> '') then
-    Totales := '<p><b>' + ServerMainForm.UsageTimeLbl.Caption + ' </b>' +
-    FTiempoTotal + '<br><b>' + ServerMainForm.TotalMoneyLbl.Caption +' </b>' +
+    Totales := '<p><b>' {+ ServerMainForm.UsageTimeLbl.Caption} + ' </b>' +
+    FTiempoTotal + '<br><b>' {+ ServerMainForm.TotalMoneyLbl.Caption} +' </b>' +
     FTotalRecaudado + '</p>';
   Write('</table>' + sLineBreak  +  Totales +   sLineBreak);
 end;

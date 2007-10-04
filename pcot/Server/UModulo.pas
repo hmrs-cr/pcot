@@ -20,20 +20,41 @@ type
     qryTiemposHoraStr: TStringField;
     qryTiemposTiempoUso: TIntegerField;
     dsTiempos: TDataSource;
+    dsFacturas: TDataSource;
+    qryFacturas: TZReadOnlyQuery;
+    qryFacturasId: TIntegerField;
+    qryFacturasFecha: TDateField;
+    qryFacturasHora: TTimeField;
+    qryFacturasTotal: TFloatField;
+    qryDetalleFactura: TZReadOnlyQuery;
+    dsDetalleFactura: TDataSource;
+    qryDetalleFacturaDescripcion: TStringField;
+    qryDetalleFacturaPrecio: TFloatField;
+    qryDetalleFacturaTotal: TFloatField;
+    qryDetalleFacturaCantidad: TLargeintField;
+    qryDetalleFacturaFactId: TIntegerField;
+    qryFacturasMaquina: TStringField;
     procedure DataModuleCreate(Sender: TObject);
-    procedure qryTiemposCalcFields(DataSet: TDataSet);
+    procedure qryFacturasAfterOpen(DataSet: TDataSet);
+    procedure qryFacturasAfterClose(DataSet: TDataSet);
+    procedure qryFacturasAfterScroll(DataSet: TDataSet);
+    procedure qryDetalleFacturaAfterOpen(DataSet: TDataSet);
+    procedure qryFacturasCalcFields(DataSet: TDataSet);
   private
     { Private declarations }
   public
     procedure OpenSession;
-    procedure OpenTiemposQuery(const Maquina: string;
-      const StartDate: TDateTime = -1; const EndDate: TDateTime = -1);
+    {procedure OpenTiemposQuery(const Maquina: string;
+      const StartDate: TDateTime = -1; const EndDate: TDateTime = -1);}
     procedure ExecSQLQuery(const aSQL: string);
+    procedure OpenFacturasQuery(const Maquina: string;
+      const StartDate: TDateTime = -1; const EndDate: TDateTime = -1);
     procedure CreateDatabaseIfNotExists;
     function DatabaseDirectoy: string;
 
     function SumarCampo(Field: TNumericField): Double;
     function CreateNewFact(const Hostname: string): Integer;
+    function GetFactTotal(const FactId: Integer): Double;
   end;
 
 var
@@ -176,7 +197,7 @@ begin
   OpenSession;
 end;
 
-procedure TModulo.OpenTiemposQuery(const Maquina: string;
+{procedure TModulo.OpenTiemposQuery(const Maquina: string;
   const StartDate: TDateTime = -1; const EndDate: TDateTime = -1);
 var
   TempSQL: string;
@@ -193,15 +214,8 @@ begin
 
 
   qryTiempos.SQL.Text := TempSQL;
-  qryTiempos.Open;  
-end;
-
-procedure TModulo.qryTiemposCalcFields(DataSet: TDataSet);
-begin
-  qryTiemposTiempoUsoStr.Value := SecToStr(qryTiemposTiempoUso.Value);
-  qryTiemposFechaStr.Value := qryTiemposFecha.AsString;
-  qryTiemposHoraStr.Value := qryTiemposHora.AsString;
-end;
+  qryTiempos.Open;
+end;}
 
 procedure TModulo.ExecSQLQuery(const aSQL: string);
 begin
@@ -274,6 +288,7 @@ function TModulo.CreateNewFact(const Hostname: string): Integer;
 begin
   with TZReadOnlyQuery.Create(nil) do
   try
+    Connection := DBConnection;
     SQL.Text :=  Format('INSERT INTO Facturas VALUES(NULL, ''%s'', ''%s'', ''%s'')',
       [Hostname, Date2SQLDate(Date), Time2SQLTime(Time)]);
     ExecSQL;
@@ -284,6 +299,78 @@ begin
   finally
     Free;
   end;
+end;
+
+procedure TModulo.OpenFacturasQuery(const Maquina: string; const StartDate,
+  EndDate: TDateTime);
+var
+  TempSQL: string;
+  WhereOrAnd: string;
+begin
+  qryFacturas.Close;
+
+  TempSQL := 'SELECT * FROM Facturas';
+
+  if Maquina <> '' then
+  begin
+    TempSQL := Format('%s WHERE (Maquina LIKE ''%s'')', [TempSQL, Maquina]);
+    WhereOrAnd := 'AND';
+  end else
+    WhereOrAnd := 'WHERE';
+
+  if (StartDate > -1) and (EndDate > -1) then
+    TempSQL := TempSQL + Format(' %s (Fecha BETWEEN ''%s'' AND ''%s'') ',
+      [WhereOrAnd, Date2SQLDate(StartDate), Date2SQLDate(EndDate)]);
+
+  TempSQL := TempSQL + ' ORDER By Fecha DESC, HORA DESC';
+
+  qryFacturas.SQL.Text := TempSQL;
+  qryFacturas.Open;
+end;
+
+procedure TModulo.qryFacturasAfterOpen(DataSet: TDataSet);
+begin
+ // qryDetalleFactura.Open;
+   ServerMainForm.TotalFactLbl.Caption := FormatCurr(SumarCampo(qryFacturasTotal));
+end;
+
+procedure TModulo.qryFacturasAfterClose(DataSet: TDataSet);
+begin
+  qryDetalleFactura.Close;
+end;
+
+procedure TModulo.qryFacturasAfterScroll(DataSet: TDataSet);
+begin
+  // No se por que putas la mierda de Master/Detail no funca bien, entoses
+  // se hace esta maniobra para solucionar el problema
+  qryDetalleFactura.Close;
+  qryDetalleFactura.Params.ParamByName('Id').AsInteger := qryFacturasId.Value;
+  qryDetalleFactura.Open; 
+end;
+
+procedure TModulo.qryDetalleFacturaAfterOpen(DataSet: TDataSet);
+begin
+  ServerMainForm.TotalFactDetailLbl.Caption := FormatCurr(GetFactTotal(qryFacturasId.Value));
+end;
+
+function TModulo.GetFactTotal(const FactId: Integer): Double;
+begin
+  with TZReadOnlyQuery.Create(nil) do
+  try
+    Connection := DBConnection;
+    SQL.Text := 'SELECT SUM(Total) AS Total From  ( ' +
+      qryDetalleFactura.SQL.Text +' ) AS FactTotal';
+    Params.ParamByName('Id').AsInteger := FactId;
+    Open;
+    Result := FieldByName('Total').AsFloat;
+  finally
+    Free;
+  end;
+end;
+
+procedure TModulo.qryFacturasCalcFields(DataSet: TDataSet);
+begin
+  qryFacturasTotal.Value := GetFactTotal(qryFacturasId.Value);
 end;
 
 end.

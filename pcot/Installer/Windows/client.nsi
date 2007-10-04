@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: client.nsi,v 1.8 2007/10/02 21:02:01 ranametal Exp $ }
+; { $Id: client.nsi,v 1.9 2007/10/03 01:03:11 ranametal Exp $ }
 
 !define HMPCOT_CLIENT
 !include "config.nsh"
@@ -213,7 +213,12 @@ Section "Escritorio remoto"
   WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "DriverDirectAccess" 1
   WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3\Default" "LocalInputsPriority" 0
 
+  services::IsServiceInstalled "winvnc"
+  Pop $R0
+  StrCmp $R0 "Yes" +2
   ExecWait '"$INSTDIR\WinVNC.exe" -install'
+  
+  nsExec::ExecToStack "net stop winvnc"
   nsExec::ExecToStack "net start winvnc"
 SectionEnd
 

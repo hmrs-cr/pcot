@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.13 2007/10/01 22:50:03 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.14 2007/10/03 19:27:02 ranametal Exp $ }
 
 interface
 
@@ -41,7 +41,7 @@ uses
   SysUtils, Variants, Classes, QGraphics, QControls, QForms,
   QDialogs, QStdCtrls, QExtCtrls, QNewGroupBox,
 {$ENDIF}
-  Types, Labs, NewGroupBox;
+  Types, Labs, ClientObject;
 
 
 type
@@ -103,7 +103,7 @@ const
   sMontoXHora = 'MontoXHora';
   sRedondeo = 'Redondeo';
   
-function Cobrar(const TiempoUso: Cardinal; const HostName: string): Boolean;
+function Cobrar(AClient: TClient; const TiempoUso: Cardinal): Boolean;
 function GetTarifasConfigFile(Lab: TLab): string;
 function CalculateActiveLabDefaultCobro(const Time: Cardinal): Double;
 implementation
@@ -127,13 +127,13 @@ begin
     Result := ExtractFilePath(Lab.ConfigFile.FileName) + 'tarifas.ini';
 end;
 
-function Cobrar(const TiempoUso: Cardinal; const HostName: string): Boolean;
+function Cobrar(AClient: TClient; const TiempoUso: Cardinal): Boolean;
 var
   FactId: Integer;
 begin
   CobrarForm := TCobrarForm.Create(Application);
   try
-    CobrarForm.Caption := Format(CobrarForm.Caption, [HostName]);
+    CobrarForm.Caption := Format(CobrarForm.Caption, [AClient.GetFullName]);
     CobrarForm.FTiempoUso := TiempoUso;
     CobrarForm.ReadTarifas;
     CobrarForm.TarifasCombo.ItemIndex := ActiveLab.LastCoborIndex;
@@ -141,7 +141,7 @@ begin
     Result := CobrarForm.ShowModal in [mrYes, mrOk];
     if Result then
     begin
-      FactId := Modulo.CreateNewFact(HostName);
+      FactId := Modulo.CreateNewFact(AClient.HostName);
       ServerMainForm.AddTiemposEntry(FactId, TiempoUso, CobrarForm.GetTarifa);
       if CobrarForm.ModalResult = mrOk then
       begin

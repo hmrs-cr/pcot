@@ -50,14 +50,14 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
       Top = 48
       Width = 153
       Height = 21
-      Date = 38483.598245254630000000
+      Date = 38483.765145208330000000
     end
     object DatePicker2: THMDatePicker
       Left = 24
       Top = 112
       Width = 153
       Height = 21
-      Date = 38483.598245254630000000
+      Date = 38483.765145381940000000
     end
   end
   object OkBtn: TButton
@@ -94,7 +94,7 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
     Top = 216
     Width = 217
     Height = 17
-    Caption = 'Generar multiples p'#225'ginas'
+    Caption = 'Generar m'#250'ltiples p'#225'ginas'
     Enabled = False
     TabOrder = 4
     OnClick = MultyPageChkClick
