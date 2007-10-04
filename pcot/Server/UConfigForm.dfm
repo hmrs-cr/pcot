@@ -83,7 +83,7 @@ object ConfigForm: TConfigForm
       Top = 1
       Width = 391
       Height = 360
-      ActivePage = PrintMonitorTabSheet
+      ActivePage = CajaTikTabSheet
       Align = alClient
       MultiLine = True
       Style = tsButtons
@@ -429,6 +429,142 @@ object ConfigForm: TConfigForm
           Caption = 'Monitorear impresoras localmente'
           TabOrder = 2
           OnClick = LocalImpMonChkClick
+        end
+      end
+      object CajaTikTabSheet: TTabSheet
+        Caption = 'Tiquete de caja'
+        ImageIndex = 3
+        TabVisible = False
+        object Label4: TLabel
+          Left = 8
+          Top = 24
+          Width = 102
+          Height = 13
+          Caption = '&Ancho en caracteres:'
+          FocusControl = AnchoEdt
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'MS Sans Serif'
+          Font.Style = []
+          ParentFont = False
+        end
+        object Label5: TLabel
+          Left = 8
+          Top = 79
+          Width = 94
+          Height = 13
+          Caption = 'I&mpresora de salida:'
+          FocusControl = PrintList
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'MS Sans Serif'
+          Font.Style = []
+          ParentFont = False
+        end
+        object StaticText1: TLabel
+          Left = 8
+          Top = 8
+          Width = 353
+          Height = 41
+          AutoSize = False
+          Caption = 
+            'Para que los cambios tengan efecto debe cerrar y volver a abrir ' +
+            'el programa'
+        end
+        object AnchoEdt: TEdit
+          Tag = 32
+          Left = 8
+          Top = 42
+          Width = 81
+          Height = 21
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'MS Sans Serif'
+          Font.Style = []
+          ParentFont = False
+          TabOrder = 0
+          Text = '0'
+        end
+        object AnchoUd: TUpDown
+          Left = 89
+          Top = 42
+          Width = 16
+          Height = 21
+          Associate = AnchoEdt
+          TabOrder = 1
+        end
+        object Button4: TButton
+          Left = 120
+          Top = 38
+          Width = 97
+          Height = 25
+          Caption = '&Fuente'
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'MS Sans Serif'
+          Font.Style = []
+          ParentFont = False
+          TabOrder = 2
+          OnClick = Button1Click
+        end
+        object PrintList: TComboBox
+          Left = 8
+          Top = 97
+          Width = 225
+          Height = 21
+          Style = csDropDownList
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'MS Sans Serif'
+          Font.Style = []
+          ItemHeight = 13
+          ParentFont = False
+          TabOrder = 3
+        end
+        object rgPrint: TRadioGroup
+          Left = 8
+          Top = 128
+          Width = 225
+          Height = 89
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'MS Sans Serif'
+          Font.Style = []
+          Items.Strings = (
+            'Siempre imp&rimir.'
+            'Nunca imprimir.'
+            'Preguntar si se imprime o no.')
+          ParentFont = False
+          TabOrder = 4
+        end
+        object FactTabControl: TTabControl
+          Left = 8
+          Top = 229
+          Width = 372
+          Height = 113
+          TabOrder = 5
+          Tabs.Strings = (
+            'Encabezado'
+            'Pie de p'#225'gina')
+          TabIndex = 0
+          OnChange = FactTabControlChange
+          OnChanging = FactTabControlChanging
+          object FactTextEdit: TMemo
+            Left = 5
+            Top = 25
+            Width = 361
+            Height = 83
+            ScrollBars = ssBoth
+            TabOrder = 0
+            WordWrap = False
+            OnExit = FactTextEditExit
+          end
         end
       end
     end

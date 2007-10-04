@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.68 2007/10/03 19:27:02 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.69 2007/10/04 02:28:37 ranametal Exp $ }
 
 interface
 
@@ -1369,19 +1369,8 @@ begin
 end;
 
 procedure TServerMainForm.PrintReportBtnClick(Sender: TObject);
-var
-  Title: string;
 begin
-  if FilterByDateInfoChk.Checked then
-  begin
-    if Trunc(DatePicker1.Date) = Trunc(DatePicker2.Date) then
-      Title := CurrentClient.HostName + ' - ' + DateToStr(DatePicker1.Date)
-    else
-      Title := CurrentClient.HostName + ' - ' + LangStr('From') + ' ' + DateToStr(DatePicker1.Date) +
-        ' ' + LangStr('To') + ' ' + DateToStr(DatePicker2.Date);
-  end else
-    Title := CurrentClient.HostName;
-  //PrintGrid(InfoDBGrid, Title, TiempoTotalInfoLbl.Caption, TotalRecaudadoLbl.Caption);
+  PrintFact(Modulo.qryFacturasId.Value);
 end;
 
 

@@ -41,7 +41,7 @@ type
     procedure qryDetalleFacturaAfterOpen(DataSet: TDataSet);
     procedure qryFacturasCalcFields(DataSet: TDataSet);
   private
-    { Private declarations }
+    FGetFactTotalQuery: TZReadOnlyQuery;
   public
     procedure OpenSession;
     {procedure OpenTiemposQuery(const Maquina: string;
@@ -53,7 +53,8 @@ type
     function DatabaseDirectoy: string;
 
     function SumarCampo(Field: TNumericField): Double;
-    function CreateNewFact(const Hostname: string): Integer;
+    function CreateNewFact(const Hostname: string;
+      const Efectivo: Double): Integer;
     function GetFactTotal(const FactId: Integer): Double;
   end;
 
@@ -284,13 +285,16 @@ begin
 end;
 
 
-function TModulo.CreateNewFact(const Hostname: string): Integer;
+function TModulo.CreateNewFact(const Hostname: string;
+  const Efectivo: Double): Integer;
 begin
   with TZReadOnlyQuery.Create(nil) do
   try
     Connection := DBConnection;
-    SQL.Text :=  Format('INSERT INTO Facturas VALUES(NULL, ''%s'', ''%s'', ''%s'')',
-      [Hostname, Date2SQLDate(Date), Time2SQLTime(Time)]);
+    { TODO : Cuando el sistema multi-usuario este listo agregar el 
+       Id del cajero (usuario) actual  }
+    SQL.Text :=  Format('INSERT INTO Facturas VALUES(NULL, %d, ''%s'', ''%s'', ''%s'', ''%s'')',
+      [0, Hostname, Date2SQLDate(Date), Time2SQLTime(Time), MyFloat2Str(Efectivo)]);
     ExecSQL;
     Close;
     SQL.Text := 'SELECT LAST_INSERT_ID() as LastId';
@@ -337,6 +341,7 @@ end;
 procedure TModulo.qryFacturasAfterClose(DataSet: TDataSet);
 begin
   qryDetalleFactura.Close;
+  FreeAndNil(FGetFactTotalQuery);
 end;
 
 procedure TModulo.qryFacturasAfterScroll(DataSet: TDataSet);
@@ -355,17 +360,17 @@ end;
 
 function TModulo.GetFactTotal(const FactId: Integer): Double;
 begin
-  with TZReadOnlyQuery.Create(nil) do
-  try
-    Connection := DBConnection;
-    SQL.Text := 'SELECT SUM(Total) AS Total From  ( ' +
+  if FGetFactTotalQuery = nil then
+  begin
+    FGetFactTotalQuery := TZReadOnlyQuery.Create(Self);
+    FGetFactTotalQuery.Connection := DBConnection;
+    FGetFactTotalQuery.SQL.Text := 'SELECT SUM(Total) AS Total From  ( ' +
       qryDetalleFactura.SQL.Text +' ) AS FactTotal';
-    Params.ParamByName('Id').AsInteger := FactId;
-    Open;
-    Result := FieldByName('Total').AsFloat;
-  finally
-    Free;
   end;
+  FGetFactTotalQuery.Close;  
+  FGetFactTotalQuery.Params.ParamByName('Id').AsInteger := FactId;
+  FGetFactTotalQuery.Open;
+  Result := FGetFactTotalQuery.FieldByName('Total').AsFloat;
 end;
 
 procedure TModulo.qryFacturasCalcFields(DataSet: TDataSet);

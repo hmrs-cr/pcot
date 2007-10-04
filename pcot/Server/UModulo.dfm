@@ -109,17 +109,20 @@ object Modulo: TModulo
         '  (CONCAT(TIME_FORMAT(SEC_TO_TIME(TiempoUso), '#39'%H:%i'#39'), '#39' horas ' +
         'uso '#39', Maquina)) AS Descripcion,'
       '  MontoCobrado AS Precio, MontoCobrado AS Total'
-      'FROM Tiempos WHERE FactId = :Id'
+      'FROM Tiempos WHERE FactId = :Id AND MontoCobrado > 0'
       'UNION ALL'
       'SELECT'
       '  FactId, (Copias * Paginas) AS Cantidad,'
       '  (CONCAT('#39'Impreciones '#39', Impresora)) AS Descripcion,'
       '  Precio, ((Copias * Paginas) * Precio) AS Total'
-      'FROM impresiones WHERE FactId = :Id'
+      
+        'FROM impresiones WHERE FactId = :Id AND ((Copias * Paginas) * Pr' +
+        'ecio) > 0'
       'UNION ALL'
       
         'SELECT FactId, Cantidad, Descripcion, Precio, (Cantidad * Precio' +
-        ') AS Total FROM Ventas WHERE FactId = :Id')
+        ') AS Total FROM Ventas WHERE FactId = :Id AND (Cantidad * Precio' +
+        ')')
     Params = <
       item
         DataType = ftUnknown

@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.9 2007/09/24 19:17:41 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.10 2007/09/25 20:18:03 ranametal Exp $ }
 
 interface
 
@@ -45,7 +45,7 @@ uses
   Graphics, Controls, Forms, Dialogs, ComCtrls, ExtCtrls, StdCtrls,
 {$ENDIF}
   Types, Buttons, Menus, CheckLst;
-
+                      
 type
   TConfigForm = class(TForm)
     TreeView: TTreeView;
@@ -94,6 +94,17 @@ type
     PrintersChkListBox: TCheckListBox;
     RemoteImpMonChk: TRadioButton;
     LocalImpMonChk: TRadioButton;
+    CajaTikTabSheet: TTabSheet;
+    Label4: TLabel;
+    AnchoEdt: TEdit;
+    AnchoUd: TUpDown;
+    Button4: TButton;
+    Label5: TLabel;
+    PrintList: TComboBox;
+    rgPrint: TRadioGroup;
+    FactTabControl: TTabControl;
+    FactTextEdit: TMemo;
+    StaticText1: TLabel;
     procedure PaintBoxPaint(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure TreeViewChange(Sender: TObject; Node: TTreeNode);
@@ -118,9 +129,14 @@ type
     procedure ClientsListBoxDragDrop(Sender, Source: TObject; X,
       Y: Integer);
     procedure LocalImpMonChkClick(Sender: TObject);
+    procedure FactTabControlChange(Sender: TObject);
+    procedure FactTabControlChanging(Sender: TObject;
+      var AllowChange: Boolean);
+    procedure FactTextEditExit(Sender: TObject);
   private
     TempClientList: TStrings;
     DefStartCounter, DefClientCount, DefClientPort: Integer;
+    FactHeaderStr, FactFooterStr: string;
     procedure UpdateCtrlsEnabled;
     procedure SetActivePageIndex(const Index: Integer);
   public
@@ -129,12 +145,23 @@ type
 
     procedure ReadClientOptions;
     procedure SaveClientOptions;
+
+    procedure ReadOtherOptions;
+    procedure SaveOtherOptions;
   end;
 
 var
   ConfigForm: TConfigForm;
 
+const
+  ppSiempre = 0;
+  ppNunca = 1;
+  ppPreguntar = 2;
+
+
 function ShowConfigDialog(const TabIndex: Integer = -1): Boolean;
+function EscapeNewLines(const S: string): string;
+function RestoreNewLines(const S: string): string;
 implementation
 uses
   Utils, VisualUtils, ServerMain, UCobrarForm, EditTarifaFrm, IniFiles, Labs,
@@ -147,12 +174,23 @@ uses
 {$R *.xfm}
 {$ENDIF}
 
+function RestoreNewLines(const S: string): string;
+begin
+  Result := StringReplace(S, '{$lb$}', sLineBreak, [rfReplaceAll]);
+end;
+
+function EscapeNewLines(const S: string): string;
+begin
+  Result := StringReplace(S, sLineBreak, '{$lb$}', [rfReplaceAll]);
+end;
+
 function ShowConfigDialog(const TabIndex: Integer = -1): Boolean;
 begin
   with TConfigForm.Create(Application) do
   try
     ReadClientOptions;
     ReadTarifas;
+    ReadOtherOptions;
     { TODO: REvisar por que PUTAS esta mierda se cambia sola }
     if TabIndex > -1 then
       SetActivePageIndex(TabIndex)
@@ -164,6 +202,7 @@ begin
     begin
       SaveClientOptions;
       SaveTarifas;
+      SaveOtherOptions;
     end;
   finally
     Free;
@@ -583,6 +622,69 @@ procedure TConfigForm.LocalImpMonChkClick(Sender: TObject);
 begin
    Label10.Enabled := LocalImpMonChk.Checked;
    PrintersChkListBox.Enabled := Label10.Enabled;
+end;
+
+procedure TConfigForm.ReadOtherOptions;
+var
+  P: string;
+begin
+  with ServerMainForm.UIConfig do
+  begin
+    { TODO : Agregar configuracion para la fuente }
+    AnchoUd.Position := ReadInteger('TiketeCaja', 'Ancho', 40);
+    with PrintList do
+    begin
+      P := ReadString('TiketeCaja', 'Impresora', Printer.Printers[Printer.PrinterIndex]);
+      Items := Printer.Printers;
+      Items.Add('Imprimir a archivo de texto');
+      if P <> '' then
+        ItemIndex := Items.IndexOf(P)  else
+      if Items.Count > 0 then
+        ItemIndex := 0;
+    end;
+    rgPrint.ItemIndex := ReadInteger('TiketeCaja', 'PrintPrompt', ppNunca);
+    FactHeaderStr := RestoreNewLines(ReadString('TiketeCaja', 'Header', '***'));
+    FactFooterStr := RestoreNewLines(ReadString('TiketeCaja', 'Footer', 'Gracias por preferirnos'));
+    FactTabControlChange(FactTabControl);
+  end;
+end;
+
+procedure TConfigForm.SaveOtherOptions;
+begin
+  with ServerMainForm.UIConfig do
+  begin
+    { TODO : Agregar configuracion para la fuente }
+    WriteInteger('TiketeCaja', 'Ancho', AnchoUd.Position);
+    WriteString('TiketeCaja', 'Impresora', PrintList.Text);
+    WriteInteger('TiketeCaja', 'PrintPrompt', rgPrint.ItemIndex);
+    WriteString('TiketeCaja', 'Header', EscapeNewLines(FactHeaderStr));
+    WriteString('TiketeCaja', 'Footer', EscapeNewLines(FactFooterStr));
+  end;
+end;
+
+procedure TConfigForm.FactTabControlChange(Sender: TObject);
+begin
+  if FactTabControl.TabIndex = 0 then
+    FactTextEdit.Text := FactHeaderStr
+  else
+    FactTextEdit.Text := FactFooterStr;
+end;
+
+procedure TConfigForm.FactTabControlChanging(Sender: TObject;
+  var AllowChange: Boolean);
+begin
+  if FactTabControl.TabIndex = 0 then
+    FactHeaderStr := FactTextEdit.Text
+  else
+   FactFooterStr := FactTextEdit.Text;
+end;
+
+procedure TConfigForm.FactTextEditExit(Sender: TObject);
+begin
+  if FactTabControl.TabIndex = 0 then
+    FactHeaderStr := FactTextEdit.Text
+  else
+   FactFooterStr := FactTextEdit.Text;
 end;
 
 end.

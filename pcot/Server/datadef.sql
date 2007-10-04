@@ -53,11 +53,15 @@ KEY PrintsByFactId (FactId)
 );
 
 
+/* ALTER TABLE Facturas ADD COLUMN Efectivo FLOAT NOT NULL DEFAULT 0 AFTER Hora */
+/* ALTER TABLE Facturas ADD COLUMN CajeroId INTEGER NOT NULL DEFAULT 0 AFTER Id */
 CREATE TABLE IF NOT EXISTS Facturas(
 Id             INTEGER NOT NULL auto_increment,
+CajeroId       INTEGER NOT NULL DEFAULT 0,
 Maquina        VARCHAR(32) NOT NULL,
 Fecha          DATE NOT NULL,
 Hora           TIME NOT NULL,
+Efectivo       FLOAT NOT NULL DEFAULT 0,
 
 PRIMARY KEY (Id),
 KEY FactsByMaquina (Maquina),

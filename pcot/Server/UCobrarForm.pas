@@ -3,7 +3,7 @@ unit UCobrarForm;
  *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
  *
  *******************************************************************************
- *   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+ *   Copyright (c) 2004-2007  Hector Mauricio Rodríguez Segura
  *   ranametal at users dot sourceforge dot net
  *
  *   This software is provided 'as-is', without any express or implied warranty.
@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.14 2007/10/03 19:27:02 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.15 2007/10/04 02:28:37 ranametal Exp $ }
 
 interface
 
@@ -41,7 +41,7 @@ uses
   SysUtils, Variants, Classes, QGraphics, QControls, QForms,
   QDialogs, QStdCtrls, QExtCtrls, QNewGroupBox,
 {$ENDIF}
-  Types, Labs, ClientObject;
+  Types, Labs, ClientObject, DB, ZDataset;
 
 
 type
@@ -74,7 +74,7 @@ type
     MontoPrintsEdt: TEdit;
     procedure FormCreate(Sender: TObject);
     procedure TotalPagarEditKeyPress(Sender: TObject; var Key: Char);
-    procedure CalcularCambio(Sender: TObject);
+    procedure  CalcularCambio(Sender: TObject);
     procedure OkBtnClick(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure TarifasComboChange(Sender: TObject);
@@ -86,6 +86,7 @@ type
     FTiempoUso: Cardinal;
     FTarifa: Double;
     FTotalAPagar: Double;
+    FCambio, FPagaCon: Double;
     procedure ReadTarifas;
     procedure DestroyTarifas;
     function RoundTimeUso: Cardinal;
@@ -102,15 +103,16 @@ const
   sTarifas1 = 'Tarifas1';
   sMontoXHora = 'MontoXHora';
   sRedondeo = 'Redondeo';
-  
+
 function Cobrar(AClient: TClient; const TiempoUso: Cardinal): Boolean;
 function GetTarifasConfigFile(Lab: TLab): string;
 function CalculateActiveLabDefaultCobro(const Time: Cardinal): Double;
+procedure PrintFact(const FactId: Integer);
 implementation
 
 uses
-  Utils, VisualUtils, ServerMain, IniFiles, UModulo;
-
+  Utils, VisualUtils, ServerMain, IniFiles, UModulo, ZAbstractRODataset,
+  Printers, ShellAPI, UConfigForm;
 
 {$IFNDEF PCOT_USE_CLX}
 {$R *.dfm}
@@ -118,6 +120,227 @@ uses
 {$R *.xfm}
 {$ENDIF}
 
+type
+  TPrintFact = class(TOBject)
+  private
+    FFactId: Integer;
+    FDetailDataSet: TZReadOnlyQuery;
+    FFactDataSet: TZReadOnlyQuery;
+    FFactLines: TStrings;
+    FPaperWidth: Integer;
+    FFooter: string;
+    FHeader: string;
+    FPrinter: string;
+  public
+    property PaperWidth: Integer read FPaperWidth write FPaperWidth;
+    property Header: string read FHeader write FHeader;
+    property Footer: string read FFooter write FFooter;
+    property Printer: string read FPrinter write FPrinter;
+
+    constructor Create(const AFactId: Integer);
+    procedure Print;
+    destructor Destroy; override;
+  end;
+
+{ TPrintFact }
+
+constructor TPrintFact.Create(const AFactId: Integer);
+begin
+  FFactId := AFactId;
+  FPaperWidth := 40;
+  FHeader := 'Gracias por preferirnos';
+  FFooter := FHeader;
+  if Printers.Printer.PrinterIndex > 0 then
+    FPrinter := Printers.Printer.Printers[Printers.Printer.PrinterIndex]
+  else
+    FPrinter := '';
+
+  FDetailDataSet := TZReadOnlyQuery.Create(nil);
+  FDetailDataSet.Connection := Modulo.DBConnection;
+  FDetailDataSet.SQL.Assign(Modulo.qryDetalleFactura.SQL);
+  FDetailDataSet.Params.ParamByName('Id').AsInteger := AFactId;
+  FFactDataSet := TZReadOnlyQuery.Create(nil);
+  FFactDataSet.Connection := Modulo.DBConnection;
+  FFactDataSet.SQL.Text := Format('SELECT * FROM Facturas WHERE Id = %d', [AFactId]);
+  FFactLines := TStringList.Create;
+end;
+
+destructor TPrintFact.Destroy;
+begin
+  FFactDataSet.Free;
+  FFactLines.Free;
+  FDetailDataSet.Free;
+  inherited Destroy;
+end;
+
+procedure TPrintFact.Print;
+
+  procedure InitPrinterFont;
+  begin
+    {FontDef(Printer.Canvas.Font);
+    Reg.ReadFont(STickFont, Printer.Canvas.Font);}
+    { TODO : Implementar }
+  end;
+
+
+  procedure PrintStrings(Const Strings: TStrings; Const AFont: TFont = nil;
+    const ToFileName: string = '');
+  var
+    TF: Text;
+    C: Integer;
+  Begin
+    if AFont <> nil then
+      Printers.Printer.Canvas.Font := AFont;
+    if ToFileName <> '' then
+      AssignFile(TF, ToFileName)
+    else
+      AssignPrn(TF);
+    Try
+      ReWrite(TF);
+      For C := 0 to Strings.Count - 1 do
+       WriteLn(TF, Strings[C]);
+    Finally
+      CloseFile(TF);
+    end;
+    if ToFileName <> '' then
+      ShellExecute(0, nil, PChar(ToFileName), nil, nil, SW_NORMAL);
+  end;
+
+   function CentrarStr(Const S: String): String;
+   begin
+     Result := Trim(S);
+     if Length(Result) < FPaperWidth then
+       Result := StringOfChar(' ', (FPaperWidth - Length(Result)) div 2) + Result;
+   end;
+
+   Function AlR(Const S: String): String;
+   Begin
+     Result := StringOfChar(' ', FPaperWidth - Length(S)) + S;
+   end;
+
+   Function Alinear(Const S: String; An: Integer): String;
+   Var
+     C: Integer;
+   Begin
+     Result := S;
+     SetLength(Result, An);
+     For C := Length(S) + 1 to An do Result[C] := ' ';
+   end;
+
+   procedure WriteStrToStr(var SOut: string; const SIn: string; Offset, MaxLen: Integer);
+   var
+     I, C: Integer;
+   begin
+     I := 1;
+     for C := Offset to Offset + MaxLen do
+     begin
+       if C > Length(SOut) then
+         Break;
+       if I <= Length(SIn) then
+         SOut[C] := SIn[I]
+       else
+         SOut[C] := ' ';
+       Inc(I);
+     end;
+   end;
+
+var
+  S: string;
+  FactTotal, Efectivo: Double;
+  PIdx: Integer;
+begin
+  FFactDataSet.Open;
+  FDetailDataSet.Open;
+
+  FFactLines.Add(UpperCase(CentrarStr(Application.MainForm.Caption)));
+  FFactLines.Add(CentrarStr(DateToStr(FFactDataSet.FieldByName('Fecha').AsDateTime) +
+    ' ' + TimeToStr(FFactDataSet.FieldByName('Hora').AsDateTime)));
+
+  FFactLines.Add('');
+  FFactLines.Add(CentrarStr(FHeader));
+  FFactLines.Add('');
+
+  FFactLines.Add(Format('Factura Nº: %.5d', [FFactId]));
+  { TODO : Cuando el sistema multi-usuario este listo agregar el nombre del
+     cajero (usuario y no solo us id }
+  FFactLines.Add(Format('Cajero: %d', [FFactDataSet.FieldByName('CajeroId').AsInteger]));
+  S := StringOfChar(' ', FPaperWidth);
+  FFactLines.Add(StringOfChar('-', FPaperWidth));  
+  WriteStrToStr(S, 'Cant.', 1, 7);
+  WriteStrToStr(S, 'Descripción', 7, FPaperWidth);
+  WriteStrToStr(S, 'Precio', FPaperWidth - Length('Precio'), FPaperWidth);
+  FFactLines.Add(S);
+  FFactLines.Add(StringOfChar('-', FPaperWidth));
+
+  FDetailDataSet.First;
+  while not FDetailDataSet.Eof do
+  begin
+    if FDetailDataSet.FieldByName('Total').AsFloat > 0 then
+    begin
+      TFloatField(FDetailDataSet.FieldByName('Total')).currency := True;
+      S := StringOfChar(' ', FPaperWidth);
+      WriteStrToStr(S, FDetailDataSet.FieldByName('Cantidad').DisplayText, 1, 4);
+      WriteStrToStr(S, ' ' + FDetailDataSet.FieldByName('Descripcion').DisplayText, 6, FPaperWidth);
+      WriteStrToStr(S, ' ' + FDetailDataSet.FieldByName('Total').DisplayText, FPaperWidth -
+        Length(FDetailDataSet.FieldByName('Total').DisplayText), FPaperWidth);
+      FFactLines.Add(S);
+      FDetailDataSet.Next;
+    end;
+  end;
+
+  FFactLines.Add(StringOfChar('-', FPaperWidth));
+  FactTotal := Modulo.GetFactTotal(FFactId);
+  Efectivo := FFactDataSet.FieldByName('Efectivo').AsFloat;
+  FFactLines.Add(Alr('Total: ' + FormatCurr(FactTotal)));
+  if Efectivo <> 0 then
+  begin
+    FFactLines.Add(Alr('Su pago: ' + FormatCurr(Efectivo)));
+    FFactLines.Add(Alr('Su cambio: ' + FormatCurr(Efectivo - FactTotal)));
+  end;
+  FFactLines.Add('');
+
+  FFactLines.Add(CentrarStr(FFooter));
+
+  PIdx := Printers.Printer.Printers.IndexOf(FPrinter);
+  if PIdx >= 0 then
+  begin
+    Printers.Printer.PrinterIndex := PIdx;
+    Printers.Printer.Title := Application.MainForm.Caption + Format(' - %.5d', [FFactId]);
+    InitPrinterFont;
+    PrintStrings(FFactLines);
+  end else
+  begin
+    with TSaveDialog.Create(nil) do
+    try
+      Options := Options + [ofOverwritePrompt];
+      Filter := 'Archivos de texto (*.txt)|*.txt';
+      FileName := Format('fact%.5d.txt', [FFactId]);
+      if Execute then
+        PrintStrings(FFactLines, nil, FileName);
+    finally
+      Free;
+    end;
+  end
+end;
+
+procedure PrintFact(const FactId: Integer);
+begin
+  with TPrintFact.Create(FactId) do
+  try
+     with ServerMainForm.UIConfig do
+     begin
+       Printer := ReadString('TiketeCaja', 'Impresora', Printers.Printer.Printers[Printers.Printer.PrinterIndex]);
+       PaperWidth := ReadInteger('TiketeCaja', 'Ancho', PaperWidth);
+       Header := RestoreNewLines(ReadString('TiketeCaja', 'Header', Header));
+       Footer := RestoreNewLines(ReadString('TiketeCaja', 'Footer', Header));
+     end;
+     Print;
+  finally
+    Free;
+  end;
+end;
+
+{ Utils }
 
 function GetTarifasConfigFile(Lab: TLab): string;
 begin
@@ -141,7 +364,8 @@ begin
     Result := CobrarForm.ShowModal in [mrYes, mrOk];
     if Result then
     begin
-      FactId := Modulo.CreateNewFact(AClient.HostName);
+      CobrarForm.CalcularCambio(nil);
+      FactId := Modulo.CreateNewFact(AClient.HostName, CobrarForm.FPagaCon);
       ServerMainForm.AddTiemposEntry(FactId, TiempoUso, CobrarForm.GetTarifa);
       if CobrarForm.ModalResult = mrOk then
       begin
@@ -150,6 +374,11 @@ begin
       end;
       ServerMainForm.ClearVentasDataSet;
       ServerMainForm.ClearPrintsDataSet;
+      case ServerMainForm.UIConfig.ReadInteger('TiketeCaja', 'PrintPrompt', ppNunca) of
+        ppSiempre: PrintFact(FactId);
+        ppPreguntar: if QuestionDlg('¿Imprimir tiquete de caja?') = mrYes then PrintFact(FactId);
+        ppNunca: { NADA };
+      end;
     end;
   finally
     FreeAndNil(CobrarForm);
@@ -385,15 +614,15 @@ begin
 end;
 
 procedure TCobrarForm.CalcularCambio(Sender: TObject);
-var
-  PagaCon, Cambio: Double;
 begin
   SumarCobros;
-  PagaCon := StrToFloatDef(PagaConEdit.Text, 0);
-  Cambio := PagaCon - FTotalAPagar;
-  CambioLbl.Visible := PagaCon > FTotalAPagar ;
+  FPagaCon := StrToFloatDef(PagaConEdit.Text, 0);
+  FCambio := FPagaCon - FTotalAPagar;
+  CambioLbl.Visible := FPagaCon > FTotalAPagar ;
+  if not CambioLbl.Visible then
+    FPagaCon := 0;
   ChangeLbl.Visible := CambioLbl.Visible;
-  CambioLbl.Caption := FormatCurr(Cambio);
+  CambioLbl.Caption := FormatCurr(FCambio);
 end;
 
 procedure TCobrarForm.OkBtnClick(Sender: TObject);
