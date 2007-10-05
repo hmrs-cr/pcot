@@ -83,7 +83,7 @@ object ConfigForm: TConfigForm
       Top = 1
       Width = 391
       Height = 360
-      ActivePage = CajaTikTabSheet
+      ActivePage = ClientsConfigTabSheet
       Align = alClient
       MultiLine = True
       Style = tsButtons
@@ -154,7 +154,7 @@ object ConfigForm: TConfigForm
           Top = 8
           Width = 369
           Height = 337
-          ActivePage = TabSheet1
+          ActivePage = TabSheet3
           TabOrder = 0
           object TabSheet1: TTabSheet
             Caption = 'Clientes en secuencia'
@@ -376,6 +376,66 @@ object ConfigForm: TConfigForm
               TabOrder = 4
               WordWrap = True
               OnClick = DisComunChkClick
+            end
+          end
+          object TabSheet3: TTabSheet
+            Caption = 'Direcci'#243'n fisica de red'
+            ImageIndex = 2
+            object Label6: TLabel
+              Left = 0
+              Top = 8
+              Width = 361
+              Height = 65
+              AutoSize = False
+              Caption = 
+                'La direcci'#243'n f'#237'sica del dispositivo de red o direcci'#243'n  MAC es n' +
+                'ecesaria para encender el equipo remotamente tambi'#233'n conocido co' +
+                'mo Wake-On-Lan o WAO, permiti'#233'ndole poner a funcionar el equipo ' +
+                'desde la computadora principal sin la necesidad de presionar el ' +
+                'bot'#243'n de encendido de cada equipo.'
+              WordWrap = True
+            end
+            object Label7: TLabel
+              Left = 0
+              Top = 80
+              Width = 361
+              Height = 49
+              AutoSize = False
+              Caption = 
+                'Tenga en cuenta que para que esto funcione correctamente cada eq' +
+                'uipo debe estar configurado para que reciba la se'#241'al de encendid' +
+                'o a trav'#233's del dispositivo de red. Para mas informaci'#243'n consulte' +
+                ' el BIOS de su equipo.'
+              WordWrap = True
+            end
+            object Label8: TLabel
+              Left = 152
+              Top = 136
+              Width = 74
+              Height = 13
+              Caption = 'Direcci'#243'n MAC:'
+            end
+            object Bevel2: TBevel
+              Left = 8
+              Top = 128
+              Width = 345
+              Height = 9
+              Shape = bsTopLine
+            end
+            object ListBox1: TListBox
+              Left = 8
+              Top = 136
+              Width = 137
+              Height = 169
+              ItemHeight = 13
+              TabOrder = 0
+            end
+            object MACAddrEdt: TEdit
+              Left = 152
+              Top = 152
+              Width = 201
+              Height = 21
+              TabOrder = 1
             end
           end
         end

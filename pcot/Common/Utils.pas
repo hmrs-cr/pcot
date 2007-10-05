@@ -30,7 +30,7 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.36 2007/10/03 01:02:59 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.37 2007/10/03 19:27:02 ranametal Exp $ }
 
 interface
 uses
@@ -46,7 +46,7 @@ const
   sProdName = 'HM-PCOT';
   sVerMayor = '0';
   sVerMinor = '1';
-  sVerRevision = '38';
+  sVerRevision = '39';
   sContactEMail = 'hmrod.riguez+pcot@gmail.com';
   sContactURL = 'mailto:' + sContactEMail;
   sCopyRightStr = '(c) 2004-2007 HM Software';
@@ -119,7 +119,7 @@ procedure ShowURL(const URL: string);
 
 procedure CreateEmptyFile(const FileName: string);
 function GetFileText(const FileName: string): string;
-
+function GetMacAddress(const AServerName : string) : string;
 //procedure EjectCDTray(Close: Boolean = False);
 implementation
 
@@ -132,6 +132,92 @@ uses
   , Registry, ShellAPI//, MMSystem
 {$ENDIF}
 ;
+
+function GetMacAddress(const AServerName : string) : string;
+type            
+     TNetTransportEnum = function(pszServer : PWideChar;
+                                  Level : DWORD;
+                                  var pbBuffer : pointer;
+                                  PrefMaxLen : LongInt;
+                                  var EntriesRead : DWORD;
+                                  var TotalEntries : DWORD;
+                                  var ResumeHandle : DWORD) : DWORD; stdcall;
+
+     TNetApiBufferFree = function(Buffer : pointer) : DWORD; stdcall;
+
+     PTransportInfo = ^TTransportInfo;
+     TTransportInfo = record
+                       quality_of_service : DWORD;
+                       number_of_vcs : DWORD;
+                       transport_name : PWChar;
+                       transport_address : PWChar;
+                       wan_ish : boolean;
+                     end;
+
+var E,ResumeHandle,
+    EntriesRead,
+    TotalEntries : DWORD;
+    FLibHandle : THandle;
+    sMachineName,
+    sMacAddr: string;
+    pBuffer : pointer;
+    pInfo : PTransportInfo;
+    FNetTransportEnum : TNetTransportEnum;
+    FNetApiBufferFree : TNetApiBufferFree;
+    pszServer : array[0..128] of WideChar;
+    i,ii,iIdx : integer;
+begin
+  sMachineName := trim(AServerName);
+  Result := '000000000000';
+
+  // Add leading \\ if missing
+  if (sMachineName <> '') and (Length(sMachineName) >= 2) and
+    (Copy(sMachineName,1,2) <> '\\') then
+        sMachineName := '\\' + sMachineName;
+
+  // Setup and load from DLL
+  pBuffer := nil;
+  ResumeHandle := 0;
+  FLibHandle := LoadLibrary('NETAPI32.DLL');
+  try
+    // Execute the external function
+    if FLibHandle <> 0 then
+    begin
+      @FNetTransportEnum := GetProcAddress(FLibHandle,'NetWkstaTransportEnum');
+      @FNetApiBufferFree := GetProcAddress(FLibHandle,'NetApiBufferFree');
+      E := FNetTransportEnum(StringToWideChar(sMachineName,pszServer,129),0,
+                             pBuffer,-1,EntriesRead,TotalEntries,Resumehandle);
+
+      if E = 0 then
+      begin
+        pInfo := pBuffer;
+
+        // Enumerate all protocols - look for TCPIP
+        for i := 1 to EntriesRead do
+        begin
+          if Pos('TCPIP', UpperCase(pInfo^.transport_name)) <> 0 then
+          begin
+            // Got It - now format result 'xx-xx-xx-xx-xx-xx'
+            iIdx := 1;
+            sMacAddr := pInfo^.transport_address;
+
+            for ii := 1 to 12 do
+            begin
+              Result[iIdx] := sMacAddr[ii];
+              inc(iIdx);
+              //if iIdx in [3,6,9,12,15] then inc(iIdx);
+            end;
+          end;
+          inc(pInfo);
+        end;
+        if pBuffer <> nil then FNetApiBufferFree(pBuffer);
+      end;
+    end;
+  finally
+    FreeLibrary(FLibHandle);
+  end;
+end;
+
 function GetFileText(const FileName: string): string;
 begin
   Result := '';

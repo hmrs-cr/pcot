@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.69 2007/10/04 02:28:37 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.70 2007/10/04 19:16:09 ranametal Exp $ }
 
 interface
 
@@ -261,6 +261,10 @@ type
     DetailFactDBGrid: THMDBGrid;
     FilterByHostInfoChk: TCheckBox;
     ToolButton1: TToolButton;
+    N3: TMenuItem;
+    EncendertodasWOL1: TMenuItem;
+    PowerOnCmd: TAction;
+    EncenderWOL1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -349,6 +353,8 @@ type
     procedure StartVNCCmdUpdate(Sender: TObject);
     procedure StartVNCCmdExecute(Sender: TObject);
     procedure FilterByHostInfoChkClick(Sender: TObject);
+    procedure EncendertodasWOL1Click(Sender: TObject);
+    procedure PowerOnCmdExecute(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -420,7 +426,7 @@ var
 
 const
   sVentasTableName = 'ventas.dbf';
-  sPrintsTableName = 'prints.dbf'; 
+  sPrintsTableName = 'prints.dbf';
 
 procedure OpenDataSet(DataSetObject: TDBF; const SubPath, FileName: string);
 function CanNotRun: Boolean;
@@ -437,7 +443,7 @@ uses
   OnlineUpdate, Labs, Math, DateUtils, UModulo, UReporteMaquina, Reportes,
   USelectDateRange, URepOptions, ExceptionHandler, URemoteDesktopFFrm;
 
-                                  
+
 {$R *.dfm}
 
 { Utils }
@@ -2725,6 +2731,39 @@ end;
 procedure TServerMainForm.FilterByHostInfoChkClick(Sender: TObject);
 begin
   OpenFacturasQuery;
+end;
+
+procedure TServerMainForm.EncendertodasWOL1Click(Sender: TObject);
+var
+  C: Integer;
+  Client: TClient;
+begin
+  for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+  begin
+    Client := TClient(ActiveLab.ListView.Items[C].Data);
+   TPowerOnClientThread.Create(Client, IsShiftPressed);
+  end;
+end;
+
+procedure TServerMainForm.PowerOnCmdExecute(Sender: TObject);
+var
+  C: Integer;
+  Client: TClient;
+begin
+  if ActiveLab.ListView.SelCount = 1 then
+  begin
+    TPowerOnClientThread.Create(CurrentClient);
+    Exit;
+  end;
+
+  for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+  begin
+    if ActiveLab.ListView.Items[C].Selected then
+    begin
+      Client := TClient(ActiveLab.ListView.Items[C].Data);
+      TPowerOnClientThread.Create(Client);
+    end;
+  end;
 end;
 
 end.

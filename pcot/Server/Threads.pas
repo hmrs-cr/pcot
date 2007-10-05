@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.13 2007/09/24 19:17:41 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.14 2007/10/01 22:50:03 ranametal Exp $ }
 
 interface
 
@@ -67,10 +67,26 @@ type
       const ClientId: Integer); overload;
   end;
 
+  TPowerOnClientThread = class(THMPCOTThread)
+  private
+    FClient: TClient;
+    FFOnlyQueryUpdateMAC: Boolean;
+  protected
+    procedure Execute; override;
+    procedure ErrorMessage;
+  public
+    constructor Create(ACLient: TClient;
+      OnlyQueryUpdateMAC: Boolean = False);
+  end;
+
+var
+  Synchronizer: TMultiReadExclusiveWriteSynchronizer;
+
 implementation
 
 uses
-  Utils, ServerMain, IniFiles, ComCtrls;
+  Utils, ServerMain, IniFiles, ComCtrls, VisualUtils, IdGlobal,
+  IdUDPBase, IdUDPClient;
 
 
 { TAddClientThread }
@@ -104,8 +120,15 @@ end;
 procedure TAddClientThread.Execute;
 begin
  if (not DebugMode) and (FGetStatusOnStart) then
-    GetStatusResult := FClient.GetStatus(GlobalStatus, GlobalPaused, False);
-  Synchronize(AddClientIcon);
+ begin
+   Synchronizer.BeginRead;
+   try
+     GetStatusResult := FClient.GetStatus(GlobalStatus, GlobalPaused, False);
+   finally
+     Synchronizer.EndRead;
+   end
+ end;
+ Synchronize(AddClientIcon);
 end;
 
 procedure TAddClientThread.AddClientIcon;
@@ -182,4 +205,139 @@ begin
   FGetStatusOnStart := FLab.ConfigFile.ReadBool('Clients', 'GetStatusOnStart', True);
 end;
 
+{ TPowerOnClientThread }
+
+constructor TPowerOnClientThread.Create(ACLient: TClient;
+  OnlyQueryUpdateMAC: Boolean = False);
+begin
+  FClient := AClient;
+  FreeOnTerminate := True;
+  FFOnlyQueryUpdateMAC := OnlyQueryUpdateMAC;
+  inherited Create(False);
+end;
+
+procedure TPowerOnClientThread.ErrorMessage;
+begin
+  ErrorDlg('No se pudo obtener la dirección MAC de ' + FClient.HostName)
+end;
+
+procedure TPowerOnClientThread.Execute;
+
+  procedure WakeUPComputer(const aMacAddress: string);
+
+    function HexToInt(const S: String): LongInt;
+    const
+      DecDigits: Set Of '0'..'9' = ['0'..'9'];
+      HexVals: Array [0..$F] Of Integer = (0, 1, 2, 3, 4, 5, 6, 7,
+         8, 9, $A, $B, $C, $D, $E, $F);
+      UpCaseHexLetters: Set Of 'A'..'F' = ['A'..'F'];
+      LowCaseHexLetters: Set Of 'a'..'f' = ['a'..'f'];
+    var
+      v: LongInt;
+      i: integer;
+      LookUpIndex: integer;
+    begin
+      if length(S) <= 8 then begin
+        v := 0;
+        for i := 1 to length(S) do begin
+           {$R-}
+             v := v Shl 4;
+           {$R+}
+           if S[i] in DecDigits then begin
+              LookUpIndex := Ord(S[i]) - Ord('0');
+           end
+           else begin
+              if S[i] in UpCaseHexLetters then begin
+                 LookUpIndex := Ord(S[i]) - Ord('A') + $A;
+              end
+              else begin
+                 if S[i] in LowCaseHexLetters then begin
+                    LookUpIndex := Ord(S[i]) - Ord('a') + $A;
+                 end
+                 else begin
+                    LookUpIndex := 0;
+                 end;
+              end;
+           end;
+           v := v Or HexVals[LookUpIndex];
+        end;
+        result := v;
+      end
+      else begin
+        result := 0;
+      end;
+    end;
+
+  const
+    BufLength = 116;
+  var
+    i, j: Byte;
+    lBuffer: array[1..BufLength] of Byte;
+    Buffer: TIdBytes;
+    lUDPClient: TIdUDPClient;
+  begin
+    for i := 1 to 6 do begin
+      lBuffer[i] := HexToInt(aMacAddress[(i * 2) - 1] +
+         aMacAddress[i * 2]);
+    end;
+    lBuffer[7] := $00;
+    lBuffer[8] := $74;
+    lBuffer[9] := $FF;
+    lBuffer[10] := $FF;
+    lBuffer[11] := $FF;
+    lBuffer[12] := $FF;
+    lBuffer[13] := $FF;
+    lBuffer[14] := $FF;
+    for j := 1 to 16 do begin
+      for i := 1 to 6 do begin
+        lBuffer[15 + (j - 1) * 6 + (i - 1)] := lBuffer[i];
+      end;
+    end;
+    lBuffer[116] := $00;
+    lBuffer[115] := $40;
+    lBuffer[114] := $90;
+    lBuffer[113] := $90;
+    lBuffer[112] := $00;
+    lBuffer[111] := $40;
+
+    lUDPClient := TIdUDPClient.Create(nil);
+    try
+      lUDPClient := TIdUDPClient.Create(nil);
+      lUDPClient.BroadcastEnabled := true;
+      lUDPClient.Host := '255.255.255.255';
+      lUDPClient.Port := 2050;
+
+      SetLength(Buffer, BufLength);
+      Move(lBuffer[1], Buffer[0], BufLength);
+
+      lUDPClient.SendBuffer(Buffer);
+    finally
+      lUDPClient.Free;
+    end;
+  end;
+
+var
+  MACAddr: string;
+begin
+  Synchronizer.BeginRead;
+  try
+    MACAddr := FClient.GetMACAddress(FFOnlyQueryUpdateMAC);
+  finally
+    Synchronizer.EndRead;
+  end;
+  if not FFOnlyQueryUpdateMAC then
+  begin
+    if (MACAddr = '') or (MACAddr = '000000000000') then
+    begin
+      if not FClient.DisableCommandsToClient then
+        Synchronize(ErrorMessage)
+    end else
+      WakeUPComputer(MACAddr);
+  end;
+end;
+
+initialization
+  Synchronizer := TMultiReadExclusiveWriteSynchronizer.Create;
+finalization
+  Synchronizer.Free;
 end.

@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.16 2007/09/28 19:38:03 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.17 2007/10/01 22:50:02 ranametal Exp $ }
 interface
 
 uses
@@ -55,7 +55,8 @@ type
   TCtrlCommand = (hmcStartTimer, hmcReloadBackground, hmcShowTimer,
      hmcFreezyScreen, hmcShowMessage, hmcClientGetStatus, hmcGetScreenShoot,
      hmcRestartComputer, hmcPowerOffClient, hmcChangeClientBackGround,
-     hmcGetOSInfo, hmcGetVersion, hmcSetWallDesktopWallpaper, hmcPauseClient);
+     hmcGetOSInfo, hmcGetVersion, hmcSetWallDesktopWallpaper, hmcPauseClient,
+     hmcGetMACAddress);
 
   TLockScreenFrm = class(TForm)
     HostNameLabel: TLabel;
@@ -964,6 +965,10 @@ begin
         if Boolean(CommandData) then
           LockScreen;
       end;
+    hmcGetMACAddress:
+      begin
+        Result := GetMacAddress('');
+      end;  
   end;
 end;
 
@@ -1231,11 +1236,15 @@ begin
     Params := GetCommandParams(cmdSetWallDesktopWallpaper);
     ExecCtrlCommand(hmcSetWallDesktopWallpaper, 0, Params);
     Result := cmdOk;
-  end;
+  end else
   if IsCommand(cmdPauseClient) or IsCommand(cmdPauseclientLockScreen) then
   begin
     ExecCtrlCommand(hmcPauseClient, Integer(IsCommand(cmdPauseclientLockScreen)));
     Result := cmdOk;
+  end else
+  if IsCommand(cmdGetMACAddress) then
+  begin
+    REsult := ExecCtrlCommand(hmcGetMACAddress);
   end;
 end;
 

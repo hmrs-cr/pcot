@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.26 2007/10/01 22:50:03 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.27 2007/10/03 01:02:59 ranametal Exp $ }
 
 interface
 
@@ -172,6 +172,7 @@ type
     procedure PauseClient(LockScreen: Boolean; 
       DisableDontRespondAlert: Boolean = False);
     procedure ReanudeClient;
+    function GetMACAddress(Update: Boolean = False): string;
    end;
 
 const
@@ -202,6 +203,7 @@ const
   sAllowedTime = 'AllowedTime';
   sWasInCountDown = 'WasInCountDown';
   sPaused = 'Paused';
+  sMACAddress = 'MAC';
 
 var
   GStatusFile: TIniFile = nil;
@@ -912,6 +914,23 @@ begin
   FStartTickCount := FStartTickCount + (IdGlobal.Ticks - FPausedTickCount);
   FTimerPaused := False;
   TranslateData(Self);
+end;
+
+function TClient.GetMACAddress(Update: Boolean): string;
+begin
+  CreateStatusFile;
+  Result := GStatusFile.ReadString(HostName, sMACAddress, '');
+  if ((Result = '') or Update) and not FDisableCommandsToClient then
+  begin
+    Result := Utils.GetMACAddress(HostName);
+    if (Result = '') or (Result = '000000000000') then
+      Result := SendCommand(cmdGetMACAddress);
+    if (Result <> '') and (Result <> '000000000000') and (Result <> cmdError)
+      and (Result <> cmdOk) and (Result <> cmdNoResponce) then  
+        GStatusFile.WriteString(HostName, sMACAddress, Result)
+    else
+       Result := '';
+  end;
 end;
 
 initialization

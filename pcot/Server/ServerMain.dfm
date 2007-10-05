@@ -22,14 +22,14 @@ object ServerMainForm: TServerMainForm
     Left = 185
     Top = 0
     Width = 5
-    Height = 535
+    Height = 543
     AutoSnap = False
     ResizeStyle = rsUpdate
     OnMoved = Splitter1Moved
   end
   object StatusBar: TStatusBar
     Left = 0
-    Top = 535
+    Top = 543
     Width = 864
     Height = 19
     Panels = <
@@ -44,7 +44,7 @@ object ServerMainForm: TServerMainForm
     Left = 0
     Top = 0
     Width = 185
-    Height = 535
+    Height = 543
     Align = alLeft
     BevelInner = bvLowered
     BevelOuter = bvNone
@@ -55,7 +55,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 1
       Width = 183
-      Height = 533
+      Height = 541
       Align = alClient
       HotTrack = True
       PopupMenu = TabControlPopupMenu
@@ -67,7 +67,7 @@ object ServerMainForm: TServerMainForm
     Left = 190
     Top = 0
     Width = 674
-    Height = 535
+    Height = 543
     Align = alClient
     BevelOuter = bvLowered
     Caption = 'Para comezar: clic en un icono de la izquierda'
@@ -109,7 +109,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 49
       Width = 672
-      Height = 485
+      Height = 493
       ActivePage = ControlTabSheet
       Align = alClient
       Font.Charset = DEFAULT_CHARSET
@@ -129,7 +129,7 @@ object ServerMainForm: TServerMainForm
         ImageIndex = 7
         object Splitter2: TSplitter
           Left = 0
-          Top = 59
+          Top = 67
           Width = 664
           Height = 3
           Cursor = crVSplit
@@ -141,7 +141,7 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 50
           Width = 664
-          Height = 9
+          Height = 17
           Align = alClient
           BevelOuter = bvLowered
           Caption = '00:55:22'
@@ -155,7 +155,7 @@ object ServerMainForm: TServerMainForm
           TabOrder = 0
           object StartTimeLbl: TLabel
             Left = 1
-            Top = -36
+            Top = -28
             Width = 662
             Height = 44
             Align = alBottom
@@ -240,7 +240,7 @@ object ServerMainForm: TServerMainForm
         end
         object Panel1: TPanel
           Left = 0
-          Top = 62
+          Top = 70
           Width = 664
           Height = 391
           Align = alBottom
@@ -619,15 +619,15 @@ object ServerMainForm: TServerMainForm
         object ScreenShotScrollBox: TScrollBox
           Left = 0
           Top = 42
-          Width = 699
-          Height = 456
+          Width = 664
+          Height = 419
           Align = alClient
           TabOrder = 0
           object ScreenShotImage: TImage
             Left = 0
             Top = 0
-            Width = 695
-            Height = 452
+            Width = 660
+            Height = 415
             Align = alClient
             Stretch = True
             OnMouseDown = ScreenShotImageMouseDown
@@ -638,7 +638,7 @@ object ServerMainForm: TServerMainForm
         object ToolBar3: TToolBar
           Left = 0
           Top = 0
-          Width = 699
+          Width = 664
           Height = 42
           AutoSize = True
           BorderWidth = 1
@@ -712,14 +712,14 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 137
           Width = 664
-          Height = 316
+          Height = 324
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 0
           object Splitter5: TSplitter
             Left = 329
             Top = 28
-            Height = 260
+            Height = 268
             AutoSnap = False
             ResizeStyle = rsUpdate
           end
@@ -779,7 +779,7 @@ object ServerMainForm: TServerMainForm
               Caption = 'Filtrar por fecha desde:  '
               Checked = True
               State = cbChecked
-              TabOrder = 1
+              TabOrder = 0
               OnClick = FilterByDateInfoChkClick
             end
             object DatePicker1: THMDatePicker
@@ -787,14 +787,14 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.580449212960000000
+              Date = 38481.720801261570000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
               Left = 444
               Top = 0
               Width = 41
-              Height = 22
+              Height = 13
               Caption = '  hasta:  '
               Layout = tlCenter
             end
@@ -803,13 +803,13 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.580449212960000000
+              Date = 38481.720801446760000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
           object Panel4: TPanel
             Left = 0
-            Top = 288
+            Top = 296
             Width = 664
             Height = 28
             Align = alBottom
@@ -878,7 +878,7 @@ object ServerMainForm: TServerMainForm
             Left = 0
             Top = 28
             Width = 329
-            Height = 260
+            Height = 268
             Align = alLeft
             DataSource = Modulo.dsFacturas
             Font.Charset = DEFAULT_CHARSET
@@ -932,7 +932,7 @@ object ServerMainForm: TServerMainForm
             Left = 332
             Top = 28
             Width = 332
-            Height = 260
+            Height = 268
             Align = alClient
             DataSource = Modulo.dsDetalleFactura
             Font.Charset = DEFAULT_CHARSET
@@ -1129,6 +1129,13 @@ object ServerMainForm: TServerMainForm
         OnClick = SetBackgroundAllMenuItemClick
       end
       object N2: TMenuItem
+        Caption = '-'
+      end
+      object EncendertodasWOL1: TMenuItem
+        Caption = 'Encender todas (WOL)'
+        OnClick = EncendertodasWOL1Click
+      end
+      object N3: TMenuItem
         Caption = '-'
       end
       object PowerOffAllAvaliableMenuItem: TMenuItem
@@ -3068,6 +3075,11 @@ object ServerMainForm: TServerMainForm
       OnExecute = StartVNCCmdExecute
       OnUpdate = StartVNCCmdUpdate
     end
+    object PowerOnCmd: TAction
+      Caption = 'Encender (WOL)'
+      OnExecute = PowerOnCmdExecute
+      OnUpdate = UpdateClientCommandAction
+    end
   end
   object ListViewPopupMenu: TPopupMenu
     Images = ImageList1
@@ -3130,6 +3142,9 @@ object ServerMainForm: TServerMainForm
     end
     object N11: TMenuItem
       Caption = '-'
+    end
+    object EncenderWOL1: TMenuItem
+      Action = PowerOnCmd
     end
     object Reiniciar1: TMenuItem
       Action = RestartCmd

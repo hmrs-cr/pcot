@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.10 2007/09/25 20:18:03 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.11 2007/10/04 19:16:09 ranametal Exp $ }
 
 interface
 
@@ -105,6 +105,13 @@ type
     FactTabControl: TTabControl;
     FactTextEdit: TMemo;
     StaticText1: TLabel;
+    TabSheet3: TTabSheet;
+    Label6: TLabel;
+    Label7: TLabel;
+    ListBox1: TListBox;
+    Label8: TLabel;
+    MACAddrEdt: TEdit;
+    Bevel2: TBevel;
     procedure PaintBoxPaint(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure TreeViewChange(Sender: TObject; Node: TTreeNode);
