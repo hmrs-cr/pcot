@@ -154,7 +154,7 @@ object ConfigForm: TConfigForm
           Top = 8
           Width = 369
           Height = 337
-          ActivePage = TabSheet3
+          ActivePage = TabSheet1
           TabOrder = 0
           object TabSheet1: TTabSheet
             Caption = 'Clientes en secuencia'
@@ -582,7 +582,7 @@ object ConfigForm: TConfigForm
           Font.Height = -11
           Font.Name = 'MS Sans Serif'
           Font.Style = []
-          ItemHeight = 13
+          ItemHeight = 0
           ParentFont = False
           TabOrder = 3
         end

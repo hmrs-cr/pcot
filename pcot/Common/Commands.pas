@@ -46,6 +46,8 @@ const
   cmdOK = 'OK';
   cmdError = 'ERROR!';
   cmdNoResponce = 'NOR';
+  cmdCmdThreadRunning = 'MSGTRNG';
+  cmdCmdThreadExecuted = 'MSGTEXEC';
 
 
   { Comandos para el cliente }

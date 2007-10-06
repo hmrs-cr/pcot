@@ -265,6 +265,11 @@ type
     EncendertodasWOL1: TMenuItem;
     PowerOnCmd: TAction;
     EncenderWOL1: TMenuItem;
+    CommunicatingPanel: TPanel;
+    CommunicatingAnimate: TAnimate;
+    CommunicatingCancleBtn: TButton;
+    CommunicatingLabel: TLabel;
+    Label12: TLabel;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -304,8 +309,6 @@ type
     procedure ShowTimerCmdExecute(Sender: TObject);
     procedure ListViewPopupMenuPopup(Sender: TObject);
     procedure HideTimerCmdExecute(Sender: TObject);
-    procedure ShowTimerCmdUpdate(Sender: TObject);
-    procedure HideTimerCmdUpdate(Sender: TObject);
     procedure GetVersionCmdExecute(Sender: TObject);
     procedure VentasDataSetCalcFields(DataSet: TDataSet);
     procedure DataSetChangeUpdateLabels(DataSet: TDataSet);
@@ -355,10 +358,14 @@ type
     procedure FilterByHostInfoChkClick(Sender: TObject);
     procedure EncendertodasWOL1Click(Sender: TObject);
     procedure PowerOnCmdExecute(Sender: TObject);
+    procedure TimePanelResize(Sender: TObject);
+    procedure CommunicatingCancleBtnClick(Sender: TObject);
+    procedure ModifyTimeCmdUpdate(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
     FSaveStatusFileCount: Integer;
+    FShowCommunicatingPanelTimer: TTimer;
     procedure TimerOnTimer(Sender: TObject);
     procedure UpdateClientScreenShotImage;
     procedure UpdateTotalLabelValues;
@@ -369,6 +376,10 @@ type
     procedure ResetDatePickerValues;
     procedure CheckIfResponde(aClient: TClient = nil);
     procedure PrintNotifyLocal(Sender: TOBject; const Params: TPrintNotifyParams);
+    procedure CenterCommunicatingPanel;
+    procedure ShowCommunicatingPanel(Client: TClient; Inmediate: Boolean);
+    procedure ShowCommunicatingPanelTimerTimer(Sender: TObject);
+    procedure HideCommunicatingPanel;
   protected
     procedure CreateParams(var Params: TCreateParams); override;
   public
@@ -403,7 +414,8 @@ type
     procedure ClientUpdateTimer(Sender: TObject);
     procedure ClientStopTimer(Sender: TObject);
     procedure ClientNotifyPrint(Sender: TObject; const Params: TClientNotifyPrintParams);
-    procedure NotifyInput(Sender: TObject; NotifyInputStage: TNotifyInputStage);
+    procedure ClientCommandThreadStart(Sender: TObject);
+    procedure ClientCommandThreadFinish(Sender: TObject);
     function CalcularTotalVentas: Double;
     function CalcularTotalImpresiones: Double;
     procedure ClearVentasDataSet;
@@ -557,30 +569,22 @@ procedure TServerMainForm.RepaintClientIcon(Client: TClient;
 var
   Item: TListItem;
   IconRect: TRect;
-  C: Integer;
 begin
-  Item := nil;
-  for C := 0 to ActiveLab.ListView.Items.Count - 1 do
-    if Client = ActiveLab.ListView.Items[C].Data then
-    begin
-      Item := ActiveLab.ListView.Items[C];
-      Break;
-    end;
-
+  Item := TListItem(Client.Data);
    if Item = nil then
      Exit;
 
-  IconRect := Item.DisplayRect(drLabel);
+  IconRect := Item.DisplayRect(drBounds);
   InvalidateRect(ActiveLab.ListView.Handle, @IconRect, True);
 
   if UpdateLeftPanel then
   begin
-    if ActiveLab.ListView.SelCount = 1 then
+    {if ActiveLab.ListView.SelCount = 1 then
     begin
       ActiveLab.ListView.Selected := nil;
       ActiveLab.ListView.Selected := Item;
     end;
-    ListViewSelectItem(ActiveLab.ListView, Item, True);
+    ListViewSelectItem(ActiveLab.ListView, Item, True);}
   end;
 end;
 
@@ -627,31 +631,6 @@ begin
     else
       TimePanel.Caption := SecToStr(TClient(Sender).Time);
   end;
-end;
-
-procedure TServerMainForm.NotifyInput(Sender: TObject; NotifyInputStage: TNotifyInputStage);
-{var
-  Client: TClient
-  Item: TListItem;
-  C: Integer;}
-begin
-{  if not (Sender is TClient) then
-    Exit;
-  Client := TClient(Sender);
-  for C := 0 to ListView.Items.Count - 1 do
-  begin
-    Item := ListView.Items[C];
-    if TClient(Item.Data) = Client then
-    begin
-      case NotifyInputStage of
-        nisStart: InfoDlg('Movimiento en ' + Client.HostName);
-        nisPar:;
-        nisNon:;
-        nisStop:;
-      end;
-      ListView.Repaint;
-    end;
-  end;}
 end;
 
 procedure TServerMainForm.FormCreate(Sender: TObject);
@@ -789,6 +768,7 @@ begin
   FactdDBGrid.LoadOptions;
   DetailFactDBGrid.LoadOptions;
   Tiempodecadamaquina.Checked := UIConfig.ReadBool('Config', 'ShowTimeLabel', True);
+  CommunicatingPanel.Font := Font;
 end;
 
 procedure TServerMainForm.FormDestroy(Sender: TObject);
@@ -856,7 +836,7 @@ var
   Client: TClient;
 const
   ClientStatusStr: array[TClientStatus] of string =
-    ('DontRespond', 'Disabled', 'InUse', 'InUse', 'Available');
+    ('DontRespond', 'Communicating', 'Disabled', 'InUse', 'InUse', 'Available');
 begin
   Client := TClient(Item.Data);
   InfoTip := LangStr(ClientStatusStr[Client.Status]);
@@ -865,8 +845,14 @@ end;
 procedure TServerMainForm.ListViewSelectItem(Sender: TObject;
   Item: TListItem; Selected: Boolean);
 begin
-  if (Item.Data = nil) or (not Selected) then
+  if Item = nil then
     Exit;
+
+  if (Item.Data = nil) or (not Selected) then
+  begin
+    HideCommunicatingPanel;
+    Exit;
+  end;
 
   CurrentClient := TClient(Item.Data);
   if DebugMode or IsShiftPressed or (CurrentClient.Status in [csUnknow, csDisabled]) then
@@ -876,6 +862,9 @@ begin
   PageControl.Visible := True;
   ClientIdPanel.Visible := True;
   case CurrentClient.Status of
+    csCommunicating:
+        if FShowCommunicatingPanelTimer = nil then      
+          ShowCommunicatingPanel(CurrentClient, True);
     csVacant:
       begin
         TimeLbl.Caption := '';
@@ -1395,11 +1384,12 @@ begin
       begin
         try
           Client := TClient(ActiveLab.ListView.Items[C].Data);
-          if Client.Status <> csUnknow then
+          if not (Client.Status in [csUnknow, csCommunicating]) then
           begin
             StatusBar.Panels[1].Text := LangStrFormat('SendingMsgTo', [Client.GetFullName]);
             Application.ProcessMessages;
-            Client.SendMessage(S);
+            if Client.Status <> csCommunicating then
+              Client.SendMessage(S);
           end;
         except
           Application.HandleException(Self);
@@ -1427,6 +1417,7 @@ begin
         CStatus := [csUnknow] + csInUse
       else
         CStatus := [csUnknow];
+      CStatus := CStatus + [csCommunicating];
       Screen.Cursor := crHourGlass;
       try
         for C := 0 to ActiveLab.ListView.Items.Count - 1 do
@@ -1465,7 +1456,7 @@ begin
         begin
           try
             Client := TClient(ActiveLab.ListView.Items[C].Data);
-            if Client.Status <> csUnknow then
+            if not (Client.Status in [csUnknow, csCommunicating]) then
             begin
               StatusBar.Panels[1].Text := LangStrFormat('Restarting', [Client.GetFullName]);
               Application.ProcessMessages;
@@ -1500,7 +1491,7 @@ begin
         begin
           try
             Client := TClient(ActiveLab.ListView.Items[C].Data);
-            if Client.Status <> csUnknow then
+            if not (Client.Status in [csUnknow, csCommunicating]) then
             begin
               StatusBar.Panels[1].Text := LangStrFormat('ChangingBackground', [Client.GetFullName]);
               Application.ProcessMessages;
@@ -1534,11 +1525,11 @@ begin
 end;
 
 procedure TServerMainForm.CheckIfResponde(aClient: TClient = nil);
-var
+{var
   aStatus: Integer;
-  aPaused: Boolean;
+  aPaused: Boolean;}
 begin
-  if IsShiftPressed then
+{ if IsShiftPressed then
     Exit;
   if aClient = nil then
     aClient := CurrentClient;
@@ -1550,7 +1541,7 @@ begin
       if UIConfig.ReadBool('Config', 'AbortOnNoResponce', False) then
         SysUtils.Abort;
     end;
-  end;
+  end;}
 end;
 
 procedure TServerMainForm.FullScreenSSBtnClick(Sender: TObject);
@@ -1756,10 +1747,9 @@ begin
   begin
     CheckIfResponde;
     if (QuestionDlg('RestartPrompt', [CurrentClient.HostName]) = drYes) and
-      CheckIfInUse and CurrentClient.RestartClient then
+      CheckIfInUse then
       begin
-        RepaintClientIcon(CurrentClient);
-        UpdateIconImageIndex(CurrentClient);
+        CurrentClient.RestartClient;
       end;
     Exit;
   end;
@@ -1776,7 +1766,7 @@ begin
       if (Client.Status <> csUnknow) and CheckIfInUse(Client) then
       begin
         Client.RestartClient;
-        RepaintClientIcon(Client, Client = CurrentClient);
+        //RepaintClientIcon(Client, Client = CurrentClient);
       end;
     except
       Application.HandleException(Self);
@@ -1807,8 +1797,9 @@ begin
   begin
     CheckIfResponde;
     if (QuestionDlg('PowerOffPrompt', [CurrentClient.HostName]) = drYes) and
-      CheckIfInUse and CurrentClient.PowerOffClient then
+      CheckIfInUse  then
       begin
+        CurrentClient.PowerOffClient;
         RepaintClientIcon(CurrentClient);
         UpdateIconImageIndex(CurrentClient);
       end;
@@ -1863,18 +1854,6 @@ procedure TServerMainForm.HideTimerCmdExecute(Sender: TObject);
 begin
   CheckIfResponde;
   CurrentClient.HideTimerForm;
-end;
-
-procedure TServerMainForm.ShowTimerCmdUpdate(Sender: TObject);
-begin
-  ShowTimerCmd.Enabled := (CurrentClient <> nil) and
-    (CurrentClient.Status in csInUse) and not CurrentClient.DisableCommandsToClient;
-end;
-
-procedure TServerMainForm.HideTimerCmdUpdate(Sender: TObject);
-begin
-  HideTimerCmd.Enabled := (CurrentClient <> nil) and
-    (CurrentClient.Status in csInUse) and not CurrentClient.DisableCommandsToClient;
 end;
 
 procedure TServerMainForm.GetVersionCmdExecute(Sender: TObject);
@@ -2368,7 +2347,8 @@ procedure TServerMainForm.UpdateClientCommandAction(Sender: TObject);
 begin
   if Sender is TAction then
     with TAction(Sender) do
-      Enabled := (CurrentClient <> nil) and not CurrentClient.DisableCommandsToClient;
+      Enabled := (CurrentClient <> nil) and (not CurrentClient.DisableCommandsToClient)
+        and (CurrentClient.Status <> csCommunicating);
 end;
 
 procedure TServerMainForm.Agregar1Click(Sender: TObject);
@@ -2659,12 +2639,13 @@ begin
     csUnknow: Item.ImageIndex := 0; 
     csDisabled, csVacant: Item.ImageIndex := 1;
     csFreeTime, csCountDown: Item.ImageIndex := 2;
+    csCommunicating: Item.ImageIndex := 3;
   end;
 end;
 
 procedure TServerMainForm.PauseUnpauseClientCmdUpdate(Sender: TObject);
 begin
-    PauseUnpauseClientCmd.Visible :=  CurrentClient.Status in csInUse;
+   PauseUnpauseClientCmd.Enabled :=  CurrentClient.Status in csInUse;
    if CurrentClient.TimerPaused then
      PauseUnpauseClientCmd.Caption := LangStr('UnPauseClientCmd', 'Reaunadar')
    else
@@ -2741,7 +2722,8 @@ begin
   for C := 0 to ActiveLab.ListView.Items.Count - 1 do
   begin
     Client := TClient(ActiveLab.ListView.Items[C].Data);
-   TPowerOnClientThread.Create(Client, IsShiftPressed);
+    if not (Client.Status in [csCommunicating]) then
+      TPowerOnClientThread.Create(Client, IsShiftPressed);
   end;
 end;
 
@@ -2764,6 +2746,86 @@ begin
       TPowerOnClientThread.Create(Client);
     end;
   end;
+end;
+
+procedure TServerMainForm.ClientCommandThreadFinish(Sender: TObject);
+begin
+  if Sender = CurrentClient then
+    HideCommunicatingPanel;
+  if Sender is TClient then
+    RepaintClientIcon(TClient(Sender), False);
+  ListViewSelectItem(ActiveLab.ListView, ActiveLab.ListView.Selected, True);
+end;
+
+procedure TServerMainForm.ClientCommandThreadStart(Sender: TObject);
+begin
+  if Sender = CurrentClient then
+    ShowCommunicatingPanel(CurrentClient, False);
+  if Sender is TClient then
+    RepaintClientIcon(TClient(Sender), False);
+end;
+
+procedure TServerMainForm.CenterCommunicatingPanel;
+begin
+  if CommunicatingPanel.Visible then
+  begin
+    CommunicatingPanel.Left := (CommunicatingPanel.Parent.Width - CommunicatingPanel.Width) div 2;
+    CommunicatingPanel.Top := (CommunicatingPanel.Parent.Height - CommunicatingPanel.Height) div 2;
+  end
+end;
+
+procedure TServerMainForm.TimePanelResize(Sender: TObject);
+begin
+  CenterCommunicatingPanel;  
+end;
+
+procedure TServerMainForm.HideCommunicatingPanel;
+begin
+  CommunicatingPanel.Visible := False;
+  CommunicatingAnimate.Active := False;
+  CommunicatingCancleBtn.Enabled := False;
+  FreeAndNil(FShowCommunicatingPanelTimer);
+end;
+
+procedure TServerMainForm.ShowCommunicatingPanel(Client: TClient; Inmediate: Boolean);
+begin
+  if Inmediate then
+  begin
+    TimeLbl.Caption := '';
+    StartTimeLbl.Caption := '';
+    TimePanel.Caption := '';
+    CommunicatingLabel.Caption := Format('Estableciendo comunicación con %s', [Client.HostName]);
+    CommunicatingPanel.Visible := True;
+    CommunicatingAnimate.Active := True;
+    CommunicatingCancleBtn.Enabled := True;
+    CenterCommunicatingPanel;
+  end else
+  if FShowCommunicatingPanelTimer = nil then
+  begin
+    FShowCommunicatingPanelTimer := TTimer.Create(Self);
+    FShowCommunicatingPanelTimer.Interval := 500;
+    FShowCommunicatingPanelTimer.OnTimer := ShowCommunicatingPanelTimerTimer;
+    FShowCommunicatingPanelTimer.Enabled := True;
+  end;
+end;
+
+procedure TServerMainForm.CommunicatingCancleBtnClick(Sender: TObject);
+begin
+  CurrentClient.CancelCommandThread;
+  HideCommunicatingPanel;
+  ListViewSelectItem(ActiveLab.ListView, ActiveLab.ListView.Selected, True);
+end;
+
+procedure TServerMainForm.ShowCommunicatingPanelTimerTimer(
+  Sender: TObject);
+begin
+  if CurrentClient.Status = csCommunicating then
+    ShowCommunicatingPanel(CurrentClient, True);
+end;
+
+procedure TServerMainForm.ModifyTimeCmdUpdate(Sender: TObject);
+begin
+  TAction(Sender).Enabled := (CurrentClient <> nil) and (CurrentClient.Status <> csCommunicating);
 end;
 
 end.

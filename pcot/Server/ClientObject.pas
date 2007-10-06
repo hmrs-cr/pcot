@@ -38,16 +38,12 @@ interface
 {$I config.inc}
 
 uses
-{$IFNDEF PCOT_USE_CLX}
-  SysUtils, Classes, {$IFNDEF CONSOLE}Graphics, Jpeg, PNGImage, ExtCtrls,{$ENDIF}
-{$ELSE}
-  SysUtils, Classes, {$IFNDEF CONSOLE}QGraphics, QExtCtrls,{$ENDIF}
-{$ENDIF}
+  Windows, SysUtils, Classes, {$IFNDEF CONSOLE}Graphics, Jpeg, PNGImage, ExtCtrls,{$ENDIF}
   IdRexec, IdAssignedNumbers, IdStack, IdCoderMIME, IdIOHandlerStack, IdGlobal,
   Labs;
 
 type
-   TClientStatus = (csUnknow, csDisabled, csFreeTime, csCountDown, csVacant);
+   TClientStatus = (csUnknow, csCommunicating, csDisabled, csFreeTime, csCountDown, csVacant);
 
    TClientNotifyPrintParams = record
     JobId: Cardinal;
@@ -61,6 +57,25 @@ type
    TNotifyInputStage = (nisStart, nisPar, nisNon, nisStop);
    TNotifyInputEvent = procedure(Sender: TObject; NotifyInputStage: TNotifyInputStage) of object;
    TPrintNotifyEvent = procedure(Sender: TObject; const Params: TClientNotifyPrintParams) of object;
+
+   TClient = class;
+
+   TExecuteCommandThread = class(TThread)
+   private
+     FClient: TClient;
+     FRexecClient: TIdRexec;
+     FCommand: string;
+     FCommandResult: string;
+     procedure ThreadTerminate(Sender: TObject);
+     procedure ErrorMsg;
+   protected
+     procedure Execute; override;
+   public
+     property Terminated;
+     property Client: TClient read FClient;
+     constructor Create(AClient: TClient; const Command: string);
+     destructor Destroy; override;
+   end;
 
    { Represanta un cliente de la red. Contiene metodos para controlar y obtener
      información sobre el cliente }
@@ -77,10 +92,6 @@ type
      FLastScreenShootFileName: string;
      FClientId: Integer;
      FLab: TLab;
-{$IFNDEF CONSOLE}
-     NotifyInputTimerCounter: Cardinal;
-     FNotifyInputTimer: TTimer;
-{$ENDIF}
      FOnStartTimer: TNotifyEvent;
      FOnUpdateTimer: TNotifyEvent;
      FOnStopTimer: TNotifyEvent;
@@ -98,12 +109,21 @@ type
      FTimerPaused: Boolean;
      FPausedTickCount: Cardinal;
      FVNCViewerProcessHandle: THandle;
-     procedure NotifyInputTimerTimer(Sender: TObject);
+     FCmdThreadNoError: Boolean;
+     FUseThreadCommand: Boolean;
+     FOnCommandThreadFinish: TNotifyEvent;
+     FOnCommandThreadStart: TNotifyEvent;
+    FOnCommandThreadCanceled: TNotifyEvent;
+     //procedure NotifyInputTimerTimer(Sender: TObject);
      function GetElapsedTime: Cardinal;
      function GetAllowedTime: Cardinal;
      function GetStatusProp: TClientStatus;
      function GetTime: Cardinal;
      procedure SetAllowedTimeClient(const AAllowed: Cardinal);
+     function GetIsCommunicating: Boolean;
+     procedure DoOnCommandThreadStart;
+     procedure DoOnCommandThreadFinish;
+     procedure DoOnCommandThreadCanceled;
    public
      // Eventos
      property OnStartTimer: TNotifyEvent read FOnStartTimer write FOnStartTimer;
@@ -111,6 +131,9 @@ type
      property OnStopTimer: TNotifyEvent read FOnStopTimer write FOnStopTimer;
      property OnNotifyInput: TNotifyInputEvent read FOnNotifyInput write FOnNotifyInput;
      property OnPrintNotify: TPrintNotifyEvent read FOnPrintNotify write FOnPrintNotify;
+     property OnCommandThreadStart: TNotifyEvent read FOnCommandThreadStart write FOnCommandThreadStart;
+     property OnCommandThreadFinish: TNotifyEvent read FOnCommandThreadFinish write FOnCommandThreadFinish;
+     property OnCommandThreadCanceled: TNotifyEvent read FOnCommandThreadCanceled write FOnCommandThreadCanceled;
      // Propiedades
      property LastScreenShootFileName: string read FLastScreenShootFileName write FLastScreenShootFileName;
      property HostName: string read FHostName;
@@ -130,17 +153,20 @@ type
      property Data: Pointer read FData write FData;
      property TimerPaused: Boolean read FTimerPaused;
      property VNCViewerProcessHandle: THandle read FVNCViewerProcessHandle write FVNCViewerProcessHandle;
+     property UseThreadCommand: Boolean read FUseThreadCommand write FUseThreadCommand;
+     property IsCommunicating: Boolean read GetIsCommunicating;
      // Metodos
      constructor Create(const AHostName: string; aLab: TLab);
      destructor Destroy; override;
      procedure UpdateStartTickCount(const Secs: Cardinal);
      procedure SetWithoutResponse;
      procedure CheckResponse(const CommandResult: string; Abort: Boolean = True);
+     procedure CancelCommandThread;
      // Control del cliente
      procedure NotifyInput;
      procedure NotifyPrint(const Params: TClientNotifyPrintParams);
      procedure FreezyScreen(const Freezy: Boolean);
-     function SendCommand(const Command: string): string;
+     function SendCommand(const Command: string; UseThread: Boolean = False): string;
      function GetScreenShotStream: string;
      function GetScreenShot(Picture: TBitmap;
        const SaveFileName: string = ''): Boolean;
@@ -173,7 +199,7 @@ type
       DisableDontRespondAlert: Boolean = False);
     procedure ReanudeClient;
     function GetMACAddress(Update: Boolean = False): string;
-   end;
+  end;
 
 const
   csInUse = [csFreeTime, csCountDown];
@@ -192,7 +218,8 @@ implementation
 
 uses
   IniFiles, Commands, IdBaseComponent, IdStreamVCL,
-  Utils {$IFNDEF CONSOLE}, VisualUtils{$ENDIF}, IdException, Math, DateUtils;
+  Utils {$IFNDEF CONSOLE}, VisualUtils{$ENDIF}, IdException, Math, DateUtils,
+  Threads, Forms;
 
 
 { Utils }
@@ -271,6 +298,93 @@ begin
   Result := nil;
 end;
 
+{ TExecuteCommandThread }
+
+constructor TExecuteCommandThread.Create(AClient: TClient;
+  const Command: string);
+begin
+  FClient := AClient;
+  FClient.Thread := Self;
+  FCommand := Command;
+  FreeOnTerminate := True;
+  OnTerminate := ThreadTerminate;
+  inherited Create(False);
+  FClient.DoOnCommandThreadStart;
+end;
+
+destructor TExecuteCommandThread.Destroy;
+begin
+  try
+    Terminate;
+    FRexecClient.Free;
+  except
+    { NADA }
+  end;
+  inherited Destroy;
+end;
+
+procedure TExecuteCommandThread.ErrorMsg;
+begin
+  if not FClient.FCmdThreadNoError then
+    ErrorDlg('DontRespondFmt', [FClient.HostName]);
+end;
+
+procedure TExecuteCommandThread.Execute;
+var
+  IPAddr: string;
+begin
+  if Terminated then
+    Exit;
+
+  try
+    if FRexecClient = nil then
+    begin
+      FRexecClient := TIdRexec.Create(Application);
+      FRexecClient.Username := cmdRexecServerUserName;
+      FRexecClient.Password := cmdRexecServerPassword;
+    end;
+
+    Synchronizer.BeginRead;
+    try
+      IPAddr := FClient.GetIPAddress;
+      if GStack.IsIP(IPAddr) then
+        FRexecClient.Host := IPAddr
+      else
+        FRexecClient.Host := FClient.FHostName;
+      FRexecClient.Port := FClient.FPort;
+    finally
+      Synchronizer.EndRead;
+    end;
+
+    try
+      FCommandResult := FRexecClient.Execute(FCommand);
+    except
+        on E: EIdSilentException do
+          { NADA }
+        else
+          FCommandResult := cmdNoResponce;
+    end;
+             
+    if Terminated then
+      Exit;
+      
+    if (not FClient.FCmdThreadNoError) and (FCommandResult = cmdNoResponce) then
+    begin
+      Synchronize(ErrorMsg);
+    end;
+  except
+    on E: Exception do
+      FCommandResult := cmdError + E.Message;
+  end;
+end;
+
+procedure TExecuteCommandThread.ThreadTerminate(Sender: TObject);
+begin
+  Terminate;
+  FClient.DoOnCommandThreadFinish;
+  FClient.Thread := nil;
+end;
+
 { TClient }
 
 procedure TClient.CheckResponse(const CommandResult: string; Abort: Boolean = True);
@@ -299,6 +413,7 @@ begin
   FLab := aLab;
   FStartTime := -1;
   FAllowedTimeClient := 0;
+  FUseThreadCommand := True;
   if ClientList = nil then
     ClientList := TList.Create;
   ClientList.Add(Self);
@@ -314,6 +429,7 @@ begin
     FreeAndNil(ClientList);
   FRexecClient.Free;
   SaveStatusFile(Self);
+  CancelCommandThread;
   inherited Destroy;
 end;
 
@@ -345,7 +461,10 @@ function TClient.GetStatusProp: TClientStatus;
 begin
   if FStatus in csInUse then
     UpdateTimer(False);
-  Result := FStatus;
+  if (FThread <> nil) and (not TExecuteCommandThread(FThread).Terminated) then
+    Result := csCommunicating
+  else
+    Result := FStatus;
 end;
 
 function TClient.GetFullNameLab(const Delim: string = '.'): string;
@@ -402,11 +521,17 @@ begin
     Exit;
   end;
 
+  if FIPAddress = 'NOIP' then
+  begin
+    Result := '';
+    Exit;
+  end;
+
   if FIPAddress = '' then
   try
     FIPAddress := GStack.ResolveHost(FHostName);
   except
-    FIPAddress := '';
+    FIPAddress := 'NOIP';
   end;
   Result := FIPAddress;
   if Result = cmdNoResponce then
@@ -521,7 +646,7 @@ begin
   end;
 end;
 
-procedure TClient.NotifyInputTimerTimer(Sender: TObject);
+(*procedure TClient.NotifyInputTimerTimer(Sender: TObject);
 const
   MaxNotifyInputTimerCounter = 8;
 begin
@@ -542,7 +667,7 @@ begin
       else
         FOnNotifyInput(Self, nisNon)
     end;
-end;
+end;*)
 
 procedure TClient.NotifyPrint(const Params: TClientNotifyPrintParams);
 begin
@@ -552,12 +677,12 @@ end;
 
 procedure TClient.NotifyInput;
 begin
-  if FNotifyInputTimer <> nil then
+(*  if FNotifyInputTimer <> nil then
     Exit;
   FNotifyInputTimer := TTimer.Create(nil);
   FNotifyInputTimer.Interval := 1000;
   FNotifyInputTimer.OnTimer := NotifyInputTimerTimer;
-  FNotifyInputTimer.Enabled := True;
+  FNotifyInputTimer.Enabled := True;*)
 end;
 
 procedure TClient.FreezyScreen(const Freezy: Boolean);
@@ -565,9 +690,9 @@ begin
   if FStatus = csVacant then
     Exit;
   if Freezy then
-    SendCommand(cmdFreezyScreen)
+    SendCommand(cmdFreezyScreen, FUseThreadCommand)
   else
-    SendCommand(cmdUnFreezyScreen);
+    SendCommand(cmdUnFreezyScreen, FUseThreadCommand);
 end;
 
 function TClient.GetStatus(var Status: Integer; var Paused: Boolean;
@@ -663,9 +788,9 @@ function TClient.PowerOffClient: Boolean;
 var
   S: string;
 begin
-  S := SendCommand(cmdPowerOffClient);
+  S := SendCommand(cmdPowerOffClient, FUseThreadCommand);
   CheckResponse(S);
-  Result := S = cmdPowerOffClientResponse;
+  Result := S <> cmdNoResponce;
   if Result then
     FStatus := csUnknow;
 end;
@@ -679,14 +804,12 @@ function TClient.RestartClient: Boolean;
 var
   S: string;
 begin
-  S := SendCommand(cmdRestartClient);
+  S := SendCommand(cmdRestartClient, FUseThreadCommand);
   CheckResponse(S);
-  Result := S = cmdRestartClientResponse;
-  {if Result then
-    FStatus := csUnknow;}
+  Result := S <> cmdNoResponce;
 end;
 
-function TClient.SendCommand(const Command: string): string;
+function TClient.SendCommand(const Command: string; UseThread: Boolean = False): string;
 (*
  * Envia comandos al cliente.
  *
@@ -702,7 +825,18 @@ begin
     Exit;
   end;
 
-
+  if UseThread then
+  begin
+    if FThread <> nil then
+    begin
+      Result := cmdCmdThreadRunning;
+      Exit;
+    end;
+    FThread := TExecuteCommandThread.Create(Self, Command);
+    Result := cmdCmdThreadExecuted;
+    Exit;
+  end;
+                      
   if FRexecClient = nil then
   begin
     FRexecClient := TIdRexec.Create(nil);
@@ -738,13 +872,12 @@ function TClient.SendMessage(const AMessage: string): string;
  * Si el mensaje no fue recibido devuelve cadena 'ERROR!'
  *)
 begin
-  Result := SendCommand(Format('%s "%s"', [cmdMessage, AMessage]));
-  CheckResponse(Result);
+  Result := SendCommand(Format('%s "%s"', [cmdMessage, AMessage]), FUseThreadCommand);
 end;
 
 procedure TClient.SetDesktopWallpaper(const FileName: string);
 begin
-  CheckResponse(SendCommand(cmdSetWallDesktopWallpaper + FileName));
+  CheckResponse(SendCommand(cmdSetWallDesktopWallpaper + FileName, FUseThreadCommand));
 end;
 
 procedure TClient.SetBackGrount(const FileName: string);
@@ -752,7 +885,7 @@ procedure TClient.SetBackGrount(const FileName: string);
  * Cambia la imagen de fondo de la pantalla bloqueadora del cliente.
  *)
 begin
-  CheckResponse(SendCommand(cmdChangeClientBackGround + FileName));
+  CheckResponse(SendCommand(cmdChangeClientBackGround + FileName, FUseThreadCommand));
 end;
 
 procedure TClient.SetWithoutResponse;
@@ -763,12 +896,12 @@ end;
 
 procedure TClient.HideTimerForm;
 begin
-  CheckResponse(SendCommand(cmdHideTimerForm));
+  CheckResponse(SendCommand(cmdHideTimerForm, FUseThreadCommand));
 end;
 
 procedure TClient.ShowTimerForm;
 begin
-  CheckResponse(SendCommand(cmdShowTimerForm));
+  CheckResponse(SendCommand(cmdShowTimerForm, FUseThreadCommand));
 end;
 
 procedure TClient.StartTimer(const ATime: Cardinal = 0; DontSendCommand: Boolean = False;
@@ -782,7 +915,7 @@ procedure TClient.StartTimer(const ATime: Cardinal = 0; DontSendCommand: Boolean
  *)
 begin
   if not DontSendCommand then
-    try CheckResponse(SendCommand(cmdStartTimer + IntToStr(ATime))); except end;
+    try CheckResponse(SendCommand(cmdStartTimer + IntToStr(ATime), FUseThreadCommand)); except end;
   FStartTickCount := IdGlobal.Ticks;
   FTime := ATime;
   FAllowedTime := FTime;
@@ -809,7 +942,7 @@ begin
   else
     FStatus := csVacant;
   if SendRemoteCommand then
-    try CheckResponse(SendCommand(cmdStopTimer)); except { nada } end;
+    try CheckResponse(SendCommand(cmdStopTimer, FUseThreadCommand)); except { nada } end;
   if Assigned(FOnStopTimer) then
     FOnStopTimer(Self);
   SaveStatusFile(Self);
@@ -821,9 +954,9 @@ var
   S: string;
 begin
   if FFreeTime then
-    S := SendCommand(cmdContinueFreeTimer + IntToStr(FTime))
+    S := SendCommand(cmdContinueFreeTimer + IntToStr(FTime), FUseThreadCommand)
   else
-    S := SendCommand(cmdContinueCountDown + IntToStr(FTime) + ';' + IntToStr(GetAllowedTime));
+    S := SendCommand(cmdContinueCountDown + IntToStr(FTime) + ';' + IntToStr(GetAllowedTime), FUseThreadCommand);
   CheckResponse(S);
   FStatus := OldStatus;
 end;
@@ -842,10 +975,10 @@ var
   S: string;
 begin
   if SourceCliente.FFreeTime then
-    S := SendCommand(cmdContinueFreeTimer + IntToStr(SourceCliente.FTime))
+    S := SendCommand(cmdContinueFreeTimer + IntToStr(SourceCliente.FTime), FUseThreadCommand)
   else
     S := SendCommand(cmdContinueCountDown + IntToStr(SourceCliente.FTime) + ';' +
-      IntToStr(SourceCliente.GetAllowedTime));
+      IntToStr(SourceCliente.GetAllowedTime), FUseThreadCommand);
   CheckResponse(S, False);
   if SourceCliente <> Self then
   begin
@@ -893,16 +1026,20 @@ end;
 procedure TClient.PauseClient(LockScreen: Boolean;
   DisableDontRespondAlert: Boolean = False);
 var
+  SaveCmdThreadNoError: Boolean;
   S: string;
 begin
   if FTimerPaused = True then
     Exit;
   FPausedTickCount := IdGlobal.Ticks;
   FTimerPaused := True;
+  SaveCmdThreadNoError := FCmdThreadNoError;
+  FCmdThreadNoError := DisableDontRespondAlert;
   if LockScreen then
-    S := SendCommand(cmdPauseclientLockScreen)
+    S := SendCommand(cmdPauseclientLockScreen, FUseThreadCommand)
   else
-    S := SendCommand(cmdPauseClient);
+    S := SendCommand(cmdPauseClient, FUseThreadCommand);
+  FCmdThreadNoError := SaveCmdThreadNoError;
   if not DisableDontRespondAlert then
     CheckREsponse(S);
 end;
@@ -926,17 +1063,50 @@ begin
     if (Result = '') or (Result = '000000000000') then
       Result := SendCommand(cmdGetMACAddress);
     if (Result <> '') and (Result <> '000000000000') and (Result <> cmdError)
-      and (Result <> cmdOk) and (Result <> cmdNoResponce) then  
+      and (Result <> cmdOk) and (Result <> cmdNoResponce) then
         GStatusFile.WriteString(HostName, sMACAddress, Result)
     else
        Result := '';
   end;
 end;
 
+function TClient.GetIsCommunicating: Boolean;
+begin
+  Result := FThread <> nil;
+end;
+
+procedure TClient.CancelCommandThread;
+begin
+  if FThread = nil then
+    Exit;
+  FThread.Terminate;    
+  DoOnCommandThreadCanceled;
+  TerminateThread(FThread.Handle, 0);
+  FreeAndNil(FThread);
+end;
+
+procedure TClient.DoOnCommandThreadFinish;
+begin
+  if Assigned(FOnCommandThreadFinish) then
+    FOnCommandThreadFinish(Self);
+end;
+
+procedure TClient.DoOnCommandThreadStart;
+begin
+  if Assigned(FOnCommandThreadStart) then
+    FOnCommandThreadStart(Self);
+end;
+
+procedure TClient.DoOnCommandThreadCanceled;
+begin
+  if Assigned(FOnCommandThreadCanceled) then
+    FOnCommandThreadCanceled(Self);
+end;
+
 initialization
 finalization
   while ClientList <> nil do
-    TClient(ClientList[0]).Free;
+    try TClient(ClientList[0]).Free; except end;
   GStatusFile.Free;
 end.
 

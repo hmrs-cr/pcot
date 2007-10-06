@@ -43,6 +43,8 @@ uses
 type
   THMPCOTThread = class(TThread)
   private
+    FException: EXception;
+    procedure HandleException;
   protected
   public
   end;
@@ -89,6 +91,14 @@ uses
   IdUDPBase, IdUDPClient;
 
 
+{ THMPCOTThread }
+
+procedure THMPCOTThread.HandleException;
+begin
+  if FException <> nil then
+    Application.HandleException(FException);
+end;
+
 { TAddClientThread }
 
 constructor TAddClientThread.CreateClient(aLab: TLab;
@@ -119,16 +129,16 @@ end;
 
 procedure TAddClientThread.Execute;
 begin
- if (not DebugMode) and (FGetStatusOnStart) then
- begin
-   Synchronizer.BeginRead;
-   try
-     GetStatusResult := FClient.GetStatus(GlobalStatus, GlobalPaused, False);
-   finally
-     Synchronizer.EndRead;
-   end
- end;
- Synchronize(AddClientIcon);
+  if (not DebugMode) and (FGetStatusOnStart) then
+  begin
+    Synchronizer.BeginRead;
+    try
+      GetStatusResult := FClient.GetStatus(GlobalStatus, GlobalPaused, False);
+    finally
+      Synchronizer.EndRead;
+    end
+  end;
+  Synchronize(AddClientIcon);
 end;
 
 procedure TAddClientThread.AddClientIcon;
@@ -196,14 +206,18 @@ begin
 
   FClient.RemotePrintNotifyDisabled :=
     ServerMainForm.Config.ReadBool('Config', 'ImpMonitorLocal', True);
+  FClient.UseThreadCommand :=
+    ServerMainForm.Config.ReadBool('Config', 'UseClientThreadCommand', False);
 
   FClient.OnStartTimer := ServerMainForm.ClientStartTimer;
   FClient.OnUpdateTimer := ServerMainForm.ClientUpdateTimer;
   FClient.OnStopTimer := ServerMainForm.ClientStopTimer;
   FClient.OnPrintNotify := ServerMainForm.ClientNotifyPrint;
-  FClient.OnNotifyInput := ServerMainForm.NotifyInput;
+  FClient.OnCommandThreadStart := ServerMainForm.ClientCommandThreadStart;
+  FClient.OnCommandThreadFinish := ServerMainForm.ClientCommandThreadFinish;
   FGetStatusOnStart := FLab.ConfigFile.ReadBool('Clients', 'GetStatusOnStart', True);
 end;
+
 
 { TPowerOnClientThread }
 
@@ -218,7 +232,7 @@ end;
 
 procedure TPowerOnClientThread.ErrorMessage;
 begin
-  ErrorDlg('No se pudo obtener la dirección MAC de ' + FClient.HostName)
+  //ErrorDlg('No se pudo obtener la dirección MAC de ' + FClient.HostName)
 end;
 
 procedure TPowerOnClientThread.Execute;
@@ -319,20 +333,28 @@ procedure TPowerOnClientThread.Execute;
 var
   MACAddr: string;
 begin
-  Synchronizer.BeginRead;
   try
-    MACAddr := FClient.GetMACAddress(FFOnlyQueryUpdateMAC);
-  finally
-    Synchronizer.EndRead;
-  end;
-  if not FFOnlyQueryUpdateMAC then
-  begin
-    if (MACAddr = '') or (MACAddr = '000000000000') then
+    Synchronizer.BeginRead;
+    try
+      MACAddr := FClient.GetMACAddress(FFOnlyQueryUpdateMAC);
+    finally
+      Synchronizer.EndRead;
+    end;
+    if not FFOnlyQueryUpdateMAC then
     begin
-      if not FClient.DisableCommandsToClient then
-        Synchronize(ErrorMessage)
-    end else
-      WakeUPComputer(MACAddr);
+      if (MACAddr = '') or (MACAddr = '000000000000') then
+      begin
+        if not FClient.DisableCommandsToClient then
+          Synchronize(ErrorMessage)
+      end else
+        WakeUPComputer(MACAddr);
+    end;
+  except
+    on E: Exception do
+    begin
+      FException := E;
+      Synchronize(HandleException);
+    end;
   end;
 end;
 

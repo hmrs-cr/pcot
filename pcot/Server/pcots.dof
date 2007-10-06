@@ -143,10 +143,11 @@ Item0=C:\Documents and Settings\usuario\hm.sys.xp\proyectos\pcot2\Common\
 Count=1
 Item0=WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE;
 [HistoryLists\hlSearchPath]
-Count=6
+Count=7
 Item0=../Common;../Common/Componentes;../Common/Componentes/pngimage143;../Common/Componentes/tdbf;C:\Documents and Settings\hm\Mis documentos\proyectos\Componentes\__Indy\Core;C:\Documents and Settings\hm\Mis documentos\proyectos\Componentes\__Indy\Protocols;C:\Documents and Settings\hm\Mis documentos\proyectos\Componentes\__Indy\System
-Item1=../Common;../Common/Componentes;../Common/Componentes/pngimage143;../Common/Componentes/tdbf;C:\Documents and Settings\hm\Mis documentos\proyectos\Componentes\Indy\Core;C:\Documents and Settings\hm\Mis documentos\proyectos\Componentes\Indy\Protocols;C:\Documents and Settings\hm\Mis documentos\proyectos\Componentes\Indy\System
-Item2=../Common;../Common/Componentes;../Common/Componentes/pngimage143;../Common/Componentes/tdbf
-Item3=../Common;../Common/Componentes;../Common/Componentes/pngimage143
-Item4=../Common;../Common/Componentes
-Item5=..\Common;..\Common\Componentes;..\Common\Componentes\pngimage143
+Item1=$(DELPHI)\Lib\Debug;../Common;../Common/Componentes;../Common/Componentes/pngimage143;../Common/Componentes/tdbf;C:\Documents and Settings\hm\Mis documentos\proyectos\Componentes\__Indy\Core;C:\Documents and Settings\hm\Mis documentos\proyectos\Componentes\__Indy\Protocols;C:\Documents and Settings\hm\Mis documentos\proyectos\Componentes\__Indy\System
+Item2=../Common;../Common/Componentes;../Common/Componentes/pngimage143;../Common/Componentes/tdbf;C:\Documents and Settings\hm\Mis documentos\proyectos\Componentes\Indy\Core;C:\Documents and Settings\hm\Mis documentos\proyectos\Componentes\Indy\Protocols;C:\Documents and Settings\hm\Mis documentos\proyectos\Componentes\Indy\System
+Item3=../Common;../Common/Componentes;../Common/Componentes/pngimage143;../Common/Componentes/tdbf
+Item4=../Common;../Common/Componentes;../Common/Componentes/pngimage143
+Item5=../Common;../Common/Componentes
+Item6=..\Common;..\Common\Componentes;..\Common\Componentes\pngimage143
