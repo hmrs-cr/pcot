@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.27 2007/10/03 01:02:59 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.29 2007/10/06 16:32:53 ranametal Exp $ }
 
 interface
 
@@ -67,11 +67,12 @@ type
      FCommand: string;
      FCommandResult: string;
      procedure ThreadTerminate(Sender: TObject);
-     procedure ErrorMsg;
    protected
      procedure Execute; override;
    public
      property Terminated;
+     property CommandResult: string read FCommandResult;
+     property Command: string read FCommand;
      property Client: TClient read FClient;
      constructor Create(AClient: TClient; const Command: string);
      destructor Destroy; override;
@@ -113,7 +114,15 @@ type
      FUseThreadCommand: Boolean;
      FOnCommandThreadFinish: TNotifyEvent;
      FOnCommandThreadStart: TNotifyEvent;
-    FOnCommandThreadCanceled: TNotifyEvent;
+     FOnCommandThreadCanceled: TNotifyEvent;
+     FCommandThreadData: Pointer;
+     FCommandThreadDataStr: string;
+     // Para actualizar el estado del icono del cliente si un comando tarda
+     // mucho en responder
+     FCommandTimeoutTimer: TTimer;
+     FOnCommandTimeout: TNotifyEvent;
+     procedure CommandTimeoutTimerTimer(Sender: TObject);
+     procedure CreateCommandTimeoutTimer;
      //procedure NotifyInputTimerTimer(Sender: TObject);
      function GetElapsedTime: Cardinal;
      function GetAllowedTime: Cardinal;
@@ -124,6 +133,7 @@ type
      procedure DoOnCommandThreadStart;
      procedure DoOnCommandThreadFinish;
      procedure DoOnCommandThreadCanceled;
+     function GetIsCommandTimeOut: Boolean;
    public
      // Eventos
      property OnStartTimer: TNotifyEvent read FOnStartTimer write FOnStartTimer;
@@ -134,6 +144,7 @@ type
      property OnCommandThreadStart: TNotifyEvent read FOnCommandThreadStart write FOnCommandThreadStart;
      property OnCommandThreadFinish: TNotifyEvent read FOnCommandThreadFinish write FOnCommandThreadFinish;
      property OnCommandThreadCanceled: TNotifyEvent read FOnCommandThreadCanceled write FOnCommandThreadCanceled;
+     property OnCommandTimeout: TNotifyEvent read FOnCommandTimeout write FOnCommandTimeout;
      // Propiedades
      property LastScreenShootFileName: string read FLastScreenShootFileName write FLastScreenShootFileName;
      property HostName: string read FHostName;
@@ -155,6 +166,11 @@ type
      property VNCViewerProcessHandle: THandle read FVNCViewerProcessHandle write FVNCViewerProcessHandle;
      property UseThreadCommand: Boolean read FUseThreadCommand write FUseThreadCommand;
      property IsCommunicating: Boolean read GetIsCommunicating;
+     property IsCommandTimeOut: Boolean read GetIsCommandTimeOut;
+     // Datos extra que pueden ser usados por un commando cuando se ejecuta
+     // en modo multy-thread
+     property CommandThreadData: Pointer read FCommandThreadData write FCommandThreadData;
+     property CommandThreadDataStr: string read FCommandThreadDataStr write FCommandThreadDataStr;
      // Metodos
      constructor Create(const AHostName: string; aLab: TLab);
      destructor Destroy; override;
@@ -195,7 +211,7 @@ type
     function GetKeylog(Strings: TStrings): Boolean;
     function DeleteKeyLog: Boolean;
     procedure SyncClientWithServer(OldStatus: TClientStatus);
-    procedure PauseClient(LockScreen: Boolean; 
+    procedure PauseClient(LockScreen: Boolean;
       DisableDontRespondAlert: Boolean = False);
     procedure ReanudeClient;
     function GetMACAddress(Update: Boolean = False): string;
@@ -203,6 +219,7 @@ type
 
 const
   csInUse = [csFreeTime, csCountDown];
+  CommandTimeoutTimerInterval = 500;
 
 var
   // Lista de clientes. Cada vez que se crea un nuevo cliente este es agregado a la lista.
@@ -214,6 +231,8 @@ function FindHostName(const Host: string): TClient;
 //***
 function ReadStatusFile(Client: TClient): Integer;
 function SaveStatusFile(Client: TClient): Boolean;
+function SaveBase64StreamToImageFile(const Stream: string; Picture: TBitmap;
+  const FileName: string): string;
 implementation
 
 uses
@@ -234,6 +253,64 @@ const
 
 var
   GStatusFile: TIniFile = nil;
+
+function SaveBase64StreamToImageFile(const Stream: string; Picture: TBitmap;
+  const FileName: string): string;
+var
+  Graphic: TGraphic;
+  Decode: TIdDecoderMIME;
+  MemStream: TMemoryStream;
+  IdStream: TIdStreamVCL;
+  IsPNGImage: Boolean;
+  FileExt: string;
+begin
+  MemStream := TMemoryStream.Create;
+  try
+    // Se decodifica de Base64 a binario
+    Decode := TIdDecoderMIME.Create(nil);
+    IdStream := TIdStreamVCL.Create(MemStream);
+    try
+       Decode.DecodeBegin(IdStream);
+       Decode.Decode(Stream);
+       Decode.DecodeEnd;
+       //Stream := ''; // Para liberar memoria
+    finally
+      IdStream.Free;
+      Decode.Free;
+    end;
+
+    IsPNGImage := StreamIsPNGImage(MemStream);
+
+    if Picture <> nil then
+    begin
+      if IsPNGImage then
+        Graphic := TPNGObject.Create
+      else
+        Graphic := TJPEGImage.Create;
+      try
+        MemStream.Position := 0;
+        Graphic.LoadFromStream(MemStream);
+        Picture.Assign(Graphic);
+      finally
+        Graphic.Free;
+      end;
+    end;
+
+    if FileName <> '' then
+    begin
+      if IsPNGImage then
+        FileExt := '.png'
+      else
+        FileExt := '.jpg';
+      Result := ChangeFileExt(FileName, FileExt);
+      if not DirectoryExists(ExtractFileDir(REsult)) then
+        ForceDirectories(ExtractFileDir(Result));
+      MemStream.SaveToFile(Result);
+    end;
+  finally
+    MemStream.Free;
+  end;
+end;
 
 procedure CreateStatusFile;
 begin
@@ -309,6 +386,7 @@ begin
   FreeOnTerminate := True;
   OnTerminate := ThreadTerminate;
   inherited Create(False);
+  FClient.CreateCommandTimeoutTimer;
   FClient.DoOnCommandThreadStart;
 end;
 
@@ -323,11 +401,6 @@ begin
   inherited Destroy;
 end;
 
-procedure TExecuteCommandThread.ErrorMsg;
-begin
-  if not FClient.FCmdThreadNoError then
-    ErrorDlg('DontRespondFmt', [FClient.HostName]);
-end;
 
 procedure TExecuteCommandThread.Execute;
 var
@@ -335,7 +408,7 @@ var
 begin
   if Terminated then
     Exit;
-
+  //Sleep(5000); // For test purposes
   try
     if FRexecClient = nil then
     begin
@@ -364,14 +437,6 @@ begin
         else
           FCommandResult := cmdNoResponce;
     end;
-             
-    if Terminated then
-      Exit;
-      
-    if (not FClient.FCmdThreadNoError) and (FCommandResult = cmdNoResponce) then
-    begin
-      Synchronize(ErrorMsg);
-    end;
   except
     on E: Exception do
       FCommandResult := cmdError + E.Message;
@@ -381,6 +446,7 @@ end;
 procedure TExecuteCommandThread.ThreadTerminate(Sender: TObject);
 begin
   Terminate;
+  FreeAndnil(FClient.FCommandTimeoutTimer);
   FClient.DoOnCommandThreadFinish;
   FClient.Thread := nil;
 end;
@@ -540,13 +606,13 @@ end;
 
 function TClient.GetOSInfo: string;
 begin
-  Result := SendCommand(cmdGetOSInfo);
+  Result := SendCommand(cmdGetOSInfo, FUseThreadCommand);
   CheckResponse(Result);
 end;
 
 function TClient.GetScreenShotStream: string;
 begin
-  Result := SendCommand(cmdGetScreenShoot);
+  Result := SendCommand(cmdGetScreenShoot, FUseThreadCommand);
   CheckResponse(Result);
 end;
 
@@ -562,88 +628,25 @@ function TClient.GetScreenShot(Picture: TBitmap;
  *
  *)
 var
-  FileExt, ResultStream: string;
-{$IFNDEF CONSOLE}
-  Graphic: TGraphic;
-  GraphicClass: TGraphicClass;
-{$ENDIF}
-  Decode: TIdDecoderMIME;
-  MemStream: TMemoryStream;
-  IdStream: TIdStreamVCL;
-  IsPNGImage: Boolean;
+  ResultStream: string;
 begin
   Result := True;
   ResultStream := GetScreenShotStream;
-  CheckResponse(ResultStream);
-  if ResultStream = cmdGetScreenShootError then
+
+  if (ResultStream <> cmdCmdThreadExecuted) or (ResultStream <> cmdCmdThreadRunning) then
+  begin
+    Exit;
+  end;
+
+  if (ResultStream = cmdGetScreenShootError) or
+    (ResultStream = cmdGetScreenShootDisabled) or (ResultStream = '') then
   begin
     Result := False;
     Exit;
   end;
 
-  if ResultStream = cmdGetScreenShootDisabled then
-  begin
-    Result := False;
-    Exit;
-  end;
-
-  if ResultStream = '' then
-  begin
-    Result := False;
-    Exit;
-  end;
-
-  MemStream := TMemoryStream.Create;
-  try
-    // Se decodifica de Base64 a binario
-    Decode := TIdDecoderMIME.Create(nil);
-    IdStream := TIdStreamVCL.Create(MemStream);
-    try
-       Decode.DecodeBegin(IdStream);
-       Decode.Decode(ResultStream);
-       Decode.DecodeEnd;
-       ResultStream := ''; // Para liberar memoria
-    finally
-      IdStream.Free;
-      Decode.Free;
-    end;
-
-    IsPNGImage := StreamIsPNGImage(MemStream);
-
-{$IFNDEF CONSOLE}
-    // MemStream ahora contiene una imagen JPEG o PNG de la pantalla del cliente, y la
-    // convertimos en Bitmap y la guardamas en la variable Picture.
-{$IFDEF PCOT_USE_CLX}
-    GraphicClass := TBitmap;
-{$ELSE}
-    if IsPNGImage then        
-      GraphicClass := TPNGObject
-    else
-      GraphicClass := TJPEGImage;
-{$ENDIF}
-    Graphic := GraphicClass.Create;
-    try
-      MemStream.Position := 0;
-      Graphic.LoadFromStream(MemStream);
-      Picture.Assign(Graphic);
-    finally
-      Graphic.Free;
-    end;
-{$ENDIF}
-    if SaveFileName <> '' then
-    begin
-      if IsPNGImage then
-        FileExt := '.png'
-      else
-        FileExt := '.jpg';
-      FLastScreenShootFileName := ChangeFileExt(SaveFileName, FileExt);
-      if not DirectoryExists(ExtractFileDir(FLastScreenShootFileName)) then
-        ForceDirectories(ExtractFileDir(FLastScreenShootFileName));
-      MemStream.SaveToFile(FLastScreenShootFileName);
-    end;
-  finally
-    MemStream.Free;
-  end;
+  FLastScreenShootFileName := SaveBase64StreamToImageFile(ResultStream,
+    Picture, SaveFileName);
 end;
 
 (*procedure TClient.NotifyInputTimerTimer(Sender: TObject);
@@ -775,7 +778,7 @@ end;
 
 function TClient.GetVersion: string;
 begin
-  Result := SendCommand(cmdGetVersion);
+  Result := SendCommand(cmdGetVersion, FUseThreadCommand);
   CheckResponse(Result);
 end;
 
@@ -825,13 +828,15 @@ begin
     Exit;
   end;
 
+  // Asegura que no se intente ejecutar mas de un comando al mismo tiempo
+  if FThread <> nil then
+  begin
+    Result := cmdCmdThreadRunning;
+    Exit;
+  end;
+
   if UseThread then
   begin
-    if FThread <> nil then
-    begin
-      Result := cmdCmdThreadRunning;
-      Exit;
-    end;
     FThread := TExecuteCommandThread.Create(Self, Command);
     Result := cmdCmdThreadExecuted;
     Exit;
@@ -1079,7 +1084,8 @@ procedure TClient.CancelCommandThread;
 begin
   if FThread = nil then
     Exit;
-  FThread.Terminate;    
+  FThread.Terminate;
+  FreeAndNil(FCommandTimeoutTimer);      
   DoOnCommandThreadCanceled;
   TerminateThread(FThread.Handle, 0);
   FreeAndNil(FThread);
@@ -1101,6 +1107,28 @@ procedure TClient.DoOnCommandThreadCanceled;
 begin
   if Assigned(FOnCommandThreadCanceled) then
     FOnCommandThreadCanceled(Self);
+end;
+
+procedure TClient.CommandTimeoutTimerTimer(Sender: TObject);
+begin
+  FreeAndNil(FCommandTimeoutTimer);
+  if Assigned(FOnCommandTimeout) then
+    FOnCommandTimeout(Self);
+end;
+
+procedure TClient.CreateCommandTimeoutTimer;
+begin
+  if FCommandTimeoutTimer = nil then
+  begin
+    FCommandTimeoutTimer := TTimer.Create(Application);
+    FCommandTimeoutTimer.Interval := CommandTimeoutTimerInterval;
+    FCommandTimeoutTimer.OnTimer := CommandTimeoutTimerTimer;
+  end;
+end;
+
+function TClient.GetIsCommandTimeOut: Boolean;
+begin
+  Result := (FThread <> nil) and (FCommandTimeoutTimer = nil);
 end;
 
 initialization

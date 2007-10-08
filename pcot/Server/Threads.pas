@@ -3,7 +3,7 @@ unit Threads;
  *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
  *
  *******************************************************************************
- *   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+ *   Copyright (c) 2004-2007  Hector Mauricio Rodríguez Segura
  *   ranametal at users dot sourceforge dot net
  *
  *   This software is provided 'as-is', without any express or implied warranty.
@@ -30,20 +30,19 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.14 2007/10/01 22:50:03 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.16 2007/10/06 16:32:53 ranametal Exp $ }
 
 interface
 
 {$I config.inc}
 
 uses
-  SysUtils, Classes, {$IFDEF PCOT_USE_CLX}QForms{$ELSE}Forms{$ENDIF},
-  ClientObject, Labs;
+  SysUtils, Classes, Forms, ClientObject, Labs;
 
 type
   THMPCOTThread = class(TThread)
   private
-    FException: EXception;
+    FException: Exception;
     procedure HandleException;
   protected
   public
@@ -215,6 +214,8 @@ begin
   FClient.OnPrintNotify := ServerMainForm.ClientNotifyPrint;
   FClient.OnCommandThreadStart := ServerMainForm.ClientCommandThreadStart;
   FClient.OnCommandThreadFinish := ServerMainForm.ClientCommandThreadFinish;
+  FClient.OnCommandThreadCanceled := ServerMainForm.ClientCommandThreadFinish;
+  Fclient.OnCommandTimeout := ServerMainForm.ShowCommunicatingPanelTimerTimer;
   FGetStatusOnStart := FLab.ConfigFile.ReadBool('Clients', 'GetStatusOnStart', True);
 end;
 

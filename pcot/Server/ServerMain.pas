@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.70 2007/10/04 19:16:09 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.72 2007/10/06 16:32:53 ranametal Exp $ }
 
 interface
 
@@ -261,7 +261,6 @@ type
     DetailFactDBGrid: THMDBGrid;
     FilterByHostInfoChk: TCheckBox;
     ToolButton1: TToolButton;
-    N3: TMenuItem;
     EncendertodasWOL1: TMenuItem;
     PowerOnCmd: TAction;
     EncenderWOL1: TMenuItem;
@@ -365,7 +364,7 @@ type
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
     FSaveStatusFileCount: Integer;
-    FShowCommunicatingPanelTimer: TTimer;
+    FOSInfoShowDialogBox: Boolean;
     procedure TimerOnTimer(Sender: TObject);
     procedure UpdateClientScreenShotImage;
     procedure UpdateTotalLabelValues;
@@ -377,8 +376,7 @@ type
     procedure CheckIfResponde(aClient: TClient = nil);
     procedure PrintNotifyLocal(Sender: TOBject; const Params: TPrintNotifyParams);
     procedure CenterCommunicatingPanel;
-    procedure ShowCommunicatingPanel(Client: TClient; Inmediate: Boolean);
-    procedure ShowCommunicatingPanelTimerTimer(Sender: TObject);
+    procedure ShowCommunicatingPanel(Client: TClient);
     procedure HideCommunicatingPanel;
   protected
     procedure CreateParams(var Params: TCreateParams); override;
@@ -416,6 +414,7 @@ type
     procedure ClientNotifyPrint(Sender: TObject; const Params: TClientNotifyPrintParams);
     procedure ClientCommandThreadStart(Sender: TObject);
     procedure ClientCommandThreadFinish(Sender: TObject);
+    procedure ShowCommunicatingPanelTimerTimer(Sender: TObject);
     function CalcularTotalVentas: Double;
     function CalcularTotalImpresiones: Double;
     procedure ClearVentasDataSet;
@@ -426,10 +425,13 @@ type
     procedure AddPrintEntries(const FactId: Integer = 0);
     procedure SaveAllClientsStatus;
     procedure ClientSysInfoLabelsSetUknow;
-    procedure UpdateClientSysInfoLabels;
+    procedure UpdateClientSysInfoLabels; overload;
+    procedure UpdateClientSysInfoLabels(S: string); overload;
 
     procedure OpenFacturasQuery;
     procedure StartMonitoringPrinters;
+    procedure ProsessThreadCommandResponse(Client: TClient;
+      const Command, Response: string);
   end;
 
 var
@@ -863,8 +865,8 @@ begin
   ClientIdPanel.Visible := True;
   case CurrentClient.Status of
     csCommunicating:
-        if FShowCommunicatingPanelTimer = nil then      
-          ShowCommunicatingPanel(CurrentClient, True);
+        if CurrentClient.IsCommandTimeOut then
+          ShowCommunicatingPanel(CurrentClient);
     csVacant:
       begin
         TimeLbl.Caption := '';
@@ -965,10 +967,9 @@ begin
 end;
 
 procedure TServerMainForm.UpdateClientScreenShotImage;
-var
-  SaveScreenShotFileName: string;
 begin
-  if CurrentClient.Status = csUnknow then
+  if (CurrentClient.Status in [csUnknow, csCommunicating]) or
+    (CurrentClient.DisableCommandsToClient) then
   begin
     ScreenShotImage.Picture.Graphic := nil;
     ScreenShotImage.Width := 0;
@@ -981,10 +982,14 @@ begin
   Application.ProcessMessages;
   try
     if UIConfig.ReadBool('Config', 'AutoSaveScreenshoots', True) then
-      SaveScreenShotFileName := GetScreenShotFileName(CurrentClient.GetFullNameLab(PathDelim))
+      CurrentClient.LastScreenShootFileName := GetScreenShotFileName(CurrentClient.GetFullNameLab(PathDelim))
     else
-      SaveScreenShotFileName := '';
-    if not CurrentClient.GetScreenShot(ScreenShotImage.Picture.Bitmap, SaveScreenShotFileName) then
+      CurrentClient.LastScreenShootFileName := '';
+
+    if CurrentClient.UseThreadCommand then
+      CurrentClient.GetScreenShotStream
+    else if not CurrentClient.GetScreenShot(ScreenShotImage.Picture.Bitmap,
+      CurrentClient.LastScreenShootFileName) then
     begin
        ScreenShotImage.Picture.Graphic := nil;    
        ErrorDlg('ErrorGetingClientScreenShot');
@@ -1830,9 +1835,14 @@ begin
 end;
 
 procedure TServerMainForm.ShowSistemInfoCmdExecute(Sender: TObject);
+var
+  Result: string;
 begin
   CheckIfResponde;
-  InfoDlg('SystemInfo', [CurrentClient.HostName, CurrentClient.GetOSInfo]);
+  FOSInfoShowDialogBox := True;
+  Result := CurrentClient.GetOSInfo;
+  if Result <> cmdCmdThreadExecuted then
+    InfoDlg('SystemInfo', [CurrentClient.HostName, Result]);
 end;
 
 procedure TServerMainForm.ShowTimerCmdExecute(Sender: TObject);
@@ -1857,9 +1867,13 @@ begin
 end;
 
 procedure TServerMainForm.GetVersionCmdExecute(Sender: TObject);
+var
+  Result: string;
 begin
   CheckIfResponde;
-  InfoDlg('ClientVersion', [CurrentClient.HostName, CurrentClient.GetVersion]);
+  Result := CurrentClient.GetVersion;
+  if Result <> cmdCmdThreadExecuted then
+    InfoDlg('ClientVersion', [CurrentClient.HostName, Result]);
 end;
 
 procedure TServerMainForm.VentasDataSetCalcFields(DataSet: TDataSet);
@@ -1993,7 +2007,7 @@ end;
 
 procedure TServerMainForm.UpdateClientSysInfoLabels;
 var
-  S, S2: String;
+  S: String;
 begin
   if (CurrentClient = nil) or (CurrentClient.Status = csUnknow) then
   begin
@@ -2001,20 +2015,14 @@ begin
     Exit;
   end;
   try
-    S := CurrentClient.GetOSInfo;
-    OSLabel.Caption := ExtractStr(S, #13);
-    OSLabel.Hint := OSLabel.Caption;
-    UsrLabel.Caption := ExtractStr(S, #13);
-    S2 := ExtractStr(S, #13);
-    if S2[1] = 'Y' then
-      UsrLabel.Caption := UsrLabel.Caption + ' (Admin)';
-    UsrLabel.Hint := UsrLabel.Caption;
-    MemLabel.Caption := ExtractStr(S, #13);
-    MemLabel.Hint := MemLabel.Caption;
-    ResourceLabel.Caption := ExtractStr(S, #13);
-    ResourceLabel.Hint := ResourceLabel.Caption;
-    ProcLabel.Caption := ExtractStr(S, #13);
-    ProcLabel.Hint := ProcLabel.Caption;
+    if CurrentClient.Status <> csCommunicating then
+    begin
+      ClientSysInfoLabelsSetUknow;
+      FOSInfoShowDialogBox := False;
+      S := CurrentClient.GetOSInfo;
+      if (S <> cmdCmdThreadExecuted) or (S <> cmdCmdThreadRunning) then
+        UpdateClientSysInfoLabels(S);
+    end;
   except
     ClientSysInfoLabelsSetUknow;
   end;
@@ -2632,14 +2640,18 @@ end;
 
 procedure TServerMainForm.ListViewGetImageIndex(Sender: TObject;
   Item: TListItem);
+var
+  Client: TClient;
 begin
   if Item.Data = nil then
     Exit;
-  case TClient(Item.Data).Status of
-    csUnknow: Item.ImageIndex := 0; 
+  Client := TClient(Item.Data);
+  case Client.Status of
+    csUnknow: Item.ImageIndex := 0;
     csDisabled, csVacant: Item.ImageIndex := 1;
     csFreeTime, csCountDown: Item.ImageIndex := 2;
-    csCommunicating: Item.ImageIndex := 3;
+    csCommunicating: if Client.IsCommandTimeOut then
+                       Item.ImageIndex := 3;
   end;
 end;
 
@@ -2647,9 +2659,14 @@ procedure TServerMainForm.PauseUnpauseClientCmdUpdate(Sender: TObject);
 begin
    PauseUnpauseClientCmd.Enabled :=  CurrentClient.Status in csInUse;
    if CurrentClient.TimerPaused then
-     PauseUnpauseClientCmd.Caption := LangStr('UnPauseClientCmd', 'Reaunadar')
-   else
+   begin
+     PauseUnpauseClientCmd.Caption := LangStr('UnPauseClientCmd', 'Reaunadar');
+     PauseUnpauseClientCmd.ImageIndex := 23;
+   end  else
+   begin
      PauseUnpauseClientCmd.Caption := LangStr('UnPauseClientCmd', 'Pausar');
+     PauseUnpauseClientCmd.ImageIndex := 24;
+   end;
 end;
 
 procedure TServerMainForm.PauseUnpauseClientCmdExecute(Sender: TObject);
@@ -2749,20 +2766,28 @@ begin
 end;
 
 procedure TServerMainForm.ClientCommandThreadFinish(Sender: TObject);
+var
+  Client: TClient;
+  Thread: TExecuteCommandThread;
 begin
-  if Sender = CurrentClient then
+ if Sender = CurrentClient then
     HideCommunicatingPanel;
+
   if Sender is TClient then
-    RepaintClientIcon(TClient(Sender), False);
-  ListViewSelectItem(ActiveLab.ListView, ActiveLab.ListView.Selected, True);
+  begin
+    Client := TClient(Sender);
+    RepaintClientIcon(Client, False);
+    ListViewSelectItem(ActiveLab.ListView, ActiveLab.ListView.Selected, True);
+
+    Thread := TExecuteCommandThread(Client.Thread);
+    ProsessThreadCommandResponse(Client, Thread.Command, Thread.CommandResult);
+  end;
 end;
 
 procedure TServerMainForm.ClientCommandThreadStart(Sender: TObject);
 begin
-  if Sender = CurrentClient then
-    ShowCommunicatingPanel(CurrentClient, False);
-  if Sender is TClient then
-    RepaintClientIcon(TClient(Sender), False);
+{  if Sender is TClient then
+    RepaintClientIcon(TClient(Sender), False);}
 end;
 
 procedure TServerMainForm.CenterCommunicatingPanel;
@@ -2776,7 +2801,7 @@ end;
 
 procedure TServerMainForm.TimePanelResize(Sender: TObject);
 begin
-  CenterCommunicatingPanel;  
+  CenterCommunicatingPanel;
 end;
 
 procedure TServerMainForm.HideCommunicatingPanel;
@@ -2784,29 +2809,18 @@ begin
   CommunicatingPanel.Visible := False;
   CommunicatingAnimate.Active := False;
   CommunicatingCancleBtn.Enabled := False;
-  FreeAndNil(FShowCommunicatingPanelTimer);
 end;
 
-procedure TServerMainForm.ShowCommunicatingPanel(Client: TClient; Inmediate: Boolean);
+procedure TServerMainForm.ShowCommunicatingPanel(Client: TClient);
 begin
-  if Inmediate then
-  begin
-    TimeLbl.Caption := '';
-    StartTimeLbl.Caption := '';
-    TimePanel.Caption := '';
-    CommunicatingLabel.Caption := Format('Estableciendo comunicación con %s', [Client.HostName]);
-    CommunicatingPanel.Visible := True;
-    CommunicatingAnimate.Active := True;
-    CommunicatingCancleBtn.Enabled := True;
-    CenterCommunicatingPanel;
-  end else
-  if FShowCommunicatingPanelTimer = nil then
-  begin
-    FShowCommunicatingPanelTimer := TTimer.Create(Self);
-    FShowCommunicatingPanelTimer.Interval := 500;
-    FShowCommunicatingPanelTimer.OnTimer := ShowCommunicatingPanelTimerTimer;
-    FShowCommunicatingPanelTimer.Enabled := True;
-  end;
+  TimeLbl.Caption := '';
+  StartTimeLbl.Caption := '';
+  TimePanel.Caption := '';
+  CommunicatingLabel.Caption := Format('Estableciendo comunicación con %s', [Client.HostName]);
+  CommunicatingPanel.Visible := True;
+  CommunicatingAnimate.Active := True;
+  CommunicatingCancleBtn.Enabled := True;
+  CenterCommunicatingPanel;
 end;
 
 procedure TServerMainForm.CommunicatingCancleBtnClick(Sender: TObject);
@@ -2819,13 +2833,87 @@ end;
 procedure TServerMainForm.ShowCommunicatingPanelTimerTimer(
   Sender: TObject);
 begin
-  if CurrentClient.Status = csCommunicating then
-    ShowCommunicatingPanel(CurrentClient, True);
+  if CurrentClient = Sender then
+    ShowCommunicatingPanel(CurrentClient);
+  RepaintClientIcon(TClient(Sender), False);
 end;
 
 procedure TServerMainForm.ModifyTimeCmdUpdate(Sender: TObject);
 begin
   TAction(Sender).Enabled := (CurrentClient <> nil) and (CurrentClient.Status <> csCommunicating);
+end;
+
+procedure TServerMainForm.ProsessThreadCommandResponse(Client: TClient;
+  const Command, Response: string);
+var
+  ShowNoResponseDialog: Boolean;
+begin
+  if Response = '' then
+    Exit;
+
+  ShowNoResponseDialog := ((not IsCommand(cmdGetOSInfo, Command) or FOSInfoShowDialogBox) and
+    (not IsCommand(cmdPauseClient, Command)));
+
+
+  if Response = cmdNoResponce then
+  begin
+    ScreenShotImage.Picture.Graphic := nil;  
+    if ShowNoResponseDialog then
+      ErrorDlg('DontRespondFmt', [Client.HostName]);
+    Exit;
+  end;
+  if IsCommand(cmdError, Response) then
+  begin
+    ErrorDlg(GetCommandParams(cmdError, Response));
+    Exit;
+  end;
+
+  if IsCommand(cmdGetVersion, Command) then
+    InfoDlg('ClientVersion', [Client.HostName, Response])
+  else if IsCommand(cmdGetOSInfo, Command) then
+  begin
+    if FOSInfoShowDialogBox then
+      InfoDlg('SystemInfo', [CurrentClient.HostName, Response])
+    else
+      UpdateClientSysInfoLabels(Response);
+  end else if IsCommand(cmdGetScreenShoot, Command) then
+  begin
+    if (Response = cmdGetScreenShootError) or (Response = '') then
+    begin
+      ScreenShotImage.Picture.Graphic := nil;    
+      ErrorDlg('Error al obtener la pantalla de %s', [Client.HostName])
+    end else if (Response = cmdGetScreenShootDisabled) then
+    begin
+      ScreenShotImage.Picture.Graphic := nil;
+      ErrorDlg('Las capturas de pantalla de %s han sido deshabilitadas por el usuario',
+        [Client.HostName])
+    end else
+    begin
+      Client.LastScreenShootFileName := SaveBase64StreamToImageFile(Response,
+        ScreenShotImage.Picture.Bitmap, Client.LastScreenShootFileName);
+    end;
+    Client.CommandThreadData := nil;
+    Client.CommandThreadDataStr := '';
+  end;
+end;
+
+procedure TServerMainForm.UpdateClientSysInfoLabels(S: string);
+var
+  S2: string;
+begin
+  OSLabel.Caption := ExtractStr(S, #13);
+  OSLabel.Hint := OSLabel.Caption;
+  UsrLabel.Caption := ExtractStr(S, #13);
+  S2 := ExtractStr(S, #13);
+  if S2[1] = 'Y' then
+    UsrLabel.Caption := UsrLabel.Caption + ' (Admin)';
+  UsrLabel.Hint := UsrLabel.Caption;
+  MemLabel.Caption := ExtractStr(S, #13);
+  MemLabel.Hint := MemLabel.Caption;
+  ResourceLabel.Caption := ExtractStr(S, #13);
+  ResourceLabel.Hint := ResourceLabel.Caption;
+  ProcLabel.Caption := ExtractStr(S, #13);
+  ProcLabel.Hint := ProcLabel.Caption;
 end;
 
 end.
