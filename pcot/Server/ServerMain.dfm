@@ -22,14 +22,14 @@ object ServerMainForm: TServerMainForm
     Left = 185
     Top = 0
     Width = 5
-    Height = 524
+    Height = 516
     AutoSnap = False
     ResizeStyle = rsUpdate
     OnMoved = Splitter1Moved
   end
   object StatusBar: TStatusBar
     Left = 0
-    Top = 524
+    Top = 516
     Width = 715
     Height = 19
     Panels = <
@@ -44,7 +44,7 @@ object ServerMainForm: TServerMainForm
     Left = 0
     Top = 0
     Width = 185
-    Height = 524
+    Height = 516
     Align = alLeft
     BevelInner = bvLowered
     BevelOuter = bvNone
@@ -55,7 +55,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 1
       Width = 183
-      Height = 522
+      Height = 514
       Align = alClient
       HotTrack = True
       PopupMenu = TabControlPopupMenu
@@ -67,7 +67,7 @@ object ServerMainForm: TServerMainForm
     Left = 190
     Top = 0
     Width = 525
-    Height = 524
+    Height = 516
     Align = alClient
     BevelOuter = bvLowered
     Caption = 'Para comezar: clic en un icono de la izquierda'
@@ -109,7 +109,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 49
       Width = 523
-      Height = 474
+      Height = 466
       ActivePage = ControlTabSheet
       Align = alClient
       Font.Charset = DEFAULT_CHARSET
@@ -126,10 +126,10 @@ object ServerMainForm: TServerMainForm
       OnChange = PageControlChange
       object ControlTabSheet: TTabSheet
         Caption = 'Control'
-        ImageIndex = 7
+        ImageIndex = 6
         object Splitter2: TSplitter
           Left = 0
-          Top = 48
+          Top = 40
           Width = 515
           Height = 3
           Cursor = crVSplit
@@ -294,7 +294,7 @@ object ServerMainForm: TServerMainForm
         end
         object Panel1: TPanel
           Left = 0
-          Top = 51
+          Top = 43
           Width = 515
           Height = 391
           Align = alBottom
@@ -669,19 +669,19 @@ object ServerMainForm: TServerMainForm
       end
       object ScreenShotTabSheet: TTabSheet
         Caption = 'Pantalla'
-        ImageIndex = 6
+        ImageIndex = 17
         object ScreenShotScrollBox: TScrollBox
           Left = 0
           Top = 86
           Width = 515
-          Height = 356
+          Height = 348
           Align = alClient
           TabOrder = 0
           object ScreenShotImage: TImage
             Left = 0
             Top = 0
             Width = 511
-            Height = 352
+            Height = 344
             Align = alClient
             Stretch = True
             OnMouseDown = ScreenShotImageMouseDown
@@ -724,7 +724,7 @@ object ServerMainForm: TServerMainForm
             Left = 180
             Top = 0
             Caption = 'Copiar'
-            ImageIndex = 8
+            ImageIndex = 10
             OnClick = CopySSBtnClick
           end
           object ToolButton11: TToolButton
@@ -762,19 +762,19 @@ object ServerMainForm: TServerMainForm
       end
       object InfoTabSheet: TTabSheet
         Caption = 'Informaci'#243'n'
-        ImageIndex = 5
+        ImageIndex = 4
         object Panel2: TPanel
           Left = 0
           Top = 137
           Width = 515
-          Height = 305
+          Height = 297
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 0
           object Splitter5: TSplitter
             Left = 329
             Top = 58
-            Height = 219
+            Height = 211
             AutoSnap = False
             ResizeStyle = rsUpdate
           end
@@ -843,7 +843,7 @@ object ServerMainForm: TServerMainForm
               Top = 30
               Width = 96
               Height = 22
-              Date = 38481.760618831020000000
+              Date = 38481.681884756950000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -859,13 +859,13 @@ object ServerMainForm: TServerMainForm
               Top = 30
               Width = 96
               Height = 22
-              Date = 38481.760619016200000000
+              Date = 38481.681884756950000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
           object Panel4: TPanel
             Left = 0
-            Top = 277
+            Top = 269
             Width = 515
             Height = 28
             Align = alBottom
@@ -934,7 +934,7 @@ object ServerMainForm: TServerMainForm
             Left = 0
             Top = 58
             Width = 329
-            Height = 219
+            Height = 211
             Align = alLeft
             DataSource = Modulo.dsFacturas
             Font.Charset = DEFAULT_CHARSET
@@ -988,7 +988,7 @@ object ServerMainForm: TServerMainForm
             Left = 332
             Top = 58
             Width = 183
-            Height = 219
+            Height = 211
             Align = alClient
             DataSource = Modulo.dsDetalleFactura
             Font.Charset = DEFAULT_CHARSET
@@ -3420,7 +3420,6 @@ object ServerMainForm: TServerMainForm
     end
     object Pausar1: TMenuItem
       Action = PauseUnpauseClientCmd
-      ImageIndex = 19
     end
     object Sincronisar1: TMenuItem
       Action = SyncClientCmd
@@ -3605,12 +3604,12 @@ object ServerMainForm: TServerMainForm
     Top = 166
     object Agregar1: TMenuItem
       Caption = 'Agregar'
-      ImageIndex = 15
+      ImageIndex = 14
       OnClick = Agregar1Click
     end
     object Eliminar1: TMenuItem
       Caption = 'Eliminar'
-      ImageIndex = 14
+      ImageIndex = 13
       OnClick = Eliminar1Click
     end
   end

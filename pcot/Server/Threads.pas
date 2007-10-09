@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.16 2007/10/06 16:32:53 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.17 2007/10/08 19:38:06 ranametal Exp $ }
 
 interface
 
@@ -40,17 +40,8 @@ uses
   SysUtils, Classes, Forms, ClientObject, Labs;
 
 type
-  THMPCOTThread = class(TThread)
-  private
-    FException: Exception;
-    procedure HandleException;
-  protected
-  public
-  end;
-
   TAddClientThread = class(THMPCOTThread)
   private
-    FClient: TClient;
     FLab: TLab;
     GetStatusResult: Boolean;
     GlobalStatus: Integer;
@@ -70,7 +61,6 @@ type
 
   TPowerOnClientThread = class(THMPCOTThread)
   private
-    FClient: TClient;
     FFOnlyQueryUpdateMAC: Boolean;
   protected
     procedure Execute; override;
@@ -90,33 +80,21 @@ uses
   IdUDPBase, IdUDPClient;
 
 
-{ THMPCOTThread }
-
-procedure THMPCOTThread.HandleException;
-begin
-  if FException <> nil then
-    Application.HandleException(FException);
-end;
-
 { TAddClientThread }
 
 constructor TAddClientThread.CreateClient(aLab: TLab;
   const HostName: string; const ClientId: Integer);
 begin
-  inherited Create(True);
   FLab := aLab;
-  FreeOnTerminate := True;
-  
   CreateClientObject(aLab, HostName, ClientId);
+  inherited Create(True);  
 end;
 
 constructor TAddClientThread.CreateClient(aLab: TLab; const ClientId: Integer);
 var
   HostName, HostNameFormat: string;
 begin
-  inherited Create(True);
   FLab := aLab;
-  FreeOnTerminate := True;
 
   HostNameFormat := FLab.ConfigFile.ReadString('Clients', 'HostNameFormat', 'Compu%d');
   if HostNameFormat = '' then
@@ -124,6 +102,7 @@ begin
   HostName := (Format(HostNameFormat, [ClientId]));
 
   CreateClientObject(aLab, HostName, ClientId);
+  inherited Create(True);  
 end;
 
 procedure TAddClientThread.Execute;
@@ -189,6 +168,7 @@ var
   ConfigSection: string;
 begin
   FClient := TClient.Create(HostName, aLab);
+  FClient.Thread := Self;
   FClient.ClientId := ClientId;
 
   //***
@@ -226,7 +206,7 @@ constructor TPowerOnClientThread.Create(ACLient: TClient;
   OnlyQueryUpdateMAC: Boolean = False);
 begin
   FClient := AClient;
-  FreeOnTerminate := True;
+  FClient.Thread := Self;
   FFOnlyQueryUpdateMAC := OnlyQueryUpdateMAC;
   inherited Create(False);
 end;
@@ -334,6 +314,7 @@ procedure TPowerOnClientThread.Execute;
 var
   MACAddr: string;
 begin
+  //Sleep(5000); // For test purposes
   try
     Synchronizer.BeginRead;
     try

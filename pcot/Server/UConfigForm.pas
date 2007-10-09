@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.11 2007/10/04 19:16:09 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.12 2007/10/05 18:51:13 ranametal Exp $ }
 
 interface
 
@@ -108,10 +108,12 @@ type
     TabSheet3: TTabSheet;
     Label6: TLabel;
     Label7: TLabel;
-    ListBox1: TListBox;
+    MACListBox: TListBox;
     Label8: TLabel;
     MACAddrEdt: TEdit;
     Bevel2: TBevel;
+    SaveMACBtn: TSpeedButton;
+    Label11: TLabel;
     procedure PaintBoxPaint(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure TreeViewChange(Sender: TObject; Node: TTreeNode);
@@ -140,6 +142,11 @@ type
     procedure FactTabControlChanging(Sender: TObject;
       var AllowChange: Boolean);
     procedure FactTextEditExit(Sender: TObject);
+    procedure PageControl2Change(Sender: TObject);
+    procedure MACListBoxClick(Sender: TObject);
+    procedure SaveMACBtnClick(Sender: TObject);
+    procedure MACAddrEdtKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
   private
     TempClientList: TStrings;
     DefStartCounter, DefClientCount, DefClientPort: Integer;
@@ -172,7 +179,7 @@ function RestoreNewLines(const S: string): string;
 implementation
 uses
   Utils, VisualUtils, ServerMain, UCobrarForm, EditTarifaFrm, IniFiles, Labs,
-  Printers;
+  Printers, ClientObject, Threads;
 
 
 {$IFNDEF PCOT_USE_CLX}
@@ -270,6 +277,7 @@ begin
   ServerMainForm.ImageList1.GetBitmap(Agregar1.ImageIndex, InsertBtn.Glyph);
   ServerMainForm.ImageList1.GetBitmap(Editar1.ImageIndex, EditBtn.Glyph);
   ServerMainForm.ImageList1.GetBitmap(Eliminar1.ImageIndex, DelBtn.Glyph);
+  ServerMainForm.ImageList1.GetBitmap(8, SaveMACBtn.Glyph);
 end;
 
 procedure TConfigForm.TreeViewChange(Sender: TObject; Node: TTreeNode);
@@ -692,6 +700,48 @@ begin
     FactHeaderStr := FactTextEdit.Text
   else
    FactFooterStr := FactTextEdit.Text;
+end;
+
+procedure TConfigForm.PageControl2Change(Sender: TObject);
+var
+  C: Integer;
+  Client: TClient;
+begin
+  if (PageControl2.ActivePage = TabSheet3) and (MACListBox.Items.Count = 0) then
+  begin
+    for C := 0 to ClientList.Count - 1 do
+    begin
+      Client := TClient(ClientList[C]);
+      if (not Client.DisableCommandsToClient) and (not (Client.Status in [csCommunicating])) then
+      begin
+        TPowerOnClientThread.Create(Client, True);
+        MACListBox.Items.AddOBject(Client.HostName, Client);
+      end;
+    end;
+  end;
+end;
+
+procedure TConfigForm.MACListBoxClick(Sender: TObject);
+begin
+  MACAddrEdt.Enabled := MACListBox.ItemIndex >= 0;
+  SaveMACBtn.Enabled := MACAddrEdt.Enabled;
+  if MACAddrEdt.Enabled then
+    MACAddrEdt.Text := TClient(MACListBox.Items.Objects[MACListBox.ItemIndex]).GetMACAddress;
+end;
+
+procedure TConfigForm.SaveMACBtnClick(Sender: TObject);
+begin
+  if MACListBox.ItemIndex >= 0 then
+    TClient(MACListBox.Items.Objects[MACListBox.ItemIndex]).UpdateMACAddress(MACAddrEdt.Text);
+end;
+
+procedure TConfigForm.MACAddrEdtKeyDown(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+  case Key of
+    VK_RETURN: SaveMACBtn.Click;
+    VK_ESCAPE: MACListBoxClick(nil);
+  end;
 end;
 
 end.

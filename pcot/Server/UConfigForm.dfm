@@ -1,9 +1,9 @@
 object ConfigForm: TConfigForm
-  Left = 182
-  Top = 116
+  Left = 132
+  Top = 52
   BorderStyle = bsDialog
   Caption = 'Configurac'#237'on'
-  ClientHeight = 436
+  ClientHeight = 457
   ClientWidth = 550
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -43,7 +43,7 @@ object ConfigForm: TConfigForm
     Left = 8
     Top = 8
     Width = 137
-    Height = 385
+    Height = 401
     HotTrack = True
     Indent = 19
     ReadOnly = True
@@ -53,7 +53,7 @@ object ConfigForm: TConfigForm
   end
   object OkBtn: TButton
     Left = 384
-    Top = 401
+    Top = 417
     Width = 75
     Height = 25
     Caption = 'Aceptar'
@@ -63,7 +63,7 @@ object ConfigForm: TConfigForm
   end
   object CancelBtn: TButton
     Left = 470
-    Top = 401
+    Top = 417
     Width = 75
     Height = 25
     Cancel = True
@@ -75,14 +75,14 @@ object ConfigForm: TConfigForm
     Left = 152
     Top = 31
     Width = 393
-    Height = 362
+    Height = 378
     BevelOuter = bvLowered
     TabOrder = 3
     object PageControl1: TPageControl
       Left = 1
       Top = 1
       Width = 391
-      Height = 360
+      Height = 376
       ActivePage = ClientsConfigTabSheet
       Align = alClient
       MultiLine = True
@@ -96,7 +96,7 @@ object ConfigForm: TConfigForm
           Left = 8
           Top = 8
           Width = 369
-          Height = 305
+          Height = 321
           Columns = <
             item
               Caption = 'Descripci'#243'n'
@@ -120,7 +120,7 @@ object ConfigForm: TConfigForm
         end
         object Button1: TButton
           Left = 144
-          Top = 320
+          Top = 336
           Width = 75
           Height = 25
           Caption = 'Nueva'
@@ -129,7 +129,7 @@ object ConfigForm: TConfigForm
         end
         object Button2: TButton
           Left = 224
-          Top = 320
+          Top = 336
           Width = 75
           Height = 25
           Caption = 'Editar'
@@ -138,7 +138,7 @@ object ConfigForm: TConfigForm
         end
         object Button3: TButton
           Left = 304
-          Top = 320
+          Top = 336
           Width = 75
           Height = 25
           Caption = 'Eliminar'
@@ -153,9 +153,10 @@ object ConfigForm: TConfigForm
           Left = 8
           Top = 8
           Width = 369
-          Height = 337
-          ActivePage = TabSheet2
+          Height = 353
+          ActivePage = TabSheet1
           TabOrder = 0
+          OnChange = PageControl2Change
           object TabSheet1: TTabSheet
             Caption = 'Clientes en secuencia'
             object ClientNameFormatLbl: TLabel
@@ -250,7 +251,7 @@ object ConfigForm: TConfigForm
               Top = 7
               Width = 25
               Height = 25
-              Hint = 'Agregar'
+              Hint = 'Agregar...'
               Flat = True
               Margin = 4
               ParentShowHint = False
@@ -288,7 +289,7 @@ object ConfigForm: TConfigForm
               Top = 7
               Width = 25
               Height = 25
-              Hint = 'Eliminar'
+              Hint = 'Editar...'
               Flat = True
               Margin = 4
               ParentShowHint = False
@@ -310,7 +311,7 @@ object ConfigForm: TConfigForm
               Left = 8
               Top = 33
               Width = 129
-              Height = 265
+              Height = 280
               DragMode = dmAutomatic
               ItemHeight = 13
               PopupMenu = PopupMenu
@@ -410,7 +411,7 @@ object ConfigForm: TConfigForm
             end
             object Label8: TLabel
               Left = 152
-              Top = 136
+              Top = 280
               Width = 74
               Height = 13
               Caption = 'Direcci'#243'n MAC:'
@@ -422,20 +423,49 @@ object ConfigForm: TConfigForm
               Height = 9
               Shape = bsTopLine
             end
-            object ListBox1: TListBox
+            object SaveMACBtn: TSpeedButton
+              Left = 328
+              Top = 296
+              Width = 23
+              Height = 22
+              Hint = 'Guardar'
+              Enabled = False
+              Flat = True
+              Margin = 4
+              OnClick = SaveMACBtnClick
+            end
+            object Label11: TLabel
+              Left = 152
+              Top = 136
+              Width = 201
+              Height = 137
+              AutoSize = False
+              Caption = 
+                'HM-PCOT trata de obtener la direcci'#243'n MAC de cada cliente de man' +
+                'era autom'#225'tica, pero es posible que esta operaci'#243'n falle. De ser' +
+                ' as'#237' por favor introduzca manualmente la direcci'#243'n MAC de cada c' +
+                'liente. Para averiguar la direcci'#243'n MAC abra una consola y ejecu' +
+                'te el comando ipconfig /all esto debe mostrar la direcci'#243'n f'#237'sic' +
+                'a o direcci'#243'n MAC del dispositivo de red'
+              WordWrap = True
+            end
+            object MACListBox: TListBox
               Left = 8
               Top = 136
               Width = 137
-              Height = 169
+              Height = 185
               ItemHeight = 13
               TabOrder = 0
+              OnClick = MACListBoxClick
             end
             object MACAddrEdt: TEdit
               Left = 152
-              Top = 152
-              Width = 201
+              Top = 296
+              Width = 169
               Height = 21
+              Enabled = False
               TabOrder = 1
+              OnKeyDown = MACAddrEdtKeyDown
             end
           end
         end
@@ -457,7 +487,7 @@ object ConfigForm: TConfigForm
           Left = 56
           Top = 112
           Width = 321
-          Height = 225
+          Height = 241
           ItemHeight = 13
           TabOrder = 0
         end
@@ -582,7 +612,7 @@ object ConfigForm: TConfigForm
           Font.Height = -11
           Font.Name = 'MS Sans Serif'
           Font.Style = []
-          ItemHeight = 0
+          ItemHeight = 13
           ParentFont = False
           TabOrder = 3
         end
@@ -607,7 +637,7 @@ object ConfigForm: TConfigForm
           Left = 8
           Top = 229
           Width = 372
-          Height = 113
+          Height = 132
           TabOrder = 5
           Tabs.Strings = (
             'Encabezado'
@@ -619,7 +649,7 @@ object ConfigForm: TConfigForm
             Left = 5
             Top = 25
             Width = 361
-            Height = 83
+            Height = 102
             ScrollBars = ssBoth
             TabOrder = 0
             WordWrap = False

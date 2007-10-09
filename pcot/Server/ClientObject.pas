@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.29 2007/10/06 16:32:53 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.30 2007/10/08 19:38:06 ranametal Exp $ }
 
 interface
 
@@ -43,165 +43,176 @@ uses
   Labs;
 
 type
-   TClientStatus = (csUnknow, csCommunicating, csDisabled, csFreeTime, csCountDown, csVacant);
+  TClientStatus = (csUnknow, csCommunicating, csDisabled, csFreeTime, csCountDown, csVacant);
 
-   TClientNotifyPrintParams = record
+  TClientNotifyPrintParams = record
     JobId: Cardinal;
     PrinterName: string;
     DocName: string;
     Copies: ShortInt;
     PagesPrinted: Cardinal;
     TotalPages: Cardinal;
-   end;
+  end;
 
-   TNotifyInputStage = (nisStart, nisPar, nisNon, nisStop);
-   TNotifyInputEvent = procedure(Sender: TObject; NotifyInputStage: TNotifyInputStage) of object;
-   TPrintNotifyEvent = procedure(Sender: TObject; const Params: TClientNotifyPrintParams) of object;
+  TNotifyInputStage = (nisStart, nisPar, nisNon, nisStop);
+  TNotifyInputEvent = procedure(Sender: TObject; NotifyInputStage: TNotifyInputStage) of object;
+  TPrintNotifyEvent = procedure(Sender: TObject; const Params: TClientNotifyPrintParams) of object;
 
-   TClient = class;
+  TClient = class;
 
-   TExecuteCommandThread = class(TThread)
-   private
-     FClient: TClient;
-     FRexecClient: TIdRexec;
-     FCommand: string;
-     FCommandResult: string;
-     procedure ThreadTerminate(Sender: TObject);
-   protected
-     procedure Execute; override;
-   public
-     property Terminated;
-     property CommandResult: string read FCommandResult;
-     property Command: string read FCommand;
-     property Client: TClient read FClient;
-     constructor Create(AClient: TClient; const Command: string);
-     destructor Destroy; override;
-   end;
+  THMPCOTThread = class(TThread)
+  private
+  protected
+    FException: Exception;
+    FClient: TClient;
+    procedure HandleException;
+    procedure ThreadTerminate; virtual;
+    procedure DoTerminate; override;
+  public
+    property Terminated;
+    property Client: TClient read FClient;
+    constructor Create(CreateSuspended: Boolean);
+  end;
+
+  TExecuteCommandThread = class(THMPCOTThread)
+  private
+    FRexecClient: TIdRexec;
+    FCommand: string;
+    FCommandResult: string;
+  protected
+    procedure Execute; override;
+    procedure ThreadTerminate; override;
+  public
+    property CommandResult: string read FCommandResult;
+    property Command: string read FCommand;
+    constructor Create(AClient: TClient; const Command: string);
+    destructor Destroy; override;
+  end;
 
    { Represanta un cliente de la red. Contiene metodos para controlar y obtener
-     información sobre el cliente }
-   TClient = class(TObject)
-   private
-     FHostName: string;
-     FPort: Cardinal;
-     FRexecClient: TIdRexec;
-     FStartTickCount: Cardinal;
-     FTime: Cardinal;
-     FAllowedTime: Cardinal;
-     FAllowedTimeClient: Cardinal;
-     FFreeTime: Boolean;
-     FLastScreenShootFileName: string;
-     FClientId: Integer;
-     FLab: TLab;
-     FOnStartTimer: TNotifyEvent;
-     FOnUpdateTimer: TNotifyEvent;
-     FOnStopTimer: TNotifyEvent;
-     FOnPrintNotify: TPrintNotifyEvent;
-     FOnNotifyInput: TNotifyInputEvent;
-     FStatus: TClientStatus;
-     FIPAddress: string;
-     FMustCobrar: Boolean;
-     FThread: TThread;
-     FPreConfigIPAddress: string;
-     FStartTime: TDateTime;
-     FDisableCommandsToClient: Boolean;
-     FRemotePrintNotifyDisabled: Boolean;
-     FData: Pointer;
-     FTimerPaused: Boolean;
-     FPausedTickCount: Cardinal;
-     FVNCViewerProcessHandle: THandle;
-     FCmdThreadNoError: Boolean;
-     FUseThreadCommand: Boolean;
-     FOnCommandThreadFinish: TNotifyEvent;
-     FOnCommandThreadStart: TNotifyEvent;
-     FOnCommandThreadCanceled: TNotifyEvent;
-     FCommandThreadData: Pointer;
-     FCommandThreadDataStr: string;
-     // Para actualizar el estado del icono del cliente si un comando tarda
-     // mucho en responder
-     FCommandTimeoutTimer: TTimer;
-     FOnCommandTimeout: TNotifyEvent;
-     procedure CommandTimeoutTimerTimer(Sender: TObject);
-     procedure CreateCommandTimeoutTimer;
-     //procedure NotifyInputTimerTimer(Sender: TObject);
-     function GetElapsedTime: Cardinal;
-     function GetAllowedTime: Cardinal;
-     function GetStatusProp: TClientStatus;
-     function GetTime: Cardinal;
-     procedure SetAllowedTimeClient(const AAllowed: Cardinal);
-     function GetIsCommunicating: Boolean;
-     procedure DoOnCommandThreadStart;
-     procedure DoOnCommandThreadFinish;
-     procedure DoOnCommandThreadCanceled;
-     function GetIsCommandTimeOut: Boolean;
-   public
-     // Eventos
-     property OnStartTimer: TNotifyEvent read FOnStartTimer write FOnStartTimer;
-     property OnUpdateTimer: TNotifyEvent read FOnUpdateTimer write FOnUpdateTimer;
-     property OnStopTimer: TNotifyEvent read FOnStopTimer write FOnStopTimer;
-     property OnNotifyInput: TNotifyInputEvent read FOnNotifyInput write FOnNotifyInput;
-     property OnPrintNotify: TPrintNotifyEvent read FOnPrintNotify write FOnPrintNotify;
-     property OnCommandThreadStart: TNotifyEvent read FOnCommandThreadStart write FOnCommandThreadStart;
-     property OnCommandThreadFinish: TNotifyEvent read FOnCommandThreadFinish write FOnCommandThreadFinish;
-     property OnCommandThreadCanceled: TNotifyEvent read FOnCommandThreadCanceled write FOnCommandThreadCanceled;
-     property OnCommandTimeout: TNotifyEvent read FOnCommandTimeout write FOnCommandTimeout;
-     // Propiedades
-     property LastScreenShootFileName: string read FLastScreenShootFileName write FLastScreenShootFileName;
-     property HostName: string read FHostName;
-     property Port: Cardinal read FPort write FPort;
-     property Status: TClientStatus read GetStatusProp;
-     property Time: Cardinal read GetTime;
-     property ElapsedTime: Cardinal read GetElapsedTime;
-     property AllowedTime: Cardinal read GetAllowedTime;
-     property MustCobrar: Boolean read FMustCobrar write FMustCobrar;
-     property Thread: TThread read FThread write FThread;
-     property ClientId: Integer read FClientId write FClientId;
-     property PreConfigIPAddress: string read FPreConfigIPAddress write FPreConfigIPAddress;
-     property Lab: TLab read FLab;
-     property StartTime: TDateTime read FStartTime write FStartTime;
-     property DisableCommandsToClient: Boolean read FDisableCommandsToClient write FDisableCommandsToClient;
-     property RemotePrintNotifyDisabled: Boolean read FRemotePrintNotifyDisabled write FRemotePrintNotifyDisabled;
-     property Data: Pointer read FData write FData;
-     property TimerPaused: Boolean read FTimerPaused;
-     property VNCViewerProcessHandle: THandle read FVNCViewerProcessHandle write FVNCViewerProcessHandle;
-     property UseThreadCommand: Boolean read FUseThreadCommand write FUseThreadCommand;
-     property IsCommunicating: Boolean read GetIsCommunicating;
-     property IsCommandTimeOut: Boolean read GetIsCommandTimeOut;
-     // Datos extra que pueden ser usados por un commando cuando se ejecuta
-     // en modo multy-thread
-     property CommandThreadData: Pointer read FCommandThreadData write FCommandThreadData;
-     property CommandThreadDataStr: string read FCommandThreadDataStr write FCommandThreadDataStr;
-     // Metodos
-     constructor Create(const AHostName: string; aLab: TLab);
-     destructor Destroy; override;
-     procedure UpdateStartTickCount(const Secs: Cardinal);
-     procedure SetWithoutResponse;
-     procedure CheckResponse(const CommandResult: string; Abort: Boolean = True);
-     procedure CancelCommandThread;
-     // Control del cliente
-     procedure NotifyInput;
-     procedure NotifyPrint(const Params: TClientNotifyPrintParams);
-     procedure FreezyScreen(const Freezy: Boolean);
-     function SendCommand(const Command: string; UseThread: Boolean = False): string;
-     function GetScreenShotStream: string;
-     function GetScreenShot(Picture: TBitmap;
-       const SaveFileName: string = ''): Boolean;
-     function PowerOffClient: Boolean;
-     function RestartClient: Boolean;
-     function SendMessage(const AMessage: string): string;
-     function GetStatus(var Status: Integer; var Paused: Boolean;
-       AutoStartTimer: Boolean = True): Boolean;
-     function GetIPAddress: string;
-     function GetFullName: string;
-     procedure SetDesktopWallpaper(const FileName: string);
-     procedure SetBackGrount(const FileName: string);
-     function GetOSInfo: string;
-     procedure HideTimerForm;
-     procedure ShowTimerForm;
-     function GetVersion: string;
-     // Control de tiempo en el cliente
-     procedure StartTimer(const ATime: Cardinal = 0; DontSendCommand: Boolean = False;
-       ForceFreeTime: Boolean = False; AInternalStartTimer: Boolean = True);
+    información sobre el cliente }
+  TClient = class(TObject)
+  private
+    FHostName: string;
+    FPort: Cardinal;
+    FRexecClient: TIdRexec;
+    FStartTickCount: Cardinal;
+    FTime: Cardinal;
+    FAllowedTime: Cardinal;
+    FAllowedTimeClient: Cardinal;
+    FFreeTime: Boolean;
+    FLastScreenShootFileName: string;
+    FClientId: Integer;
+    FLab: TLab;
+    FOnStartTimer: TNotifyEvent;
+    FOnUpdateTimer: TNotifyEvent;
+    FOnStopTimer: TNotifyEvent;
+    FOnPrintNotify: TPrintNotifyEvent;
+    FOnNotifyInput: TNotifyInputEvent;
+    FStatus: TClientStatus;
+    FIPAddress: string;
+    FMustCobrar: Boolean;
+    FThread: THMPCOTThread;
+    FPreConfigIPAddress: string;
+    FStartTime: TDateTime;
+    FDisableCommandsToClient: Boolean;
+    FRemotePrintNotifyDisabled: Boolean;
+    FData: Pointer;
+    FTimerPaused: Boolean;
+    FPausedTickCount: Cardinal;
+    FVNCViewerProcessHandle: THandle;
+    FCmdThreadNoError: Boolean;
+    FUseThreadCommand: Boolean;
+    FOnCommandThreadFinish: TNotifyEvent;
+    FOnCommandThreadStart: TNotifyEvent;
+    FOnCommandThreadCanceled: TNotifyEvent;
+    FCommandThreadData: Pointer;
+    FCommandThreadDataStr: string;
+    // Para actualizar el estado del icono del cliente si un comando tarda
+    // mucho en responder
+    FCommandTimeoutTimer: TTimer;
+    FOnCommandTimeout: TNotifyEvent;
+    procedure CommandTimeoutTimerTimer(Sender: TObject);
+    procedure CreateCommandTimeoutTimer;
+    //procedure NotifyInputTimerTimer(Sender: TObject);
+    function GetElapsedTime: Cardinal;
+    function GetAllowedTime: Cardinal;
+    function GetStatusProp: TClientStatus;
+    function GetTime: Cardinal;
+    procedure SetAllowedTimeClient(const AAllowed: Cardinal);
+    function GetIsCommunicating: Boolean;
+    procedure DoOnCommandThreadStart;
+    procedure DoOnCommandThreadFinish;
+    procedure DoOnCommandThreadCanceled;
+    function GetIsCommandTimeOut: Boolean;
+  public
+    // Eventos
+    property OnStartTimer: TNotifyEvent read FOnStartTimer write FOnStartTimer;
+    property OnUpdateTimer: TNotifyEvent read FOnUpdateTimer write FOnUpdateTimer;
+    property OnStopTimer: TNotifyEvent read FOnStopTimer write FOnStopTimer;
+    property OnNotifyInput: TNotifyInputEvent read FOnNotifyInput write FOnNotifyInput;
+    property OnPrintNotify: TPrintNotifyEvent read FOnPrintNotify write FOnPrintNotify;
+    property OnCommandThreadStart: TNotifyEvent read FOnCommandThreadStart write FOnCommandThreadStart;
+    property OnCommandThreadFinish: TNotifyEvent read FOnCommandThreadFinish write FOnCommandThreadFinish;
+    property OnCommandThreadCanceled: TNotifyEvent read FOnCommandThreadCanceled write FOnCommandThreadCanceled;
+    property OnCommandTimeout: TNotifyEvent read FOnCommandTimeout write FOnCommandTimeout;
+    // Propiedades
+    property LastScreenShootFileName: string read FLastScreenShootFileName write FLastScreenShootFileName;
+    property HostName: string read FHostName;
+    property Port: Cardinal read FPort write FPort;
+    property Status: TClientStatus read GetStatusProp;
+    property Time: Cardinal read GetTime;
+    property ElapsedTime: Cardinal read GetElapsedTime;
+    property AllowedTime: Cardinal read GetAllowedTime;
+    property MustCobrar: Boolean read FMustCobrar write FMustCobrar;
+    property Thread: THMPCOTThread read FThread write FThread;
+    property ClientId: Integer read FClientId write FClientId;
+    property PreConfigIPAddress: string read FPreConfigIPAddress write FPreConfigIPAddress;
+    property Lab: TLab read FLab;
+    property StartTime: TDateTime read FStartTime write FStartTime;
+    property DisableCommandsToClient: Boolean read FDisableCommandsToClient write FDisableCommandsToClient;
+    property RemotePrintNotifyDisabled: Boolean read FRemotePrintNotifyDisabled write FRemotePrintNotifyDisabled;
+    property Data: Pointer read FData write FData;
+    property TimerPaused: Boolean read FTimerPaused;
+    property VNCViewerProcessHandle: THandle read FVNCViewerProcessHandle write FVNCViewerProcessHandle;
+    property UseThreadCommand: Boolean read FUseThreadCommand write FUseThreadCommand;
+    property IsCommunicating: Boolean read GetIsCommunicating;
+    property IsCommandTimeOut: Boolean read GetIsCommandTimeOut;
+    // Datos extra que pueden ser usados por un commando cuando se ejecuta
+    // en modo multy-thread
+    property CommandThreadData: Pointer read FCommandThreadData write FCommandThreadData;
+    property CommandThreadDataStr: string read FCommandThreadDataStr write FCommandThreadDataStr;
+    // Metodos
+    constructor Create(const AHostName: string; aLab: TLab);
+    destructor Destroy; override;
+    procedure UpdateStartTickCount(const Secs: Cardinal);
+    procedure SetWithoutResponse;
+    procedure CheckResponse(const CommandResult: string; Abort: Boolean = True);
+    procedure CancelCommandThread;
+    // Control del cliente
+    procedure NotifyInput;
+    procedure NotifyPrint(const Params: TClientNotifyPrintParams);
+    procedure FreezyScreen(const Freezy: Boolean);
+    function SendCommand(const Command: string; UseThread: Boolean = False): string;
+    function GetScreenShotStream: string;
+    function GetScreenShot(Picture: TBitmap;
+      const SaveFileName: string = ''): Boolean;
+    function PowerOffClient: Boolean;
+    function RestartClient: Boolean;
+    function SendMessage(const AMessage: string): string;
+    function GetStatus(var Status: Integer; var Paused: Boolean;
+      AutoStartTimer: Boolean = True): Boolean;
+    function GetIPAddress: string;
+    function GetFullName: string;
+    procedure SetDesktopWallpaper(const FileName: string);
+    procedure SetBackGrount(const FileName: string);
+    function GetOSInfo: string;
+    procedure HideTimerForm;
+    procedure ShowTimerForm;
+    function GetVersion: string;
+    // Control de tiempo en el cliente
+    procedure StartTimer(const ATime: Cardinal = 0; DontSendCommand: Boolean = False;
+      ForceFreeTime: Boolean = False; AInternalStartTimer: Boolean = True);
     procedure UpdateTimer(CallEvent: Boolean = True);
     procedure StopTimer(SendRemoteCommand: Boolean = True);
     procedure ClearAllowedTimeClient;
@@ -215,6 +226,7 @@ type
       DisableDontRespondAlert: Boolean = False);
     procedure ReanudeClient;
     function GetMACAddress(Update: Boolean = False): string;
+    procedure UpdateMACAddress(const MACAddr: string);
   end;
 
 const
@@ -375,6 +387,42 @@ begin
   Result := nil;
 end;
 
+{ THMPCOTThread }
+
+constructor THMPCOTThread.Create(CreateSuspended: Boolean);
+begin
+  inherited Create(CreateSuspended);
+  FreeOnTerminate := True;
+  if FClient <> nil then
+  begin
+    FClient.CreateCommandTimeoutTimer;
+    FClient.DoOnCommandThreadStart;
+  end;
+end;
+
+procedure THMPCOTThread.HandleException;
+begin
+  if FException <> nil then
+    Application.HandleException(FException);
+end;
+
+
+procedure THMPCOTThread.ThreadTerminate;
+begin
+  Terminate;
+  if FClient <> nil then
+  begin
+    FreeAndnil(FClient.FCommandTimeoutTimer);
+    FClient.DoOnCommandThreadFinish;
+    FClient.Thread := nil;
+  end;
+end;
+
+procedure THMPCOTThread.DoTerminate;
+begin
+  Synchronize(ThreadTerminate);
+end;
+
 { TExecuteCommandThread }
 
 constructor TExecuteCommandThread.Create(AClient: TClient;
@@ -383,11 +431,7 @@ begin
   FClient := AClient;
   FClient.Thread := Self;
   FCommand := Command;
-  FreeOnTerminate := True;
-  OnTerminate := ThreadTerminate;
   inherited Create(False);
-  FClient.CreateCommandTimeoutTimer;
-  FClient.DoOnCommandThreadStart;
 end;
 
 destructor TExecuteCommandThread.Destroy;
@@ -443,12 +487,10 @@ begin
   end;
 end;
 
-procedure TExecuteCommandThread.ThreadTerminate(Sender: TObject);
+procedure TExecuteCommandThread.ThreadTerminate;
 begin
-  Terminate;
-  FreeAndnil(FClient.FCommandTimeoutTimer);
-  FClient.DoOnCommandThreadFinish;
-  FClient.Thread := nil;
+  { nada }
+  inherited ThreadTerminate;
 end;
 
 { TClient }
@@ -527,7 +569,7 @@ function TClient.GetStatusProp: TClientStatus;
 begin
   if FStatus in csInUse then
     UpdateTimer(False);
-  if (FThread <> nil) and (not TExecuteCommandThread(FThread).Terminated) then
+  if (FThread <> nil) and (not FThread.Terminated) then
     Result := csCommunicating
   else
     Result := FStatus;
@@ -829,7 +871,7 @@ begin
   end;
 
   // Asegura que no se intente ejecutar mas de un comando al mismo tiempo
-  if FThread <> nil then
+  if (FThread <> nil) and (Thread is TExecuteCommandThread) then
   begin
     Result := cmdCmdThreadRunning;
     Exit;
@@ -1069,7 +1111,7 @@ begin
       Result := SendCommand(cmdGetMACAddress);
     if (Result <> '') and (Result <> '000000000000') and (Result <> cmdError)
       and (Result <> cmdOk) and (Result <> cmdNoResponce) then
-        GStatusFile.WriteString(HostName, sMACAddress, Result)
+        UpdateMACAddress(Result)
     else
        Result := '';
   end;
@@ -1085,7 +1127,7 @@ begin
   if FThread = nil then
     Exit;
   FThread.Terminate;
-  FreeAndNil(FCommandTimeoutTimer);      
+  FreeAndNil(FCommandTimeoutTimer);
   DoOnCommandThreadCanceled;
   TerminateThread(FThread.Handle, 0);
   FreeAndNil(FThread);
@@ -1129,6 +1171,13 @@ end;
 function TClient.GetIsCommandTimeOut: Boolean;
 begin
   Result := (FThread <> nil) and (FCommandTimeoutTimer = nil);
+end;
+
+procedure TClient.UpdateMACAddress(const MACAddr: string);
+begin
+  CreateStatusFile;
+  GStatusFile.WriteString(HostName, sMACAddress,
+    StringReplace(Trim(MACAddr), '-', '', [rfReplaceAll]));
 end;
 
 initialization

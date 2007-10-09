@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.73 2007/10/08 19:38:06 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.74 2007/10/09 02:35:05 ranametal Exp $ }
 
 interface
 
@@ -1433,7 +1433,7 @@ begin
         begin
           try
             Client := TClient(ActiveLab.ListView.Items[C].Data);
-            if not (Client.Status in CStatus) then
+            if (not Client.DisableCommandsToClient) and (not (Client.Status in CStatus)) then
             begin
               StatusBar.Panels[1].Text := LangStrFormat('PowerOffing', [Client.GetFullName]);
               Application.ProcessMessages;
@@ -1805,7 +1805,8 @@ begin
   if ActiveLab.ListView.SelCount = 1 then
   begin
     CheckIfResponde;
-    if (QuestionDlg('PowerOffPrompt', [CurrentClient.HostName]) = drYes) and
+    if (not CurrentClient.DisableCommandsToClient) and
+      (QuestionDlg('PowerOffPrompt', [CurrentClient.HostName]) = drYes) and
       CheckIfInUse  then
       begin
         CurrentClient.PowerOffClient;
@@ -1824,7 +1825,8 @@ begin
       StatusBar.Panels[1].Text := LangStr('Powerofing',
         'Apagando ' + Client.HostName);
       Application.ProcessMessages;
-      if (Client.Status <> csUnknow) and CheckIfInUse(Client) then
+      if (not Client.DisableCommandsToClient) and (Client.Status <> csUnknow) and
+        CheckIfInUse(Client) then
       begin
         Client.PowerOffClient;
         RepaintClientIcon(Client, Client = CurrentClient);
@@ -2744,7 +2746,7 @@ begin
   for C := 0 to ActiveLab.ListView.Items.Count - 1 do
   begin
     Client := TClient(ActiveLab.ListView.Items[C].Data);
-    if not (Client.Status in [csCommunicating]) then
+    if (not Client.DisableCommandsToClient) and (not (Client.Status in [csCommunicating])) then
       TPowerOnClientThread.Create(Client, IsShiftPressed);
   end;
 end;
@@ -2784,8 +2786,11 @@ begin
     RepaintClientIcon(Client, False);
     ListViewSelectItem(ActiveLab.ListView, ActiveLab.ListView.Selected, True);
 
-    Thread := TExecuteCommandThread(Client.Thread);
-    ProsessThreadCommandResponse(Client, Thread.Command, Thread.CommandResult);
+    if Client.Thread is TExecuteCommandThread then
+    begin
+      Thread := TExecuteCommandThread(Client.Thread);
+      ProsessThreadCommandResponse(Client, Thread.Command, Thread.CommandResult);
+    end;
   end;
 end;
 

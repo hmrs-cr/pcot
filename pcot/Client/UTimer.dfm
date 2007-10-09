@@ -58,6 +58,6 @@ object TimerFrm: TTimerFrm
     Enabled = False
     OnTimer = TimerTimer
     Left = 64
-    Top = 8
+    Top = 16
   end
 end

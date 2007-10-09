@@ -29,7 +29,7 @@ unit UTimer;
  *   Ventana del reloj. Muestra el tiempo de uso de la PC.
  *)
 
-{ $Id: UTimer.pas,v 1.17 2007/10/01 22:50:02 ranametal Exp $ }
+{ $Id: UTimer.pas,v 1.18 2007/10/09 02:35:05 ranametal Exp $ }
 
 interface
 
@@ -224,12 +224,15 @@ end;
 function TTimerFrm.CheckStatus: Boolean;
 begin                        
   Result := FStartStatusRunning;
-  if FStartStatusFreeTime then
-    ContinueFreeTimer(FStartStatusTime)
-  else
-    StartTimer(FStartStatusTime, FStartStatusAllowedTime);
-  if FStartStatusPaused then
-    PauseTimer;
+  if Result then
+  begin
+    if FStartStatusFreeTime then
+      ContinueFreeTimer(FStartStatusTime)
+    else
+      StartTimer(FStartStatusTime, FStartStatusAllowedTime);
+    if FStartStatusPaused then
+      PauseTimer;
+  end;
 end;
 
 function TTimerFrm.GetAllowedTime: Cardinal;
@@ -242,13 +245,22 @@ end;
 
 procedure TTimerFrm.SaveStatusFile;
 begin
-  FStatusFile.WriteBool(sStatusStatus, sStatusFreeTime, FFreeTime);
-  FStatusFile.WriteBool(sStatusStatus, sStatusFreeTime, FFreeTime);
-  FStatusFile.WriteInteger(sStatusStatus, sStatusTime, FSecondCount);
-  FStatusFile.WriteInteger(sStatusStatus, sStatusAllowedTime, GetAllowedTime);
-  FStatusFile.WriteBool(sStatusStatus, sStatusPaused, FTimerPaused);
-  if LockScreenFrm <> nil then
-     FStatusFile.WriteBool(sStatusStatus, sStatusRunning, not LockScreenFrm.ScreenLocked);
+  FStatusFile.WriteBool(sStatusStatus, sStatusRunning, Timer.Enabled);
+  if Timer.Enabled then
+  begin
+    FStatusFile.WriteBool(sStatusStatus, sStatusFreeTime, FFreeTime);
+    FStatusFile.WriteBool(sStatusStatus, sStatusFreeTime, FFreeTime);
+    FStatusFile.WriteInteger(sStatusStatus, sStatusTime, FSecondCount);
+    FStatusFile.WriteInteger(sStatusStatus, sStatusAllowedTime, GetAllowedTime);
+    FStatusFile.WriteBool(sStatusStatus, sStatusPaused, FTimerPaused);
+  end else
+  begin
+    FStatusFile.DeleteKey(sStatusStatus, sStatusFreeTime);
+    FStatusFile.DeleteKey(sStatusStatus, sStatusFreeTime);
+    FStatusFile.DeleteKey(sStatusStatus, sStatusTime);
+    FStatusFile.DeleteKey(sStatusStatus, sStatusAllowedTime);
+    FStatusFile.DeleteKey(sStatusStatus, sStatusPaused);
+  end;
   FStatusFile.UpdateFile;
 end;
 
