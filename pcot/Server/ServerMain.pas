@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.72 2007/10/06 16:32:53 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.73 2007/10/08 19:38:06 ranametal Exp $ }
 
 interface
 
@@ -61,7 +61,6 @@ type
     HelpMenu: TMenuItem;
     ExitMenuItem: TMenuItem;
     AboutMenuItem: TMenuItem;
-    SysImageList: TImageList;
     StatusBar: TStatusBar;
     RexecServer: TIdRexecServer;
     IdAntiFreeze1: TIdAntiFreeze;
@@ -269,6 +268,7 @@ type
     CommunicatingCancleBtn: TButton;
     CommunicatingLabel: TLabel;
     Label12: TLabel;
+    ImageList32x32Dis: TImageList;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -388,6 +388,8 @@ type
 
     procedure UpdateItemIconCaption(Item: TListItem);
     procedure AppShowHint(var HintStr: string; var CanShow: Boolean; var HintInfo: THintInfo);
+    procedure ListViewKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
     procedure ListViewGetImageIndex(Sender: TObject; Item: TListItem);
     procedure ListViewDragOver(Sender, Source: TObject; X, Y: Integer;
       State: TDragState; var Accept: Boolean);
@@ -647,8 +649,6 @@ procedure TServerMainForm.FormCreate(Sender: TObject);
   end;
 
 var
-  SHInfo: TSHFileInfo;
-var
   S: string;
   C: Integer;
 begin
@@ -676,8 +676,8 @@ begin
       Enabled := True;
     end;
 
-    SysImageList.Handle := SHGetFileInfo('', 0, SHInfo, SizeOf(TSHFileInfo),
-      SHGFI_SYSICONINDEX or SHGFI_LARGEICON);
+    {SysImageList.Handle := SHGetFileInfo('', 0, SHInfo, SizeOf(TSHFileInfo),
+      SHGFI_SYSICONINDEX or SHGFI_LARGEICON);}
 
     CreateLabs;
     try
@@ -1098,7 +1098,11 @@ end;
 
 procedure TServerMainForm.ListViewDblClick(Sender: TObject);
 begin
-  SyncClientCmd.Execute;
+   case CurrentClient.Status of
+     csVacant, csDisabled: ModifyTimeCmd.Execute;
+     csFreeTime, csCountdown: StopLockCmd.Execute;
+     csUnknow: SyncClientCmd.Execute;
+   end;
 end;
 
 procedure TServerMainForm.ListViewDragDrop(Sender, Source: TObject; X,
@@ -1853,7 +1857,7 @@ end;
 
 procedure TServerMainForm.ListViewPopupMenuPopup(Sender: TObject);
 begin
-  if CurrentClient = nil then
+  if (CurrentClient = nil) or (ActiveLab.ListView.SelCount = 0) then
    SysUtils.Abort;
 
    N12.Visible := IsShiftPressed;
@@ -2356,7 +2360,7 @@ begin
   if Sender is TAction then
     with TAction(Sender) do
       Enabled := (CurrentClient <> nil) and (not CurrentClient.DisableCommandsToClient)
-        and (CurrentClient.Status <> csCommunicating);
+        and (CurrentClient.Status <> csCommunicating) and (ActiveLab.ListView.SelCount > 0);
 end;
 
 procedure TServerMainForm.Agregar1Click(Sender: TObject);
@@ -2661,11 +2665,11 @@ begin
    if CurrentClient.TimerPaused then
    begin
      PauseUnpauseClientCmd.Caption := LangStr('UnPauseClientCmd', 'Reaunadar');
-     PauseUnpauseClientCmd.ImageIndex := 23;
+     PauseUnpauseClientCmd.ImageIndex := 19;
    end  else
    begin
      PauseUnpauseClientCmd.Caption := LangStr('UnPauseClientCmd', 'Pausar');
-     PauseUnpauseClientCmd.ImageIndex := 24;
+     PauseUnpauseClientCmd.ImageIndex := 20;
    end;
 end;
 
@@ -2712,10 +2716,11 @@ procedure TServerMainForm.StartVNCCmdUpdate(Sender: TObject);
 begin
   StartVNCCmd.Visible := FileExists(ExtractFilePath(ParamStr(0)) + 'vncviewer.exe');
   StartVNCCmd.Enabled := StartVNCCmd.Visible and (CurrentClient <> nil) and
-    not CurrentClient.DisableCommandsToClient;
+    not CurrentClient.DisableCommandsToClient and (ActiveLab.ListView.SelCount > 0);
 end;
 
 procedure TServerMainForm.StartVNCCmdExecute(Sender: TObject);
+
 var
   VNCviewerWinHandle: HWND;
 begin
@@ -2840,7 +2845,8 @@ end;
 
 procedure TServerMainForm.ModifyTimeCmdUpdate(Sender: TObject);
 begin
-  TAction(Sender).Enabled := (CurrentClient <> nil) and (CurrentClient.Status <> csCommunicating);
+  TAction(Sender).Enabled := (CurrentClient <> nil) and
+    (CurrentClient.Status <> csCommunicating) and (ActiveLab.ListView.SelCount > 0);
 end;
 
 procedure TServerMainForm.ProsessThreadCommandResponse(Client: TClient;
@@ -2889,8 +2895,8 @@ begin
         [Client.HostName])
     end else
     begin
-      Client.LastScreenShootFileName := SaveBase64StreamToImageFile(Response,
-        ScreenShotImage.Picture.Bitmap, Client.LastScreenShootFileName);
+      SaveBase64StreamToImageFile(Response, ScreenShotImage.Picture.Bitmap,
+        Client.LastScreenShootFileName);
     end;
     Client.CommandThreadData := nil;
     Client.CommandThreadDataStr := '';
@@ -2914,6 +2920,15 @@ begin
   ResourceLabel.Hint := ResourceLabel.Caption;
   ProcLabel.Caption := ExtractStr(S, #13);
   ProcLabel.Hint := ProcLabel.Caption;
+end;
+
+procedure TServerMainForm.ListViewKeyDown(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+ if (Key = VK_RETURN) and (CurrentClient <> nil) then
+ begin
+   ListViewDblClick(nil);
+ end;
 end;
 
 end.

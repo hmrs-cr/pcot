@@ -29,7 +29,7 @@ unit UTimer;
  *   Ventana del reloj. Muestra el tiempo de uso de la PC.
  *)
 
-{ $Id: UTimer.pas,v 1.16 2007/09/19 18:18:34 ranametal Exp $ }
+{ $Id: UTimer.pas,v 1.17 2007/10/01 22:50:02 ranametal Exp $ }
 
 interface
 
@@ -223,7 +223,7 @@ end;
 
 function TTimerFrm.CheckStatus: Boolean;
 begin                        
-  Result := True;
+  Result := FStartStatusRunning;
   if FStartStatusFreeTime then
     ContinueFreeTimer(FStartStatusTime)
   else
@@ -248,7 +248,7 @@ begin
   FStatusFile.WriteInteger(sStatusStatus, sStatusAllowedTime, GetAllowedTime);
   FStatusFile.WriteBool(sStatusStatus, sStatusPaused, FTimerPaused);
   if LockScreenFrm <> nil then
-     FStatusFile.WriteBool(sStatusStatus, sStatusRunning, not LockScreenFrm.Visible);
+     FStatusFile.WriteBool(sStatusStatus, sStatusRunning, not LockScreenFrm.ScreenLocked);
   FStatusFile.UpdateFile;
 end;
 

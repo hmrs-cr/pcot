@@ -3,7 +3,7 @@ unit UFullScreenSSForm;
  *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
  *
  *******************************************************************************
- *   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+ *   Copyright (c) 2004-2007  Hector Mauricio Rodríguez Segura
  *   ranametal at users dot sourceforge dot net
  *
  *   This software is provided 'as-is', without any express or implied warranty.

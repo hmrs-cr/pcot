@@ -3,7 +3,7 @@ unit ULimit;
  *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
  *
  *******************************************************************************
- *   Copyright (c) 2004-2005  Hector Mauricio Rodríguez Segura
+ *   Copyright (c) 2004-2007  Hector Mauricio Rodríguez Segura
  *   ranametal at users dot sourceforge dot net
  *
  *   This software is provided 'as-is', without any express or implied warranty.
@@ -27,7 +27,7 @@ unit ULimit;
  ********************************************************************************
  *)
 
-{ $Id: ULimit.pas,v 1.1 2005/12/15 20:26:14 ranametal Exp $ }
+{ $Id: ULimit.pas,v 1.2 2006/03/08 23:10:23 ranametal Exp $ }
 
 interface
 

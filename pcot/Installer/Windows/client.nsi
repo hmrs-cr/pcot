@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: client.nsi,v 1.9 2007/10/03 01:03:11 ranametal Exp $ }
+; { $Id: client.nsi,v 1.10 2007/10/04 02:28:25 ranametal Exp $ }
 
 !define HMPCOT_CLIENT
 !include "config.nsh"
@@ -39,6 +39,7 @@ SetCompressor /SOLID lzma
 ; Instfiles page
 !insertmacro MUI_PAGE_INSTFILES
 Page custom ConfigPage ConfigPageLeave
+Page custom AutoLoggPage AutoLoggPageLeave
 ; Finish page
 !define MUI_FINISHPAGE_RUN "$INSTDIR\pcotc.exe"
 !insertmacro MUI_PAGE_FINISH
@@ -65,7 +66,12 @@ InstallDirRegKey HKLM "${PRODUCT_DIR_REGKEY}" ""
 ShowInstDetails show
 ShowUnInstDetails show
 
+var ConfigExists
+
 Function ConfigPage
+  StrCmp $ConfigExists "yes" 0 +2
+    Abort
+
   !insertmacro MUI_HEADER_TEXT "$(PCOT_CONGIG_PAGE_TITLE)" "$(PCOT_CONFIG_PAGE_SUBTITLE)"
   !insertmacro MUI_INSTALLOPTIONS_EXTRACT "client-config-page.ini"
   
@@ -122,6 +128,65 @@ end:
   WriteINIStr "$INSTDIR\pcot.ini" "Misc" "StartBloqued" "${STARTBLOQUED_VAR}"
 FunctionEnd
 
+
+!macro EnumerateUsers USER_ARRAY_NAME
+  # Enumerate the local users
+  !define Index "Line${__LINE__}"
+  # $R1 holds the number of entries processed
+  # $R2 holds the total number of entries
+  System::Call 'netapi32::NetUserEnum(w "",i 0,i 2,*i .R0,i ${NSIS_MAX_STRLEN}, \
+*i .R1,*i .R2,*i .r1)i .r2'
+  StrCpy $R8 $R0
+  # dump them into an array object
+  StrCpy $9 0
+  ${Index}-loop:
+    StrCmp $9 $R2 ${Index}-stop +1
+    System::Call "*$R0(w.R9)"
+    StrCpy ${USER_ARRAY_NAME} "${USER_ARRAY_NAME}|$R9"
+    IntOp $R0 $R0 + 4
+    IntOp $9 $9 + 1
+    Goto ${Index}-loop
+  ${Index}-stop:
+  System::Call 'netapi32.dll::NetApiBufferFree(i R8)i .R1'
+  !undef Index
+!macroend
+
+!define NO_AUTOLOGG "No usar inicio de sesión automático"
+
+Function AutoLoggPage
+  !insertmacro MUI_HEADER_TEXT "Inicio de sesión automático" "Inicio de sesión automático"
+  !insertmacro MUI_INSTALLOPTIONS_EXTRACT "client-autologg.ini"
+
+  StrCpy $0 "${NO_AUTOLOGG}"
+  !insertmacro EnumerateUsers $0
+  !insertmacro MUI_INSTALLOPTIONS_WRITE "client-autologg.ini" "Field 2" "ListItems" "$0"
+
+  StrCpy $0 "${NO_AUTOLOGG}"
+  StrCpy $1 ""
+  ReadRegStr $R0 HKLM "SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon" "AutoAdminLogon"
+  StrCmp $R0 "1" 0 +3
+  ReadRegStr $0 HKLM "SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon" "DefaultUserName"
+  ReadRegStr $1 HKLM "SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon" "DefaultPassword"
+
+  !insertmacro MUI_INSTALLOPTIONS_WRITE "client-autologg.ini" "Field 2" "State" $0
+  !insertmacro MUI_INSTALLOPTIONS_WRITE "client-autologg.ini" "Field 4" "State" $1
+
+  !insertmacro MUI_INSTALLOPTIONS_DISPLAY "client-autologg.ini"
+
+FunctionEnd
+
+Function AutoLoggPageLeave
+  !insertmacro MUI_INSTALLOPTIONS_READ $R0 "client-autologg.ini" "Field 2" "State"
+  StrCmp $R0 "${NO_AUTOLOGG}" 0 +3
+    WriteRegStr HKLM "SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon" "AutoAdminLogon" "0"
+    Return
+    
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon" "AutoAdminLogon" "1"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon" "DefaultUserName" "$R0"
+  !insertmacro MUI_INSTALLOPTIONS_READ $R0 "client-autologg.ini" "Field 4" "State"
+  WriteRegStr HKLM "SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon" "DefaultPassword" "$R0"
+FunctionEnd
+
 !define SPS_LENGHT 20
 !define SPS_CMDLINE "SECOND_PROCESS_STAGE"
 !define WIN_CLASS_NAME "HMPCOT-Client-9b6423b51352df091df1165c42eb074d"
@@ -153,6 +218,8 @@ find_window:
     Abort
 start:
   !insertmacro MUI_LANGDLL_DISPLAY
+   IfFileExists "$INSTDIR\pcot.ini" 0 +2
+   StrCpy $ConfigExists "yes"
 FunctionEnd
 
 Section "Archivos principales" SEC01

@@ -154,7 +154,7 @@ object ConfigForm: TConfigForm
           Top = 8
           Width = 369
           Height = 337
-          ActivePage = TabSheet1
+          ActivePage = TabSheet2
           TabOrder = 0
           object TabSheet1: TTabSheet
             Caption = 'Clientes en secuencia'
@@ -635,17 +635,17 @@ object ConfigForm: TConfigForm
     Top = 350
     object Agregar1: TMenuItem
       Caption = 'Agregar'
-      ImageIndex = 15
+      ImageIndex = 14
       OnClick = Agregar1Click
     end
     object Editar1: TMenuItem
       Caption = 'Editar'
-      ImageIndex = 13
+      ImageIndex = 12
       OnClick = Editar1Click
     end
     object Eliminar1: TMenuItem
       Caption = 'Eliminar'
-      ImageIndex = 14
+      ImageIndex = 13
       OnClick = Eliminar1Click
     end
   end

@@ -3,7 +3,7 @@ unit VisualUtils;
  *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
  *
  *******************************************************************************
- *   Copyright (c) 2004-2006  Hector Mauricio Rodríguez Segura
+ *   Copyright (c) 2004-2007  Hector Mauricio Rodríguez Segura
  *   ranametal at users dot sourceforge dot net
  *
  *   This software is provided 'as-is', without any express or implied warranty.
@@ -30,7 +30,7 @@ unit VisualUtils;
  *
  *)
 
-{ $Id: VisualUtils.pas,v 1.5 2006/03/15 18:45:35 ranametal Exp $ }
+{ $Id: VisualUtils.pas,v 1.6 2007/09/08 17:22:58 ranametal Exp $ }
 
 interface
 

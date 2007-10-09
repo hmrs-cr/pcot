@@ -30,7 +30,7 @@ unit Labs;
  *
  *)
 
-{ $Id: Labs.pas,v 1.11 2007/09/24 19:17:41 ranametal Exp $ }
+{ $Id: Labs.pas,v 1.12 2007/10/01 22:50:03 ranametal Exp $ }
 
 interface
 
@@ -179,6 +179,7 @@ begin
   // Check this ********
   FListView.OnDblClick := ServerMainForm.ListViewDblClick;
   FListView.OnClick := ServerMainForm.ListViewClick;
+  FListView.OnKeyDown := ServerMainForm.ListViewKeyDown;
 
   FLabName := FConfigFile.ReadString('Options', 'LabName',
      ExtractFileName(ExtractFileDir(ConfigFileName)));
