@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.30 2007/10/08 19:38:06 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.31 2007/10/09 18:07:41 ranametal Exp $ }
 
 interface
 
@@ -1107,7 +1107,7 @@ begin
   if ((Result = '') or Update) and not FDisableCommandsToClient then
   begin
     Result := Utils.GetMACAddress(HostName);
-    if (Result = '') or (Result = '000000000000') then
+    if ((Result = '') or (Result = '000000000000')) and (FStatus <> csUnknow) then
       Result := SendCommand(cmdGetMACAddress);
     if (Result <> '') and (Result <> '000000000000') and (Result <> cmdError)
       and (Result <> cmdOk) and (Result <> cmdNoResponce) then

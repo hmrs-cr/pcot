@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.12 2007/10/05 18:51:13 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.13 2007/10/09 18:07:41 ranametal Exp $ }
 
 interface
 
@@ -706,17 +706,15 @@ procedure TConfigForm.PageControl2Change(Sender: TObject);
 var
   C: Integer;
   Client: TClient;
+  MustGetMACS: Boolean;
 begin
   if (PageControl2.ActivePage = TabSheet3) and (MACListBox.Items.Count = 0) then
   begin
     for C := 0 to ClientList.Count - 1 do
     begin
       Client := TClient(ClientList[C]);
-      if (not Client.DisableCommandsToClient) and (not (Client.Status in [csCommunicating])) then
-      begin
-        TPowerOnClientThread.Create(Client, True);
+      if (not Client.DisableCommandsToClient) then
         MACListBox.Items.AddOBject(Client.HostName, Client);
-      end;
     end;
   end;
 end;

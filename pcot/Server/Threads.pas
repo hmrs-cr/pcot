@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.17 2007/10/08 19:38:06 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.18 2007/10/09 18:07:41 ranametal Exp $ }
 
 interface
 
@@ -61,13 +61,13 @@ type
 
   TPowerOnClientThread = class(THMPCOTThread)
   private
-    FFOnlyQueryUpdateMAC: Boolean;
+    FNoWackeUp: Boolean;
   protected
     procedure Execute; override;
     procedure ErrorMessage;
   public
     constructor Create(ACLient: TClient;
-      OnlyQueryUpdateMAC: Boolean = False);
+      NoWackeUp: Boolean = False);
   end;
 
 var
@@ -203,11 +203,11 @@ end;
 { TPowerOnClientThread }
 
 constructor TPowerOnClientThread.Create(ACLient: TClient;
-  OnlyQueryUpdateMAC: Boolean = False);
+  NoWackeUp: Boolean = False);
 begin
   FClient := AClient;
   FClient.Thread := Self;
-  FFOnlyQueryUpdateMAC := OnlyQueryUpdateMAC;
+  FNoWackeUp := NoWackeUp;
   inherited Create(False);
 end;
 
@@ -318,11 +318,11 @@ begin
   try
     Synchronizer.BeginRead;
     try
-      MACAddr := FClient.GetMACAddress(FFOnlyQueryUpdateMAC);
+      MACAddr := FClient.GetMACAddress;
     finally
       Synchronizer.EndRead;
     end;
-    if not FFOnlyQueryUpdateMAC then
+    if not FNoWackeUp then
     begin
       if (MACAddr = '') or (MACAddr = '000000000000') then
       begin

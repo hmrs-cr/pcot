@@ -2,8 +2,8 @@ object ConfigForm: TConfigForm
   Left = 132
   Top = 52
   BorderStyle = bsDialog
-  Caption = 'Configurac'#237'on'
-  ClientHeight = 457
+  Caption = '+'
+  ClientHeight = 447
   ClientWidth = 550
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
