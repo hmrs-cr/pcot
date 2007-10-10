@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.18 2007/10/05 18:51:13 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.19 2007/10/10 01:54:59 ranametal Exp $ }
 interface
 
 uses
@@ -85,6 +85,8 @@ type
     N4: TMenuItem;
     N3: TMenuItem;
     ExitItem: TMenuItem;
+    Configurarescritorioremoto1: TMenuItem;
+    ConfigureVNCCmd: TAction;
     procedure RelockTimerTimer(Sender: TObject);
     procedure FormMouseDown(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
@@ -97,6 +99,8 @@ type
     procedure AboutCmdExecute(Sender: TObject);
     procedure UnLockScreenCmdExecute(Sender: TObject);
     procedure ConfigureCmdExecute(Sender: TObject);
+    procedure ConfigureVNCCmdExecute(Sender: TObject);
+    procedure ConfigureVNCCmdUpdate(Sender: TObject);
   private
     FScreenSaverActive: BOOL;
     FScreenFreezed: Boolean;
@@ -1492,6 +1496,25 @@ begin
   finally
     Params.Free;
   end;
+end;
+
+function WinVNCFileName: string;
+begin
+  Result := ExtractFilePath(ParamStr(0)) + 'WinVNC.exe';
+  if not FileExists(Result) then
+    Result := ExtractFilePath(ParamStr(0)) + 'VNC\WinVNC.exe';
+end;
+
+procedure TLockScreenFrm.ConfigureVNCCmdExecute(Sender: TObject);
+begin
+  CheckAdminPassword;
+  ExecAndWait(Format('"%s" -defaultsettings', [WinVNCFileName]), SW_SHOWNORMAL, DefaultWinSizePos);
+end;
+
+procedure TLockScreenFrm.ConfigureVNCCmdUpdate(Sender: TObject);
+begin
+  ConfigureVNCCmd.Enabled := FileExists(WinVNCFileName);
+  ConfigureVNCCmd.Visible := ConfigureVNCCmd.Enabled;
 end;
 
 end.

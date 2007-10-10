@@ -30,7 +30,7 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.39 2007/10/09 02:35:05 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.40 2007/10/10 01:54:59 ranametal Exp $ }
 
 interface
 uses
@@ -40,7 +40,7 @@ uses
 {$IFDEF LINUX}
   SysUtils, Classes,
 {$ENDIF}
-  IniFiles;
+  IniFiles, Types;
 
 const
   sProdName = 'HM-PCOT';
@@ -64,6 +64,8 @@ const
 
   sSetupACLParam = '-setupacls';
 
+  DefaultWinSizePos: TRect = (Left: -1; Top: -1; Right: -1; Bottom: -1);
+
 var
   LangIni: TCustomIniFile = nil;
   LangFileName: String;
@@ -82,7 +84,8 @@ type
   end;
 
 function LangStr(const S: String; const DefaultText: String = ''): String;
-function LangStrFormat(const S: String; const Args: array of const): String;
+function LangStrFormat(const S: String; const Args: array of const;
+  const DefaultStr: string = ''): String;
 procedure CreateLangIfNil;
 function ChangeVar(const S, VarName, NewValue: String): String;
 
@@ -98,8 +101,8 @@ function ForceForegroundWindow(WindowHandle: HWND): Boolean;
 function ExtractStr(var S: String; Delim: String): String;
 procedure RaiseException(const LangID: string);
 function ExecAndWait(const CommandLine: string;
-  {$IFDEF MSWINDOWS}const ShowCmd: Integer;{$ENDIF}
-   WaitTruly: Boolean = True; OutPut: TStrings = nil): Cardinal;
+  const ShowCmd: Integer; const WinSizePos: TRect;
+   WaitTruly: Boolean = True ): Cardinal;
 function MD5OfString(const Str: string): string;
 
 function CopyFile(const Src, Dest: string; const FailIfExists: Boolean): Boolean; overload;
@@ -130,8 +133,7 @@ uses
 {$ENDIF}
 {$IFDEF MSWINDOWS}
   , Registry, ShellAPI//, MMSystem
-{$ENDIF}
-;
+{$ENDIF};
 
 function GetMacAddress(const AServerName : string) : string;
 type            
@@ -527,8 +529,8 @@ begin
 end;
                              
 function ExecAndWait(const CommandLine: string;
-  {$IFDEF MSWINDOWS}const ShowCmd: Integer;{$ENDIF}
-   WaitTruly: Boolean = True; OutPut: TStrings = nil): Cardinal;
+  const ShowCmd: Integer; const WinSizePos: TRect;
+   WaitTruly: Boolean = True ): Cardinal;
 const
   BufferSize = 1024; 
 var
@@ -538,6 +540,15 @@ begin
   FillChar(StartupInfo, SizeOf(TStartupInfo), 0);
   StartupInfo.cb := SizeOf(TStartupInfo);
   StartupInfo.dwFlags := STARTF_USESHOWWINDOW;
+  if (WinSizePos.Left > -1) and (WinSizePos.Top > -1) and
+    (WinSizePos.Right > -1) and (WinSizePos.Bottom > -1) then
+  begin
+    StartupInfo.dwFlags := StartupInfo.dwFlags or STARTF_USEPOSITION or STARTF_USESIZE;
+    StartupInfo.dwX := WinSizePos.Left;
+    StartupInfo.dwY := WinSizePos.Top;
+    StartupInfo.dwXSize := WinSizePos.Right;
+    StartupInfo.dwYSize := WinSizePos.Bottom;
+  end;
   StartupInfo.wShowWindow := ShowCmd;
   if not CreateProcess(nil, PChar(CommandLine), nil, nil, False, 0, nil, nil,
     StartupInfo, ProcessInfo) then RaiseLastOSError;
@@ -672,9 +683,10 @@ begin
   LangFileName := NewLangFile;
 end;
 
-function LangStrFormat(const S: String; const Args: array of const): String;
+function LangStrFormat(const S: String; const Args: array of const;
+  const DefaultStr: string = ''): String;
 begin
-  Result := Format(LangStr(S), Args);
+  Result := Format(LangStr(S, DefaultStr), Args);
 end;
 
 

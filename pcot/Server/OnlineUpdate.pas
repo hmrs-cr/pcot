@@ -31,7 +31,7 @@ unit OnlineUpdate;
  *
  *)
 
-{ $Id: OnlineUpdate.pas,v 1.2 2006/03/01 23:25:19 ranametal Exp $ }
+{ $Id: OnlineUpdate.pas,v 1.3 2007/09/13 19:15:16 ranametal Exp $ }
 
 interface
 
@@ -76,7 +76,8 @@ begin
   if (LastCheck = 0) or (DifDias(Date, LastCheck) >= DaysCount) then
   begin
     ServerMainForm.UIConfig.WriteDateTime('AU', 'AULC', Date);
-    ExecAndWait(Format('"%s" /CheckUpdate', [ParamStr(0)]), SW_NORMAL, False);
+    ExecAndWait(Format('"%s" /CheckUpdate', [ParamStr(0)]), SW_NORMAL,
+      DefaultWinSizePos, False);
   end;
 end;
 

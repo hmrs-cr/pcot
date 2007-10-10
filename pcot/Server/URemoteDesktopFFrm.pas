@@ -52,43 +52,32 @@ type
     { Public declarations }
   end;
 
+  TPCOTVNCOptions = record
+    FullScreen: Boolean;
+    ViewOnly: Boolean;
+    PowerOfMonitor: Boolean;
+  end;
+
+const
+  DefaultOptions: TPCOTVNCOptions =
+    (FullScreen: False; ViewOnly: True; PowerOfMonitor: False);
+
 var
   RemoteDesktopFrm: TRemoteDesktopFrm;
 
 function FindVNCViewerWindow(Client: TClient): HWND;
 function ShowConnectVNC(Client: TClient): Boolean;
+procedure StartVNCViewer(Client: TClient; const Options: TPCOTVNCOptions);
 implementation
 uses
-  Utils, IniFiles;
+  Utils, IniFiles, ServerMain;
 
 {$R *.dfm}
 
 const
   sVNCViewerClass = 'VNCviewer';
-    
-function FindVNCViewerWindow(Client: TClient): HWND;
-begin
-  Result := FindWindow(sVNCViewerClass, PChar(Client.HostName));
-end;
 
-function ShowConnectVNC(Client: TClient): Boolean;
-begin
-  with TRemoteDesktopFrm.Create(nil) do
-  try
-    FClient := Client;
-    Caption := Format(Caption, [Client.Hostname]);
-    Result := ShowModal = mrOk;
-    if Result then
-      StartVNCViewerProcess;
-  finally
-    Free;
-  end;
-end;
-
-
-{ TRemoteDesktopFrm }
-
-procedure TRemoteDesktopFrm.StartVNCViewerProcess;
+procedure StartVNCViewer(Client: TClient; const Options: TPCOTVNCOptions);
 const
   sVNCViewerDefaultOptions =
   '[connection]' + sLineBreak +
@@ -149,23 +138,56 @@ begin
           DefaultSettings.Values[DefaultSettings.Names[C]];
     end;
 
-    RealSettings.Values['host'] := FClient.HostName;
-    RealSettings.Values['fullscreen'] := IntToStr(Ord(FullScreenChk.Checked));
-    RealSettings.Values['viewonly'] := IntToStr(Ord(ViewOnluChk.Checked));
+    RealSettings.Values['host'] := Client.HostName;
+    RealSettings.Values['fullscreen'] := IntToStr(Ord(Options.FullScreen));
+    RealSettings.Values['viewonly'] := IntToStr(Ord(Options.ViewOnly));
     TempVNCConfig := GetWorkPath + 'tempvncconfig.pcotvcn';
     RealSettings.SaveToFile(TempVNCConfig);
   finally
     DefaultSettings.Free;
     RealSettings.Free;
   end;
-  if PowerOfMonitorChk.Checked then
+  if Options.PowerOfMonitor then
   begin
-    FClient.SilentCommandError := True;
-    try FClient.PowerOnOffScreen(False); except end;
+    Client.SilentCommandError := True;
+    try Client.PowerOnOffScreen(False); except end;
   end;
-  FClient.VNCViewerProcessHandle := ExecAndWait(Format('"%s" -config "%s"',
+//  ***
+  Client.VNCViewerProcessHandle := ExecAndWait(Format('"%s" -notoolbar -config "%s"',
       [ExtractFilePath(ParamStr(0)) + 'vncviewer.exe', TempVNCConfig]),
-         SW_NORMAL, False);
+         SW_NORMAL, ServerMainForm.GetBasePanelRect, False);
+end;
+
+function FindVNCViewerWindow(Client: TClient): HWND;
+begin
+  Result := FindWindow(sVNCViewerClass, PChar(Client.HostName));
+end;
+
+function ShowConnectVNC(Client: TClient): Boolean;
+begin
+  with TRemoteDesktopFrm.Create(nil) do
+  try
+    FClient := Client;
+    Caption := Format(Caption, [Client.Hostname]);
+    Result := ShowModal = mrOk;
+    if Result then
+      StartVNCViewerProcess;
+  finally
+    Free;
+  end;
+end;
+
+
+{ TRemoteDesktopFrm }
+
+procedure TRemoteDesktopFrm.StartVNCViewerProcess;
+var
+  Options: TPCOTVNCOptions;
+begin
+  Options.FullScreen := FullScreenChk.Checked;
+  Options.ViewOnly := ViewOnluChk.Checked;
+  Options.PowerOfMonitor := PowerOfMonitorChk.Checked;
+  StartVNCViewer(FClient, Options);
 end;
 
 end.

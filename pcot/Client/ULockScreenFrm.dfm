@@ -118,6 +118,11 @@ object LockScreenFrm: TLockScreenFrm
       Caption = '*'
       OnExecute = ConfigureCmdExecute
     end
+    object ConfigureVNCCmd: TAction
+      Caption = 'Configurar VNC...'
+      OnExecute = ConfigureVNCCmdExecute
+      OnUpdate = ConfigureVNCCmdUpdate
+    end
   end
   object PopupMenu: TPopupMenu
     Left = 104
@@ -133,6 +138,9 @@ object LockScreenFrm: TLockScreenFrm
     end
     object Configuracin1: TMenuItem
       Action = ConfigureCmd
+    end
+    object Configurarescritorioremoto1: TMenuItem
+      Action = ConfigureVNCCmd
     end
     object N1: TMenuItem
       Caption = '-'

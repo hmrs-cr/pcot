@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.75 2007/10/09 18:07:41 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.76 2007/10/10 01:54:59 ranametal Exp $ }
 
 interface
 
@@ -276,6 +276,8 @@ type
     Pantalla1: TMenuItem;
     N3: TMenuItem;
     N15: TMenuItem;
+    ToolButton3: TToolButton;
+    ToolButton4: TToolButton;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -440,6 +442,7 @@ type
 
     procedure OpenFacturasQuery;
     procedure StartMonitoringPrinters;
+    function GetBasePanelRect: TRect;
     procedure ProsessThreadCommandResponse(Client: TClient;
       const Command, Response: string);
   end;
@@ -941,8 +944,10 @@ begin
   ClientSysInfoLabelsSetUknow;
   if PageControl.ActivePage = ScreenShotTabSheet then
   begin
-    Application.ProcessMessages;
-    UpdateClientScreenShotImage;
+    if ShowScreenTabCmd.Enabled then
+      UpdateClientScreenShotImage
+    else
+      PageControl.ActivePage := ControlTabSheet;
   end else
   if PageControl.ActivePage = InfoTabSheet then
   begin
@@ -1499,6 +1504,10 @@ var
 begin
   OpenPictureDlg := TOpenPictureDialog.Create(Self);
   try
+    if Sender = SetDesctopWallpaperAllMenuItem then
+      OpenPictureDlg.Title := LangStr('SetAllDesktopWallpaperTitle', 'Cambiar fondo de escritorio a todas las máquinas')
+    else
+      OpenPictureDlg.Title := LangStr('SetAllBackgroundTitle', 'Cambiar fondo bloqueado a todas las máquinas');
     OpenPictureDlg.Filter := GetLangFileFilter(['AllImagesFilter', 'JPGFilter', 'PNGFileFilter']) ;
     if OpenPictureDlg.Execute then
     begin
@@ -2334,9 +2343,20 @@ var
   OpenPictureDlg: TOpenPictureDialog;
   C: Integer;
   Client: TClient;
+  TitleMachine: string;
 begin
   OpenPictureDlg := TOpenPictureDialog.Create(Self);
   try
+    if ActiveLab.ListView.SelCount = 1 then
+      TitleMachine := CurrentClient.HostName
+    else
+      TitleMachine := LangStrFormat('SelectedMachines', [ActiveLab.ListView.SelCount], '%d máquinas seleccionadas');
+    if Sender = ChangeWallpaperCmd then
+      OpenPictureDlg.Title := LangStrFormat('SetDesktopWallpaperTitle', [TitleMachine],
+        'Cambiar fondo de escritorio a %s')
+    else
+      OpenPictureDlg.Title := LangStrFormat('SetBackgroundTitle', [TitleMachine],
+        'Cambiar fondo bloqueado a %s');
     OpenPictureDlg.Filter := GetLangFileFilter(['AllImagesFilter', 'JPGFilter', 'PNGFileFilter']) ;
     if OpenPictureDlg.Execute then
     begin
@@ -2663,9 +2683,13 @@ begin
   case Client.Status of
     csUnknow: Item.ImageIndex := 0;
     csDisabled, csVacant: Item.ImageIndex := 1;
-    csFreeTime, csCountDown: Item.ImageIndex := 2;
+    csFreeTime, csCountDown:
+      if Client.TimerPaused then
+        Item.ImageIndex := 3
+      else
+        Item.ImageIndex := 2;
     csCommunicating: if Client.IsCommandTimeOut then
-                       Item.ImageIndex := 3;
+                       Item.ImageIndex := 4;
   end;
 end;
 
@@ -2730,15 +2754,32 @@ begin
 end;
 
 procedure TServerMainForm.StartVNCCmdExecute(Sender: TObject);
-
 var
   VNCviewerWinHandle: HWND;
 begin
   VNCviewerWinHandle := FindVNCViewerWindow(CurrentClient);
   if IsWindow(VNCviewerWinHandle) then
-    ForceForegroundWindow(VNCviewerWinHandle)
-  else
-    ShowConnectVNC(CurrentClient);
+  begin
+    with GetBasePanelRect do
+      SetWindowPos(VNCviewerWinHandle, 0, Left, Top, Right, Bottom, SWP_SHOWWINDOW);
+    ForceForegroundWindow(VNCviewerWinHandle);
+  end else
+  begin
+    if PageControl.ActivePage = ScreenShotTabSheet then
+      StartVNCViewer(CurrentClient, DefaultOptions)
+    else
+      ShowConnectVNC(CurrentClient);
+      
+    VNCviewerWinHandle := FindVNCViewerWindow(CurrentClient);
+    if not IsWindow(VNCviewerWinHandle) then
+    begin
+      Sleep(666); // Para que de tiempo de optener un handle valido
+      VNCviewerWinHandle := FindVNCViewerWindow(CurrentClient);
+    end;
+    if IsWindow(VNCviewerWinHandle) then
+      with GetBasePanelRect do
+        SetWindowPos(VNCviewerWinHandle, 0, Left, Top, Right, Bottom, SWP_SHOWWINDOW);
+  end;
 end;
 
 procedure TServerMainForm.FilterByHostInfoChkClick(Sender: TObject);
@@ -2963,6 +3004,13 @@ begin
       Client.PowerOnOffScreen(Sender = PowerOnScreenCmd);
     end;
   end;
+end;
+
+function TServerMainForm.GetBasePanelRect: TRect;
+begin
+  Result.TopLeft := BasePanel.ClientOrigin;
+  Result.Right := BasePanel.ClientWidth;
+  Result.Bottom := BasEPanel.ClientHeight;
 end;
 
 end.
