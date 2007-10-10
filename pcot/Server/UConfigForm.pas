@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.13 2007/10/09 18:07:41 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.14 2007/10/09 20:34:19 ranametal Exp $ }
 
 interface
 
@@ -706,7 +706,6 @@ procedure TConfigForm.PageControl2Change(Sender: TObject);
 var
   C: Integer;
   Client: TClient;
-  MustGetMACS: Boolean;
 begin
   if (PageControl2.ActivePage = TabSheet3) and (MACListBox.Items.Count = 0) then
   begin

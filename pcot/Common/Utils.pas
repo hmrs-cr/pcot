@@ -30,7 +30,7 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.38 2007/10/05 18:51:13 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.39 2007/10/09 02:35:05 ranametal Exp $ }
 
 interface
 uses
@@ -46,7 +46,7 @@ const
   sProdName = 'HM-PCOT';
   sVerMayor = '0';
   sVerMinor = '1';
-  sVerRevision = '40';
+  sVerRevision = '41';
   sContactEMail = 'hmrod.riguez+pcot@gmail.com';
   sContactURL = 'mailto:' + sContactEMail;
   sCopyRightStr = '(c) 2004-2007 HM Software';

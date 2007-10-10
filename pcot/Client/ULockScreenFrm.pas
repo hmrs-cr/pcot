@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.17 2007/10/01 22:50:02 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.18 2007/10/05 18:51:13 ranametal Exp $ }
 interface
 
 uses
@@ -48,6 +48,10 @@ const
   WH_KEYBOARD_LL = 13;
   LLKHF_ALTDOWN = $20;
 
+  MONITOR_ON = -1;
+  MONITOR_OFF = 2;
+  MONITOR_STANBY = 1;
+
   sMainClassName = 'HMPCOT-Client-9b6423b51352df091df1165c42eb074d';
   sDefualtPassword = '202cb962ac59075b964b07152d234b70';
 
@@ -56,7 +60,7 @@ type
      hmcFreezyScreen, hmcShowMessage, hmcClientGetStatus, hmcGetScreenShoot,
      hmcRestartComputer, hmcPowerOffClient, hmcChangeClientBackGround,
      hmcGetOSInfo, hmcGetVersion, hmcSetWallDesktopWallpaper, hmcPauseClient,
-     hmcGetMACAddress);
+     hmcGetMACAddress, hmcMonitorPower);
 
   TLockScreenFrm = class(TForm)
     HostNameLabel: TLabel;
@@ -230,7 +234,7 @@ implementation
 uses
   Utils, VisualUtils, IdStack, UTimer, Commands, PNGImage, Jpeg, IdCoderMIME,
   IdStreamVCL, IdSocketHandle, SysInfoUtils, ExceptionHandler, UConfigForm,
-  PermUtils, IdException;
+  PermUtils, IdException, Math;
 
 {$R *.dfm}
 
@@ -968,7 +972,12 @@ begin
     hmcGetMACAddress:
       begin
         Result := GetMacAddress('');
-      end;  
+      end;
+    hmcMonitorPower:
+      begin
+        // Solo funciona en XP
+        SendMessage(Handle, WM_SYSCOMMAND, SC_MONITORPOWER, CommandData);
+      end;
   end;
 end;
 
@@ -1244,7 +1253,14 @@ begin
   end else
   if IsCommand(cmdGetMACAddress) then
   begin
-    REsult := ExecCtrlCommand(hmcGetMACAddress);
+    Result := ExecCtrlCommand(hmcGetMACAddress);
+  end else
+  if IsCommand(cmdMonitorPower) then
+  begin
+    if GetCommandParams(cmdMonitorPower) = cmdOn then
+      ExecCtrlCommand(hmcMonitorPower, MONITOR_ON)
+    else
+      ExecCtrlCommand(hmcMonitorPower, MONITOR_OFF);
   end;
 end;
 

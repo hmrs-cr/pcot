@@ -29,7 +29,7 @@ unit Commands;
  *  Definición de los comandos admitidos por el Cliente y el Servidor
  *)
  
-{ $Id: Commands.pas,v 1.8 2007/10/01 22:50:03 ranametal Exp $ }
+{ $Id: Commands.pas,v 1.10 2007/10/06 16:32:53 ranametal Exp $ }
 
 interface
 
@@ -208,6 +208,12 @@ const
   // PAra despausar se usa cmdStartTimer y amigos
   cmdPauseClient = 'PAUSE: ';
   cmdPauseclientLockScreen = cmdPauseClient + 'LOCK';
+
+  cmdOn = 'ON';
+  cmdOff = 'OFF';
+  cmdMonitorPower = 'MONITORPOWER:';
+  cmdMonitorPowerOn = cmdMonitorPower + cmdOn;
+  cmdMonitorPowerOff = cmdMonitorPower + cmdOff;
 
   cmdGetMACAddress = 'GETMACADDRESS';
 

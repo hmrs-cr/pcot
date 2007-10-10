@@ -22,14 +22,14 @@ object ServerMainForm: TServerMainForm
     Left = 185
     Top = 0
     Width = 5
-    Height = 516
+    Height = 524
     AutoSnap = False
     ResizeStyle = rsUpdate
     OnMoved = Splitter1Moved
   end
   object StatusBar: TStatusBar
     Left = 0
-    Top = 516
+    Top = 524
     Width = 715
     Height = 19
     Panels = <
@@ -44,7 +44,7 @@ object ServerMainForm: TServerMainForm
     Left = 0
     Top = 0
     Width = 185
-    Height = 516
+    Height = 524
     Align = alLeft
     BevelInner = bvLowered
     BevelOuter = bvNone
@@ -55,7 +55,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 1
       Width = 183
-      Height = 514
+      Height = 522
       Align = alClient
       HotTrack = True
       PopupMenu = TabControlPopupMenu
@@ -67,7 +67,7 @@ object ServerMainForm: TServerMainForm
     Left = 190
     Top = 0
     Width = 525
-    Height = 516
+    Height = 524
     Align = alClient
     BevelOuter = bvLowered
     Caption = 'Para comezar: clic en un icono de la izquierda'
@@ -109,7 +109,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 49
       Width = 523
-      Height = 466
+      Height = 474
       ActivePage = ControlTabSheet
       Align = alClient
       Font.Charset = DEFAULT_CHARSET
@@ -129,7 +129,7 @@ object ServerMainForm: TServerMainForm
         ImageIndex = 6
         object Splitter2: TSplitter
           Left = 0
-          Top = 40
+          Top = 48
           Width = 515
           Height = 3
           Cursor = crVSplit
@@ -294,7 +294,7 @@ object ServerMainForm: TServerMainForm
         end
         object Panel1: TPanel
           Left = 0
-          Top = 43
+          Top = 51
           Width = 515
           Height = 391
           Align = alBottom
@@ -767,14 +767,14 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 137
           Width = 515
-          Height = 297
+          Height = 305
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 0
           object Splitter5: TSplitter
             Left = 329
             Top = 58
-            Height = 211
+            Height = 219
             AutoSnap = False
             ResizeStyle = rsUpdate
           end
@@ -843,7 +843,7 @@ object ServerMainForm: TServerMainForm
               Top = 30
               Width = 96
               Height = 22
-              Date = 38481.681884756950000000
+              Date = 38481.787602523150000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -859,13 +859,13 @@ object ServerMainForm: TServerMainForm
               Top = 30
               Width = 96
               Height = 22
-              Date = 38481.681884756950000000
+              Date = 38481.787602523150000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
           object Panel4: TPanel
             Left = 0
-            Top = 269
+            Top = 277
             Width = 515
             Height = 28
             Align = alBottom
@@ -934,7 +934,7 @@ object ServerMainForm: TServerMainForm
             Left = 0
             Top = 58
             Width = 329
-            Height = 211
+            Height = 219
             Align = alLeft
             DataSource = Modulo.dsFacturas
             Font.Charset = DEFAULT_CHARSET
@@ -988,7 +988,7 @@ object ServerMainForm: TServerMainForm
             Left = 332
             Top = 58
             Width = 183
-            Height = 211
+            Height = 219
             Align = alClient
             DataSource = Modulo.dsDetalleFactura
             Font.Charset = DEFAULT_CHARSET
@@ -3400,6 +3400,16 @@ object ServerMainForm: TServerMainForm
       OnExecute = PowerOnCmdExecute
       OnUpdate = UpdateClientCommandAction
     end
+    object PowerOfScreenCmd: TAction
+      Caption = 'Apagar pantalla'
+      OnExecute = PowerOnScreenCmdExecute
+      OnUpdate = UpdateClientCommandAction
+    end
+    object PowerOnScreenCmd: TAction
+      Caption = 'Encender pantalla'
+      OnExecute = PowerOnScreenCmdExecute
+      OnUpdate = UpdateClientCommandAction
+    end
   end
   object ListViewPopupMenu: TPopupMenu
     Images = ImageList1
@@ -3438,14 +3448,29 @@ object ServerMainForm: TServerMainForm
     object N5: TMenuItem
       Caption = '-'
     end
-    object omarpantalla1: TMenuItem
-      Action = GetScreenCmd
-    end
-    object Congelarpantalla1: TMenuItem
-      Action = FreezyScreenCmd
-    end
-    object Descongelarpantall1: TMenuItem
-      Action = UnFreezyScreenCmd
+    object Pantalla1: TMenuItem
+      Caption = 'Pantalla'
+      object Apagar2: TMenuItem
+        Action = PowerOfScreenCmd
+      end
+      object EncenderWOL2: TMenuItem
+        Action = PowerOnScreenCmd
+      end
+      object N15: TMenuItem
+        Caption = '-'
+      end
+      object Congelarpantalla1: TMenuItem
+        Action = FreezyScreenCmd
+      end
+      object Descongelarpantall1: TMenuItem
+        Action = UnFreezyScreenCmd
+      end
+      object N3: TMenuItem
+        Caption = '-'
+      end
+      object omarpantalla1: TMenuItem
+        Action = GetScreenCmd
+      end
     end
     object Controlarcliente1: TMenuItem
       Action = StartVNCCmd

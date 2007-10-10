@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.74 2007/10/09 02:35:05 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.75 2007/10/09 18:07:41 ranametal Exp $ }
 
 interface
 
@@ -269,6 +269,13 @@ type
     CommunicatingLabel: TLabel;
     Label12: TLabel;
     ImageList32x32Dis: TImageList;
+    PowerOfScreenCmd: TAction;
+    PowerOnScreenCmd: TAction;
+    Apagar2: TMenuItem;
+    EncenderWOL2: TMenuItem;
+    Pantalla1: TMenuItem;
+    N3: TMenuItem;
+    N15: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -360,6 +367,7 @@ type
     procedure TimePanelResize(Sender: TObject);
     procedure CommunicatingCancleBtnClick(Sender: TObject);
     procedure ModifyTimeCmdUpdate(Sender: TObject);
+    procedure PowerOnScreenCmdExecute(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -2863,7 +2871,7 @@ begin
     Exit;
 
   ShowNoResponseDialog := ((not IsCommand(cmdGetOSInfo, Command) or FOSInfoShowDialogBox) and
-    (not IsCommand(cmdPauseClient, Command)));
+    (not IsCommand(cmdPauseClient, Command))) or Client.SilentCommandError;
 
 
   if Response = cmdNoResponce then
@@ -2934,6 +2942,27 @@ begin
  begin
    ListViewDblClick(nil);
  end;
+end;
+
+procedure TServerMainForm.PowerOnScreenCmdExecute(Sender: TObject);
+var
+  C: Integer;
+  Client: TClient;
+begin
+  if ActiveLab.ListView.SelCount = 1 then
+  begin
+    CurrentClient.PowerOnOffScreen(Sender = PowerOnScreenCmd);
+    Exit;
+  end;
+
+  for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+  begin
+    if ActiveLab.ListView.Items[C].Selected then
+    begin
+      Client := TClient(ActiveLab.ListView.Items[C].Data);
+      Client.PowerOnOffScreen(Sender = PowerOnScreenCmd);
+    end;
+  end;
 end;
 
 end.

@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.31 2007/10/09 18:07:41 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.32 2007/10/09 20:34:19 ranametal Exp $ }
 
 interface
 
@@ -128,6 +128,7 @@ type
     FOnCommandThreadCanceled: TNotifyEvent;
     FCommandThreadData: Pointer;
     FCommandThreadDataStr: string;
+    FSilentCommandError: Boolean;
     // Para actualizar el estado del icono del cliente si un comando tarda
     // mucho en responder
     FCommandTimeoutTimer: TTimer;
@@ -178,6 +179,7 @@ type
     property UseThreadCommand: Boolean read FUseThreadCommand write FUseThreadCommand;
     property IsCommunicating: Boolean read GetIsCommunicating;
     property IsCommandTimeOut: Boolean read GetIsCommandTimeOut;
+    property SilentCommandError: Boolean read FSilentCommandError write FSilentCommandError;
     // Datos extra que pueden ser usados por un commando cuando se ejecuta
     // en modo multy-thread
     property CommandThreadData: Pointer read FCommandThreadData write FCommandThreadData;
@@ -227,6 +229,7 @@ type
     procedure ReanudeClient;
     function GetMACAddress(Update: Boolean = False): string;
     procedure UpdateMACAddress(const MACAddr: string);
+    procedure PowerOnOffScreen(PowerOn: Boolean);
   end;
 
 const
@@ -421,6 +424,9 @@ end;
 procedure THMPCOTThread.DoTerminate;
 begin
   Synchronize(ThreadTerminate);
+  // Se resetea el valor
+  if FClient <> nil then
+    FClient.FSilentCommandError := False;
 end;
 
 { TExecuteCommandThread }
@@ -1095,6 +1101,7 @@ procedure TClient.ReanudeClient;
 begin
   if FTimerPaused = False then
     Exit;
+  FSilentCommandError := True;  
   FStartTickCount := FStartTickCount + (IdGlobal.Ticks - FPausedTickCount);
   FTimerPaused := False;
   TranslateData(Self);
@@ -1178,6 +1185,14 @@ begin
   CreateStatusFile;
   GStatusFile.WriteString(HostName, sMACAddress,
     StringReplace(Trim(MACAddr), '-', '', [rfReplaceAll]));
+end;
+
+procedure TClient.PowerOnOffScreen(PowerOn: Boolean);
+begin
+  if PowerOn then
+    CheckResponse(SendCommand(cmdMonitorPowerOn, FUseThreadCommand))
+  else
+    CheckResponse(SendCommand(cmdMonitorPowerOff, FUseThreadCommand));
 end;
 
 initialization

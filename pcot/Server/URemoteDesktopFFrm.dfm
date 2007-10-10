@@ -3,8 +3,8 @@ object RemoteDesktopFrm: TRemoteDesktopFrm
   Top = 184
   BorderStyle = bsDialog
   Caption = 'Conectar a escritorio remoto en %s'
-  ClientHeight = 156
-  ClientWidth = 409
+  ClientHeight = 235
+  ClientWidth = 414
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -41,11 +41,11 @@ object RemoteDesktopFrm: TRemoteDesktopFrm
   end
   object Label3: TLabel
     Left = 32
-    Top = 200
+    Top = 184
     Width = 273
     Height = 41
     AutoSize = False
-    Caption = 'Oscurese la pantalla al hacer una conexion de escritorio remoto'
+    Caption = 'Apaga el monitor al hacer una conexion de escritorio remoto'
     WordWrap = True
   end
   object FullScreenChk: TCheckBox
@@ -66,16 +66,16 @@ object RemoteDesktopFrm: TRemoteDesktopFrm
     State = cbChecked
     TabOrder = 1
   end
-  object CheckBox3: TCheckBox
+  object PowerOfMonitorChk: TCheckBox
     Left = 8
-    Top = 176
+    Top = 160
     Width = 297
     Height = 17
-    Caption = 'Oscurecer pantalla al conectar'
+    Caption = 'Apagar monitor al conectar'
     TabOrder = 2
   end
   object Button1: TButton
-    Left = 320
+    Left = 328
     Top = 8
     Width = 75
     Height = 25
@@ -85,8 +85,8 @@ object RemoteDesktopFrm: TRemoteDesktopFrm
     TabOrder = 3
   end
   object Button2: TButton
-    Left = 320
-    Top = 40
+    Left = 328
+    Top = 42
     Width = 75
     Height = 25
     Cancel = True

@@ -41,7 +41,7 @@ type
     Label1: TLabel;
     ViewOnluChk: TCheckBox;
     Label2: TLabel;
-    CheckBox3: TCheckBox;
+    PowerOfMonitorChk: TCheckBox;
     Label3: TLabel;
     Button1: TButton;
     Button2: TButton;
@@ -157,6 +157,11 @@ begin
   finally
     DefaultSettings.Free;
     RealSettings.Free;
+  end;
+  if PowerOfMonitorChk.Checked then
+  begin
+    FClient.SilentCommandError := True;
+    try FClient.PowerOnOffScreen(False); except end;
   end;
   FClient.VNCViewerProcessHandle := ExecAndWait(Format('"%s" -config "%s"',
       [ExtractFilePath(ParamStr(0)) + 'vncviewer.exe', TempVNCConfig]),
