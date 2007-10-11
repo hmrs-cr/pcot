@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.76 2007/10/10 01:54:59 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.77 2007/10/10 20:10:59 ranametal Exp $ }
 
 interface
 
@@ -2755,30 +2755,107 @@ end;
 
 procedure TServerMainForm.StartVNCCmdExecute(Sender: TObject);
 var
-  VNCviewerWinHandle: HWND;
-begin
-  VNCviewerWinHandle := FindVNCViewerWindow(CurrentClient);
-  if IsWindow(VNCviewerWinHandle) then
+  Options: TPCOTVNCOptions;
+  VNCDlgCaption: string;
+  C, SelCount: Integer;
+
+  procedure StarVNCViewerAndAcomodateWindow(Client: TClient);
+  var
+    VNCviewerWinHandle: HWND;
+
+    procedure AcomodateVNCWindow(Client: TClient);
+    var
+      I: Integer;
+      {I, W, H, X, Y: Integer;
+      Cuadros: Integer;}
+    begin
+      I := 4; // no se espera mas de 2 segundos
+      while not IsWindow(VNCviewerWinHandle) do
+      begin
+        Sleep(500); // Para que de tiempo de optener un handle valido
+        VNCviewerWinHandle := FindVNCViewerWindow(Client);
+        Dec(I);
+        if I = 0 then
+          Break;
+      end;
+      if IsWindow(VNCviewerWinHandle) then
+      begin
+      {  //if SelCount = 1 then
+          wth GetBasePanelRect do
+            SetWindowPos(VNCviewerWinHandle, 0, Left, Top, Right, Bottom, SWP_SHOWWINDOW);
+        else begin
+          Cuadros := Selcount;
+          if not Cuadros mod 2 = 0 then
+            Inc(Cuadros);
+
+          W := Screen.DesktopWidth div Cuadros;
+          H := Screen.DesktopHeight div Cuadros;
+          if (Cuadros > 2) then
+          begin
+            if ((Cuadros div 2) mod 2 = 0) then
+            begin
+              W := W * Cuadros div 2;
+              H := H * Cuadros div 2;
+            end else
+            begin
+              W := W * Cuadros;
+              H := H * Cuadros;
+            end;
+          end;
+
+          X := 0;
+          Y := 0;
+          SetWindowPos(VNCviewerWinHandle, 0,  X, Y, W, H, SWP_SHOWWINDOW);
+        end;}
+      end;
+    end;
+
   begin
-    with GetBasePanelRect do
-      SetWindowPos(VNCviewerWinHandle, 0, Left, Top, Right, Bottom, SWP_SHOWWINDOW);
-    ForceForegroundWindow(VNCviewerWinHandle);
+    VNCviewerWinHandle := FindVNCViewerWindow(Client);
+    if IsWindow(VNCviewerWinHandle) then
+    begin
+      AcomodateVNCWindow(Client);
+      ForceForegroundWindow(VNCviewerWinHandle);
+    end else
+    begin
+      StartVNCViewer(Client, Options);
+      VNCviewerWinHandle := FindVNCViewerWindow(Client);
+      AcomodateVNCWindow(Client)
+    end;
+  end;
+
+var
+  Client: TClient;
+begin
+  if PageControl.ActivePage = ScreenShotTabSheet then
+  begin
+    StarVNCViewerAndAcomodateWindow(CurrentClient);
   end else
   begin
-    if PageControl.ActivePage = ScreenShotTabSheet then
-      StartVNCViewer(CurrentClient, DefaultOptions)
+    SelCount := ActiveLab.ListView.SelCount;
+    Options := DefaultVNCOptions;
+
+    if SelCount = 1 then
+      VNCDlgCaption := CurrentClient.HostName
     else
-      ShowConnectVNC(CurrentClient);
-      
-    VNCviewerWinHandle := FindVNCViewerWindow(CurrentClient);
-    if not IsWindow(VNCviewerWinHandle) then
+      VNCDlgCaption := LangStrFormat('Estaciones', [SelCount], '%d estaciones');
+
+    if GetVNCOptionsDialog(LangStrFormat('ConnectToVNCCaption', [VNCDlgCaption],
+        'Conectar a escritorio remoto en %s'), Options) then
     begin
-      Sleep(666); // Para que de tiempo de optener un handle valido
-      VNCviewerWinHandle := FindVNCViewerWindow(CurrentClient);
+      if SelCount = 1 then
+      begin
+        StarVNCViewerAndAcomodateWindow(CurrentClient);
+      end else
+      begin
+        for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+          if ActiveLab.ListView.Items[C].Selected then
+          begin
+            Client := TClient(ActiveLab.ListView.Items[C].Data);
+            StarVNCViewerAndAcomodateWindow(Client);
+          end;
+      end;
     end;
-    if IsWindow(VNCviewerWinHandle) then
-      with GetBasePanelRect do
-        SetWindowPos(VNCviewerWinHandle, 0, Left, Top, Right, Bottom, SWP_SHOWWINDOW);
   end;
 end;
 

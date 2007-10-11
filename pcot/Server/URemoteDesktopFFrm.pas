@@ -46,8 +46,6 @@ type
     Button1: TButton;
     Button2: TButton;
   private
-    FClient: TClient;
-    procedure StartVNCViewerProcess;
   public
     { Public declarations }
   end;
@@ -59,14 +57,15 @@ type
   end;
 
 const
-  DefaultOptions: TPCOTVNCOptions =
+  DefaultVNCOptions: TPCOTVNCOptions =
     (FullScreen: False; ViewOnly: True; PowerOfMonitor: False);
 
 var
   RemoteDesktopFrm: TRemoteDesktopFrm;
 
 function FindVNCViewerWindow(Client: TClient): HWND;
-function ShowConnectVNC(Client: TClient): Boolean;
+function GetVNCOptionsDialog(const ACaption: string;
+  var Options: TPCOTVNCOptions): Boolean;
 procedure StartVNCViewer(Client: TClient; const Options: TPCOTVNCOptions);
 implementation
 uses
@@ -77,6 +76,27 @@ uses
 const
   sVNCViewerClass = 'VNCviewer';
 
+function GetVNCOptionsDialog(const ACaption: string;
+  var Options: TPCOTVNCOptions): Boolean;
+begin
+  with TRemoteDesktopFrm.Create(nil) do
+  try
+    Caption := ACaption;
+    FullScreenChk.Checked := Options.FullScreen;
+    ViewOnluChk.Checked := Options.ViewOnly;
+    PowerOfMonitorChk.Checked := Options.PowerOfMonitor;
+    Result := ShowModal = mrOk;
+    if Result then
+    begin
+      Options.FullScreen := FullScreenChk.Checked;
+      Options.ViewOnly := ViewOnluChk.Checked;
+      Options.PowerOfMonitor := PowerOfMonitorChk.Checked;
+    end;
+  finally
+    Free;
+  end;
+end;
+  
 procedure StartVNCViewer(Client: TClient; const Options: TPCOTVNCOptions);
 const
   sVNCViewerDefaultOptions =
@@ -161,33 +181,6 @@ end;
 function FindVNCViewerWindow(Client: TClient): HWND;
 begin
   Result := FindWindow(sVNCViewerClass, PChar(Client.HostName));
-end;
-
-function ShowConnectVNC(Client: TClient): Boolean;
-begin
-  with TRemoteDesktopFrm.Create(nil) do
-  try
-    FClient := Client;
-    Caption := Format(Caption, [Client.Hostname]);
-    Result := ShowModal = mrOk;
-    if Result then
-      StartVNCViewerProcess;
-  finally
-    Free;
-  end;
-end;
-
-
-{ TRemoteDesktopFrm }
-
-procedure TRemoteDesktopFrm.StartVNCViewerProcess;
-var
-  Options: TPCOTVNCOptions;
-begin
-  Options.FullScreen := FullScreenChk.Checked;
-  Options.ViewOnly := ViewOnluChk.Checked;
-  Options.PowerOfMonitor := PowerOfMonitorChk.Checked;
-  StartVNCViewer(FClient, Options);
 end;
 
 end.
