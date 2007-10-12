@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: client.nsi,v 1.10 2007/10/04 02:28:25 ranametal Exp $ }
+; { $Id: client.nsi,v 1.11 2007/10/09 02:35:17 ranametal Exp $ }
 
 !define HMPCOT_CLIENT
 !include "config.nsh"
@@ -34,6 +34,7 @@ SetCompressor /SOLID lzma
 ; Welcome page
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "..\..\license.txt"
+!insertmacro MUI_PAGE_COMPONENTS
 ; Directory page
 !insertmacro MUI_PAGE_DIRECTORY
 ; Instfiles page
@@ -222,7 +223,8 @@ start:
    StrCpy $ConfigExists "yes"
 FunctionEnd
 
-Section "Archivos principales" SEC01
+Section "!Archivos principales" PROGRAM_FILES
+  SectionIn RO
   SetOutPath "$INSTDIR"
   SetOverwrite ifnewer
   File "..\..\Client\pcotc.exe"
@@ -238,8 +240,9 @@ Section "Archivos principales" SEC01
   File "..\..\Client\Lang\*.lng"
 SectionEnd
 
-Section "Escritorio remoto"
+Section "Escritorio remoto" VNC_FILES
   SetOutPath "$INSTDIR"
+  nsExec::ExecToStack "net stop winvnc"
   File "..\..\Client\VNC\WinVNC.exe"
   File "..\..\Client\VNC\VNCHooks.dll"
   
@@ -284,8 +287,6 @@ Section "Escritorio remoto"
   Pop $R0
   StrCmp $R0 "Yes" +2
   ExecWait '"$INSTDIR\WinVNC.exe" -install'
-  
-  nsExec::ExecToStack "net stop winvnc"
   nsExec::ExecToStack "net start winvnc"
 SectionEnd
 
@@ -303,6 +304,12 @@ Section -Post
   SetDetailsPrint lastused
   WriteINIStr "$INSTDIR\pcot.ini" "Misc" "Language" "$(PCOT_LANG_NAME)"
 SectionEnd
+
+!insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
+  !insertmacro MUI_DESCRIPTION_TEXT ${PROGRAM_FILES} "Archivos esenciales para el funcionamiento del cliente de HM-PCOT"
+  !insertmacro MUI_DESCRIPTION_TEXT ${VNC_FILES} "Componente de escritorio remoto. Insatale este componente si desea controlar los clientes desde la computadora principal"
+!insertmacro MUI_FUNCTION_DESCRIPTION_END
+
 
 Function un.onRebootFailed
   MessageBox MB_ICONSTOP|MB_OK "Ocurrió un error al reiniciar la computadora. Por favor reiniciela manualmente."

@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.77 2007/10/10 20:10:59 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.78 2007/10/11 03:04:07 ranametal Exp $ }
 
 interface
 
@@ -278,6 +278,10 @@ type
     N15: TMenuItem;
     ToolButton3: TToolButton;
     ToolButton4: TToolButton;
+    StatusReportCmd: TAction;
+    N16: TMenuItem;
+    Imprimirreportedeestado1: TMenuItem;
+    PrintDialog1: TPrintDialog;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -370,6 +374,7 @@ type
     procedure CommunicatingCancleBtnClick(Sender: TObject);
     procedure ModifyTimeCmdUpdate(Sender: TObject);
     procedure PowerOnScreenCmdExecute(Sender: TObject);
+    procedure StatusReportCmdExecute(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     CurrentClient: TClient;
@@ -762,7 +767,7 @@ begin
     Halt(1);
   end;
 
-  PrintMonitorDisabled := Config.ReadBool('Config', 'PrintMonitorDisabled', True);
+  PrintMonitorDisabled := Config.ReadBool('Config', 'PrintMonitorDisabled', False);
   PrintsDBGrid.Visible :=  not PrintMonitorDisabled;
   Splitter4.Visible := PrintsDBGrid.Visible;
   PrintsDBGridPanel.Visible := PrintsDBGrid.Visible;
@@ -881,7 +886,7 @@ begin
     csVacant:
       begin
         TimeLbl.Caption := '';
-        StartTimeLbl.Caption := '';
+        StartTimeLbl.Caption := ''; 
         TimePanel.Caption := LangStr('Available');
         if CurrentClient.MustCobrar then
         begin
@@ -2550,7 +2555,7 @@ begin
   except
     Application.HandleException(Self);
   end;
-  if Config.ReadBool('Config', 'ImpMonitorLocal', True) and
+  if Config.ReadBool('Config', 'ImpMonitorLocal', False) and
     not PrintMonitorDisabled then
   begin  
     try
@@ -2758,10 +2763,9 @@ var
   Options: TPCOTVNCOptions;
   VNCDlgCaption: string;
   C, SelCount: Integer;
+  VNCviewerWinHandle: HWND;
 
   procedure StarVNCViewerAndAcomodateWindow(Client: TClient);
-  var
-    VNCviewerWinHandle: HWND;
 
     procedure AcomodateVNCWindow(Client: TClient);
     var
@@ -2830,6 +2834,9 @@ begin
   if PageControl.ActivePage = ScreenShotTabSheet then
   begin
     StarVNCViewerAndAcomodateWindow(CurrentClient);
+    if IsWindow(VNCviewerWinHandle) then
+    with GetBasePanelRect do
+      SetWindowPos(VNCviewerWinHandle, 0, Left, Top, Right, Bottom, SWP_SHOWWINDOW);
   end else
   begin
     SelCount := ActiveLab.ListView.SelCount;
@@ -3088,6 +3095,111 @@ begin
   Result.TopLeft := BasePanel.ClientOrigin;
   Result.Right := BasePanel.ClientWidth;
   Result.Bottom := BasEPanel.ClientHeight;
+end;
+
+procedure TServerMainForm.StatusReportCmdExecute(Sender: TObject);
+const
+  TableLenght = 81;
+var
+  C: Integer;
+  Client: TClient;
+  ReportLines: TStrings;
+  TotalTiempo, TotalVentas, TotalImpresiones: Double;
+  TitleStr, SaveFileName, TimeStr: string;
+  Font: TFont;
+begin
+  with TPrintDialog.Create(Self) do
+  try
+    Options := [poPrintToFile];
+    //Title := LangStr('PrintStatusReport', 'Imprimir reporte de estado');
+    if Execute then
+    begin
+      ReportLines := TStringList.Create;
+      try
+        ReportLines.Add('');
+
+        TitleStr := Caption + ' reporte de estado - ' +
+          FormatDateTime(ShortTimeFormat + ' ' + ShortDateFormat, Now);
+
+        ReportLines.Add(StringOfChar(' ', (TableLenght - Length(TitleStr)) div 2) +
+          TitleStr);
+
+        ReportLines.Add(StringOfChar('-', TableLenght));
+        ReportLines.Add(Format('  %-17s %10s %10s %10s %4s %10s %10s',
+          ['Máquina', 'Tiempo', 'Mnt/Tiempo', 'Ventas', 'Imps', 'Mnt/Imp', 'Total']));
+        ReportLines.Add(StringOfChar('-', TableLenght));
+        VentasDataSet.DisableControls;
+        PrintsDataSet.DisableControls;
+        try
+          for C := 0 to ClientList.Count - 1 do
+          begin
+            Client  := TClient(ClientList[C]);
+            case Client.Status of
+              csUnknow: TimeStr := '[UNK]';
+              csCommunicating: TimeStr := '[CM]';
+              csDisabled: TimeStr := '[DIS]';
+              csFreeTime, csCountDown: TimeStr := SecToStr(Client.Time);
+              csVacant: TimeStr := '[AVAL]';
+            end;
+
+            OpenDataSet(VentasDataSet, Client.GetFullNameLab(PathDelim), sVentasTableName);
+            OpenDataSet(PrintsDataSet, Client.GetFullNameLab(PathDelim), sPrintsTableName);
+            TotalTiempo := CalculateActiveLabDefaultCobro(Client.ElapsedTime);
+            TotalVentas := Modulo.SumarCampo(VentasDataSetTotal);
+            TotalImpresiones := Modulo.SumarCampo(PrintsDataSetTotal);
+            ReportLines.Add(Format('  %-16s: %10s %10s %10s %4d %10s %10s',
+              [Client.HostName,
+              TimeStr,
+              FormatCurr(TotalTiempo),
+              FormatCurr(TotalVentas),
+              Trunc(Modulo.SumarCampo(PrintsDataSetTotalPaginas)),
+              FormatCurr(TotalImpresiones),
+              FormatCurr(TotalTiempo + TotalVentas + TotalImpresiones)]));
+          end;
+          ReportLines.Add(StringOfChar('-', TableLenght));
+        finally
+          if CurrentClient <> nil then
+          begin
+            OpenDataSet(VentasDataSet, CurrentClient.GetFullNameLab(PathDelim), sVentasTableName);
+            OpenDataSet(PrintsDataSet, CurrentClient.GetFullNameLab(PathDelim), sPrintsTableName);
+          end;
+          VentasDataSet.EnableControls;
+          PrintsDataSet.EnableControls;
+        end;
+
+        SaveFileName := '';
+        if PrintToFile then
+        begin
+          with TSaveDialog.Create(Self) do
+          try
+            Options := Options + [ofOverwritePrompt];
+            Filter := 'Archivos de texto (*.txt)|*.txt';
+            DefaultExt := 'txt';
+            if Execute then
+              SaveFileName := FileName
+            else
+              Exit;
+          finally
+            Free;
+          end;
+        end;
+
+        Font := TFont.Create;
+        try
+          Font.Name := 'Courier New';
+          Font.Size := 10;
+          PrintStrings(ReportLines, Font, SaveFileName);
+        finally
+          Font.Free;
+        end;
+      finally
+        ReportLines.Free;
+      end;
+    end;
+  finally
+    Free;
+  end;
+//
 end;
 
 end.

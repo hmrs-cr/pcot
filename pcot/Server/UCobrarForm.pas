@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.15 2007/10/04 02:28:37 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.16 2007/10/04 19:16:09 ranametal Exp $ }
 
 interface
 
@@ -108,6 +108,8 @@ function Cobrar(AClient: TClient; const TiempoUso: Cardinal): Boolean;
 function GetTarifasConfigFile(Lab: TLab): string;
 function CalculateActiveLabDefaultCobro(const Time: Cardinal): Double;
 procedure PrintFact(const FactId: Integer);
+procedure PrintStrings(Const Strings: TStrings; Const AFont: TFont = nil;
+  const ToFileName: string = '');
 implementation
 
 uses
@@ -119,6 +121,30 @@ uses
 {$ELSE}
 {$R *.xfm}
 {$ENDIF}
+
+procedure PrintStrings(Const Strings: TStrings; Const AFont: TFont = nil;
+  const ToFileName: string = '');
+var
+  TF: Text;
+  C: Integer;
+Begin
+  if AFont <> nil then
+    Printers.Printer.Canvas.Font := AFont;
+  if ToFileName <> '' then
+    AssignFile(TF, ToFileName)
+  else
+    AssignPrn(TF);
+  Try
+    ReWrite(TF);
+    For C := 0 to Strings.Count - 1 do
+     WriteLn(TF, Strings[C]);
+  Finally
+    CloseFile(TF);
+  end;
+  if ToFileName <> '' then
+    ShellExecute(0, nil, PChar(ToFileName), nil, nil, SW_NORMAL);
+end;
+
 
 type
   TPrintFact = class(TOBject)
@@ -180,30 +206,6 @@ procedure TPrintFact.Print;
     {FontDef(Printer.Canvas.Font);
     Reg.ReadFont(STickFont, Printer.Canvas.Font);}
     { TODO : Implementar }
-  end;
-
-
-  procedure PrintStrings(Const Strings: TStrings; Const AFont: TFont = nil;
-    const ToFileName: string = '');
-  var
-    TF: Text;
-    C: Integer;
-  Begin
-    if AFont <> nil then
-      Printers.Printer.Canvas.Font := AFont;
-    if ToFileName <> '' then
-      AssignFile(TF, ToFileName)
-    else
-      AssignPrn(TF);
-    Try
-      ReWrite(TF);
-      For C := 0 to Strings.Count - 1 do
-       WriteLn(TF, Strings[C]);
-    Finally
-      CloseFile(TF);
-    end;
-    if ToFileName <> '' then
-      ShellExecute(0, nil, PChar(ToFileName), nil, nil, SW_NORMAL);
   end;
 
    function CentrarStr(Const S: String): String;
@@ -313,6 +315,7 @@ begin
     with TSaveDialog.Create(nil) do
     try
       Options := Options + [ofOverwritePrompt];
+      DefaultExt := 'txt';
       Filter := 'Archivos de texto (*.txt)|*.txt';
       FileName := Format('fact%.5d.txt', [FFactId]);
       if Execute then

@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.19 2007/10/10 01:54:59 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.20 2007/10/10 20:10:59 ranametal Exp $ }
 interface
 
 uses
@@ -548,7 +548,7 @@ begin
     Application.HandleException(Self);
   end;
 
-  FPrintMonitorDisabled :=  FConfig.ReadBool('Misc', 'PrintMonitorDisabled', True);
+  FPrintMonitorDisabled :=  FConfig.ReadBool('Misc', 'PrintMonitorDisabled', False);
   StartMonitoringPrinters;
 end;
 
@@ -1029,7 +1029,7 @@ end;
 
 function TLockScreenFrm.MD5BloqPass: string;
 begin
-  Result := Config.ReadString('Misc', 'PwdBlqMD5', sDefualtPassword);
+  Result := Config.ReadString('Misc', 'PwdBlqMD5', MD5AdminPass);
 end;
 
 procedure TLockScreenFrm.ShowTimerCmdExecute(Sender: TObject);
