@@ -52,9 +52,6 @@ KEY PrintsByFechaHora (Fecha DESC,Hora DESC),
 KEY PrintsByFactId (FactId)
 );
 
-
-/* ALTER TABLE Facturas ADD COLUMN Efectivo FLOAT NOT NULL DEFAULT 0 AFTER Hora */
-/* ALTER TABLE Facturas ADD COLUMN CajeroId INTEGER NOT NULL DEFAULT 0 AFTER Id */
 CREATE TABLE IF NOT EXISTS Facturas(
 Id             INTEGER NOT NULL auto_increment,
 CajeroId       INTEGER NOT NULL DEFAULT 0,
@@ -67,5 +64,16 @@ PRIMARY KEY (Id),
 KEY FactsByMaquina (Maquina),
 KEY FactsByFechaHora (Fecha DESC,Hora DESC)
 );
+
+CREATE TABLE IF NOT EXISTS Productos(
+Id             VARCHAR(16) NOT NULL,
+Descripcion    VARCHAR(64) NOT NULL,
+Existencia     INTEGER NOT NULL DEFAULT 1,
+Precio         FLOAT NOT NULL,
+
+PRIMARY KEY (Id),
+KEY ProdsByDesc (Descripcion)
+);
+
 
 COMMIT;

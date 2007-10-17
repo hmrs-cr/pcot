@@ -1,0 +1,186 @@
+unit UProdInventFrm;
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
+  Dialogs, ExtCtrls, DBCtrls, ComCtrls, Grids, DBGrids, HMDBGrid, DB,
+  ZAbstractRODataset, ZAbstractDataset, ZDataset, ZAbstractTable, StdCtrls,
+  Mask;
+
+type
+  TProdInventFrm = class(TForm)
+    DBGrid: THMDBGrid;
+    StatusBar1: TStatusBar;
+    DBNavigator: TDBNavigator;
+    tblProductos: TZTable;
+    tblProductosId: TStringField;
+    tblProductosDescripcion: TStringField;
+    tblProductosExistencia: TIntegerField;
+    tblProductosPrecio: TFloatField;
+    dsProductos: TDataSource;
+    Label1: TLabel;
+    DBEdit1: TDBEdit;
+    Label2: TLabel;
+    DBEdit2: TDBEdit;
+    Label3: TLabel;
+    DBEdit3: TDBEdit;
+    Label4: TLabel;
+    DBEdit4: TDBEdit;
+    Label5: TLabel;
+    FindCodEdt: TEdit;
+    Label6: TLabel;
+    FindDescEdt: TEdit;
+    Button1: TButton;
+    procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    procedure Button1Click(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
+    procedure FindCodEdtChange(Sender: TObject);
+    procedure FindDescEdtChange(Sender: TObject);
+    procedure FindDescEdtKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
+    procedure FormKeyUp(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
+    procedure DBGridDblClick(Sender: TObject);
+    procedure DBGridDrawColumnCell(Sender: TObject; const Rect: TRect;
+      DataCol: Integer; Column: TColumn; State: TGridDrawState);
+  private
+    FEditing: Boolean;
+  public
+    { Public declarations }
+  end;
+
+var
+  ProdInventFrm: TProdInventFrm;
+
+
+function LookupProdCod: string;
+procedure ShowProdInventFrm;
+implementation
+
+uses UModulo;
+
+{$R *.dfm}
+
+function LookupProdCod: string;
+begin
+  with TProdInventFrm.Create(Application) do
+  try
+    Width := 466;
+    BorderStyle := bsDialog;
+    tblProductos.ReadOnly := True;
+    tblProductos.Open;
+    if ShowModal = mrOk then
+      Result := tblProductosId.Value
+    else
+      Result := '';
+  finally
+    Free;
+  end;
+end;
+
+procedure ShowProdInventFrm;
+begin
+  if ProdInventFrm = nil then
+    ProdInventFrm := TProdInventFrm.Create(Application);
+  try
+    ProdInventFrm.FEditing := True;
+    ProdInventFrm.tblProductos.Open;
+    ShowWindow(ProdInventFrm.Handle, SW_RESTORE);
+    ProdInventFrm.Show;
+  except
+    Application.HandleException(ProdInventFrm);
+    FreeAndNil(ProdInventFrm);
+  end;
+end;
+
+procedure TProdInventFrm.FormClose(Sender: TObject;
+  var Action: TCloseAction);
+begin
+  Action := caFree;
+end;
+
+procedure TProdInventFrm.Button1Click(Sender: TObject);
+begin
+  Close;
+end;
+
+procedure TProdInventFrm.FormDestroy(Sender: TObject);
+begin
+  if FEditing then
+    ProdInventFrm := nil;
+end;
+
+procedure TProdInventFrm.FindCodEdtChange(Sender: TObject);
+begin
+  tblProductos.Locate(tblProductosId.FieldName,
+    FindCodEdt.Text, [loCaseInsensitive, loPartialKey]);
+end;
+
+procedure TProdInventFrm.FindDescEdtChange(Sender: TObject);
+begin
+  tblProductos.Locate(tblProductosDescripcion.FieldName,
+    FindDescEdt.Text, [loCaseInsensitive, loPartialKey]);
+end;
+
+procedure TProdInventFrm.FindDescEdtKeyDown(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+  case Key of
+    VK_DOWN:
+      begin
+        Key := 0;
+        tblProductos.Next;
+      end;
+    VK_UP:
+      begin
+        Key := 0;
+        tblProductos.Prior;
+      end;
+  end;
+end;
+
+procedure TProdInventFrm.FormKeyUp(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+  case Key of
+    VK_INSERT:
+      if FEditing then
+      begin
+        PostRec(tblProductos);
+        tblProductos.Append;
+        DBEdit1.SetFocus;
+      end;
+    VK_DELETE:
+      if FEditing then
+      begin
+        if ssCtrl in Shift then
+          tblProductos.Delete;
+      end;
+    VK_RETURN:
+      begin
+        if FEditing then
+          PostRec(tblProductos);
+        Close;
+        ModalResult := mrOk;  
+      end;  
+  end;
+end;
+
+procedure TProdInventFrm.DBGridDblClick(Sender: TObject);
+begin
+  ModalResult := mrOK;
+end;
+
+procedure TProdInventFrm.DBGridDrawColumnCell(Sender: TObject;
+  const Rect: TRect; DataCol: Integer; Column: TColumn;
+  State: TGridDrawState);
+begin
+  if tblProductosExistencia.Value = 0 then
+  begin
+    DBGrid.Canvas.Font.Color := clRed;
+    DBGrid.DefaultDrawColumnCell(Rect, DataCol, Column, State);
+  end;
+end;
+
+end.

@@ -3,7 +3,7 @@ object RemoteDesktopFrm: TRemoteDesktopFrm
   Top = 184
   BorderStyle = bsDialog
   Caption = 'Conectar a escritorio remoto en %s'
-  ClientHeight = 235
+  ClientHeight = 153
   ClientWidth = 414
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -41,7 +41,7 @@ object RemoteDesktopFrm: TRemoteDesktopFrm
   end
   object Label3: TLabel
     Left = 32
-    Top = 184
+    Top = 176
     Width = 273
     Height = 41
     AutoSize = False
@@ -72,6 +72,7 @@ object RemoteDesktopFrm: TRemoteDesktopFrm
     Width = 297
     Height = 17
     Caption = 'Apagar monitor al conectar'
+    Enabled = False
     TabOrder = 2
   end
   object Button1: TButton

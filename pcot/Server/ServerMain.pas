@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.78 2007/10/11 03:04:07 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.79 2007/10/12 13:42:58 ranametal Exp $ }
 
 interface
 
@@ -44,9 +44,10 @@ uses
   HMDBGrid, ActnList, HMDatePicker, Clipbrd, DB, IniFiles, IdBaseComponent,
   IdComponent, IdTCPServer, IdRemoteCMDServer,  IdRexecServer, IdContext,
   IdTCPClient, SyncObjs, IdAntiFreezeBase, IdAntiFreeze, ClientObject, Types,
-  dbf, ZAbstractRODataset, ZDataset, WinSpool, PrintMonitor;
+  dbf, ZAbstractRODataset, ZDataset, WinSpool, PrintMonitor, ShellAPI;
 
 const
+  WM_ICONTRAY = WM_USER + 4;
   HM_SHOW_COBRAR_FORM = WM_USER + 1;
   HM_SHOW_WINDOW = WM_USER + 2;
   HM_HALT_APP = WM_USER + 3;
@@ -62,7 +63,6 @@ type
     ExitMenuItem: TMenuItem;
     AboutMenuItem: TMenuItem;
     StatusBar: TStatusBar;
-    RexecServer: TIdRexecServer;
     IdAntiFreeze1: TIdAntiFreeze;
     N1: TMenuItem;
     RestartAllMenuItem: TMenuItem;
@@ -279,9 +279,18 @@ type
     ToolButton3: TToolButton;
     ToolButton4: TToolButton;
     StatusReportCmd: TAction;
+    Panel7: TPanel;
+    Bevel3: TBevel;
+    ProdCodeEdt: TEdit;
+    ShowLookupCodFrmBtn: TButton;
+    Inventario1: TMenuItem;
+    VentasDataSetId: TStringField;
+    ProdCodEdtSetFocusCmd: TAction;
     N16: TMenuItem;
     Imprimirreportedeestado1: TMenuItem;
     PrintDialog1: TPrintDialog;
+    N17: TMenuItem;
+    Cerrar1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -296,8 +305,6 @@ type
     procedure ScreenShotImageMouseUp(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
     procedure Splitter1Moved(Sender: TObject);
-    procedure RexecServerCommand(AThread: TIdContext;
-      AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
     procedure ExitMenuItemClick(Sender: TObject);
     procedure AboutMenuItemClick(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -375,11 +382,22 @@ type
     procedure ModifyTimeCmdUpdate(Sender: TObject);
     procedure PowerOnScreenCmdExecute(Sender: TObject);
     procedure StatusReportCmdExecute(Sender: TObject);
+    procedure Inventario1Click(Sender: TObject);
+    procedure ShowLookupCodFrmBtnClick(Sender: TObject);
+    procedure ProdCodeEdtKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
+    procedure ProdCodEdtSetFocusCmdExecute(Sender: TObject);
+    procedure ProdCodEdtSetFocusCmdUpdate(Sender: TObject);
+    procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    procedure Cerrar1Click(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
+    FNotifyIconData: TNotifyIconData;
     CurrentClient: TClient;
     FSaveStatusFileCount: Integer;
     FOSInfoShowDialogBox: Boolean;
+    FRexecServer: TIdRexecServer;
+    FExitProgram: Boolean;
     procedure TimerOnTimer(Sender: TObject);
     procedure UpdateClientScreenShotImage;
     procedure UpdateTotalLabelValues;
@@ -393,6 +411,13 @@ type
     procedure CenterCommunicatingPanel;
     procedure ShowCommunicatingPanel(Client: TClient);
     procedure HideCommunicatingPanel;
+    procedure AddProductoTolist(const Cod: string);
+    procedure ActivateRexecServer;
+    procedure ReactivateRexecServer;
+    procedure RexecServerCommand(AThread: TIdContext;
+      AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
+    procedure AddRemoveNotifyIcon(const Add: Boolean);
+    procedure WMIconTray(var Msg: TMessage); message WM_ICONTRAY;  
   protected
     procedure CreateParams(var Params: TCreateParams); override;
   public
@@ -465,7 +490,7 @@ function CanNotRun: Boolean;
 implementation
 
 uses
-  PermUtils, ShellAPI, ShlObj,
+  PermUtils, ShlObj,
 {$IFDEF PCOT_USE_KASSANDRA}
   kassandra,
 {$ENDIF}
@@ -473,7 +498,8 @@ uses
   UCobrarForm, PrintDBGrid, UEnviarMsgForm, IdStreamVCL, IdCoderMIME,
   UFullScreenSSForm, UConfigForm, Threads, VisualUtils, ServerUtils, TypInfo,
   OnlineUpdate, Labs, Math, DateUtils, UModulo, UReporteMaquina, Reportes,
-  USelectDateRange, URepOptions, ExceptionHandler, URemoteDesktopFFrm;
+  USelectDateRange, URepOptions, ExceptionHandler, URemoteDesktopFFrm,
+  UProdInventFrm;
 
 
 {$R *.dfm}
@@ -673,15 +699,7 @@ begin
     UIConfig := TIniFile.Create(GetUIConfigFileName);
     ReadReportOptions;
 
-    RexecServer.Bindings.Items[0].IP := Config.ReadString('Bind', 'IP', GStack.LocalAddress);
-    if RexecServer.Bindings.Items[0].IP = '' then
-      RexecServer.Bindings.Items[0].IP := GStack.LocalAddress;
-    RexecServer.Bindings.Items[0].Port := Config.ReadInteger('Bind', 'Port', 5121);
-    RexecServer.DefaultPort := RexecServer.Bindings.Items[0].Port;
-
-    //if not DebugMode then
-    RexecServer.Active := True;
-
+    ActivateRexecServer;
     {LangFileName := GetLangPath + UIConfig.ReadString('Config', 'Language',
       Config.ReadString('GUI', 'DefaultLang', 'Español')) + '.lng'; }
 
@@ -787,6 +805,7 @@ begin
   DetailFactDBGrid.LoadOptions;
   Tiempodecadamaquina.Checked := UIConfig.ReadBool('Config', 'ShowTimeLabel', True);
   CommunicatingPanel.Font := Font;
+  AddRemoveNotifyIcon(True);
 end;
 
 procedure TServerMainForm.FormDestroy(Sender: TObject);
@@ -829,6 +848,7 @@ begin
 
   while LabList <> nil do
     TLab(LabList[0]).Free;
+ AddRemoveNotifyIcon(False);   
 end;
 
 
@@ -1206,12 +1226,13 @@ end;
 procedure TServerMainForm.RexecServerCommand(AThread: TIdContext;
   AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
 begin
-  RexecServerProcessCommand(RexecServer, AThread, AStdError, AUserName,
+  RexecServerProcessCommand(FRexecServer, AThread, AStdError, AUserName,
     APassword, ACommand);
 end;
 
 procedure TServerMainForm.ExitMenuItemClick(Sender: TObject);
 begin
+  FExitProgram := True;
   Close;
 end;
 
@@ -1226,15 +1247,20 @@ var
   C: Integer;
 begin
   CanClose := True;
-  if UIConfig.ReadBool('Config', 'ExitPrompt', True) then
-    CanClose := QuestionDlg('ExitPromt') = drYes;
-  if CanClose then
-    for C := 0 to ActiveLab.ListView.Items.Count - 1 do
-      if TClient(ActiveLab.ListView.Items[C].Data).MustCobrar then
-      begin
-        CanClose := QuestionDlg('MustTax') = drYes;
-        Break;
-      end;
+  if FExitProgram then
+  begin
+    if UIConfig.ReadBool('Config', 'ExitPrompt', True) then
+      CanClose := QuestionDlg('ExitPromt') = drYes
+    else
+      FExitProgram := False;
+    if CanClose then
+      for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+        if TClient(ActiveLab.ListView.Items[C].Data).MustCobrar then
+        begin
+          CanClose := QuestionDlg('MustTax') = drYes;
+          Break;
+        end;
+  end;
 end;
 
 procedure TServerMainForm.ShowStatusBarMenuItemClick(Sender: TObject);
@@ -1608,6 +1634,7 @@ begin
   if IsIconic(Application.Handle) then
     Application.Restore
   else begin
+    Show;
     Application.BringToFront;
     ForceForegroundWindow(Application.Handle);
   end;
@@ -2002,6 +2029,8 @@ begin
 
   if FSaveStatusFileCount = 60 then
     FSaveStatusFileCount := 0;
+
+  ReactivateRexecServer;  
 end;
 
 
@@ -3200,6 +3229,182 @@ begin
     Free;
   end;
 //
+end;
+
+procedure TServerMainForm.Inventario1Click(Sender: TObject);
+begin
+  ShowProdInventFrm;
+end;
+
+procedure TServerMainForm.ShowLookupCodFrmBtnClick(Sender: TObject);
+var
+  CodStr: string;
+begin
+  CodStr := LookupProdCod;
+  if CodStr <> '' then
+  begin
+    AddProductoTolist(CodStr);
+    ProdCodeEdt.Text := '';
+  end;
+end;
+
+procedure TServerMainForm.AddProductoTolist(const Cod: string);
+var
+  Descripcion: string;
+  Precio: Double;
+begin
+  with TZReadOnlyQuery.Create(Self) do
+  try
+    Connection := Modulo.DBConnection;
+    SQL.Text := Format('SELECT * FROM Productos WHERE Id = ''%s''', [Cod]);
+    Open;
+    if RecordCount = 0 then
+    begin
+      ErrorDlg('Ningún producto con código %s', [Cod]);
+      Abort;
+    end;
+    if FieldByName('Existencia').AsInteger = 0 then
+    begin
+      ErrorDlg('Se agotaron las existencia de %s',
+        [FieldByName('Descripcion').AsString]);
+      Abort;
+    end;
+    Descripcion := FieldByName('Descripcion').AsString;
+    Precio := FieldByName('Precio').AsFloat;
+    Close;
+    SQL.Text := Format('UPDATE Productos SET Existencia = Existencia - 1 ' +
+      'WHERE Id = ''%s''', [Cod]);
+    ExecSQL;
+  finally
+    Free;
+  end;
+
+  if VentasDataSet.Locate(VentasDataSetId.FieldName, Cod, [loCaseInsensitive]) then
+    EditRec(VentasDataSet)
+  else
+    VentasDataSet.Append;
+
+  VentasDataSetId.Value := Cod;
+  VentasDataSetCANTIDAD.Value := VentasDataSetCANTIDAD.Value + 1;
+  VentasDataSetDESCRIPCIO.Value := Descripcion;
+  VentasDataSetPRECIO.Value := Precio;
+
+  PostRec(VentasDataSet);
+end;
+
+procedure TServerMainForm.ProdCodeEdtKeyDown(Sender: TObject;
+  var Key: Word; Shift: TShiftState);
+begin
+  if Key = VK_RETURN then
+  begin
+    AddProductoTolist(ProdCodeEdt.Text);
+    ProdCodeEdt.Text := '';
+  end;
+end;
+
+procedure TServerMainForm.ProdCodEdtSetFocusCmdExecute(Sender: TObject);
+begin
+  if IsShiftPressed then
+    ShowLookupCodFrmBtn.Click
+  else begin
+    ProdCodeEdt.Show;
+    ProdCodeEdt.SetFocus;
+    ProdCodeEdt.SelectAll;
+  end;
+end;
+
+procedure TServerMainForm.ProdCodEdtSetFocusCmdUpdate(Sender: TObject);
+begin
+  ProdCodEdtSetFocusCmd.Enabled :=  (CurrentClient <> nil);
+end;
+
+procedure TServerMainForm.ActivateRexecServer;
+begin
+  FreeAndNil(FRexecServer);
+  FRexecServer := TIdRexecServer.Create(Self);
+  
+  with Config do
+  begin
+    if (ReadString('Bind', 'IP', GStack.LocalAddress) = '127.0.0.1')  and
+      ReadBool('Bind', 'DontAllowLocalBind', True) then
+        Exit;
+
+    FRexecServer.Bindings.Clear;       
+
+    with FRexecServer.Bindings.Add do
+    begin
+      IP :=  ReadString('Bind', 'IP', GStack.LocalAddress);
+      if IP = '' then
+        IP := GStack.LocalAddress;
+
+      Port := ReadInteger('Bind', 'Port', 5121);
+      FRexecServer.DefaultPort := Port;
+    end;
+  end;
+  
+  FRexecServer.OnCommand := RexecServerCommand;
+  FRexecServer.Active := True;
+end;
+
+procedure TServerMainForm.ReactivateRexecServer;
+var
+  Ip: string;
+begin
+  // Checkea que el socket que esta en una interface que no sea local
+  // (si es que existe) este escuchando peticiones en una IP valida
+  Ip := '';
+  if (FRexecServer <> nil) and (FRexecServer.Active) then
+    Ip := FRexecServer.Bindings.Items[0].IP;
+  if (Ip = '') or (not GStack.IsIP(Ip)) then
+    ActivateRexecServer;
+end;
+
+procedure TServerMainForm.AddRemoveNotifyIcon(const Add: Boolean);
+begin
+  if Add then
+  begin
+    with FNotifyIconData do
+    begin
+      cbSize := SizeOf(TNotifyIconData);
+      hIcon := Application.Icon.Handle;
+      StrPCopy(szTip, sVersionStr + ' (client)');
+      StrCopy(szTip, PChar(Caption));
+      Wnd := Handle;
+      uCallbackMessage := WM_ICONTRAY;
+      uID := 1;
+      uFlags := NIF_MESSAGE + NIF_ICON + NIF_TIP;
+    end;
+    Shell_NotifyIcon(NIM_ADD, @FNotifyIconData);
+  end else
+    Shell_NotifyIcon(NIM_DELETE, @FNotifyIconData);
+end;
+
+procedure TServerMainForm.WMIconTray(var Msg: TMessage);
+begin
+  case Msg.lParam of
+    WM_RBUTTONDOWN:;
+    WM_LBUTTONDBLCLK:
+      begin
+        Show;
+        Application.BringToFront;
+        ForceForegroundWindow(Application.Handle);
+      end;
+  end;
+end;
+
+procedure TServerMainForm.FormClose(Sender: TObject;
+  var Action: TCloseAction);
+begin
+  if not FExitProgram then
+  begin
+    Action := caNone;
+    Hide;
+  end;
+end;
+
+procedure TServerMainForm.Cerrar1Click(Sender: TObject);
+begin
+  Hide;
 end;
 
 end.

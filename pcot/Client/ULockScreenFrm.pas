@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.20 2007/10/10 20:10:59 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.21 2007/10/12 13:42:57 ranametal Exp $ }
 interface
 
 uses
@@ -996,6 +996,7 @@ begin
     FRexec.Password := cmdRexecClientPassword;
   end;
   Result := FRexec.Execute(Command);
+  FreeAndNil(FRexec);
 end;
 
 destructor TLockScreenFrm.Destroy;
@@ -1076,14 +1077,34 @@ var
   S: string;
   Secs, At: Cardinal;
   IsPaused, ForceLockScreen, MustLockScreen: Boolean;
+  TimeOutCount: Integer;
 begin
   MustLockScreen := True;
   ForceLockScreen := False;
-  try
-    Result := ExecRexecCommand(cmdClientGetStatus + GStack.HostName);
-  except
-    Result := cmdError;
-  end;
+
+  TimeOutCount := Config.ReadInteger('Misc', 'GetStatusRetryTimeOut', 30);
+  Result := '';
+  repeat
+    try
+      Result := ExecRexecCommand(cmdClientGetStatus + GStack.HostName);
+    except
+      on E: Exception do
+      begin
+        if Result = '' then
+          Result := cmdError;
+        if not (E is EIdSilentException) then
+          HandleException(Self, E, True);
+      end;
+    end;
+    { Por un motivo que desconozco en algunas ocasiones la comunicación con el
+      servidor falla al iniciar el sistema operativo, para solucionar esto se
+      hacen varios intentos para comunicarse con el servidor. }
+    if Result = cmdError then
+    begin
+      Dec(TimeOutCount);
+      Sleep(1000);
+    end;
+  until (Result <> cmdError) or (TimeOutCount = 0);
 
   if Result = cmdHelloErrorNoPC then
     RaiseException('NoServerConfigured');
@@ -1272,9 +1293,14 @@ procedure TLockScreenFrm.ActivateRexecServer;
 begin
   FreeAndNil(FRexecServer);
   FRexecServer := TIdRexecServer.Create(Self);
+  
   with FConfig do
   begin
-    FRexecServer.Bindings.Clear;
+    if (ReadString('Bind', 'IP', GStack.LocalAddress) = '127.0.0.1')  and
+      ReadBool('Bind', 'DontAllowLocalBind', True) then
+        Exit;
+
+    FRexecServer.Bindings.Clear;       
 
     with FRexecServer.Bindings.Add do
     begin
@@ -1282,7 +1308,7 @@ begin
       if IP = '' then
         IP := GStack.LocalAddress;
 
-      Port := ReadInteger('Bind', 'ServPort', 5120);
+      Port := ReadInteger('Bind', 'Port', 5120);
       FRexecServer.DefaultPort := Port;
     end;
   end;
@@ -1297,7 +1323,9 @@ var
 begin
   // Checkea que el socket que esta en una interface que no sea local
   // (si es que existe) este escuchando peticiones en una IP valida
-  Ip := FRexecServer.Bindings.Items[0].IP;
+  Ip := '';
+  if (FRexecServer <> nil) and (FRexecServer.Active) then
+    Ip := FRexecServer.Bindings.Items[0].IP;
   if (Ip = '') or (not GStack.IsIP(Ip)) then
     ActivateRexecServer;
 end;

@@ -10,9 +10,11 @@ object ServerMainForm: TServerMainForm
   Font.Height = -11
   Font.Name = 'MS Sans Serif'
   Font.Style = []
+  KeyPreview = True
   Menu = MainMenu1
   OldCreateOrder = False
   ShowHint = True
+  OnClose = FormClose
   OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
   OnDestroy = FormDestroy
@@ -491,9 +493,9 @@ object ServerMainForm: TServerMainForm
             end
             object VentasDBGrid: THMDBGrid
               Left = 0
-              Top = 0
+              Top = 33
               Width = 559
-              Height = 101
+              Height = 68
               Align = alClient
               DataSource = AdDataSourceTmp
               PopupMenu = GrindPopupMenu
@@ -541,7 +543,7 @@ object ServerMainForm: TServerMainForm
               Align = alBottom
               BevelOuter = bvNone
               FullRepaint = False
-              TabOrder = 1
+              TabOrder = 2
               object Label11: TLabel
                 Left = 0
                 Top = 0
@@ -664,6 +666,40 @@ object ServerMainForm: TServerMainForm
                   Font.Style = [fsBold]
                   ParentFont = False
                 end
+              end
+            end
+            object Panel7: TPanel
+              Left = 0
+              Top = 0
+              Width = 559
+              Height = 33
+              Align = alTop
+              BevelOuter = bvNone
+              TabOrder = 1
+              object Bevel3: TBevel
+                Left = 0
+                Top = 0
+                Width = 559
+                Height = 50
+                Align = alTop
+                Shape = bsTopLine
+              end
+              object ProdCodeEdt: TEdit
+                Left = 8
+                Top = 7
+                Width = 185
+                Height = 21
+                TabOrder = 0
+                OnKeyDown = ProdCodeEdtKeyDown
+              end
+              object ShowLookupCodFrmBtn: TButton
+                Left = 197
+                Top = 7
+                Width = 22
+                Height = 21
+                Caption = '...'
+                TabOrder = 1
+                OnClick = ShowLookupCodFrmBtnClick
               end
             end
           end
@@ -862,7 +898,7 @@ object ServerMainForm: TServerMainForm
               Top = 30
               Width = 96
               Height = 22
-              Date = 38481.724276250000000000
+              Date = 38481.802549351850000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -878,7 +914,7 @@ object ServerMainForm: TServerMainForm
               Top = 30
               Width = 96
               Height = 22
-              Date = 38481.724276435180000000
+              Date = 38481.802549537040000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
@@ -1236,6 +1272,10 @@ object ServerMainForm: TServerMainForm
       object N1: TMenuItem
         Caption = '-'
       end
+      object Cerrar1: TMenuItem
+        Caption = 'Cerrar'
+        OnClick = Cerrar1Click
+      end
       object ExitMenuItem: TMenuItem
         Caption = 'Salir'
         ImageIndex = 0
@@ -1245,6 +1285,13 @@ object ServerMainForm: TServerMainForm
     object ShowMenu: TMenuItem
       Caption = 'Ver'
       SubMenuImages = ImageList1
+      object Inventario1: TMenuItem
+        Caption = 'Inventario de productos...'
+        OnClick = Inventario1Click
+      end
+      object N17: TMenuItem
+        Caption = '-'
+      end
       object Tiempodecadamaquina: TMenuItem
         Caption = 'Tiempo de cada m'#225'quina'
         OnClick = TiempodecadamaquinaClick
@@ -1315,16 +1362,6 @@ object ServerMainForm: TServerMainForm
         OnClick = AboutMenuItemClick
       end
     end
-  end
-  object RexecServer: TIdRexecServer
-    Bindings = <
-      item
-        IP = '127.0.0.1'
-        Port = 512
-      end>
-    OnCommand = RexecServerCommand
-    Left = 280
-    Top = 136
   end
   object IdAntiFreeze1: TIdAntiFreeze
     Left = 312
@@ -3449,6 +3486,13 @@ object ServerMainForm: TServerMainForm
       ShortCut = 16464
       OnExecute = StatusReportCmdExecute
     end
+    object ProdCodEdtSetFocusCmd: TAction
+      ShortCut = 123
+      SecondaryShortCuts.Strings = (
+        'Shift+F12')
+      OnExecute = ProdCodEdtSetFocusCmdExecute
+      OnUpdate = ProdCodEdtSetFocusCmdUpdate
+    end
   end
   object ListViewPopupMenu: TPopupMenu
     Images = ImageList1
@@ -3559,7 +3603,6 @@ object ServerMainForm: TServerMainForm
     end
     object Versindelcliente1: TMenuItem
       Action = GetVersionCmd
-      ShortCut = 123
     end
     object N12: TMenuItem
       Caption = '-'
@@ -3584,6 +3627,11 @@ object ServerMainForm: TServerMainForm
     TableLevel = 7
     FieldDefs = <
       item
+        Name = 'Id'
+        DataType = ftString
+        Size = 64
+      end
+      item
         Name = 'CANTIDAD'
         DataType = ftSmallint
       end
@@ -3601,6 +3649,10 @@ object ServerMainForm: TServerMainForm
     OnCalcFields = VentasDataSetCalcFields
     Left = 214
     Top = 200
+    object VentasDataSetId: TStringField
+      FieldName = 'Id'
+      Size = 64
+    end
     object VentasDataSetCANTIDAD: TSmallintField
       FieldName = 'CANTIDAD'
     end

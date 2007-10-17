@@ -97,6 +97,8 @@ function DateTime2SQLDateTime(const Date: TDateTime): string; overload;
 function DateTime2SQLDateTime(const Date, Time: TDateTime): string; overload;
 function MyFloat2Str(const F: Double;
   DecimalSeparator: Char = '.'): string;
+procedure PostRec(const Ds: TDataSet);
+procedure EditRec(const Ds: TDataSet);
 implementation
 
 uses
@@ -105,6 +107,18 @@ uses
 {$R *.dfm}
 
 { TModulo }
+
+procedure PostRec(const Ds: TDataSet);
+begin
+  if Ds.State in [dsInsert, dsEdit] then
+    Ds.Post;
+end;
+
+procedure EditRec(const Ds: TDataSet);
+begin
+  if (Ds.State <> dsInsert) and (Ds.State <> dsEdit) then
+    Ds.Edit;
+end;
 
 const
   SSQLDateFormat = 'yyyy-mm-dd';

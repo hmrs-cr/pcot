@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.18 2007/10/09 18:07:41 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.19 2007/10/09 20:34:19 ranametal Exp $ }
 
 interface
 
@@ -47,6 +47,7 @@ type
     GlobalStatus: Integer;
     GlobalPaused: Boolean;
     FGetStatusOnStart: Boolean;
+    FTimeOutCount: Integer;
     procedure AddClientIcon;
   protected
     procedure Execute; override;
@@ -77,7 +78,7 @@ implementation
 
 uses
   Utils, ServerMain, IniFiles, ComCtrls, VisualUtils, IdGlobal,
-  IdUDPBase, IdUDPClient;
+  IdUDPBase, IdUDPClient, IdException, ExceptionHandler;
 
 
 { TAddClientThread }
@@ -86,8 +87,9 @@ constructor TAddClientThread.CreateClient(aLab: TLab;
   const HostName: string; const ClientId: Integer);
 begin
   FLab := aLab;
+  
   CreateClientObject(aLab, HostName, ClientId);
-  inherited Create(True);  
+  inherited Create(True);
 end;
 
 constructor TAddClientThread.CreateClient(aLab: TLab; const ClientId: Integer);
@@ -111,7 +113,22 @@ begin
   begin
     Synchronizer.BeginRead;
     try
-      GetStatusResult := FClient.GetStatus(GlobalStatus, GlobalPaused, False);
+      repeat
+        try
+          GetStatusResult := FClient.GetStatus(GlobalStatus, GlobalPaused, False);
+        except
+          on E: Exception do
+          begin
+            if not (E is EIdSilentException) then
+              ExceptionHandler.HandleException(Self, E, True);
+          end;
+        end;
+        if not GetStatusResult then
+        begin
+          Dec(FTimeOutCount);
+          Sleep(1000);
+        end;
+      until (GetStatusResult) or (FTimeOutCount = 0);
     finally
       Synchronizer.EndRead;
     end
@@ -170,6 +187,9 @@ begin
   FClient := TClient.Create(HostName, aLab);
   FClient.Thread := Self;
   FClient.ClientId := ClientId;
+  FTimeOutCount := ServerMainForm.Config.ReadInteger('Config',
+    'GetStatusRetryTimeOut', 10);
+  
 
   //***
   if FLab.ConfigFile.SectionExists(FClient.HostName) then
