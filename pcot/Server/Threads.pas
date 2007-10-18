@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.19 2007/10/09 20:34:19 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.21 2007/10/18 01:22:22 ranametal Exp $ }
 
 interface
 
@@ -319,7 +319,6 @@ procedure TPowerOnClientThread.Execute;
 
     lUDPClient := TIdUDPClient.Create(nil);
     try
-      lUDPClient := TIdUDPClient.Create(nil);
       lUDPClient.BroadcastEnabled := true;
       lUDPClient.Host := '255.255.255.255';
       lUDPClient.Port := 2050;

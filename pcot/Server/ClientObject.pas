@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.33 2007/10/10 01:54:59 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.34 2007/10/18 01:22:22 ranametal Exp $ }
 
 interface
 
@@ -43,7 +43,8 @@ uses
   Labs;
 
 type
-  TClientStatus = (csUnknow, csCommunicating, csDisabled, csFreeTime, csCountDown, csVacant);
+  TClientStatus = (csUnknow, csCommunicating, csDisabled, csFreeTime,
+    csCountDown, csVacant);
 
   TClientNotifyPrintParams = record
     JobId: Cardinal;
@@ -239,7 +240,7 @@ type
 
 const
   csInUse = [csFreeTime, csCountDown];
-  CommandTimeoutTimerInterval = 500;
+  CommandTimeoutTimerInterval = 1000;
 
 var
   // Lista de clientes. Cada vez que se crea un nuevo cliente este es agregado a la lista.
@@ -504,6 +505,7 @@ begin
   if Terminated then
     Exit;
   try
+    //Sleep(5000); { <-- test purposes }
     FCommandResult := InternalSendCommand(FCommand);
   except
     on E: Exception do
@@ -561,7 +563,14 @@ begin
     FreeAndNil(ClientList);
   FRexecClient.Free;
   SaveStatusFile(Self);
-  CancelCommandThread;
+
+  {if FThread <> nil then
+  begin
+    FThread.Terminate;
+    TerminateThread(FThread.Handle, 0);
+    FThread.Free;
+  end;}
+
   inherited Destroy;
 end;
 

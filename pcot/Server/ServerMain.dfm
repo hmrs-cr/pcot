@@ -24,14 +24,14 @@ object ServerMainForm: TServerMainForm
     Left = 185
     Top = 0
     Width = 5
-    Height = 618
+    Height = 610
     AutoSnap = False
     ResizeStyle = rsUpdate
     OnMoved = Splitter1Moved
   end
   object StatusBar: TStatusBar
     Left = 0
-    Top = 618
+    Top = 610
     Width = 883
     Height = 19
     Panels = <
@@ -46,7 +46,7 @@ object ServerMainForm: TServerMainForm
     Left = 0
     Top = 0
     Width = 185
-    Height = 618
+    Height = 610
     Align = alLeft
     BevelInner = bvLowered
     BevelOuter = bvNone
@@ -57,7 +57,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 1
       Width = 183
-      Height = 616
+      Height = 608
       Align = alClient
       HotTrack = True
       PopupMenu = TabControlPopupMenu
@@ -69,7 +69,7 @@ object ServerMainForm: TServerMainForm
     Left = 190
     Top = 0
     Width = 693
-    Height = 618
+    Height = 610
     Align = alClient
     BevelOuter = bvLowered
     Caption = 'Para comezar: clic en un icono de la izquierda'
@@ -111,7 +111,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 49
       Width = 691
-      Height = 568
+      Height = 560
       ActivePage = ControlTabSheet
       Align = alClient
       Font.Charset = DEFAULT_CHARSET
@@ -131,7 +131,7 @@ object ServerMainForm: TServerMainForm
         ImageIndex = 6
         object Splitter2: TSplitter
           Left = 0
-          Top = 270
+          Top = 262
           Width = 683
           Height = 3
           Cursor = crVSplit
@@ -143,7 +143,7 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 50
           Width = 683
-          Height = 220
+          Height = 212
           Align = alClient
           BevelOuter = bvLowered
           Caption = '00:55:22'
@@ -158,7 +158,7 @@ object ServerMainForm: TServerMainForm
           OnResize = TimePanelResize
           object StartTimeLbl: TLabel
             Left = 1
-            Top = 175
+            Top = 167
             Width = 681
             Height = 44
             Align = alBottom
@@ -298,7 +298,7 @@ object ServerMainForm: TServerMainForm
         end
         object Panel1: TPanel
           Left = 0
-          Top = 273
+          Top = 265
           Width = 683
           Height = 263
           Align = alBottom
@@ -509,22 +509,19 @@ object ServerMainForm: TServerMainForm
               Columns = <
                 item
                   Expanded = False
-                  FieldName = 'CANTIDAD'
-                  Title.Caption = 'Cantidad'
+                  FieldName = 'Cantidad'
                   Width = 73
                   Visible = True
                 end
                 item
                   Expanded = False
-                  FieldName = 'DESCRIPCIO'
-                  Title.Caption = 'Descripcion'
+                  FieldName = 'Descripcion'
                   Width = 232
                   Visible = True
                 end
                 item
                   Expanded = False
-                  FieldName = 'PRECIO'
-                  Title.Caption = 'Precio'
+                  FieldName = 'Precio'
                   Width = 68
                   Visible = True
                 end
@@ -822,14 +819,14 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 137
           Width = 683
-          Height = 399
+          Height = 391
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 0
           object Splitter5: TSplitter
             Left = 329
             Top = 28
-            Height = 343
+            Height = 335
             AutoSnap = False
             ResizeStyle = rsUpdate
           end
@@ -897,14 +894,14 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.815745057870000000
+              Date = 38481.681778067120000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
               Left = 444
               Top = 0
               Width = 41
-              Height = 22
+              Height = 13
               Caption = '  hasta:  '
               Layout = tlCenter
             end
@@ -913,13 +910,13 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.815745243050000000
+              Date = 38481.681778067120000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
           object Panel4: TPanel
             Left = 0
-            Top = 371
+            Top = 363
             Width = 683
             Height = 28
             Align = alBottom
@@ -988,7 +985,7 @@ object ServerMainForm: TServerMainForm
             Left = 0
             Top = 28
             Width = 329
-            Height = 343
+            Height = 335
             Align = alLeft
             DataSource = Modulo.dsFacturas
             Font.Charset = DEFAULT_CHARSET
@@ -1042,7 +1039,7 @@ object ServerMainForm: TServerMainForm
             Left = 332
             Top = 28
             Width = 351
-            Height = 343
+            Height = 335
             Align = alClient
             DataSource = Modulo.dsDetalleFactura
             Font.Charset = DEFAULT_CHARSET
@@ -3620,61 +3617,8 @@ object ServerMainForm: TServerMainForm
       end
     end
   end
-  object VentasDataSet: TDbf
-    IndexDefs = <>
-    OpenMode = omAutoCreate
-    StoreDefs = True
-    TableName = 'test.db'
-    TableLevel = 7
-    FieldDefs = <
-      item
-        Name = 'Id'
-        DataType = ftString
-        Size = 64
-      end
-      item
-        Name = 'CANTIDAD'
-        DataType = ftSmallint
-      end
-      item
-        Name = 'DESCRIPCIO'
-        DataType = ftString
-        Size = 128
-      end
-      item
-        Name = 'PRECIO'
-        DataType = ftFloat
-      end>
-    AfterPost = DataSetChangeUpdateLabels
-    BeforeDelete = VentasDataSetBeforeDelete
-    AfterDelete = DataSetChangeUpdateLabels
-    OnCalcFields = VentasDataSetCalcFields
-    Left = 214
-    Top = 200
-    object VentasDataSetId: TStringField
-      FieldName = 'Id'
-      Size = 64
-    end
-    object VentasDataSetCANTIDAD: TSmallintField
-      FieldName = 'CANTIDAD'
-    end
-    object VentasDataSetDESCRIPCIO: TStringField
-      FieldName = 'DESCRIPCIO'
-      Size = 128
-    end
-    object VentasDataSetPRECIO: TFloatField
-      FieldName = 'PRECIO'
-      currency = True
-    end
-    object VentasDataSetTotal: TFloatField
-      FieldKind = fkCalculated
-      FieldName = 'Total'
-      currency = True
-      Calculated = True
-    end
-  end
   object AdDataSourceTmp: TDataSource
-    DataSet = VentasDataSet
+    DataSet = qryVentas
     Left = 248
     Top = 200
   end
@@ -6362,6 +6306,47 @@ object ServerMainForm: TServerMainForm
       Caption = 'Salir'
       ImageIndex = 0
       OnClick = ExitMenuItemClick
+    end
+  end
+  object qryVentas: TZQuery
+    Connection = Modulo.DBConnection
+    OnCalcFields = qryVentasCalcFields
+    BeforeDelete = qryVentasBeforeDelete
+    OnNewRecord = qryVentasNewRecord
+    Params = <>
+    Left = 215
+    Top = 200
+    object qryVentasId: TIntegerField
+      FieldName = 'Id'
+    end
+    object qryVentasMaquina: TStringField
+      FieldName = 'Maquina'
+      Size = 32
+    end
+    object qryVentasCajeroId: TIntegerField
+      FieldName = 'CajeroId'
+    end
+    object qryVentasProdId: TStringField
+      FieldName = 'ProdId'
+      Size = 16
+    end
+    object qryVentasCantidad: TIntegerField
+      FieldName = 'Cantidad'
+    end
+    object qryVentasDescripcion: TStringField
+      FieldName = 'Descripcion'
+      Size = 64
+    end
+    object qryVentasPrecio: TFloatField
+      FieldName = 'Precio'
+      currency = True
+    end
+    object qryVentasTotal: TFloatField
+      FieldKind = fkCalculated
+      FieldName = 'Total'
+      ReadOnly = True
+      currency = True
+      Calculated = True
     end
   end
 end

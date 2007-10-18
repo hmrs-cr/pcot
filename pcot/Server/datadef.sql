@@ -75,5 +75,36 @@ PRIMARY KEY (Id),
 KEY ProdsByDesc (Descripcion)
 );
 
+CREATE TABLE IF NOT EXISTS VentasTmp(
+Id             INTEGER NOT NULL auto_increment,
+Maquina        VARCHAR(32) NOT NULL,
+CajeroId       INTEGER NOT NULL DEFAULT 0,
+ProdId         VARCHAR(16) NOT NULL DEFAULT '',
+Cantidad       INTEGER NOT NULL DEFAULT 1,
+Descripcion    VARCHAR(64) NOT NULL,
+Precio         FLOAT NOT NULL,
+
+PRIMARY KEY (Id),
+KEY VentasTmpByMaquina (Maquina)
+);
+
+CREATE TABLE IF NOT EXISTS ImpresionesTmp(
+Id             INTEGER NOT NULL auto_increment,
+Maquina        VARCHAR(32) NOT NULL,
+CajeroId       INTEGER NOT NULL DEFAULT 0,
+PrintId        INTEGER NOT NULL,
+Fecha          TIMESTAMP NOT NULL,
+Impresora      VARCHAR(128) NOT NULL,
+Documento      VARCHAR(128) NOT NULL,
+Copias         INTEGER NOT NULL DEFAULT 1,
+Paginas        INTEGER NOT NULL,
+Precion        FLOAT NOT NULL,
+
+PRIMARY KEY (Id),
+KEY ImpresionesTmpByMaquina (Maquina)
+);
+
+
+
 
 COMMIT;

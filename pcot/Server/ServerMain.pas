@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.81 2007/10/18 01:22:22 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.82 2007/10/18 02:57:39 ranametal Exp $ }
 
 interface
 
@@ -44,7 +44,8 @@ uses
   HMDBGrid, ActnList, HMDatePicker, Clipbrd, DB, IniFiles, IdBaseComponent,
   IdComponent, IdTCPServer, IdRemoteCMDServer,  IdRexecServer, IdContext,
   IdTCPClient, SyncObjs, IdAntiFreezeBase, IdAntiFreeze, ClientObject, Types,
-  dbf, ZAbstractRODataset, ZDataset, WinSpool, PrintMonitor, ShellAPI;
+  dbf, ZAbstractRODataset, ZDataset, WinSpool, PrintMonitor, ShellAPI,
+  ZAbstractDataset;
 
 const
   WM_ICONTRAY = WM_USER + 4;
@@ -99,11 +100,6 @@ type
     N7: TMenuItem;
     Reiniciar1: TMenuItem;
     Apagar1: TMenuItem;
-    VentasDataSet: TDbf;
-    VentasDataSetCANTIDAD: TSmallintField;
-    VentasDataSetDESCRIPCIO: TStringField;
-    VentasDataSetPRECIO: TFloatField;
-    VentasDataSetTotal: TFloatField;
     AdDataSourceTmp: TDataSource;
     omarpantalla1: TMenuItem;
     N8: TMenuItem;
@@ -284,7 +280,6 @@ type
     ProdCodeEdt: TEdit;
     ShowLookupCodFrmBtn: TButton;
     Inventario1: TMenuItem;
-    VentasDataSetId: TStringField;
     ProdCodEdtSetFocusCmd: TAction;
     N16: TMenuItem;
     Imprimirreportedeestado1: TMenuItem;
@@ -297,6 +292,15 @@ type
     Acercade1: TMenuItem;
     N19: TMenuItem;
     Restaurarventana1: TMenuItem;
+    qryVentas: TZQuery;
+    qryVentasId: TIntegerField;
+    qryVentasMaquina: TStringField;
+    qryVentasCajeroId: TIntegerField;
+    qryVentasProdId: TStringField;
+    qryVentasCantidad: TIntegerField;
+    qryVentasDescripcion: TStringField;
+    qryVentasPrecio: TFloatField;
+    qryVentasTotal: TFloatField;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -335,7 +339,6 @@ type
     procedure ListViewPopupMenuPopup(Sender: TObject);
     procedure HideTimerCmdExecute(Sender: TObject);
     procedure GetVersionCmdExecute(Sender: TObject);
-    procedure VentasDataSetCalcFields(DataSet: TDataSet);
     procedure DataSetChangeUpdateLabels(DataSet: TDataSet);
     procedure DBGridKeyDown(Sender: TObject; var Key: Word;
       Shift: TShiftState);
@@ -397,7 +400,9 @@ type
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure Cerrar1Click(Sender: TObject);
     procedure Restaurarventana1Click(Sender: TObject);
-    procedure VentasDataSetBeforeDelete(DataSet: TDataSet);
+    procedure qryVentasBeforeDelete(DataSet: TDataSet);
+    procedure qryVentasCalcFields(DataSet: TDataSet);
+    procedure qryVentasNewRecord(DataSet: TDataSet);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -496,6 +501,7 @@ const
   sPrintsTableName = 'prints.dbf';
 
 procedure OpenDataSet(DataSetObject: TDBF; const SubPath, FileName: string);
+procedure OpenVentasTmpQuery(Query: TZQuery; const Maquina: string);
 function CanNotRun: Boolean;
 implementation
 
@@ -579,6 +585,14 @@ function GetDataPath: string;
 begin
   Result := GetWorkPath + 'data' + PathDelim;
   ForceDirectories(Result);
+end;
+
+procedure OpenVentasTmpQuery(Query: TZQuery; const Maquina: string);
+begin
+  Query.Close;
+  Query.SQL.Text := 'SELECT * FROM VentasTmp ' +
+    Format('WHERE Maquina like ''%s''', [Maquina]);
+  Query.Open;
 end;
 
 procedure OpenDataSet(DataSetObject: TDBF; const SubPath, FileName: string);
@@ -955,7 +969,8 @@ begin
     if PageControl.ActivePage = InfoTabSheet then
       ;
 
-    OpenDataSet(VentasDataSet, CurrentClient.GetFullNameLab(PathDelim), sVentasTableName);
+    OpenVentasTmpQuery(qryVentas, CurrentClient.HostName);
+    //OpenDataSet(VentasDataSet, CurrentClient.GetFullNameLab(PathDelim), sVentasTableName);
     OpenDataSet(PrintsDataSet, CurrentClient.GetFullNameLab(PathDelim), sPrintsTableName);
     try
       if FileExists(CurrentNotesFileName) then
@@ -1322,28 +1337,28 @@ var
   TempSQL, DescripcionStr: string;
   ExecInsert: Boolean;
 begin
-  if VentasDataSet.RecordCount = 0 then
+  if qryVentas.RecordCount = 0 then
     Exit;
 
   ExecInsert := False;
-  VentasDataSet.DisableControls;
+  qryVentas.DisableControls;
   try
     TempSQL := 'INSERT INTO Ventas VALUES ';
-    VentasDataSet.First;
-    while not VentasDataSet.Eof do
+    qryVentas.First;
+    while not qryVentas.Eof do
     begin
-      if VentasDataSetTotal.Value > 0 then
+      if qryVentasTotal.Value > 0 then
       begin
         ExecInsert := True;
-        DescripcionStr := StringReplace(VentasDataSetDESCRIPCIO.Value, '''', '''''', [rfReplaceAll]);
+        DescripcionStr := StringReplace(qryVentasDescripcion.Value, '''', '''''', [rfReplaceAll]);
         if DescripcionStr = '' then
           DescripcionStr := 'N/E';
         TempSQL := TempSQL + Format('(NULL, ''%s'', %d, ''%s'', ''%s'', %d, ''%s'', %s),',
           [CurrentClient.HostName, FactId, Date2SQLDate(Date), Time2SQLTime(Time),
-          VentasDataSetCANTIDAD.Value, DescripcionStr,
-          MyFloat2Str(VentasDataSetPRECIO.Value)]);
+          qryVentasCantidad.Value, DescripcionStr,
+          MyFloat2Str(qryVentasPrecio.Value)]);
       end;
-      VentasDataSet.Next;
+      qryVentas.Next;
     end;
     if ExecInsert then
     begin
@@ -1355,7 +1370,7 @@ begin
       end;
     end;
   finally
-    VentasDataSet.EnableControls;
+    qryVentas.EnableControls;
   end;
 end;
 
@@ -1951,11 +1966,6 @@ begin
     InfoDlg('ClientVersion', [CurrentClient.HostName, Result]);
 end;
 
-procedure TServerMainForm.VentasDataSetCalcFields(DataSet: TDataSet);
-begin
-  VentasDataSetTotal.Value := VentasDataSetPRECIO.Value * VentasDataSetCANTIDAD.Value;
-end;
-
 procedure TServerMainForm.DataSetChangeUpdateLabels(DataSet: TDataSet);
 begin
   UpdateTotalLabelValues;
@@ -1963,7 +1973,8 @@ end;
 
 function TServerMainForm.CalcularTotalVentas: Double;
 begin
-  Result := Modulo.SumarCampo(VentasDataSetTotal);
+  { TODO : Usar SQL }
+  Result := Modulo.SumarCampo(qryVentasTotal);
 end;
 
 procedure TServerMainForm.DBGridKeyDown(Sender: TObject; var Key: Word;
@@ -1986,7 +1997,16 @@ end;
 
 procedure TServerMainForm.ClearVentasDataSet;
 begin
-  ClearDataSet(TDBf(VentasDBGrid.DataSource.DataSet));
+  with TZReadOnlyQuery.Create(Self) do
+  try
+    Connection := Modulo.DBConnection;
+    SQL.Text := Format('DELETE FROM VentasTmp WHERE Maquina LIKE ''%s''',
+      [CurrentClient.HostName]);
+    ExecSQL;
+  finally
+    Free;
+  end;
+  OpenVentasTmpQuery(qryVentas, CurrentClient.HostName);
 end;
 
 procedure TServerMainForm.ClearPrintsDataSet;
@@ -3179,7 +3199,7 @@ begin
         ReportLines.Add(Format('  %-17s %10s %10s %10s %4s %10s %10s',
           ['Máquina', 'Tiempo', 'Mnt/Tiempo', 'Ventas', 'Imps', 'Mnt/Imp', 'Total']));
         ReportLines.Add(StringOfChar('-', TableLenght));
-        VentasDataSet.DisableControls;
+        qryVentas.DisableControls;
         PrintsDataSet.DisableControls;
         try
           for C := 0 to ClientList.Count - 1 do
@@ -3193,10 +3213,11 @@ begin
               csVacant: TimeStr := '[AVAL]';
             end;
 
-            OpenDataSet(VentasDataSet, Client.GetFullNameLab(PathDelim), sVentasTableName);
+            OpenVentasTmpQuery(qryVentas, Client.HostName);
+            //OpenDataSet(VentasDataSet, Client.GetFullNameLab(PathDelim), sVentasTableName);
             OpenDataSet(PrintsDataSet, Client.GetFullNameLab(PathDelim), sPrintsTableName);
             TotalTiempo := CalculateActiveLabDefaultCobro(Client.ElapsedTime);
-            TotalVentas := Modulo.SumarCampo(VentasDataSetTotal);
+            TotalVentas := Modulo.SumarCampo(qryVentasTotal);
             TotalImpresiones := Modulo.SumarCampo(PrintsDataSetTotal);
             ReportLines.Add(Format('  %-16s: %10s %10s %10s %4d %10s %10s',
               [Client.HostName,
@@ -3211,10 +3232,11 @@ begin
         finally
           if CurrentClient <> nil then
           begin
-            OpenDataSet(VentasDataSet, CurrentClient.GetFullNameLab(PathDelim), sVentasTableName);
+            OpenVentasTmpQuery(qryVentas, CurrentClient.HostName);
+            //OpenDataSet(VentasDataSet, CurrentClient.GetFullNameLab(PathDelim), sVentasTableName);
             OpenDataSet(PrintsDataSet, CurrentClient.GetFullNameLab(PathDelim), sPrintsTableName);
           end;
-          VentasDataSet.EnableControls;
+          qryVentas.EnableControls;
           PrintsDataSet.EnableControls;
         end;
 
@@ -3304,13 +3326,14 @@ begin
   {if VentasDataSet.Locate(VentasDataSetId.FieldName, Cod, [loCaseInsensitive]) then
     EditRec(VentasDataSet)
   else}
-  VentasDataSet.Append;
-  VentasDataSetId.Value := Cod;
-  VentasDataSetCANTIDAD.Value := VentasDataSetCANTIDAD.Value + 1;
-  VentasDataSetDESCRIPCIO.Value := Descripcion;
-  VentasDataSetPRECIO.Value := Precio;
+  qryVentas.Append;
+  qryVentasProdId.Value := Cod;
+  qryVentasMaquina.Value := CurrentClient.HostName;
+  qryVentasCantidad.Value := qryVentasCantidad.Value + 1;
+  qryVentasDescripcion.Value := Descripcion;
+  qryVentasPrecio.Value := Precio;
 
-  PostRec(VentasDataSet);
+  PostRec(qryVentas);
 end;
 
 procedure TServerMainForm.ProdCodeEdtKeyDown(Sender: TObject;
@@ -3447,18 +3470,28 @@ begin
   Close;
 end;
 
-procedure TServerMainForm.VentasDataSetBeforeDelete(DataSet: TDataSet);
+procedure TServerMainForm.qryVentasBeforeDelete(DataSet: TDataSet);
 begin
-  if VentasDataSetId.Value  <> '' then
+  if qryVentasProdId.Value  <> '' then
     with TZReadOnlyQuery.Create(Self) do
     try
       Connection := Modulo.DBConnection;
       SQL.Text := Format('UPDATE Productos SET Existencia = Existencia + %d ' +
-        'WHERE Id = ''%s''', [VentasDataSetCANTIDAD.Value, VentasDataSetId.Value]);
+        'WHERE Id = ''%s''', [qryVentasCantidad.Value, qryVentasProdId.Value]);
       ExecSQL;
     finally
       Free;
     end;
+end;
+
+procedure TServerMainForm.qryVentasCalcFields(DataSet: TDataSet);
+begin
+  qryVentasTotal.Value := qryVentasPRecio.Value * qryVentasCantidad.Value;
+end;
+
+procedure TServerMainForm.qryVentasNewRecord(DataSet: TDataSet);
+begin
+  qryVentasMaquina.Value := CurrentClient.HostName;
 end;
 
 end.
