@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.79 2007/10/12 13:42:58 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.81 2007/10/18 01:22:22 ranametal Exp $ }
 
 interface
 
@@ -397,6 +397,7 @@ type
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure Cerrar1Click(Sender: TObject);
     procedure Restaurarventana1Click(Sender: TObject);
+    procedure VentasDataSetBeforeDelete(DataSet: TDataSet);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -3300,11 +3301,10 @@ begin
     Free;
   end;
 
-  if VentasDataSet.Locate(VentasDataSetId.FieldName, Cod, [loCaseInsensitive]) then
+  {if VentasDataSet.Locate(VentasDataSetId.FieldName, Cod, [loCaseInsensitive]) then
     EditRec(VentasDataSet)
-  else
-    VentasDataSet.Append;
-
+  else}
+  VentasDataSet.Append;
   VentasDataSetId.Value := Cod;
   VentasDataSetCANTIDAD.Value := VentasDataSetCANTIDAD.Value + 1;
   VentasDataSetDESCRIPCIO.Value := Descripcion;
@@ -3445,6 +3445,20 @@ begin
   FSilentExit := True;
   Msg.Result := Ord(True);
   Close;
+end;
+
+procedure TServerMainForm.VentasDataSetBeforeDelete(DataSet: TDataSet);
+begin
+  if VentasDataSetId.Value  <> '' then
+    with TZReadOnlyQuery.Create(Self) do
+    try
+      Connection := Modulo.DBConnection;
+      SQL.Text := Format('UPDATE Productos SET Existencia = Existencia + %d ' +
+        'WHERE Id = ''%s''', [VentasDataSetCANTIDAD.Value, VentasDataSetId.Value]);
+      ExecSQL;
+    finally
+      Free;
+    end;
 end;
 
 end.

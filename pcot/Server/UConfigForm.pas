@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.14 2007/10/09 20:34:19 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.15 2007/10/10 01:54:59 ranametal Exp $ }
 
 interface
 
@@ -147,6 +147,7 @@ type
     procedure SaveMACBtnClick(Sender: TObject);
     procedure MACAddrEdtKeyDown(Sender: TObject; var Key: Word;
       Shift: TShiftState);
+    procedure Button4Click(Sender: TObject);
   private
     TempClientList: TStrings;
     DefStartCounter, DefClientCount, DefClientPort: Integer;
@@ -739,6 +740,13 @@ begin
     VK_RETURN: SaveMACBtn.Click;
     VK_ESCAPE: MACListBoxClick(nil);
   end;
+end;
+
+procedure TConfigForm.Button4Click(Sender: TObject);
+begin
+  InitTiketPrinterFont;
+  if SeleccionarFuente(Printer.Canvas.Font) then
+    SaveTiketPrinterFont(Printer.Canvas.Font);
 end;
 
 end.

@@ -1,6 +1,6 @@
 unit EditGrd;
 
-{ $Id: EditGrd.pas,v 1.4 2007/07/23 20:07:47 ranametal Exp $ }
+{ $Id: EditGrd.pas,v 1.1 2007/09/29 01:47:01 ranametal Exp $ }
 
 interface
 uses
@@ -372,31 +372,6 @@ Begin
   SoloLectura.Checked := Columna.ReadOnly;
   ColVisible.Checked := Columna.Visible;
 end;
-
-function SeleccionarFuente(const Fuente: TFont): Boolean;
-begin
-  with TFontDialog.Create(nil) do
-  try
-    Font.Assign(Fuente);
-    Result := Execute;
-    if Result then Fuente.Assign(Font);
-  finally
-    Free;
-  end;
-end;
-
-Function SeleccionarColor(Var AColor: TColor): Boolean;
-Begin
-  With TColorDialog.Create(nil) do
-  Try
-    Color := AColor;
-    Result := Execute;
-    if Result then AColor := Color;
-  Finally
-    Free;
-  end;
-end;
-
 
 Procedure THMEditGrid.ControlEvent(Sender: TObject);
 Var

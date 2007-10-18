@@ -83,7 +83,7 @@ object ConfigForm: TConfigForm
       Top = 1
       Width = 391
       Height = 376
-      ActivePage = ClientsConfigTabSheet
+      ActivePage = CajaTikTabSheet
       Align = alClient
       MultiLine = True
       Style = tsButtons
@@ -599,7 +599,7 @@ object ConfigForm: TConfigForm
           Font.Style = []
           ParentFont = False
           TabOrder = 2
-          OnClick = Button1Click
+          OnClick = Button4Click
         end
         object PrintList: TComboBox
           Left = 8

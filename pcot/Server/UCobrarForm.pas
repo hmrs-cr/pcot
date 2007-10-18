@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.16 2007/10/04 19:16:09 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.17 2007/10/12 13:42:58 ranametal Exp $ }
 
 interface
 
@@ -110,6 +110,8 @@ function CalculateActiveLabDefaultCobro(const Time: Cardinal): Double;
 procedure PrintFact(const FactId: Integer);
 procedure PrintStrings(Const Strings: TStrings; Const AFont: TFont = nil;
   const ToFileName: string = '');
+procedure SaveTiketPrinterFont(Font: TFont);
+procedure InitTiketPrinterFont;
 implementation
 
 uses
@@ -145,6 +147,36 @@ Begin
     ShellExecute(0, nil, PChar(ToFileName), nil, nil, SW_NORMAL);
 end;
 
+
+procedure InitTiketPrinterFont;
+begin
+   with ServerMainForm.UIConfig, Printers.Printer.Canvas.Font do
+   begin
+     Name := ReadString('TiketeCaja', 'FontName', 'Courier New');
+     Color := ReadInteger('TiketeCaja', 'FontColor', clBlack);
+     Size := ReadInteger('TiketeCaja', 'FontSize', 10);
+     Style := [];
+     if ReadBool('TiketeCaja', 'FontBold', False) then
+       Style := Style + [fsBold];
+     if ReadBool('TiketeCaja', 'FontItalic', False) then
+       Style := Style + [fsItalic];
+     if ReadBool('TiketeCaja', 'FontUnderline', False) then
+       Style := Style + [fsUnderline];
+   end;
+end;
+
+procedure SaveTiketPrinterFont(Font: TFont);
+begin
+   with ServerMainForm.UIConfig, Font do
+   begin
+     WriteString('TiketeCaja', 'FontName', Name);
+     WriteInteger('TiketeCaja', 'FontColor', Color);
+     WriteInteger('TiketeCaja', 'FontSize', Size);
+     WriteBool('TiketeCaja', 'FontBold', fsBold in Style);
+     WriteBool('TiketeCaja', 'FontItalic', fsItalic in Style);
+     WriteBool('TiketeCaja', 'FontUnderline', fsUnderline in Style);
+   end;
+end;
 
 type
   TPrintFact = class(TOBject)
@@ -200,13 +232,6 @@ begin
 end;
 
 procedure TPrintFact.Print;
-
-  procedure InitPrinterFont;
-  begin
-    {FontDef(Printer.Canvas.Font);
-    Reg.ReadFont(STickFont, Printer.Canvas.Font);}
-    { TODO : Implementar }
-  end;
 
    function CentrarStr(Const S: String): String;
    begin
@@ -308,7 +333,7 @@ begin
   begin
     Printers.Printer.PrinterIndex := PIdx;
     Printers.Printer.Title := Application.MainForm.Caption + Format(' - %.5d', [FFactId]);
-    InitPrinterFont;
+    InitTiketPrinterFont;
     PrintStrings(FFactLines);
   end else
   begin

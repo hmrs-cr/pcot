@@ -30,7 +30,7 @@ unit VisualUtils;
  *
  *)
 
-{ $Id: VisualUtils.pas,v 1.6 2007/09/08 17:22:58 ranametal Exp $ }
+{ $Id: VisualUtils.pas,v 1.7 2007/10/09 02:35:05 ranametal Exp $ }
 
 interface
 
@@ -104,10 +104,36 @@ function IsShiftPressed: Boolean;
 function SelectDirectory(const Caption: string; var Directory: string): Boolean;
 function FileOperation(const From, _To: String; const Operation: UINT; const
   Flags: FILEOP_FLAGS = 0): Boolean;
+function SeleccionarFuente(const Fuente: TFont): Boolean;
+Function SeleccionarColor(Var AColor: TColor): Boolean;
 implementation
 uses
-  UInputQuery, Utils, Jpeg;
+  UInputQuery, Utils, Jpeg, Dialogs;
 
+
+function SeleccionarFuente(const Fuente: TFont): Boolean;
+begin
+  with TFontDialog.Create(nil) do
+  try
+    Font.Assign(Fuente);
+    Result := Execute;
+    if Result then Fuente.Assign(Font);
+  finally
+    Free;
+  end;
+end;
+
+Function SeleccionarColor(Var AColor: TColor): Boolean;
+Begin
+  With TColorDialog.Create(nil) do
+  Try
+    Color := AColor;
+    Result := Execute;
+    if Result then AColor := Color;
+  Finally
+    Free;
+  end;
+end;
 
 function FileOperation(const From, _To: String; const Operation: UINT; const
   Flags: FILEOP_FLAGS = 0): Boolean;

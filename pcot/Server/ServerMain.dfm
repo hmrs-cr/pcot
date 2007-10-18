@@ -24,14 +24,14 @@ object ServerMainForm: TServerMainForm
     Left = 185
     Top = 0
     Width = 5
-    Height = 610
+    Height = 618
     AutoSnap = False
     ResizeStyle = rsUpdate
     OnMoved = Splitter1Moved
   end
   object StatusBar: TStatusBar
     Left = 0
-    Top = 610
+    Top = 618
     Width = 883
     Height = 19
     Panels = <
@@ -46,7 +46,7 @@ object ServerMainForm: TServerMainForm
     Left = 0
     Top = 0
     Width = 185
-    Height = 610
+    Height = 618
     Align = alLeft
     BevelInner = bvLowered
     BevelOuter = bvNone
@@ -57,7 +57,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 1
       Width = 183
-      Height = 608
+      Height = 616
       Align = alClient
       HotTrack = True
       PopupMenu = TabControlPopupMenu
@@ -69,7 +69,7 @@ object ServerMainForm: TServerMainForm
     Left = 190
     Top = 0
     Width = 693
-    Height = 610
+    Height = 618
     Align = alClient
     BevelOuter = bvLowered
     Caption = 'Para comezar: clic en un icono de la izquierda'
@@ -111,7 +111,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 49
       Width = 691
-      Height = 560
+      Height = 568
       ActivePage = ControlTabSheet
       Align = alClient
       Font.Charset = DEFAULT_CHARSET
@@ -131,7 +131,7 @@ object ServerMainForm: TServerMainForm
         ImageIndex = 6
         object Splitter2: TSplitter
           Left = 0
-          Top = 262
+          Top = 270
           Width = 683
           Height = 3
           Cursor = crVSplit
@@ -143,7 +143,7 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 50
           Width = 683
-          Height = 212
+          Height = 220
           Align = alClient
           BevelOuter = bvLowered
           Caption = '00:55:22'
@@ -158,7 +158,7 @@ object ServerMainForm: TServerMainForm
           OnResize = TimePanelResize
           object StartTimeLbl: TLabel
             Left = 1
-            Top = 167
+            Top = 175
             Width = 681
             Height = 44
             Align = alBottom
@@ -298,7 +298,7 @@ object ServerMainForm: TServerMainForm
         end
         object Panel1: TPanel
           Left = 0
-          Top = 265
+          Top = 273
           Width = 683
           Height = 263
           Align = alBottom
@@ -822,14 +822,14 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 137
           Width = 683
-          Height = 391
+          Height = 399
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 0
           object Splitter5: TSplitter
             Left = 329
-            Top = 58
-            Height = 305
+            Top = 28
+            Height = 343
             AutoSnap = False
             ResizeStyle = rsUpdate
           end
@@ -837,7 +837,7 @@ object ServerMainForm: TServerMainForm
             Left = 0
             Top = 0
             Width = 683
-            Height = 58
+            Height = 28
             AutoSize = True
             BorderWidth = 1
             Caption = 'ToolBar3'
@@ -874,17 +874,16 @@ object ServerMainForm: TServerMainForm
               OnClick = FilterByHostInfoChkClick
             end
             object ToolButton1: TToolButton
-              Left = 0
+              Left = 209
               Top = 0
               Width = 8
               Caption = 'ToolButton1'
               ImageIndex = 2
-              Wrap = True
               Style = tbsSeparator
             end
             object FilterByDateInfoChk: TCheckBox
-              Left = 0
-              Top = 30
+              Left = 217
+              Top = 0
               Width = 131
               Height = 22
               Caption = 'Filtrar por fecha desde:  '
@@ -894,33 +893,33 @@ object ServerMainForm: TServerMainForm
               OnClick = FilterByDateInfoChkClick
             end
             object DatePicker1: THMDatePicker
-              Left = 131
-              Top = 30
+              Left = 348
+              Top = 0
               Width = 96
               Height = 22
-              Date = 38481.590966435190000000
+              Date = 38481.815745057870000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
-              Left = 227
-              Top = 30
+              Left = 444
+              Top = 0
               Width = 41
-              Height = 13
+              Height = 22
               Caption = '  hasta:  '
               Layout = tlCenter
             end
             object DatePicker2: THMDatePicker
-              Left = 268
-              Top = 30
+              Left = 485
+              Top = 0
               Width = 96
               Height = 22
-              Date = 38481.590966435190000000
+              Date = 38481.815745243050000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
           object Panel4: TPanel
             Left = 0
-            Top = 363
+            Top = 371
             Width = 683
             Height = 28
             Align = alBottom
@@ -987,9 +986,9 @@ object ServerMainForm: TServerMainForm
           end
           object FactdDBGrid: THMDBGrid
             Left = 0
-            Top = 58
+            Top = 28
             Width = 329
-            Height = 305
+            Height = 343
             Align = alLeft
             DataSource = Modulo.dsFacturas
             Font.Charset = DEFAULT_CHARSET
@@ -1041,9 +1040,9 @@ object ServerMainForm: TServerMainForm
           end
           object DetailFactDBGrid: THMDBGrid
             Left = 332
-            Top = 58
+            Top = 28
             Width = 351
-            Height = 305
+            Height = 343
             Align = alClient
             DataSource = Modulo.dsDetalleFactura
             Font.Charset = DEFAULT_CHARSET
@@ -3647,6 +3646,7 @@ object ServerMainForm: TServerMainForm
         DataType = ftFloat
       end>
     AfterPost = DataSetChangeUpdateLabels
+    BeforeDelete = VentasDataSetBeforeDelete
     AfterDelete = DataSetChangeUpdateLabels
     OnCalcFields = VentasDataSetCalcFields
     Left = 214
