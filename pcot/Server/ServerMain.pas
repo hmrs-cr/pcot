@@ -288,9 +288,15 @@ type
     ProdCodEdtSetFocusCmd: TAction;
     N16: TMenuItem;
     Imprimirreportedeestado1: TMenuItem;
-    PrintDialog1: TPrintDialog;
     N17: TMenuItem;
     Cerrar1: TMenuItem;
+    TrayIconMenu: TPopupMenu;
+    Salir1: TMenuItem;
+    Cerrar2: TMenuItem;
+    N18: TMenuItem;
+    Acercade1: TMenuItem;
+    N19: TMenuItem;
+    Restaurarventana1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -390,6 +396,7 @@ type
     procedure ProdCodEdtSetFocusCmdUpdate(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure Cerrar1Click(Sender: TObject);
+    procedure Restaurarventana1Click(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -398,12 +405,14 @@ type
     FOSInfoShowDialogBox: Boolean;
     FRexecServer: TIdRexecServer;
     FExitProgram: Boolean;
+    FSilentExit: Boolean;
     procedure TimerOnTimer(Sender: TObject);
     procedure UpdateClientScreenShotImage;
     procedure UpdateTotalLabelValues;
     procedure HMShowCobrarForm(var Msg: TMessage); message HM_SHOW_COBRAR_FORM;
     procedure HMShowWindow(var Msg: TMessage); message HM_SHOW_WINDOW;
     procedure HMHaltApp(var Msg: TMessage); message HM_HALT_APP;
+    procedure WMQueryEndSession(var Msg: TWMQueryEndSession); message WM_QUERYENDSESSION;
     procedure CheckIfYaCobrada(aClient: TClient = nil);
     procedure ResetDatePickerValues;
     procedure CheckIfResponde(aClient: TClient = nil);
@@ -694,6 +703,7 @@ var
   S: string;
   C: Integer;
 begin
+  Application.ShowMainForm := not FindCmdLineSwitch('smtt');
   try
     Config := TIniFile.Create(GetConfigFileName);
     UIConfig := TIniFile.Create(GetUIConfigFileName);
@@ -1249,11 +1259,13 @@ begin
   CanClose := True;
   if FExitProgram then
   begin
-    if UIConfig.ReadBool('Config', 'ExitPrompt', True) then
-      CanClose := QuestionDlg('ExitPromt') = drYes
-    else
-      FExitProgram := False;
-    if CanClose then
+    if not FSilentExit and UIConfig.ReadBool('Config', 'ExitPrompt', True) then
+    begin
+      CanClose := QuestionDlg('ExitPromt') = drYes;
+      if not CanClose then
+        FExitProgram := False;
+    end;
+    if CanClose and not FSilentExit then
       for C := 0 to ActiveLab.ListView.Items.Count - 1 do
         if TClient(ActiveLab.ListView.Items[C].Data).MustCobrar then
         begin
@@ -1629,20 +1641,27 @@ begin
   Params.WinClassName := sMainClassName;
 end;
 
-procedure TServerMainForm.HMShowWindow(var Msg: TMessage);
+procedure RestoreAndShowApplication;
 begin
   if IsIconic(Application.Handle) then
     Application.Restore
   else begin
-    Show;
+    Application.MainForm.Show;
     Application.BringToFront;
     ForceForegroundWindow(Application.Handle);
   end;
 end;
 
+procedure TServerMainForm.HMShowWindow(var Msg: TMessage);
+begin
+  RestoreAndShowApplication;
+end;
+
 procedure TServerMainForm.HMHaltApp(var Msg: TMessage);
 begin
-  Halt(6);
+  FExitProgram := True;
+  FSilentExit := True;
+  Close;
 end;
 
 function NStations(const NSt: Integer): string;
@@ -2729,6 +2748,8 @@ end;
 
 procedure TServerMainForm.PauseUnpauseClientCmdUpdate(Sender: TObject);
 begin
+  if CurrentClient = nil then
+    Exit;
    PauseUnpauseClientCmd.Enabled :=  CurrentClient.Status in csInUse;
    if CurrentClient.TimerPaused then
    begin
@@ -3382,13 +3403,17 @@ end;
 procedure TServerMainForm.WMIconTray(var Msg: TMessage);
 begin
   case Msg.lParam of
-    WM_RBUTTONDOWN:;
+    WM_RBUTTONDOWN:
+      with Mouse.CursorPos do
+        TrayIconMenu.Popup(X, Y);
+        
     WM_LBUTTONDBLCLK:
+      if Visible then
       begin
-        Show;
-        Application.BringToFront;
-        ForceForegroundWindow(Application.Handle);
-      end;
+        Application.Restore;
+        Hide;
+      end else
+        RestoreAndShowApplication;
   end;
 end;
 
@@ -3398,13 +3423,28 @@ begin
   if not FExitProgram then
   begin
     Action := caNone;
+    Application.Restore;
     Hide;
   end;
 end;
 
 procedure TServerMainForm.Cerrar1Click(Sender: TObject);
 begin
+  Application.Restore;
   Hide;
+end;
+
+procedure TServerMainForm.Restaurarventana1Click(Sender: TObject);
+begin
+  RestoreAndShowApplication;
+end;
+
+procedure TServerMainForm.WMQueryEndSession(var Msg: TWMQueryEndSession);
+begin
+  FExitProgram := True;
+  FSilentExit := True;
+  Msg.Result := Ord(True);
+  Close;
 end;
 
 end.

@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.32 2007/10/09 20:34:19 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.33 2007/10/10 01:54:59 ranametal Exp $ }
 
 interface
 
@@ -64,26 +64,28 @@ type
   private
   protected
     FException: Exception;
+    FRexecClient: TIdRexec;
     FClient: TClient;
+    FCommandResult: string;
     procedure HandleException;
     procedure ThreadTerminate; virtual;
     procedure DoTerminate; override;
+    function InternalSendCommand(const Command: string): string;
   public
+    property CommandResult: string read FCommandResult;
     property Terminated;
     property Client: TClient read FClient;
     constructor Create(CreateSuspended: Boolean);
+    destructor Destroy; override;
   end;
 
   TExecuteCommandThread = class(THMPCOTThread)
   private
-    FRexecClient: TIdRexec;
     FCommand: string;
-    FCommandResult: string;
   protected
     procedure Execute; override;
     procedure ThreadTerminate; override;
   public
-    property CommandResult: string read FCommandResult;
     property Command: string read FCommand;
     constructor Create(AClient: TClient; const Command: string);
     destructor Destroy; override;
@@ -204,6 +206,9 @@ type
     function SendMessage(const AMessage: string): string;
     function GetStatus(var Status: Integer; var Paused: Boolean;
       AutoStartTimer: Boolean = True): Boolean;
+    function GetStatusFromStr(const StatusStr: string;
+      var Status: Integer; var Paused: Boolean;
+        AutoStartTimer: Boolean = True): Boolean;
     function GetIPAddress: string;
     function GetFullName: string;
     procedure SetDesktopWallpaper(const FileName: string);
@@ -253,7 +258,7 @@ implementation
 uses
   IniFiles, Commands, IdBaseComponent, IdStreamVCL,
   Utils {$IFNDEF CONSOLE}, VisualUtils{$ENDIF}, IdException, Math, DateUtils,
-  Threads, Forms;
+  Threads, Forms, ExceptionHandler;
 
 
 { Utils }
@@ -429,6 +434,49 @@ begin
     FClient.FSilentCommandError := False;
 end;
 
+function THMPCOTThread.InternalSendCommand(const Command: string): string;
+var
+  IPAddr: string;
+begin
+  if FClient.DisableCommandsToClient then
+  begin
+    Result := cmdOk;
+    Exit;
+  end;
+
+  if FRexecClient = nil then
+    FRexecClient := TIdRexec.Create(nil);
+  try
+    FRexecClient.Username := cmdRexecServerUserName;
+    FRexecClient.Password := cmdRexecServerPassword;
+
+    IPAddr := FClient.GetIPAddress;
+    if GStack.IsIP(IPAddr) then
+      FRexecClient.Host := IPAddr
+    else
+      FRexecClient.Host := FClient.HostName;
+    FRexecClient.Port := FClient.Port;
+
+    Result := '';
+    try
+      Result := FRexecClient.Execute(Command);
+    except
+        on E: EIdSilentException do
+          { NADA }
+        else
+          Result := cmdNoResponce;
+    end;
+  finally
+    FreeAndNil(FRexecClient);
+  end;
+end;
+
+destructor THMPCOTThread.Destroy;
+begin
+  FRexecClient.Free;
+  inherited Destroy;
+end;
+
 { TExecuteCommandThread }
 
 constructor TExecuteCommandThread.Create(AClient: TClient;
@@ -444,7 +492,6 @@ destructor TExecuteCommandThread.Destroy;
 begin
   try
     Terminate;
-    FRexecClient.Free;
   except
     { NADA }
   end;
@@ -453,40 +500,11 @@ end;
 
 
 procedure TExecuteCommandThread.Execute;
-var
-  IPAddr: string;
 begin
   if Terminated then
     Exit;
-  //Sleep(5000); // For test purposes
   try
-    if FRexecClient = nil then
-    begin
-      FRexecClient := TIdRexec.Create(Application);
-      FRexecClient.Username := cmdRexecServerUserName;
-      FRexecClient.Password := cmdRexecServerPassword;
-    end;
-
-    Synchronizer.BeginRead;
-    try
-      IPAddr := FClient.GetIPAddress;
-      if GStack.IsIP(IPAddr) then
-        FRexecClient.Host := IPAddr
-      else
-        FRexecClient.Host := FClient.FHostName;
-      FRexecClient.Port := FClient.FPort;
-    finally
-      Synchronizer.EndRead;
-    end;
-
-    try
-      FCommandResult := FRexecClient.Execute(FCommand);
-    except
-        on E: EIdSilentException do
-          { NADA }
-        else
-          FCommandResult := cmdNoResponce;
-    end;
+    FCommandResult := InternalSendCommand(FCommand);
   except
     on E: Exception do
       FCommandResult := cmdError + E.Message;
@@ -746,24 +764,14 @@ begin
     SendCommand(cmdUnFreezyScreen, FUseThreadCommand);
 end;
 
-function TClient.GetStatus(var Status: Integer; var Paused: Boolean;
-  AutoStartTimer: Boolean = True): Boolean;
-(*
- *  Obtiene el estado del cliente.
- *
- *  Status = 0 cuando el cliente está disponible.
- *  Cuando el cliente esta en modo de tiempo ilimitados status es un numero
- *  positivo con la cantidad de segundos transcurridos desde el inicio,
- *  cuando el cliente esta en modo de cuenta regresiva Status es igual a
- *  la cantidad negativa de segundos restante.
- *)
+function TClient.GetStatusFromStr(const StatusStr: string;
+  var Status: Integer; var Paused: Boolean;
+  AutoStartTimer: Boolean): Boolean;
 var
-  CommandResult: string;
   S: string;
   Secs: Cardinal;
 begin
-  CommandResult := SendCommand(cmdClientGetStatus);
-  if DisableCommandsToClient and (CommandResult = cmdOk) then
+  if DisableCommandsToClient and (StatusStr = cmdOk) then
   begin
     Result := True;
     FStatus := csDisabled;
@@ -771,25 +779,25 @@ begin
     Exit;
   end;
 
-  Result := CommandResult <> cmdClientGetStatusResponseError;
+  Result := StatusStr <> cmdClientGetStatusResponseError;
   if not Result then
     Exit;
   try
-    Paused := IsCommand(CommandResult, cmdClientGetStatusResponsePausedRemainderTime) or
-      IsCommand(CommandResult, cmdClientGetStatusResponsePausedFreeTime);
-    if IsCommand(CommandResult, cmdClientGetStatusResponseVacant) then
+    Paused := IsCommand(StatusStr, cmdClientGetStatusResponsePausedRemainderTime) or
+      IsCommand(StatusStr, cmdClientGetStatusResponsePausedFreeTime);
+    if IsCommand(StatusStr, cmdClientGetStatusResponseVacant) then
     begin
-      FAllowedTimeClient := StrToInt64(GetCommandParams(cmdClientGetStatusResponseVacant, CommandResult));
+      FAllowedTimeClient := StrToInt64(GetCommandParams(cmdClientGetStatusResponseVacant, StatusStr));
       Status := 0;
       FStatus := csVacant;
     end else
-    if IsCommand(CommandResult, cmdClientGetStatusResponseRemainderTime) or
-      IsCommand(CommandResult, cmdClientGetStatusResponsePausedRemainderTime) then
+    if IsCommand(StatusStr, cmdClientGetStatusResponseRemainderTime) or
+      IsCommand(StatusStr, cmdClientGetStatusResponsePausedRemainderTime) then
     begin
       if Paused then
-        S := GetCommandParams(cmdClientGetStatusResponsePausedRemainderTime, CommandResult)
+        S := GetCommandParams(cmdClientGetStatusResponsePausedRemainderTime, StatusStr)
       else
-        S := GetCommandParams(cmdClientGetStatusResponseRemainderTime, CommandResult);
+        S := GetCommandParams(cmdClientGetStatusResponseRemainderTime, StatusStr);
       Secs := StrToInt64(ExtractStr(S, ';'));
       FAllowedTimeClient := StrToInt64(ExtractStr(S, ';'));
       if AutoStartTimer then
@@ -801,13 +809,13 @@ begin
       Status := 0 - Secs;
       FStatus := csCountDown;
     end else
-    if IsCommand(CommandResult, cmdClientGetStatusResponseFreeTime) or
-      IsCommand(CommandResult, cmdClientGetStatusResponsePausedFreeTime) then
+    if IsCommand(StatusStr, cmdClientGetStatusResponseFreeTime) or
+      IsCommand(StatusStr, cmdClientGetStatusResponsePausedFreeTime) then
     begin
       if Paused then
-        Secs := StrToInt64(GetCommandParams(cmdClientGetStatusResponsePausedFreeTime, CommandResult))
+        Secs := StrToInt64(GetCommandParams(cmdClientGetStatusResponsePausedFreeTime, StatusStr))
       else
-        Secs := StrToInt64(GetCommandParams(cmdClientGetStatusResponseFreeTime, CommandResult));
+        Secs := StrToInt64(GetCommandParams(cmdClientGetStatusResponseFreeTime, StatusStr));
       if AutoStartTimer then
       begin
         StartTimer(Secs, True, True);
@@ -822,6 +830,22 @@ begin
   except
     Result := False;
   end;
+end;
+
+function TClient.GetStatus(var Status: Integer; var Paused: Boolean;
+  AutoStartTimer: Boolean = True): Boolean;
+(*
+ *  Obtiene el estado del cliente.
+ *
+ *  Status = 0 cuando el cliente está disponible.
+ *  Cuando el cliente esta en modo de tiempo ilimitados status es un numero
+ *  positivo con la cantidad de segundos transcurridos desde el inicio,
+ *  cuando el cliente esta en modo de cuenta regresiva Status es igual a
+ *  la cantidad negativa de segundos restante.
+ *)
+begin
+  Result := GetStatusFromStr(SendCommand(cmdClientGetStatus),
+    Status, Paused, AutoStartTimer);
 end;
 
 function TClient.GetVersion: string;
@@ -1064,7 +1088,7 @@ begin
     FTime := (IdGlobal.Ticks - FStartTickCount) div 1000
   else begin
     FTime := FAllowedTime - ((IdGlobal.Ticks - FStartTickCount) div 1000);
-    if (FTime = 0) or (Integer(FTime) < 0) then
+    if (FTime = 0) or (Integer(FTime) < 0) and (FStatus = csCountDown) then
     begin
       MustCobrar := True;
       StopTimer;
@@ -1194,6 +1218,7 @@ begin
   else
     CheckResponse(SendCommand(cmdMonitorPowerOff, FUseThreadCommand));
 end;
+
 
 initialization
 finalization

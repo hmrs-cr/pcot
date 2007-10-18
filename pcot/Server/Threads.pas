@@ -43,12 +43,9 @@ type
   TAddClientThread = class(THMPCOTThread)
   private
     FLab: TLab;
-    GetStatusResult: Boolean;
-    GlobalStatus: Integer;
-    GlobalPaused: Boolean;
     FGetStatusOnStart: Boolean;
     FTimeOutCount: Integer;
-    procedure AddClientIcon;
+    procedure UpdateClientIcon;
   protected
     procedure Execute; override;
   public
@@ -77,8 +74,8 @@ var
 implementation
 
 uses
-  Utils, ServerMain, IniFiles, ComCtrls, VisualUtils, IdGlobal,
-  IdUDPBase, IdUDPClient, IdException, ExceptionHandler;
+  Utils, ServerMain, IniFiles, ComCtrls, VisualUtils, IdGlobal, IdStack,
+  IdRexec, IdUDPBase, IdUDPClient, IdException, ExceptionHandler, Commands;
 
 
 { TAddClientThread }
@@ -108,14 +105,18 @@ begin
 end;
 
 procedure TAddClientThread.Execute;
+var
+  ResponseOk: Boolean;
 begin
   if (not DebugMode) and (FGetStatusOnStart) then
   begin
     Synchronizer.BeginRead;
     try
       repeat
+        if Terminated then
+          Break;
         try
-          GetStatusResult := FClient.GetStatus(GlobalStatus, GlobalPaused, False);
+          FCommandResult := InternalSendCommand(cmdClientGetStatus);
         except
           on E: Exception do
           begin
@@ -123,57 +124,50 @@ begin
               ExceptionHandler.HandleException(Self, E, True);
           end;
         end;
-        if not GetStatusResult then
+        ResponseOk := ((FCommandResult <> '') and (FCommandResult <> cmdNoResponce));
+        if not ResponseOk then
         begin
           Dec(FTimeOutCount);
           Sleep(1000);
         end;
-      until (GetStatusResult) or (FTimeOutCount = 0);
+      until ResponseOk or (FTimeOutCount = 0);
     finally
       Synchronizer.EndRead;
     end
   end;
-  Synchronize(AddClientIcon);
+  Synchronize(UpdateClientIcon);
 end;
 
-procedure TAddClientThread.AddClientIcon;
+procedure TAddClientThread.UpdateClientIcon;
 var
   SavedStatus: Integer;
+  StatusResult: Boolean;
+  Status: Integer;
+  Paused: Boolean;
 begin
-  FClient.Data := FLab.ListView.Items.Add;
-  with TListItem(FClient.Data) do
-  begin
-    Caption := FClient.HostName;
-    ImageIndex := ClientImageIndex;
-    Data := FClient;
-  end;
+  StatusResult := FClient.GetStatusFromStr(FCommandResult, Status, Paused, False);
 
   SavedStatus := ReadStatusFile(FClient);
-  if (not GetStatusResult) or (FClient.DisableCommandsToClient) then
-    GlobalStatus := SavedStatus;
+  if (not StatusResult) or (FClient.DisableCommandsToClient) then
+    Status := SavedStatus;
 
-  if GlobalStatus < 0 then
+  if Status < 0 then
   begin
-    FClient.StartTimer(Abs(GlobalStatus), True, False);
-    if GlobalPaused then
+    FClient.StartTimer(Abs(Status), True, False);
+    if Paused then
       FClient.PauseClient(False);
   end else
-  if GlobalStatus > 0 then
+  if Status > 0 then
   begin
-    FClient.StartTimer(GlobalStatus, True, True, False);
-    FClient.UpdateStartTickCount(GlobalStatus);
-    if GlobalPaused then
+    FClient.StartTimer(Status, True, True, False);
+    FClient.UpdateStartTickCount(Status);
+    if Paused then
       FClient.PauseClient(False);
   end else
   begin
-    if SavedStatus < 0 then
-      FClient.MustCobrar := True;
+    {if SavedStatus < 0 then
+      FClient.MustCobrar := True;}
   end;
-
-{$IFDEF PCOT_USE_CLX}
-  FLab.ListView.Sort := False;
-  FLab.ListView.Sort := True;
-{$ENDIF}
 
   ServerMainForm.UpdateItemIconCaption(FClient.Data);
   ServerMainForm.UpdateIconImageIndex(FClient);
@@ -188,7 +182,7 @@ begin
   FClient.Thread := Self;
   FClient.ClientId := ClientId;
   FTimeOutCount := ServerMainForm.Config.ReadInteger('Config',
-    'GetStatusRetryTimeOut', 10);
+    'GetStatusRetryTimeOut', 3);
   
 
   //***
@@ -217,6 +211,14 @@ begin
   FClient.OnCommandThreadCanceled := ServerMainForm.ClientCommandThreadFinish;
   Fclient.OnCommandTimeout := ServerMainForm.ShowCommunicatingPanelTimerTimer;
   FGetStatusOnStart := FLab.ConfigFile.ReadBool('Clients', 'GetStatusOnStart', True);
+  
+  FClient.Data := FLab.ListView.Items.Add;
+  with TListItem(FClient.Data) do
+  begin
+    Caption := FClient.HostName;
+    ImageIndex := ClientImageIndex;
+    Data := FClient;
+  end;
 end;
 
 

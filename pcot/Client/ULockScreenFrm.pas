@@ -44,6 +44,7 @@ const
   HM_PCOT_CTRL_COMMAND = WM_USER + 4;
   HM_SHOUTDOW_WARNING = WM_USER + 6;
   HM_SEND_PRINTNOTIFY = WM_USER + 8;
+  HM_HALT_APP  = WM_USER + 10;
 
   WH_KEYBOARD_LL = 13;
   LLKHF_ALTDOWN = $20;
@@ -122,6 +123,7 @@ type
     FDebugMode: Boolean;
     FPrintersMonitor: TPrintersMonitor;
     FPrintMonitorDisabled: Boolean;
+    FExplisitClose: Boolean;
 
     procedure FormDestroy(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -130,6 +132,7 @@ type
     procedure WMQueryEndSession(var Msg: TWMQueryEndSession); message WM_QUERYENDSESSION;
     procedure HMShowWindow(var Msg: TMessage); message HM_SHOW_WINDOW;
     procedure HMSendPrintNotify(var Msg: TMessage); message HM_SEND_PRINTNOTIFY;
+    procedure HMHaltApp(var Msg: TMessage); message HM_HALT_APP;
 
     procedure AcomodateBackground;
     procedure LoadDefaultBackground;
@@ -555,6 +558,9 @@ end;
 procedure TLockScreenFrm.FormCloseQuery(Sender: TObject;
   var CanClose: Boolean);
 begin
+  if FExplisitClose then
+    Exit;
+    
   if Visible then
   begin
     if not PasswordTimer.Enabled then
@@ -1082,7 +1088,7 @@ begin
   MustLockScreen := True;
   ForceLockScreen := False;
 
-  TimeOutCount := Config.ReadInteger('Misc', 'GetStatusRetryTimeOut', 30);
+  TimeOutCount := Config.ReadInteger('Misc', 'GetStatusRetryTimeOut', 5);
   Result := '';
   repeat
     try
@@ -1543,6 +1549,12 @@ procedure TLockScreenFrm.ConfigureVNCCmdUpdate(Sender: TObject);
 begin
   ConfigureVNCCmd.Enabled := FileExists(WinVNCFileName);
   ConfigureVNCCmd.Visible := ConfigureVNCCmd.Enabled;
+end;
+
+procedure TLockScreenFrm.HMHaltApp(var Msg: TMessage);
+begin
+  FExplisitClose := True;
+  Close;
 end;
 
 end.

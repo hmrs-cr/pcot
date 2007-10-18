@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: client.nsi,v 1.11 2007/10/09 02:35:17 ranametal Exp $ }
+; { $Id: client.nsi,v 1.12 2007/10/12 13:43:09 ranametal Exp $ }
 
 !define HMPCOT_CLIENT
 !include "config.nsh"
@@ -215,7 +215,11 @@ no_admin_abort:
 find_window:
   FindWindow $R0 "${WIN_CLASS_NAME}"
   IsWindow $R0 0 start
-    MessageBox MB_OK|MB_ICONEXCLAMATION "$(PCOT_CLOSEAPP_BEFOREINSTALL)"
+    MessageBox MB_YESNO|MB_ICONEXCLAMATION "$(PCOT_CLOSEAPP_BEFOREINSTALL)" IDNO abortinst
+    SendMessage $R0 1034 0 0
+    Sleep 1000
+    Goto find_window
+abortinst:
     Abort
 start:
   !insertmacro MUI_LANGDLL_DISPLAY

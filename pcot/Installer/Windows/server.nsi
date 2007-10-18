@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.18 2007/09/14 23:53:37 ranametal Exp $ }
+; { $Id: server.nsi,v 1.19 2007/10/03 01:03:11 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -103,7 +103,7 @@ FunctionEnd
 Function ConfigPageLeave
   !insertmacro MUI_INSTALLOPTIONS_READ ${START_IP_VAR} "server-config-page.ini" "Field 3" "State"
   StrCmp ${START_IP_VAR} "" 0 +3
-    MessageBox MB_ICONSTOP|MB_OK "Debe indicar una la dirección del servidor"
+    MessageBox MB_ICONSTOP|MB_OK "Debe indicar la dirección del servidor"
     Abort
 
   !insertmacro MUI_INSTALLOPTIONS_READ ${PCOUNT_VAR} "server-config-page.ini" "Field 6" "State"
@@ -177,7 +177,11 @@ no_admin_abort:
 find_window:
   FindWindow $R0 "${WIN_CLASS_NAME}"
   IsWindow $R0 0 start
-    MessageBox MB_OK|MB_ICONEXCLAMATION "$(PCOT_CLOSEAPP_BEFOREINSTALL)"
+    MessageBox MB_YESNO|MB_ICONEXCLAMATION "$(PCOT_CLOSEAPP_BEFOREINSTALL)" IDNO abortinst
+    SendMessage $R0 1027 0 0
+    Sleep 1000
+    Goto find_window
+abortinst:
     Abort
 start:
   !insertmacro MUI_LANGDLL_DISPLAY
@@ -195,6 +199,7 @@ Section "main" SEC01
   File /nonfatal "..\..\Server\manual-pdf.pdf"
   SetShellVarContext all
   CreateShortCut "$DESKTOP\HM-PCOT.lnk" "$INSTDIR\pcots.exe"
+  CreateShortCut "$SMSTARTUP\HM-PCOT.lnk" "$INSTDIR\pcots.exe" "-smtt"
   SetShellVarContext current
   SetOverwrite off
   File /oname=pcot.ini "..\..\Server\default-config.ini"
