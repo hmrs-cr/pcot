@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.82 2007/10/18 02:57:39 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.83 2007/10/18 19:19:50 ranametal Exp $ }
 
 interface
 
@@ -44,7 +44,7 @@ uses
   HMDBGrid, ActnList, HMDatePicker, Clipbrd, DB, IniFiles, IdBaseComponent,
   IdComponent, IdTCPServer, IdRemoteCMDServer,  IdRexecServer, IdContext,
   IdTCPClient, SyncObjs, IdAntiFreezeBase, IdAntiFreeze, ClientObject, Types,
-  dbf, ZAbstractRODataset, ZDataset, WinSpool, PrintMonitor, ShellAPI,
+  ZAbstractRODataset, ZDataset, WinSpool, PrintMonitor, ShellAPI,
   ZAbstractDataset;
 
 const
@@ -153,14 +153,7 @@ type
     AdminisLabs1: TMenuItem;
     EliminarLab1: TMenuItem;
     N14: TMenuItem;
-    PrintsDataSet: TDbf;
-    PrintsDataSetID: TIntegerField;
-    PrintsDataSetDOCUMENTO: TStringField;
-    PrintsDataSetPAGINAS: TIntegerField;
-    PrintsDataSetPRECIO: TFloatField;
     dsPrintsDataSet: TDataSource;
-    PrintsDataSetTotal: TFloatField;
-    PrintsDataSetFecha: TDateTimeField;
     BasePanel: TPanel;
     ClientIdPanel: TPanel;
     Bevel1: TBevel;
@@ -229,7 +222,6 @@ type
     Label6: TLabel;
     ProcLabel: TLabel;
     Button1: TButton;
-    PrintsDataSetImpresora: TStringField;
     Panel6: TPanel;
     VentasDBGrid: THMDBGrid;
     Splitter4: TSplitter;
@@ -239,8 +231,6 @@ type
     Label2: TLabel;
     TotalPaginasLbl: TLabel;
     Label11: TLabel;
-    PrintsDataSetCopias: TSmallintField;
-    PrintsDataSetTotalPaginas: TSmallintField;
     ListViewImageList: TImageList;
     Pausar1: TMenuItem;
     PauseUnpauseClientCmd: TAction;
@@ -301,6 +291,18 @@ type
     qryVentasDescripcion: TStringField;
     qryVentasPrecio: TFloatField;
     qryVentasTotal: TFloatField;
+    qryImpresiones: TZQuery;
+    qryImpresionesMaquina: TStringField;
+    qryImpresionesCajeroId: TIntegerField;
+    qryImpresionesPrintId: TIntegerField;
+    qryImpresionesFecha: TDateTimeField;
+    qryImpresionesImpresora: TStringField;
+    qryImpresionesDocumento: TStringField;
+    qryImpresionesCopias: TIntegerField;
+    qryImpresionesPaginas: TIntegerField;
+    qryImpresionesPrecio: TFloatField;
+    qryImpresionesTotalPaginas: TIntegerField;
+    qryImpresionesTotal: TFloatField;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -372,9 +374,7 @@ type
     procedure Splitter3Paint(Sender: TObject);
     procedure NuevoLab1Click(Sender: TObject);
     procedure EliminarLab1Click(Sender: TObject);
-    procedure PrintsDataSetCalcFields(DataSet: TDataSet);
     procedure UpdateSSBtnClick(Sender: TObject);
-    procedure PrintsDataSetAfterPost(DataSet: TDataSet);
     procedure Splitter4Moved(Sender: TObject);
     procedure PauseUnpauseClientCmdUpdate(Sender: TObject);
     procedure PauseUnpauseClientCmdExecute(Sender: TObject);
@@ -403,6 +403,8 @@ type
     procedure qryVentasBeforeDelete(DataSet: TDataSet);
     procedure qryVentasCalcFields(DataSet: TDataSet);
     procedure qryVentasNewRecord(DataSet: TDataSet);
+    procedure qryImpresionesCalcFields(DataSet: TDataSet);
+    procedure qryImpresionesNewRecord(DataSet: TDataSet);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -431,6 +433,7 @@ type
     procedure ReactivateRexecServer;
     procedure RexecServerCommand(AThread: TIdContext;
       AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
+    procedure RexecServerConnect(AContext: TIdContext);
     procedure AddRemoveNotifyIcon(const Add: Boolean);
     procedure WMIconTray(var Msg: TMessage); message WM_ICONTRAY;  
   protected
@@ -468,7 +471,7 @@ type
     procedure ClientStartTimer(Sender: TObject);
     procedure ClientUpdateTimer(Sender: TObject);
     procedure ClientStopTimer(Sender: TObject);
-    procedure ClientNotifyPrint(Sender: TObject; const Params: TClientNotifyPrintParams);
+    procedure ClientNotifyPrint(Sender: TObject; const AParams: TClientNotifyPrintParams);
     procedure ClientCommandThreadStart(Sender: TObject);
     procedure ClientCommandThreadFinish(Sender: TObject);
     procedure ShowCommunicatingPanelTimerTimer(Sender: TObject);
@@ -497,11 +500,10 @@ var
   DebugMode: Boolean;
 
 const
-  sVentasTableName = 'ventas.dbf';
-  sPrintsTableName = 'prints.dbf';
+  sVentasTableName = 'VentasTmp';
+  sPrintsTableName = 'ImpresionesTmp';
 
-procedure OpenDataSet(DataSetObject: TDBF; const SubPath, FileName: string);
-procedure OpenVentasTmpQuery(Query: TZQuery; const Maquina: string);
+procedure OpenTmpQuery(Query: TZQuery; const TableName, Maquina: string);
 function CanNotRun: Boolean;
 implementation
 
@@ -587,49 +589,13 @@ begin
   ForceDirectories(Result);
 end;
 
-procedure OpenVentasTmpQuery(Query: TZQuery; const Maquina: string);
+procedure OpenTmpQuery(Query: TZQuery; const TableName, Maquina: string);
 begin
   Query.Close;
-  Query.SQL.Text := 'SELECT * FROM VentasTmp ' +
-    Format('WHERE Maquina like ''%s''', [Maquina]);
+  Query.SQL.Text := Format('SELECT * FROM %s ' +
+    'WHERE Maquina like ''%s''', [TableName, Maquina]);
   Query.Open;
 end;
-
-procedure OpenDataSet(DataSetObject: TDBF; const SubPath, FileName: string);
-begin
-  DataSetObject.Close;
-  DataSetObject.FilePath := IncludeTrailingPathDelimiter(GetDataPath + SubPath);
-  if not DirectoryExists(DataSetObject.FilePath) then
-    ForceDirectories(DataSetObject.FilePath);
-  DataSetObject.TableName := FileName;
-  if not FileExists(DataSetObject.FilePath + DataSetObject.TableName) then
-    DataSetObject.CreateTable;
-  DataSetObject.Open;
-end;
-
-function TryPackDataSet(DataSet: TDBF): Boolean;
-var
-  SaveActive, SaveExclusive: Boolean;
-begin
-  Result := True;
-  try
-    SaveActive := DataSet.Active;
-    SaveExclusive := DataSet.Exclusive;
-    try
-      DataSet.Close;
-      DataSet.Exclusive := True;
-      DataSet.Open;
-      DataSet.PackTable;
-      DataSet.Close;
-    finally
-      DataSet.Exclusive := SaveExclusive;
-      DataSet.Active := SaveActive;
-    end;
-  except
-    Result := False;
-  end;
-end;
-
 
 
 { TServerMainForm }
@@ -969,9 +935,10 @@ begin
     if PageControl.ActivePage = InfoTabSheet then
       ;
 
-    OpenVentasTmpQuery(qryVentas, CurrentClient.HostName);
+    OpenTmpQuery(qryVentas, sVentasTableName, CurrentClient.HostName);
+    OpenTmpQuery(qryImpresiones, sPrintsTableName, CurrentClient.HostName);
     //OpenDataSet(VentasDataSet, CurrentClient.GetFullNameLab(PathDelim), sVentasTableName);
-    OpenDataSet(PrintsDataSet, CurrentClient.GetFullNameLab(PathDelim), sPrintsTableName);
+    //OpenDataSet(PrintsDataSet, CurrentClient.GetFullNameLab(PathDelim), sPrintsTableName);
     try
       if FileExists(CurrentNotesFileName) then
         Memo1.Lines.LoadFromFile(CurrentNotesFileName)
@@ -1175,42 +1142,16 @@ var
   Item: TListItem;
   Client1, Client2: TClient;
 
-  procedure TransalateDataSets(const DatasetName: string);
-  var
-    C: Integer;
-    DataSet1, Dataset2: TDbf;
+  procedure TransalateDataSets(const TableName: string);
   begin
-    DataSet1 := TDbf.Create(Self);
-    DataSet2 := TDbf.Create(Self);
+    with TZReadOnlyQuery.Create(Self) do
     try
-      OpenDataSet(DataSet2, Client2.GetFullNameLab(PathDelim), DatasetName);
-      if DataSet2.RecordCount > 0 then
-      begin
-        OpenDataSet(DataSet1, Client1.GetFullNameLab(PathDelim), DatasetName);
-        DataSet1.DisableControls;
-        DataSet1.EmptyTable;
-        TryPackDataSet(DataSet1);
-        DataSet2.DisableControls;
-        DataSet2.First;
-        try
-          while not DataSet2.Eof do
-          begin
-            DataSet1.Append;
-            for C := 0 to DataSet1.Fields.Count - 1 do
-              DataSet1.Fields[C] := DataSet2.Fields[C];
-            DataSet1.Post;
-            DataSet2.Next;
-          end;
-           DataSet2.EmptyTable;
-           TryPackDataSet(DataSet2);
-        finally
-          DataSet2.EnableControls;
-          DataSet1.EnableControls;
-        end;
-      end;
+      Connection := Modulo.DBConnection;
+      SQL.Text := Format('UPDATE %s SET Maquina = ''%s'' WHERE Maquina like ''%s''',
+        [TableName, Client1.HostName, Client2.HostName]);
+      ExecSQL;
     finally
-      DataSet2.Free;
-      DataSet1.Free;
+      Free;
     end;
   end;
 
@@ -1380,29 +1321,29 @@ var
   PrintDate, PrintTime: TDateTime;
   ExecInsert: Boolean;
 begin
-  if PrintsDataSet.RecordCount = 0 then
+  if qryImpresiones.RecordCount = 0 then
     Exit;
 
   ExecInsert := False;
-  PrintsDataSet.DisableControls;
+  qryImpresiones.DisableControls;
   try
     TempSQL := 'INSERT INTO Impresiones VALUES ';
-    PrintsDataSet.First;
-    while not PrintsDataSet.Eof do
+    qryImpresiones.First;
+    while not qryImpresiones.Eof do
     begin
-      if PrintsDataSetTotalPaginas.Value > 0 then
+      if qryImpresionesTotalPaginas.Value > 0 then
       begin
         ExecInsert := True;
 
-        PrinterStr := StringReplace(PrintsDataSetImpresora.Value, '''', '''''', [rfReplaceAll]);
-        DocumentStr := StringReplace(PrintsDataSetDOCUMENTO.Value, '''', '''''', [rfReplaceAll]);
+        PrinterStr := StringReplace(qryImpresionesImpresora.Value, '''', '''''', [rfReplaceAll]);
+        DocumentStr := StringReplace(qryImpresionesDocumento.Value, '''', '''''', [rfReplaceAll]);
         if PrinterStr = '' then
           PrinterStr := 'N/E';
         if DocumentStr = '' then
           DocumentStr := 'N/E';
 
-        PrintTime := Frac(PrintsDataSetFecha.Value);
-        PrintDate := Trunc(PrintsDataSetFecha.Value);
+        PrintTime := Frac(qryImpresionesFecha.Value);
+        PrintDate := Trunc(qryImpresionesFecha.Value);
         if PrintTime = 0 then
           PrintTime := Time;
         if PrintDate = 0 then
@@ -1412,11 +1353,11 @@ begin
           [CurrentClient.HostName, FactId, Date2SQLDate(PrintDate),
             Time2SQLTime(PrintTime),
             PrinterStr, DocumentStr,
-            PrintsDataSetCopias.Value,
-            PrintsDataSetPAGINAS.Value,
-            MyFloat2Str(PrintsDataSetPRECIO.Value)]);
+            qryImpresionesCopias.Value,
+            qryImpresionesPaginas.Value,
+            MyFloat2Str(qryImpresionesPrecio.Value)]);
       end;
-      PrintsDataSet.Next;
+      qryImpresiones.Next;
     end;
     if ExecInsert then
     begin
@@ -1428,7 +1369,7 @@ begin
       end;
     end;
   finally
-    PrintsDataSet.EnableControls;
+    qryImpresiones.EnableControls;
   end;
 end;
 
@@ -1987,14 +1928,6 @@ begin
     DataSet.Post;
 end;
 
-procedure ClearDataSet(DataSet: TDBF);
-begin
-  DataSet.EmptyTable;
-  TryPackDataSet(DataSet);
-  DataSet.Close;
-  DataSet.Open;
-end;
-
 procedure TServerMainForm.ClearVentasDataSet;
 begin
   with TZReadOnlyQuery.Create(Self) do
@@ -2006,12 +1939,21 @@ begin
   finally
     Free;
   end;
-  OpenVentasTmpQuery(qryVentas, CurrentClient.HostName);
+  OpenTmpQuery(qryVentas, sVentasTableName, CurrentClient.HostName);
 end;
 
 procedure TServerMainForm.ClearPrintsDataSet;
 begin
-  ClearDataSet(TDBf(PrintsDBGrid.DataSource.DataSet));
+  with TZReadOnlyQuery.Create(Self) do
+  try
+    Connection := Modulo.DBConnection;
+    SQL.Text := Format('DELETE FROM ImpresionesTmp WHERE Maquina LIKE ''%s''',
+      [CurrentClient.HostName]);
+    ExecSQL;
+  finally
+    Free;
+  end;
+  OpenTmpQuery(qryImpresiones, sPrintsTableName, CurrentClient.HostName);
 end;
 
 function TServerMainForm.GetNotesFileName(const HostName: string): string;
@@ -2546,7 +2488,7 @@ begin
 end;
 
 procedure TServerMainForm.ClientNotifyPrint(Sender: TObject;
-  const Params: TClientNotifyPrintParams);
+  const AParams: TClientNotifyPrintParams);
 var
   Client: TClient;
   Id: Cardinal;
@@ -2562,52 +2504,39 @@ begin
     Params.DocName, Params.PagesPrinted, Params.TotalPages]),
       GetWorkPath + 'print.log');}
 
-  PrintsDataSet.DisableControls;
+  with TZQuery.Create(Self) do
   try
-    OpenDataSet(PrintsDataSet, Client.GetFullNameLab(PathDelim), sPrintsTableName);
-
-    Id := Params.JobId; 
-    Paginas := Params.PagesPrinted;
+    Connection := Modulo.DBConnection;
+    Id := AParams.JobId;
+    Paginas := AParams.PagesPrinted;
     if Paginas = 0 then
-      Paginas := Params.TotalPages;
-    Copias := Params.Copies;
+      Paginas := AParams.TotalPages;
+    Copias := AParams.Copies;
     if Copias = 0 then
-      Copias := 1;  
-
-    if PrintsDataSet.Locate('Id', Id, []) then
-    begin
-      PrintsDataSet.Edit;
-      PrintsDataSetFECHA.Value := Now;
-      PrintsDataSetImpresora.Value := Params.PrinterName;
-      PrintsDataSetDOCUMENTO.Value := Params.DocName;
-      PrintsDataSetCopias.Value := Copias;
-      PrintsDataSetPAGINAS.Value := Paginas;
-      PrintsDataSet.Post;
-    end else
-    begin
-      PrintsDataSet.Append;
-      PrintsDataSetID.Value := Id;
-      PrintsDataSetFECHA.Value := Now;
-      PrintsDataSetImpresora.Value := Params.PrinterName; 
-      PrintsDataSetDOCUMENTO.Value := Params.DocName;
-      PrintsDataSetCopias.Value := Copias;
-      PrintsDataSetPAGINAS.Value := Paginas;
-      PrintsDataSetPRECIO.Value := Config.ReadFloat('PrintPrices', Params.PrinterName, 25);
-      PrintsDataSet.Post;
-    end;
-
-    if CurrentClient <> nil then
-      OpenDataSet(PrintsDataSet, CurrentClient.GetFullNameLab(PathDelim), sPrintsTableName);
-
+      Copias := 1;
+    SQL.Text := Format('SELECT * FROM ImpresionesTmp WHERE (Maquina like ''%s'') AND ' +
+      '(PrintId = %d)', [Client.HostName, Id]);
+    Open;
+    if RecordCount > 0 then
+      Edit
+    else
+      Append;
+    FieldByName('PrintId').AsInteger := Id;
+    FieldByName('Maquina').AsString := Client.HostName;
+    FieldByName('CajeroId').AsInteger := 0;
+    FieldByName('Fecha').AsDateTime := Now;
+    FieldByName('Impresora').AsString := AParams.PrinterName;
+    FieldByName('Documento').AsString := AParams.DocName;
+    FieldByName('Copias').AsInteger := Copias;
+    FieldByName('Paginas').AsInteger := Paginas;
+    FieldByName('Precio').AsFloat := Config.ReadFloat('PrintPrices',
+      AParams.PrinterName, 25);
+    Post;
   finally
-    PrintsDataSet.EnableControls;
+    Free;
   end;
-end;
-
-procedure TServerMainForm.PrintsDataSetCalcFields(DataSet: TDataSet);
-begin
-  PrintsDataSetTotalPaginas.Value := PrintsDataSetPAGINAS.Value * PrintsDataSetCopias.Value;
-  PrintsDataSetTotal.Value :=  PrintsDataSetTotalPaginas.Value * PrintsDataSetPRECIO.Value;
+  if CurrentClient = Client then
+    OpenTmpQuery(qryImpresiones, sPrintsTableName, CurrentClient.HostName);
 end;
 
 procedure TServerMainForm.UpdateSSBtnClick(Sender: TObject);
@@ -2685,7 +2614,7 @@ begin
   TotalVentasLbl.Caption := FormatCurr(Ventas);
   TotalPrintsLbl.Caption := FormatCurr(Impresiones);
   TotalLbl.Caption := FormatCurr(Tiempo + Ventas + Impresiones);
-  TotalPaginasLbl.Caption := IntToStr(Trunc(Modulo.SumarCampo(PrintsDataSetTotalPaginas)));
+  TotalPaginasLbl.Caption := IntToStr(Trunc(Modulo.SumarCampo(qryImpresionesTotalPaginas)));
 end;
 
 function TServerMainForm.CalcularTotalImpresiones: Double;
@@ -2693,7 +2622,7 @@ begin
   if PrintMonitorDisabled then
     Result := 0
   else
-    Result := Modulo.SumarCampo(PrintsDataSetTotal);
+    Result := Modulo.SumarCampo(qryImpresionesTotal);
 end;
 
 procedure TServerMainForm.ListViewClick(Sender: TObject);
@@ -2705,13 +2634,6 @@ begin
     ClientIdPanel.Visible := False;
   end;
 end;
-
-procedure TServerMainForm.PrintsDataSetAfterPost(DataSet: TDataSet);
-begin
-
-  DataSetChangeUpdateLabels(DataSet);
-end;
-
 
 procedure TServerMainForm.Splitter4Moved(Sender: TObject);
 begin
@@ -3200,7 +3122,7 @@ begin
           ['Máquina', 'Tiempo', 'Mnt/Tiempo', 'Ventas', 'Imps', 'Mnt/Imp', 'Total']));
         ReportLines.Add(StringOfChar('-', TableLenght));
         qryVentas.DisableControls;
-        PrintsDataSet.DisableControls;
+        qryImpresiones.DisableControls;
         try
           for C := 0 to ClientList.Count - 1 do
           begin
@@ -3213,18 +3135,17 @@ begin
               csVacant: TimeStr := '[AVAL]';
             end;
 
-            OpenVentasTmpQuery(qryVentas, Client.HostName);
-            //OpenDataSet(VentasDataSet, Client.GetFullNameLab(PathDelim), sVentasTableName);
-            OpenDataSet(PrintsDataSet, Client.GetFullNameLab(PathDelim), sPrintsTableName);
+            OpenTmpQuery(qryVentas, sVentasTableName, Client.HostName);
+            OpenTmpQuery(qryImpresiones, sPrintsTableName, Client.HostName);
             TotalTiempo := CalculateActiveLabDefaultCobro(Client.ElapsedTime);
             TotalVentas := Modulo.SumarCampo(qryVentasTotal);
-            TotalImpresiones := Modulo.SumarCampo(PrintsDataSetTotal);
+            TotalImpresiones := Modulo.SumarCampo(qryImpresionesTotal);
             ReportLines.Add(Format('  %-16s: %10s %10s %10s %4d %10s %10s',
               [Client.HostName,
               TimeStr,
               FormatCurr(TotalTiempo),
               FormatCurr(TotalVentas),
-              Trunc(Modulo.SumarCampo(PrintsDataSetTotalPaginas)),
+              Trunc(Modulo.SumarCampo(qryImpresionesTotalPaginas)),
               FormatCurr(TotalImpresiones),
               FormatCurr(TotalTiempo + TotalVentas + TotalImpresiones)]));
           end;
@@ -3232,12 +3153,11 @@ begin
         finally
           if CurrentClient <> nil then
           begin
-            OpenVentasTmpQuery(qryVentas, CurrentClient.HostName);
-            //OpenDataSet(VentasDataSet, CurrentClient.GetFullNameLab(PathDelim), sVentasTableName);
-            OpenDataSet(PrintsDataSet, CurrentClient.GetFullNameLab(PathDelim), sPrintsTableName);
+            OpenTmpQuery(qryVentas, sVentasTableName, CurrentClient.HostName);
+            OpenTmpQuery(qryImpresiones, sVentasTableName, CurrentClient.HostName);
           end;
           qryVentas.EnableControls;
-          PrintsDataSet.EnableControls;
+          qryImpresiones.EnableControls;
         end;
 
         SaveFileName := '';
@@ -3387,6 +3307,7 @@ begin
   end;
   
   FRexecServer.OnCommand := RexecServerCommand;
+  FRexecServer.OnConnect := RexecServerConnect;
   FRexecServer.Active := True;
 end;
 
@@ -3492,7 +3413,29 @@ end;
 procedure TServerMainForm.qryVentasNewRecord(DataSet: TDataSet);
 begin
   qryVentasMaquina.Value := CurrentClient.HostName;
+  qryVentasCantidad.Value := 0;
+  qryVentasPrecio.Value := 0;
+  qryVentasDescripcion.Value := '';
+
 end;
 
+procedure TServerMainForm.qryImpresionesCalcFields(DataSet: TDataSet);
+begin
+  qryImpresionesTotalPaginas.Value := qryImpresionesPaginas.Value * qryImpresionesCopias.Value;
+  qryImpresionesTotal.Value :=  qryImpresionesTotalPaginas.Value * qryImpresionesPrecio.Value;
+end;
+
+procedure TServerMainForm.qryImpresionesNewRecord(DataSet: TDataSet);
+begin
+  qryImpresionesFecha.Value := Now;
+  qryImpresionesMaquina.Value := CurrentClient.HostName;
+end;
+
+procedure TServerMainForm.RexecServerConnect(AContext: TIdContext);
+begin
+  AContext.Connection.IOHandler.MaxLineLength := 0;
+end;
+
+initialization
 end.
 

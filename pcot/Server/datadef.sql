@@ -92,13 +92,13 @@ CREATE TABLE IF NOT EXISTS ImpresionesTmp(
 Id             INTEGER NOT NULL auto_increment,
 Maquina        VARCHAR(32) NOT NULL,
 CajeroId       INTEGER NOT NULL DEFAULT 0,
-PrintId        INTEGER NOT NULL,
+PrintId        INTEGER NOT NULL DEFAULT 0,
 Fecha          TIMESTAMP NOT NULL,
-Impresora      VARCHAR(128) NOT NULL,
-Documento      VARCHAR(128) NOT NULL,
+Impresora      VARCHAR(128) NOT NULL DEFAULT '',
+Documento      VARCHAR(128) NOT NULL DEFAULT '',
 Copias         INTEGER NOT NULL DEFAULT 1,
-Paginas        INTEGER NOT NULL,
-Precion        FLOAT NOT NULL,
+Paginas        INTEGER NOT NULL DEFAULT 0,
+Precio        FLOAT NOT NULL DEFAULT 0,
 
 PRIMARY KEY (Id),
 KEY ImpresionesTmpByMaquina (Maquina)

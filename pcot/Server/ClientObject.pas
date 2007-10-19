@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.34 2007/10/18 01:22:22 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.35 2007/10/18 19:19:50 ranametal Exp $ }
 
 interface
 
@@ -259,7 +259,7 @@ implementation
 uses
   IniFiles, Commands, IdBaseComponent, IdStreamVCL,
   Utils {$IFNDEF CONSOLE}, VisualUtils{$ENDIF}, IdException, Math, DateUtils,
-  Threads, Forms, ExceptionHandler;
+  Threads, Forms, ExceptionHandler, ServerUtils;
 
 
 { Utils }
@@ -963,7 +963,8 @@ end;
 
 procedure TClient.SetDesktopWallpaper(const FileName: string);
 begin
-  CheckResponse(SendCommand(cmdSetWallDesktopWallpaper + FileName, FUseThreadCommand));
+  CheckResponse(SendCommand(cmdSetWallDesktopWallpaper +
+    GetFileContends64(FileName), FUseThreadCommand));
 end;
 
 procedure TClient.SetBackGrount(const FileName: string);
@@ -971,7 +972,8 @@ procedure TClient.SetBackGrount(const FileName: string);
  * Cambia la imagen de fondo de la pantalla bloqueadora del cliente.
  *)
 begin
-  CheckResponse(SendCommand(cmdChangeClientBackGround + FileName, FUseThreadCommand));
+  CheckResponse(SendCommand(cmdChangeClientBackGround +
+    GetFileContends64(FileName), FUseThreadCommand));
 end;
 
 procedure TClient.SetWithoutResponse;

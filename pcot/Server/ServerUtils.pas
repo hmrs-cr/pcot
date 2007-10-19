@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.8 2007/09/28 19:38:03 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.9 2007/10/01 22:50:03 ranametal Exp $ }
 
 interface
 
@@ -41,12 +41,33 @@ uses
 function GetScreenShotFileName(const HostName: string): string;
 procedure RexecServerProcessCommand(RexecServer: TIdRexecServer; AThread: TIdContext;
   AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
+function GetFileContends64(const FileName: string): string;
 implementation
 uses
   IdcoderMIME, IdStreamVCL, Utils, ClientObject, Commands;
 
 var
   CS: TCriticalSection;
+
+function GetFileContends64(const FileName: string): string;
+var
+  Stream: TFileStream;
+  IdStream: TIdStreamVCL;
+begin
+  with TIdEncoderMIME.Create(nil) do
+  try
+    Stream := TFileStream.Create(FileName, fmOpenRead);
+    IdStream := TIdStreamVCL.Create(Stream);
+    try
+      Result := Encode(IdStream);
+    finally
+      IdStream.Free;
+      Stream.Free;
+    end;
+  finally
+    Free;
+  end;
+end;
 
 function GetScreenShotFileName(const HostName: string): string;
 const
@@ -81,26 +102,6 @@ procedure RexecServerProcessCommand(RexecServer: TIdRexecServer; AThread: TIdCon
   function GetCommandParams(const Command: string): string;
   begin
     Result := Utils.GetCommandParams(Command, ACommand);
-  end;
-
-  function GetFileContends64(const FileName: string): string;
-  var
-    Stream: TFileStream;
-    IdStream: TIdStreamVCL;
-  begin
-    with TIdEncoderMIME.Create(nil) do
-    try
-      Stream := TFileStream.Create(FileName, fmOpenRead);
-      IdStream := TIdStreamVCL.Create(Stream);
-      try
-        Result := Encode(IdStream);
-      finally
-        IdStream.Free;
-        Stream.Free;
-      end;
-    finally
-      Free;
-    end;
   end;
 
 var

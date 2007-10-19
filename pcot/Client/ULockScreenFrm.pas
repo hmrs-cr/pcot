@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.21 2007/10/12 13:42:57 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.23 2007/10/18 01:22:22 ranametal Exp $ }
 interface
 
 uses
@@ -147,6 +147,7 @@ type
 
     procedure RexecServerCommand(AThread: TIdContext;
       AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
+    procedure RexecServerConnect(Athread: TIdContext);
 
     procedure ResetOldCursorPos;
     function IsOldCursorPosValid: Boolean;
@@ -194,7 +195,8 @@ type
 
     // Envia al servidor el comando especificado y retorna la respuesta del
     // servidor  
-    function ExecRexecCommand(const Command: string): string;
+    function ExecRexecCommand(const Command: string;
+      const Host: string = ''; const Port: Integer = 0): string;
 
     procedure CheckAdminPassword;
 
@@ -826,6 +828,7 @@ begin
                      SetForegroundWindow(TimerFrm.Handle);
                    end else begin
                      TimerFrm.StartTimer(0);
+                     { TODO: Enviar esto a todos los servidores configurados }
                      try ExecRexecCommand(cmdClientStartTimerManual + GStack.HostName) except end;
                    end;
                  end;
@@ -928,9 +931,7 @@ begin
       begin
         Stream := TMemoryStream.Create;
         try
-          S := ExecRexecCommand(cmdGetFileContends + CommandStr);
-          DecodeBase64Data(S, Stream);
-          S := ''; // <-- Libera memoria
+          DecodeBase64Data(CommandStr, Stream);
           Stream.Position := 0;
           if StreamIsPNGImage(Stream) then
           begin
@@ -964,9 +965,7 @@ begin
       begin
         Stream := TMemoryStream.Create;
         try
-          S := ExecRexecCommand(cmdGetFileContends + CommandStr);
-          DecodeBase64Data(S, Stream);
-          S := ''; // <-- Libera memoria
+          DecodeBase64Data(CommandStr, Stream);
           Stream.Position := 0;
           SetStreamAsDesktopWallPaper(Stream);
         finally
@@ -991,13 +990,20 @@ begin
   end;
 end;
 
-function TLockScreenFrm.ExecRexecCommand(const Command: string): string;
+function TLockScreenFrm.ExecRexecCommand(const Command: string;
+  const Host: string = ''; const Port: Integer = 0): string;
 begin
   if FRexec = nil then
   begin
     FRexec := TIdRexec.Create(Self);
-    FRexec.Host := FConfig.ReadString('Server', 'Host', '192.168.0.1');
-    FRexec.Port := FConfig.ReadInteger('Server', 'Port', 5121);
+    if Host = '' then
+      FRexec.Host := FConfig.ReadString('Server', 'Host', '192.168.0.1')
+    else
+      FRexec.Host := Host;
+    if Port = 0 then
+      FRexec.Port := FConfig.ReadInteger('Server', 'Port', 5121)
+    else
+      FRexec.Port := Port;
     FRexec.Username := cmdRexecClientUserName;
     FRexec.Password := cmdRexecClientPassword;
   end;
@@ -1230,8 +1236,8 @@ begin
   end else
   if IsCommand(cmdChangeClientBackGround) then
   begin
-    Params := GetCommandParams(cmdChangeClientBackGround);
-    ExecCtrlCommand(hmcChangeClientBackGround, 0, Params);
+    ExecCtrlCommand(hmcChangeClientBackGround, 0,
+      GetCommandParams(cmdChangeClientBackGround));
     Result := cmdChangeClientBackGroundResponse;
   end else
   if IsCommand(cmdContinueCountDown) then
@@ -1273,8 +1279,8 @@ begin
   end else
   if IsCommand(cmdSetWallDesktopWallpaper) then
   begin
-    Params := GetCommandParams(cmdSetWallDesktopWallpaper);
-    ExecCtrlCommand(hmcSetWallDesktopWallpaper, 0, Params);
+    ExecCtrlCommand(hmcSetWallDesktopWallpaper, 0,
+      GetCommandParams(cmdSetWallDesktopWallpaper));
     Result := cmdOk;
   end else
   if IsCommand(cmdPauseClient) or IsCommand(cmdPauseclientLockScreen) then
@@ -1320,6 +1326,7 @@ begin
   end;
   
   FRexecServer.OnCommand := RexecServerCommand;
+  FRexecServer.OnConnect := RexecServerConnect;
   FRexecServer.Active := True;
 end;
 
@@ -1555,6 +1562,11 @@ procedure TLockScreenFrm.HMHaltApp(var Msg: TMessage);
 begin
   FExplisitClose := True;
   Close;
+end;
+
+procedure TLockScreenFrm.RexecServerConnect(Athread: TIdContext);
+begin
+  Athread.Connection.IOHandler.MaxLineLength := 0;
 end;
 
 end.

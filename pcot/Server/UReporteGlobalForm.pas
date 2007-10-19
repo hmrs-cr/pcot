@@ -28,7 +28,7 @@ unit UReporteGlobalForm;
  *
  *)
 
-{ $Id: UReporteGlobalForm.pas,v 1.4 2007/06/18 23:23:28 ranametal Exp $ }
+{ $Id: UReporteGlobalForm.pas,v 1.5 2007/09/06 02:26:42 ranametal Exp $ }
 
 interface
 
@@ -44,7 +44,7 @@ uses
   QStdCtrls, QComCtrls, QNewGroupBox, QGrids, QDBGrids, QExtCtrls,
   QHMDatePicker,
 {$ENDIF}
-  DB, Types, dbf, ZAbstractRODataset, ZDataset;
+  DB, Types, ZAbstractRODataset, ZDataset;
 
 type
   TReporteGlobalForm = class(TForm)

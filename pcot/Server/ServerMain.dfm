@@ -24,14 +24,14 @@ object ServerMainForm: TServerMainForm
     Left = 185
     Top = 0
     Width = 5
-    Height = 610
+    Height = 618
     AutoSnap = False
     ResizeStyle = rsUpdate
     OnMoved = Splitter1Moved
   end
   object StatusBar: TStatusBar
     Left = 0
-    Top = 610
+    Top = 618
     Width = 883
     Height = 19
     Panels = <
@@ -46,7 +46,7 @@ object ServerMainForm: TServerMainForm
     Left = 0
     Top = 0
     Width = 185
-    Height = 610
+    Height = 618
     Align = alLeft
     BevelInner = bvLowered
     BevelOuter = bvNone
@@ -57,7 +57,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 1
       Width = 183
-      Height = 608
+      Height = 616
       Align = alClient
       HotTrack = True
       PopupMenu = TabControlPopupMenu
@@ -69,7 +69,7 @@ object ServerMainForm: TServerMainForm
     Left = 190
     Top = 0
     Width = 693
-    Height = 610
+    Height = 618
     Align = alClient
     BevelOuter = bvLowered
     Caption = 'Para comezar: clic en un icono de la izquierda'
@@ -111,7 +111,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 49
       Width = 691
-      Height = 560
+      Height = 568
       ActivePage = ControlTabSheet
       Align = alClient
       Font.Charset = DEFAULT_CHARSET
@@ -131,7 +131,7 @@ object ServerMainForm: TServerMainForm
         ImageIndex = 6
         object Splitter2: TSplitter
           Left = 0
-          Top = 262
+          Top = 270
           Width = 683
           Height = 3
           Cursor = crVSplit
@@ -143,7 +143,7 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 50
           Width = 683
-          Height = 212
+          Height = 220
           Align = alClient
           BevelOuter = bvLowered
           Caption = '00:55:22'
@@ -158,7 +158,7 @@ object ServerMainForm: TServerMainForm
           OnResize = TimePanelResize
           object StartTimeLbl: TLabel
             Left = 1
-            Top = 167
+            Top = 175
             Width = 681
             Height = 44
             Align = alBottom
@@ -298,7 +298,7 @@ object ServerMainForm: TServerMainForm
         end
         object Panel1: TPanel
           Left = 0
-          Top = 265
+          Top = 273
           Width = 683
           Height = 263
           Align = alBottom
@@ -586,9 +586,8 @@ object ServerMainForm: TServerMainForm
                   end
                   item
                     Expanded = False
-                    FieldName = 'DOCUMENTO'
+                    FieldName = 'Documento'
                     ReadOnly = True
-                    Title.Caption = 'Documento'
                     Width = 146
                     Visible = True
                   end
@@ -600,7 +599,7 @@ object ServerMainForm: TServerMainForm
                   end
                   item
                     Expanded = False
-                    FieldName = 'PAGINAS'
+                    FieldName = 'Paginas'
                     ReadOnly = True
                     Title.Caption = 'P'#225'ginas'
                     Width = 45
@@ -614,7 +613,7 @@ object ServerMainForm: TServerMainForm
                   end
                   item
                     Expanded = False
-                    FieldName = 'PRECIO'
+                    FieldName = 'Precio'
                     Title.Caption = 'Precio/p'#225'gina'
                     Width = 73
                     Visible = True
@@ -819,14 +818,14 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 137
           Width = 683
-          Height = 391
+          Height = 399
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 0
           object Splitter5: TSplitter
             Left = 329
             Top = 28
-            Height = 335
+            Height = 343
             AutoSnap = False
             ResizeStyle = rsUpdate
           end
@@ -894,7 +893,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.681778067120000000
+              Date = 38481.800390787040000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -910,13 +909,13 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.681778067120000000
+              Date = 38481.800390972220000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
           object Panel4: TPanel
             Left = 0
-            Top = 363
+            Top = 371
             Width = 683
             Height = 28
             Align = alBottom
@@ -985,7 +984,7 @@ object ServerMainForm: TServerMainForm
             Left = 0
             Top = 28
             Width = 329
-            Height = 335
+            Height = 343
             Align = alLeft
             DataSource = Modulo.dsFacturas
             Font.Charset = DEFAULT_CHARSET
@@ -1039,7 +1038,7 @@ object ServerMainForm: TServerMainForm
             Left = 332
             Top = 28
             Width = 351
-            Height = 335
+            Height = 343
             Align = alClient
             DataSource = Modulo.dsDetalleFactura
             Font.Charset = DEFAULT_CHARSET
@@ -3683,87 +3682,8 @@ object ServerMainForm: TServerMainForm
       OnClick = Eliminar1Click
     end
   end
-  object PrintsDataSet: TDbf
-    IndexDefs = <>
-    OpenMode = omAutoCreate
-    StoreDefs = True
-    TableName = 'test.db'
-    TableLevel = 7
-    FieldDefs = <
-      item
-        Name = 'ID'
-        DataType = ftInteger
-      end
-      item
-        Name = 'FECHA'
-        DataType = ftDateTime
-      end
-      item
-        Name = 'Impresora'
-        DataType = ftString
-        Size = 128
-      end
-      item
-        Name = 'DOCUMENTO'
-        DataType = ftString
-        Size = 128
-      end
-      item
-        Name = 'Copias'
-        DataType = ftSmallint
-      end
-      item
-        Name = 'PAGINAS'
-        DataType = ftInteger
-      end
-      item
-        Name = 'PRECIO'
-        DataType = ftFloat
-        Precision = 8
-      end>
-    AfterPost = DataSetChangeUpdateLabels
-    AfterDelete = DataSetChangeUpdateLabels
-    OnCalcFields = PrintsDataSetCalcFields
-    Left = 280
-    Top = 200
-    object PrintsDataSetID: TIntegerField
-      FieldName = 'ID'
-    end
-    object PrintsDataSetFecha: TDateTimeField
-      FieldName = 'Fecha'
-    end
-    object PrintsDataSetImpresora: TStringField
-      FieldName = 'Impresora'
-      Size = 128
-    end
-    object PrintsDataSetDOCUMENTO: TStringField
-      FieldName = 'DOCUMENTO'
-      Size = 128
-    end
-    object PrintsDataSetCopias: TSmallintField
-      FieldName = 'Copias'
-    end
-    object PrintsDataSetPAGINAS: TIntegerField
-      FieldName = 'PAGINAS'
-    end
-    object PrintsDataSetTotalPaginas: TSmallintField
-      FieldKind = fkCalculated
-      FieldName = 'TotalPaginas'
-      Calculated = True
-    end
-    object PrintsDataSetPRECIO: TFloatField
-      FieldName = 'PRECIO'
-      currency = True
-    end
-    object PrintsDataSetTotal: TFloatField
-      FieldKind = fkCalculated
-      FieldName = 'Total'
-      currency = True
-      Calculated = True
-    end
-  end
   object dsPrintsDataSet: TDataSource
-    DataSet = PrintsDataSet
+    DataSet = qryImpresiones
     Left = 312
     Top = 200
   end
@@ -6311,7 +6231,9 @@ object ServerMainForm: TServerMainForm
   object qryVentas: TZQuery
     Connection = Modulo.DBConnection
     OnCalcFields = qryVentasCalcFields
+    AfterPost = DataSetChangeUpdateLabels
     BeforeDelete = qryVentasBeforeDelete
+    AfterDelete = DataSetChangeUpdateLabels
     OnNewRecord = qryVentasNewRecord
     Params = <>
     Left = 215
@@ -6346,6 +6268,56 @@ object ServerMainForm: TServerMainForm
       FieldName = 'Total'
       ReadOnly = True
       currency = True
+      Calculated = True
+    end
+  end
+  object qryImpresiones: TZQuery
+    Connection = Modulo.DBConnection
+    OnCalcFields = qryImpresionesCalcFields
+    AfterPost = DataSetChangeUpdateLabels
+    AfterDelete = DataSetChangeUpdateLabels
+    OnNewRecord = qryImpresionesNewRecord
+    Params = <>
+    Left = 280
+    Top = 200
+    object qryImpresionesMaquina: TStringField
+      FieldName = 'Maquina'
+      Size = 32
+    end
+    object qryImpresionesCajeroId: TIntegerField
+      FieldName = 'CajeroId'
+    end
+    object qryImpresionesPrintId: TIntegerField
+      FieldName = 'PrintId'
+    end
+    object qryImpresionesFecha: TDateTimeField
+      FieldName = 'Fecha'
+    end
+    object qryImpresionesImpresora: TStringField
+      FieldName = 'Impresora'
+      Size = 128
+    end
+    object qryImpresionesDocumento: TStringField
+      FieldName = 'Documento'
+      Size = 128
+    end
+    object qryImpresionesCopias: TIntegerField
+      FieldName = 'Copias'
+    end
+    object qryImpresionesPaginas: TIntegerField
+      FieldName = 'Paginas'
+    end
+    object qryImpresionesPrecio: TFloatField
+      FieldName = 'Precio'
+    end
+    object qryImpresionesTotalPaginas: TIntegerField
+      FieldKind = fkCalculated
+      FieldName = 'TotalPaginas'
+      Calculated = True
+    end
+    object qryImpresionesTotal: TFloatField
+      FieldKind = fkCalculated
+      FieldName = 'Total'
       Calculated = True
     end
   end
