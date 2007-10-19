@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.35 2007/10/18 19:19:50 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.36 2007/10/19 01:32:46 ranametal Exp $ }
 
 interface
 
@@ -236,6 +236,11 @@ type
     function GetMACAddress(Update: Boolean = False): string;
     procedure UpdateMACAddress(const MACAddr: string);
     procedure PowerOnOffScreen(PowerOn: Boolean);
+    procedure SetVNCOption(const OptionName: string; OptionValue: Integer);
+    procedure DeleteVNCOption(const OptionName: string);
+    procedure SetVNCOptions(OptionNames: string;
+      OptionValues: array of Integer);
+    procedure SendFile(const FileName: string);
   end;
 
 const
@@ -1230,6 +1235,46 @@ begin
     CheckResponse(SendCommand(cmdMonitorPowerOff, FUseThreadCommand));
 end;
 
+
+procedure TClient.SetVNCOption(const OptionName: string;
+  OptionValue: Integer);
+begin
+  CheckResponse(SendCommand(cmdSetVNCOption + OptionName +
+    Format(':%d', [OptionValue]), FUseThreadCommand))
+end;
+
+procedure TClient.DeleteVNCOption(const OptionName: string);
+begin
+  SetVNCOption(OptionName, -1);
+end;
+
+procedure TClient.SetVNCOptions(OptionNames: string;
+  OptionValues: array of Integer);
+var
+  S: string;
+  I, Val: Integer;
+begin
+  S := '';
+  I := 0;
+  repeat
+    S := S + ExtractStr(OptionNames, ',');
+    if I < Length(OptionValues) then
+      Val := OptionValues[I]
+    else
+      Val := -1;
+    S := S + Format(':%d;', [Val]);
+    Inc(I);
+  until (OptionNames = '');
+  SetLength(S, Length(S) - 1);
+
+  CheckResponse(SendCommand(cmdSetVNCOption + S, FUseThreadCommand))
+end;
+
+procedure TClient.SendFile(const FileName: string);
+begin
+  CheckResponse(SendCommand(cmdSendFile + ExtractFileName(FileName) + ':' +
+    GetFileContends64(FileName), FUseThreadCommand));
+end;
 
 initialization
 finalization

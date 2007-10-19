@@ -398,7 +398,8 @@ begin
   end;
   GetCpuInfo(CPUInfo);
   Result := Result + CPUInfo.VendorIDString + ' ' + CPUInfo.CpuName + 
-    ' - ' + IntToStr(CPUInfo.FrequencyInfo.NormFreq) + 'MHz'#13;
+    ' - ' + IntToStr(CPUInfo.FrequencyInfo.NormFreq) + 'MHz'#13 +
+    Utils.sVersion + #13;
 end;
 
 

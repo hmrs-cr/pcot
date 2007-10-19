@@ -45,6 +45,8 @@ type
     Label3: TLabel;
     Button1: TButton;
     Button2: TButton;
+    LocalInputsDisabledChk: TCheckBox;
+    Label4: TLabel;
   private
   public
     { Public declarations }
@@ -54,15 +56,19 @@ type
     FullScreen: Boolean;
     ViewOnly: Boolean;
     PowerOfMonitor: Boolean;
+    LocalInputsDisabled: Boolean;
   end;
 
 const
   DefaultVNCOptions: TPCOTVNCOptions =
-    (FullScreen: False; ViewOnly: True; PowerOfMonitor: False);
+    (FullScreen: False; ViewOnly: True; PowerOfMonitor: False;
+     LocalInputsDisabled: False);
 
 var
   RemoteDesktopFrm: TRemoteDesktopFrm;
 
+procedure SaveVNCOptions(const Name: string; const Options: TPCOTVNCOptions);
+procedure ReadVNCOptions(const Name: string; var Options: TPCOTVNCOptions);
 function FindVNCViewerWindow(Client: TClient): HWND;
 function GetVNCOptionsDialog(const ACaption: string;
   var Options: TPCOTVNCOptions): Boolean;
@@ -75,6 +81,29 @@ uses
 
 const
   sVNCViewerClass = 'VNCviewer';
+  sVNCOpt = 'VNCOpt:';
+
+procedure SaveVNCOptions(const Name: string; const Options: TPCOTVNCOptions);
+begin
+  with ServerMainForm.UIConfig do
+  begin
+    WriteBool(sVNCOpt + Name, 'FullScreen', Options.FullScreen);
+    WriteBool(sVNCOpt + Name, 'ViewOnly', Options.ViewOnly);
+    WriteBool(sVNCOpt + Name, 'PowerOfMonitor', Options.PowerOfMonitor);
+    WriteBool(sVNCOpt + Name, 'LocalInputsDisabled', Options.LocalInputsDisabled);
+  end;
+end;
+
+procedure ReadVNCOptions(const Name: string; var Options: TPCOTVNCOptions);
+begin
+  with ServerMainForm.UIConfig do
+  begin
+    Options.FullScreen := ReadBool(sVNCOpt + Name, 'FullScreen', Options.FullScreen);
+    Options.ViewOnly := ReadBool(sVNCOpt + Name, 'ViewOnly', Options.ViewOnly);
+    Options.PowerOfMonitor := ReadBool(sVNCOpt + Name, 'PowerOfMonitor', Options.PowerOfMonitor);
+    Options.LocalInputsDisabled := ReadBool(sVNCOpt + Name, 'LocalInputsDisabled', Options.LocalInputsDisabled);
+  end;
+end;
 
 function GetVNCOptionsDialog(const ACaption: string;
   var Options: TPCOTVNCOptions): Boolean;
@@ -85,12 +114,14 @@ begin
     FullScreenChk.Checked := Options.FullScreen;
     ViewOnluChk.Checked := Options.ViewOnly;
     PowerOfMonitorChk.Checked := Options.PowerOfMonitor;
+    LocalInputsDisabledChk.Checked := Options.LocalInputsDisabled;
     Result := ShowModal = mrOk;
     if Result then
     begin
       Options.FullScreen := FullScreenChk.Checked;
       Options.ViewOnly := ViewOnluChk.Checked;
       Options.PowerOfMonitor := PowerOfMonitorChk.Checked;
+      Options.LocalInputsDisabled := LocalInputsDisabledChk.Checked;
     end;
   finally
     Free;
@@ -134,10 +165,14 @@ const
   'noremotecursor=0' + sLineBreak +
   'compresslevel=-1' + sLineBreak +
   'quality=6';
+
+  VNCOptionNames = 'BlankScreen,LocalInputsDisabled';
+
 var
   TempVNCConfig: string;
   DefaultSettings, RealSettings: TStrings;
   C: Integer;
+  VNCOptionValues: array[0..1] of Integer;
 begin
   DefaultSettings := nil;
   RealSettings := TStringList.Create;
@@ -167,12 +202,23 @@ begin
     DefaultSettings.Free;
     RealSettings.Free;
   end;
+
   if Options.PowerOfMonitor then
-  begin
-    Client.SilentCommandError := True;
-    try Client.PowerOnOffScreen(False); except end;
-  end;
-//  ***
+    VNCOptionValues[0] := 1
+  else
+    VNCOptionValues[0] := -1;
+
+  if Options.LocalInputsDisabled then
+    VNCOptionValues[1] := 1
+  else
+    VNCOptionValues[1] := -1;
+
+
+  Client.SilentCommandError := True;
+  try Client.SetVNCOptions(VNCOptionNames, VNCOptionValues); except end;
+  if Client.UseThreadCommand then
+    Sleep(666); { <-- Para que de tiempo de cambiar las opciones }
+
   Client.VNCViewerProcessHandle := ExecAndWait(Format('"%s" -notoolbar -config "%s"',
       [ExtractFilePath(ParamStr(0)) + 'vncviewer.exe', TempVNCConfig]),
          SW_NORMAL, ServerMainForm.GetBasePanelRect, False);

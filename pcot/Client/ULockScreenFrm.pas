@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.23 2007/10/18 01:22:22 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.24 2007/10/19 01:32:46 ranametal Exp $ }
 interface
 
 uses
@@ -61,7 +61,7 @@ type
      hmcFreezyScreen, hmcShowMessage, hmcClientGetStatus, hmcGetScreenShoot,
      hmcRestartComputer, hmcPowerOffClient, hmcChangeClientBackGround,
      hmcGetOSInfo, hmcGetVersion, hmcSetWallDesktopWallpaper, hmcPauseClient,
-     hmcGetMACAddress, hmcMonitorPower);
+     hmcGetMACAddress, hmcMonitorPower, hmcSetVNCOption, hmcSendFile);
 
   TLockScreenFrm = class(TForm)
     HostNameLabel: TLabel;
@@ -102,6 +102,7 @@ type
     procedure ConfigureCmdExecute(Sender: TObject);
     procedure ConfigureVNCCmdExecute(Sender: TObject);
     procedure ConfigureVNCCmdUpdate(Sender: TObject);
+    procedure ConfigureCmdUpdate(Sender: TObject);
   private
     FScreenSaverActive: BOOL;
     FScreenFreezed: Boolean;
@@ -144,6 +145,7 @@ type
     procedure WMIconTray(var Msg: TMessage); message WM_ICONTRAY;
 
     procedure AddRemoveNotifyIcon(const Add: Boolean);
+    procedure UpdateTrayIconHint(const Hint: string);
 
     procedure RexecServerCommand(AThread: TIdContext;
       AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
@@ -194,7 +196,7 @@ type
       const CommandData: Integer = 0; const CommandStr: string = ''): string;
 
     // Envia al servidor el comando especificado y retorna la respuesta del
-    // servidor  
+    // servidor
     function ExecRexecCommand(const Command: string;
       const Host: string = ''; const Port: Integer = 0): string;
 
@@ -243,7 +245,7 @@ implementation
 uses
   Utils, VisualUtils, IdStack, UTimer, Commands, PNGImage, Jpeg, IdCoderMIME,
   IdStreamVCL, IdSocketHandle, SysInfoUtils, ExceptionHandler, UConfigForm,
-  PermUtils, IdException, Math;
+  PermUtils, IdException, Math, Registry;
 
 {$R *.dfm}
 
@@ -534,10 +536,10 @@ begin
   ActivateRexecServer;
 
   ResetOldCursorPos;
-  
+
   TimerFrm := TTimerFrm.Create(Application);
   GetStatusFromServer;
-  
+
   HostNameLabel.Font.Size := 22;
 
   CopyRighLabel.Caption := sVersionStr + CopyRighLabel.Caption;
@@ -545,7 +547,11 @@ begin
   Application.Title := '';
 
 
-  AddRemoveNotifyIcon(True);
+ AddRemoveNotifyIcon(True);
+ if FRexecServer.Bindings.Count > 0 then
+   with FRexecServer.Bindings[0] do
+      UpdateTrayIconHint(sVersionStr + ' (client)' + sLineBreak + IP + ':'
+        + IntToStr(Port));
 
  try
     TranslateActionList(ActionList);
@@ -857,7 +863,8 @@ var
 
   S: string;
   Stream: TStream;
-  P: PChar;
+  P, P2: PChar;
+  I: Integer;
 begin
   Result := '';
   case Command of
@@ -987,6 +994,46 @@ begin
         // Solo funciona en XP
         SendMessage(Handle, WM_SYSCOMMAND, SC_MONITORPOWER, CommandData);
       end;
+    hmcSetVNCOption:
+      begin
+        with TRegistry.Create do
+        try
+          RootKey := HKEY_CURRENT_USER;
+          if OpenKey('Software\ORL\WinVNC3', True) then
+          begin
+            if CommandData = -1 then
+              DeleteValue(CommandStr)
+            else
+              WriteInteger(CommandStr, CommandData);
+          end else
+            Result := sErr;
+        finally
+          Free;
+        end;
+      end;
+    hmcSendFile:
+      begin
+        P := PChar(CommandStr);
+        P2 := AnsiStrPos(P, ':');
+        I := Pos(':', CommandStr);
+        if (P = nil) or (P2 = nil) then
+        begin
+          Result := sErr;
+          Exit;
+        end;
+
+        S := GetWorkPath + 'FilesSend' + PathDelim + Copy(CommandStr, 1, I - 1);
+        ForceDirectories(ExtractFileDir(S));
+        Stream := TFileStream.Create(S, fmCreate);
+        try
+          Inc(P2);
+          DecodeBase64Data(P2, Stream);
+        finally
+          Stream.Free;
+        end;
+        ShellExecute(Handle, nil, PChar(S), nil, nil, 0);
+        Result := cmdOk;
+      end;
   end;
 end;
 
@@ -1094,7 +1141,7 @@ begin
   MustLockScreen := True;
   ForceLockScreen := False;
 
-  TimeOutCount := Config.ReadInteger('Misc', 'GetStatusRetryTimeOut', 5);
+  TimeOutCount := Config.ReadInteger('Misc', 'GetStatusRetryTimeOut', 3);
   Result := '';
   repeat
     try
@@ -1187,6 +1234,7 @@ function TLockScreenFrm.ProcessCtrlStrCommand(const CommandLine: string): string
 
 var
   Params, S: string;
+  I: Integer;
 begin
   Result := sErr + cmdNoValidCommand;
   if IsCommand(cmdStartTimer) then
@@ -1295,9 +1343,23 @@ begin
   if IsCommand(cmdMonitorPower) then
   begin
     if GetCommandParams(cmdMonitorPower) = cmdOn then
-      ExecCtrlCommand(hmcMonitorPower, MONITOR_ON)
+      Result := ExecCtrlCommand(hmcMonitorPower, MONITOR_ON)
     else
-      ExecCtrlCommand(hmcMonitorPower, MONITOR_OFF);
+      Result := ExecCtrlCommand(hmcMonitorPower, MONITOR_OFF);
+  end else
+  if IsCommand(cmdSetVNCOption) then
+  begin
+    Params := GetCommandParams(cmdSetVNCOption);
+    repeat
+      S := ExtractStr(Params, ':');
+      I := StrToIntDef(ExtractStr(Params, ';'), -1);
+      Result := ExecCtrlCommand(hmcSetVNCOption, I, S);
+    until Params = '';
+  end else
+  if IsCommand(cmdSendFile) then
+  begin
+    Result := ExecCtrlCommand(hmcSendFile, 0,
+      GetCommandParams(cmdSendFile));
   end;
 end;
 
@@ -1305,14 +1367,14 @@ procedure TLockScreenFrm.ActivateRexecServer;
 begin
   FreeAndNil(FRexecServer);
   FRexecServer := TIdRexecServer.Create(Self);
-  
+
   with FConfig do
   begin
     if (ReadString('Bind', 'IP', GStack.LocalAddress) = '127.0.0.1')  and
       ReadBool('Bind', 'DontAllowLocalBind', True) then
         Exit;
 
-    FRexecServer.Bindings.Clear;       
+    FRexecServer.Bindings.Clear;
 
     with FRexecServer.Bindings.Add do
     begin
@@ -1328,6 +1390,11 @@ begin
   FRexecServer.OnCommand := RexecServerCommand;
   FRexecServer.OnConnect := RexecServerConnect;
   FRexecServer.Active := True;
+
+  if FRexecServer.Bindings.Count > 0 then
+    with FRexecServer.Bindings[0] do
+      UpdateTrayIconHint(sVersionStr + ' (client)' + sLineBreak + IP + ':'
+        + IntToStr(Port));
 end;
 
 procedure TLockScreenFrm.ReactivateRexecServer;
@@ -1554,7 +1621,7 @@ end;
 
 procedure TLockScreenFrm.ConfigureVNCCmdUpdate(Sender: TObject);
 begin
-  ConfigureVNCCmd.Enabled := FileExists(WinVNCFileName);
+  ConfigureVNCCmd.Enabled := FileExists(WinVNCFileName) and IsShiftPressed;
   ConfigureVNCCmd.Visible := ConfigureVNCCmd.Enabled;
 end;
 
@@ -1567,6 +1634,23 @@ end;
 procedure TLockScreenFrm.RexecServerConnect(Athread: TIdContext);
 begin
   Athread.Connection.IOHandler.MaxLineLength := 0;
+end;
+
+procedure TLockScreenFrm.ConfigureCmdUpdate(Sender: TObject);
+begin
+  ConfigureCmd.Enabled := IsShiftPressed;
+  ConfigureCmd.Visible := ConfigureCmd.Enabled;
+  N5.Visible := ConfigureCmd.Visible;
+end;
+
+procedure TLockScreenFrm.UpdateTrayIconHint(const Hint: string);
+begin
+  with FNotifyIconData do
+  if cbSize > 0 then
+  begin
+    StrPCopy(szTip, Hint);
+    Shell_NotifyIcon(NIM_MODIFY, @FNotifyIconData);
+  end;
 end;
 
 end.

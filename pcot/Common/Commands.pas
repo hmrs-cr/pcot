@@ -29,7 +29,7 @@ unit Commands;
  *  Definición de los comandos admitidos por el Cliente y el Servidor
  *)
  
-{ $Id: Commands.pas,v 1.10 2007/10/06 16:32:53 ranametal Exp $ }
+{ $Id: Commands.pas,v 1.11 2007/10/10 01:54:59 ranametal Exp $ }
 
 interface
 
@@ -216,6 +216,8 @@ const
   cmdMonitorPowerOff = cmdMonitorPower + cmdOff;
 
   cmdGetMACAddress = 'GETMACADDRESS';
+  cmdSetVNCOption = 'SETVNCOPTION:';
+  cmdSendFile = 'SENDFILE:';
 
 implementation
 

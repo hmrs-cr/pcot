@@ -3,7 +3,7 @@ object RemoteDesktopFrm: TRemoteDesktopFrm
   Top = 184
   BorderStyle = bsDialog
   Caption = 'Conectar a escritorio remoto en %s'
-  ClientHeight = 153
+  ClientHeight = 286
   ClientWidth = 414
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -46,6 +46,17 @@ object RemoteDesktopFrm: TRemoteDesktopFrm
     Height = 41
     AutoSize = False
     Caption = 'Apaga el monitor al hacer una conexion de escritorio remoto'
+    WordWrap = True
+  end
+  object Label4: TLabel
+    Left = 32
+    Top = 232
+    Width = 273
+    Height = 41
+    AutoSize = False
+    Caption = 
+      'Bloquea el teclado y el rat'#243'n al hacer una conexi'#243'n de escritori' +
+      'o remoto. Esto garantiza un total control del escritorio remoto'
     WordWrap = True
   end
   object FullScreenChk: TCheckBox
@@ -94,5 +105,14 @@ object RemoteDesktopFrm: TRemoteDesktopFrm
     Caption = 'Cancelar'
     ModalResult = 2
     TabOrder = 4
+  end
+  object LocalInputsDisabledChk: TCheckBox
+    Left = 8
+    Top = 216
+    Width = 297
+    Height = 17
+    Caption = 'Bloquear teclado y mouse alconectar'
+    Enabled = False
+    TabOrder = 5
   end
 end

@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.83 2007/10/18 19:19:50 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.84 2007/10/19 01:32:46 ranametal Exp $ }
 
 interface
 
@@ -93,7 +93,6 @@ type
     HideTimerCmd: TAction;
     Ocultarreloj1: TMenuItem;
     GetVersionCmd: TAction;
-    Versindelcliente1: TMenuItem;
     N5: TMenuItem;
     N6: TMenuItem;
     Modificartiempo1: TMenuItem;
@@ -303,6 +302,10 @@ type
     qryImpresionesPrecio: TFloatField;
     qryImpresionesTotalPaginas: TIntegerField;
     qryImpresionesTotal: TFloatField;
+    Label13: TLabel;
+    ClientVerLbl: TLabel;
+    SendFileCmd: TAction;
+    Enviararchivo1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -340,7 +343,6 @@ type
     procedure ShowTimerCmdExecute(Sender: TObject);
     procedure ListViewPopupMenuPopup(Sender: TObject);
     procedure HideTimerCmdExecute(Sender: TObject);
-    procedure GetVersionCmdExecute(Sender: TObject);
     procedure DataSetChangeUpdateLabels(DataSet: TDataSet);
     procedure DBGridKeyDown(Sender: TObject; var Key: Word;
       Shift: TShiftState);
@@ -405,6 +407,7 @@ type
     procedure qryVentasNewRecord(DataSet: TDataSet);
     procedure qryImpresionesCalcFields(DataSet: TDataSet);
     procedure qryImpresionesNewRecord(DataSet: TDataSet);
+    procedure SendFileCmdExecute(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -1897,16 +1900,6 @@ begin
   CurrentClient.HideTimerForm;
 end;
 
-procedure TServerMainForm.GetVersionCmdExecute(Sender: TObject);
-var
-  Result: string;
-begin
-  CheckIfResponde;
-  Result := CurrentClient.GetVersion;
-  if Result <> cmdCmdThreadExecuted then
-    InfoDlg('ClientVersion', [CurrentClient.HostName, Result]);
-end;
-
 procedure TServerMainForm.DataSetChangeUpdateLabels(DataSet: TDataSet);
 begin
   UpdateTotalLabelValues;
@@ -2042,6 +2035,7 @@ begin
   Memlabel.Caption := OSLabel.Caption;
   ResourceLabel.Caption := OSLabel.Caption;
   ProcLabel.Caption := OSLabel.Caption;
+  ClientVerLbl.Caption := OSLabel.Caption;
 end;
 
 procedure TServerMainForm.UpdateClientSysInfoLabels;
@@ -2840,12 +2834,16 @@ begin
     else
       VNCDlgCaption := LangStrFormat('Estaciones', [SelCount], '%d estaciones');
 
+    if SelCount = 1 then
+      ReadVNCOptions(CurrentClient.HostName, Options);
+
     if GetVNCOptionsDialog(LangStrFormat('ConnectToVNCCaption', [VNCDlgCaption],
         'Conectar a escritorio remoto en %s'), Options) then
     begin
       if SelCount = 1 then
       begin
         StarVNCViewerAndAcomodateWindow(CurrentClient);
+        SaveVNCOptions(CurrentClient.HostName, Options);
       end else
       begin
         for C := 0 to ActiveLab.ListView.Items.Count - 1 do
@@ -3051,6 +3049,8 @@ begin
   ResourceLabel.Hint := ResourceLabel.Caption;
   ProcLabel.Caption := ExtractStr(S, #13);
   ProcLabel.Hint := ProcLabel.Caption;
+  ClientVerLbl.Caption := ExtractStr(S, #13);
+  ClientVerLbl.Hint := ClientVerLbl.Caption;
 end;
 
 procedure TServerMainForm.ListViewKeyDown(Sender: TObject; var Key: Word;
@@ -3434,6 +3434,19 @@ end;
 procedure TServerMainForm.RexecServerConnect(AContext: TIdContext);
 begin
   AContext.Connection.IOHandler.MaxLineLength := 0;
+end;
+
+procedure TServerMainForm.SendFileCmdExecute(Sender: TObject);
+begin
+  with TOpenDialog.Create(Self) do
+  try
+    { TODO : Enviar a multiples clientes }
+    Filter := '*.*';
+    if Execute then
+      CurrentClient.SendFile(FileName);
+  finally
+    Free;
+  end;
 end;
 
 initialization

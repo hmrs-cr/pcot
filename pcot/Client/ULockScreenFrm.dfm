@@ -117,6 +117,7 @@ object LockScreenFrm: TLockScreenFrm
     object ConfigureCmd: TAction
       Caption = '*'
       OnExecute = ConfigureCmdExecute
+      OnUpdate = ConfigureCmdUpdate
     end
     object ConfigureVNCCmd: TAction
       Caption = 'Configurar VNC...'
