@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.84 2007/10/19 01:32:46 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.85 2007/10/19 18:16:32 ranametal Exp $ }
 
 interface
 
@@ -3154,7 +3154,7 @@ begin
           if CurrentClient <> nil then
           begin
             OpenTmpQuery(qryVentas, sVentasTableName, CurrentClient.HostName);
-            OpenTmpQuery(qryImpresiones, sVentasTableName, CurrentClient.HostName);
+            OpenTmpQuery(qryImpresiones, sPrintsTableName, CurrentClient.HostName);
           end;
           qryVentas.EnableControls;
           qryImpresiones.EnableControls;

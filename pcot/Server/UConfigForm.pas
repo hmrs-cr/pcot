@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.15 2007/10/10 01:54:59 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.16 2007/10/18 02:57:39 ranametal Exp $ }
 
 interface
 
@@ -692,7 +692,7 @@ begin
   if FactTabControl.TabIndex = 0 then
     FactHeaderStr := FactTextEdit.Text
   else
-   FactFooterStr := FactTextEdit.Text;
+    FactFooterStr := FactTextEdit.Text;
 end;
 
 procedure TConfigForm.FactTextEditExit(Sender: TObject);

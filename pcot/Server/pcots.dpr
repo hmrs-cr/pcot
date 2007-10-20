@@ -27,7 +27,7 @@ program pcots;
  ********************************************************************************
  *)
 
-{ $Id: pcots.dpr,v 1.9 2007/10/03 01:02:59 ranametal Exp $ }
+{ $Id: pcots.dpr,v 1.11 2007/10/18 01:22:22 ranametal Exp $ }
 
 {$I config.inc}
 
@@ -57,7 +57,8 @@ uses
   ReportCharts in 'ReportCharts.pas',
   UWebBrowserFrm in 'UWebBrowserFrm.pas' {WebBrowserFrm},
   URemoteDesktopFFrm in 'URemoteDesktopFFrm.pas' {RemoteDesktopFrm},
-  UProdInventFrm in 'UProdInventFrm.pas' {ProdInventFrm};
+  UProdInventFrm in 'UProdInventFrm.pas' {ProdInventFrm},
+  distctrl in 'distctrl.pas';
 
 {$R *.res}
 

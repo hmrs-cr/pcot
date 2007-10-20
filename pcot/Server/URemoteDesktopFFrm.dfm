@@ -83,7 +83,6 @@ object RemoteDesktopFrm: TRemoteDesktopFrm
     Width = 297
     Height = 17
     Caption = 'Apagar monitor al conectar'
-    Enabled = False
     TabOrder = 2
   end
   object Button1: TButton
@@ -112,7 +111,6 @@ object RemoteDesktopFrm: TRemoteDesktopFrm
     Width = 297
     Height = 17
     Caption = 'Bloquear teclado y mouse alconectar'
-    Enabled = False
     TabOrder = 5
   end
 end
