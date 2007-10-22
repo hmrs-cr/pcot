@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.85 2007/10/19 18:16:32 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.86 2007/10/20 14:56:24 ranametal Exp $ }
 
 interface
 
@@ -520,7 +520,7 @@ uses
   UFullScreenSSForm, UConfigForm, Threads, VisualUtils, ServerUtils, TypInfo,
   OnlineUpdate, Labs, Math, DateUtils, UModulo, UReporteMaquina, Reportes,
   USelectDateRange, URepOptions, ExceptionHandler, URemoteDesktopFFrm,
-  UProdInventFrm;
+  UProdInventFrm, USendFileFrm;
 
 
 {$R *.dfm}
@@ -3438,6 +3438,17 @@ end;
 
 procedure TServerMainForm.SendFileCmdExecute(Sender: TObject);
 begin
+  with TSendFileFrm.Create(Self) do
+  try
+    Caption := Format(Caption, [CurrentClient.HostName]);
+    if ShowModal = mrOk then
+    begin
+      CurrentClient.SendFile(FileNameCombo.Text, GetSaveLocation,
+        ExecFileChk.Checked);
+    end;
+  finally
+    Free;
+  end;(*
   with TOpenDialog.Create(Self) do
   try
     { TODO : Enviar a multiples clientes }
@@ -3446,7 +3457,7 @@ begin
       CurrentClient.SendFile(FileName);
   finally
     Free;
-  end;
+  end;*)
 end;
 
 initialization

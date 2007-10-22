@@ -56,6 +56,8 @@ const
   sMainClassName = 'HMPCOT-Client-9b6423b51352df091df1165c42eb074d';
   sDefualtPassword = '202cb962ac59075b964b07152d234b70';
 
+  sFilesSendDir = 'FilesSend';
+
 type
   TServerConfig = class(TObject)
   private
@@ -256,11 +258,84 @@ implementation
 uses
   Utils, VisualUtils, IdStack, UTimer, Commands, PNGImage, Jpeg, IdCoderMIME,
   IdStreamVCL, IdSocketHandle, SysInfoUtils, ExceptionHandler, UConfigForm,
-  PermUtils, IdException, Math, Registry;
+  PermUtils, IdException, Math, Registry, ShlObj, SHFolder;
 
 {$R *.dfm}
 
 { Utils }
+
+type
+  TShellFolderID = (sfDesktop, sfStartMenu, sfPrograms, sfStartup, sfSendTo,
+    sfFonts, sfAppData, sfDocs, sfTemplates, sfFavorites, sfLocalAppData);
+var
+  ShellFoldersRead: array[Boolean, TShellFolderID] of Boolean;
+  ShellFolders: array[Boolean, TShellFolderID] of String;
+
+function GetRealShellFolder(const Common: Boolean; const ID: TShellFolderID): String;
+
+  function GetShellFolderByCSIDL(Folder: Integer): String;
+  const
+    CSIDL_FLAG_CREATE = $8000;
+    SHGFP_TYPE_CURRENT = 0;
+  var
+    Res: HRESULT;
+    Buf: array[0..MAX_PATH-1] of Char;
+  begin
+    Res := SHGetFolderPath(0, Folder, 0, SHGFP_TYPE_CURRENT, Buf);
+    if Res = S_OK then
+      Result := ExpandFileName(Buf)
+    else begin
+      Result := GetWorkPath + sFilesSendDir;
+    end;
+  end;
+
+  procedure GetFolder(const Common: Boolean);
+  const
+    CSIDL_COMMON_STARTMENU = $0016;
+    CSIDL_COMMON_PROGRAMS = $0017;
+    CSIDL_COMMON_STARTUP = $0018;
+    CSIDL_COMMON_DESKTOPDIRECTORY = $0019;
+    CSIDL_APPDATA = $001A;
+    CSIDL_LOCAL_APPDATA = $001C;
+    CSIDL_COMMON_FAVORITES = $001F;
+    CSIDL_COMMON_APPDATA = $0023;
+    CSIDL_COMMON_TEMPLATES = $002D;
+    CSIDL_COMMON_DOCUMENTS = $002E;
+    FolderIDs: array[Boolean, TShellFolderID] of Integer = (
+      { User }
+      (CSIDL_DESKTOPDIRECTORY, CSIDL_STARTMENU, CSIDL_PROGRAMS, CSIDL_STARTUP,
+       CSIDL_SENDTO, CSIDL_FONTS, CSIDL_APPDATA, CSIDL_PERSONAL,
+       CSIDL_TEMPLATES, CSIDL_FAVORITES, CSIDL_LOCAL_APPDATA),
+      { Common }
+      (CSIDL_COMMON_DESKTOPDIRECTORY, CSIDL_COMMON_STARTMENU, CSIDL_COMMON_PROGRAMS, CSIDL_COMMON_STARTUP,
+       CSIDL_SENDTO, CSIDL_FONTS, CSIDL_COMMON_APPDATA, CSIDL_COMMON_DOCUMENTS,
+       CSIDL_COMMON_TEMPLATES, CSIDL_COMMON_FAVORITES, CSIDL_LOCAL_APPDATA));
+  var
+    Z: String;
+  begin
+    if not ShellFoldersRead[Common, ID] then begin
+      Z := GetShellFolderByCSIDL(FolderIDs[Common, ID]);
+      ShellFolders[Common, ID] := Z;
+      if (Z <> '') then
+        ShellFoldersRead[Common, ID] := True;
+    end;
+    Result := ShellFolders[Common, ID];
+  end;
+
+begin
+  Result := '';
+  GetFolder(Common);
+  if (Result = '') and Common then
+    { If it failed to get the path of a Common CSIDL, try getting the
+      User version of the CSIDL instead. (Many of the Common CSIDLS are
+      unsupported by Win9x.) }
+    GetFolder(False);
+
+  if Result = '' then
+    Result := GetWorkPath + sFilesSendDir;
+
+  Result := ExcludeTrailingPathDelimiter(Result);
+end;
 
 function CannotRun: Boolean;
 
@@ -886,7 +961,7 @@ function TLockScreenFrm.ExecCtrlCommand(const Command: TCtrlCommand;
 var
   Secs, At: Cardinal;
 
-  S: string;
+  S, TmpStr: string;
   Stream: TStream;
   P, P2: PChar;
   I: Integer;
@@ -1039,24 +1114,34 @@ begin
     hmcSendFile:
       begin
         P := PChar(CommandStr);
-        P2 := AnsiStrPos(P, ':');
-        I := Pos(':', CommandStr);
+        P2 := AnsiStrPos(P, '|');
+        I := Pos('|', CommandStr);
+
         if (P = nil) or (P2 = nil) then
         begin
           Result := sErr;
           Exit;
         end;
 
-        S := GetWorkPath + 'FilesSend' + PathDelim + Copy(CommandStr, 1, I - 1);
+        S := StringReplace(Copy(CommandStr, 1, I - 1), cmdSFSLMyDocs, GetRealShellFolder(False, sfDocs), []);
+        S := StringReplace(S, cmdSFSLTemp, GetWorkPath + sFilesSendDir, []);
+        S := StringReplace(S, cmdSFSLSharedDocs, GetRealShellFolder(True, sfDocs), []);
+
+        Inc(P2);
+        I := Pos('|', P2);
+        TmpStr := Copy(P2, 1, I - 1); // <-- Opciones
+
         ForceDirectories(ExtractFileDir(S));
         Stream := TFileStream.Create(S, fmCreate);
         try
+          P2 := AnsiStrPos(P2, '|');
           Inc(P2);
           DecodeBase64Data(P2, Stream);
         finally
           Stream.Free;
         end;
-        ShellExecute(Handle, nil, PChar(S), nil, nil, 0);
+        if (TmpStr <> '') and (TmpStr[1] = '1') then
+          ShellExecute(Handle, nil, PChar(S), nil, nil, 0);
         Result := cmdOk;
       end;
   end;
@@ -1080,7 +1165,7 @@ function TLockScreenFrm.ExecRexecCommand(const Command: string): string;
       FRexec.Username := cmdRexecClientUserName;
       FRexec.Password := cmdRexecClientPassword;
     end;
-    Result := FRexec.Execute(Command);
+    Result := Trim(FRexec.Execute(Command));
     FreeAndNil(FRexec);
   end;
 

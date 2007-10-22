@@ -92,6 +92,20 @@ type
     destructor Destroy; override;
   end;
 
+  TServerNotifyThread = class(THMPCOTThread)
+  private
+    FHost: string;
+    FPort: Integer;
+    FCommand: string;
+  protected
+    function InternalSendCommand(const Command: string): string; override;
+    procedure Execute; override;
+  public
+    constructor Create(AClient: TClient;
+      const ACommand, AHost: string; APort: Integer);
+  end;
+
+
    { Represanta un cliente de la red. Contiene metodos para controlar y obtener
     información sobre el cliente }
   TClient = class(TObject)
@@ -240,7 +254,8 @@ type
     procedure DeleteVNCOption(const OptionName: string);
     procedure SetVNCOptions(OptionNames: string;
       OptionValues: array of Integer);
-    procedure SendFile(const FileName: string);
+    procedure SendFile(const FileName, SaveLocation: string;
+      AutoExec: Boolean);
   end;
 
 const
@@ -264,10 +279,29 @@ implementation
 uses
   IniFiles, Commands, IdBaseComponent, IdStreamVCL,
   Utils {$IFNDEF CONSOLE}, VisualUtils{$ENDIF}, IdException, Math, DateUtils,
-  Threads, Forms, ExceptionHandler, ServerUtils;
+  Threads, Forms, ExceptionHandler, ServerUtils, ServerMain;
 
 
 { Utils }
+
+procedure SendServerNotifyCommand(const AClient: TClient;
+  const Command: string); overload;
+var
+  ServersStr: string;
+  ServStr: string;
+  Host: string;
+  Port: Integer;
+begin
+  ServersStr := ServerMainForm.Config.ReadString('Config', 'NotifyServers', '');
+  while ServersStr <> '' do
+  begin
+    ServStr := ExtractStr(ServersStr, ';');
+    Host := ExtractStr(ServStr, ':');
+    Port := StrToIntDef(ServStr, 0);
+    if (Host <> '') and (Port > 0) then
+      TServerNotifyThread.Create(AClient, Command, Host, Port);
+  end;
+end;
 
 const
   sStatus = 'Status';
@@ -465,7 +499,7 @@ begin
 
     Result := '';
     try
-      Result := FRexecClient.Execute(Command);
+      Result := Trim(FRexecClient.Execute(Command));
     except
         on E: EIdSilentException do
           { NADA }
@@ -522,6 +556,58 @@ procedure TExecuteCommandThread.ThreadTerminate;
 begin
   { nada }
   inherited ThreadTerminate;
+end;
+
+{ TServerNotifyThread }
+
+constructor TServerNotifyThread.Create(AClient: TClient; const ACommand,
+  AHost: string; APort: Integer);
+begin
+  FHost := AHost;
+  FPort := APort;
+  FCommand := ACommand;
+  FClient := AClient;
+  FreeOnTerminate := True;
+  inherited Create(False);
+end;
+
+procedure TServerNotifyThread.Execute;
+begin
+  if Terminated then
+    Exit;
+  try
+    //Sleep(5000); { <-- test purposes }
+    if (FClient = nil) or (FClient.FUseThreadCommand) then
+      Sleep(1000);
+    FCommandResult := InternalSendCommand(FCommand);
+  except
+    on E: Exception do
+      FCommandResult := cmdError + E.Message;
+  end;
+end;
+
+function TServerNotifyThread.InternalSendCommand(
+  const Command: string): string;
+begin
+  if FRexecClient = nil then
+    FRexecClient := TIdRexec.Create(nil);
+  try
+    FRexecClient.Username := cmdRexecClientUserName;
+    FRexecClient.Password := cmdRexecClientPassword;
+    FRexecClient.Host := FHost;
+    FRexecClient.Port := FPort;
+    Result := '';
+    try
+      Result := Trim(FRexecClient.Execute(Command));
+    except
+        on E: EIdSilentException do
+          { NADA }
+        else
+          Result := cmdNoResponce;
+    end;
+  finally
+    FreeAndNil(FRexecClient);
+  end;
 end;
 
 { TClient }
@@ -944,7 +1030,7 @@ begin
   FRexecClient.Port := Self.FPort;
 
   try
-    Result := FRexecClient.Execute(Command);
+    Result := Trim(FRexecClient.Execute(Command));
   except
       on E: EIdSilentException do
         { NADA }
@@ -1022,6 +1108,9 @@ begin
   UpdateTimer;
   if Assigned(FOnStartTimer) then
     FOnStartTimer(Self);
+
+  if not FDisableCommandsToClient then
+    SendServerNotifyCommand(Self, cmdServNotifyUpdateClientStatus + FHostName);
 end;
 
 procedure TClient.StopTimer(SendRemoteCommand: Boolean = True);
@@ -1040,6 +1129,9 @@ begin
     FOnStopTimer(Self);
   SaveStatusFile(Self);
   FTimerPaused := False;
+
+  if not FDisableCommandsToClient then
+    SendServerNotifyCommand(Self, cmdServNotifyUpdateClientStatus + FHostName);
 end;
 
 procedure TClient.SyncClientWithServer(OldStatus: TClientStatus);
@@ -1133,8 +1225,12 @@ begin
   else
     S := SendCommand(cmdPauseClient, FUseThreadCommand);
   FCmdThreadNoError := SaveCmdThreadNoError;
+
   if not DisableDontRespondAlert then
-    CheckREsponse(S);
+    CheckResponse(S);
+
+  if not FDisableCommandsToClient then
+    SendServerNotifyCommand(Self, cmdServNotifyUpdateClientStatus + FHostName);
 end;
 
 procedure TClient.ReanudeClient;
@@ -1270,10 +1366,12 @@ begin
   CheckResponse(SendCommand(cmdSetVNCOption + S, FUseThreadCommand))
 end;
 
-procedure TClient.SendFile(const FileName: string);
+procedure TClient.SendFile(const FileName, SaveLocation: string;
+  AutoExec: Boolean);
 begin
-  CheckResponse(SendCommand(cmdSendFile + ExtractFileName(FileName) + ':' +
-    GetFileContends64(FileName), FUseThreadCommand));
+  CheckResponse(SendCommand(cmdSendFile + SaveLocation + '\' +
+    ExtractFileName(FileName) + '|' + IntToStr(Ord(AutoExec)) + '|' +
+      GetFileContends64(FileName), FUseThreadCommand));
 end;
 
 initialization

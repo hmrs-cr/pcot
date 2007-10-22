@@ -27,7 +27,7 @@ program pcots;
  ********************************************************************************
  *)
 
-{ $Id: pcots.dpr,v 1.11 2007/10/18 01:22:22 ranametal Exp $ }
+{ $Id: pcots.dpr,v 1.12 2007/10/20 14:56:24 ranametal Exp $ }
 
 {$I config.inc}
 
@@ -58,7 +58,8 @@ uses
   UWebBrowserFrm in 'UWebBrowserFrm.pas' {WebBrowserFrm},
   URemoteDesktopFFrm in 'URemoteDesktopFFrm.pas' {RemoteDesktopFrm},
   UProdInventFrm in 'UProdInventFrm.pas' {ProdInventFrm},
-  distctrl in 'distctrl.pas';
+  distctrl in 'distctrl.pas',
+  USendFileFrm in 'USendFileFrm.pas' {SendFileFrm};
 
 {$R *.res}
 

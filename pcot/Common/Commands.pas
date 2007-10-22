@@ -217,7 +217,12 @@ const
 
   cmdGetMACAddress = 'GETMACADDRESS';
   cmdSetVNCOption = 'SETVNCOPTION:';
+
   cmdSendFile = 'SENDFILE:';
+  // Sendfile Save Locations:
+  cmdSFSLMyDocs = '{MYDOCS}';
+  cmdSFSLTemp = '{TEMP}';
+  cmdSFSLSharedDocs = '{SHAREDDOCS}';
 
 
   // comandos de notificacion de cambios entre servidores
