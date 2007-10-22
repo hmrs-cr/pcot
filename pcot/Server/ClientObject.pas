@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.36 2007/10/19 01:32:46 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.37 2007/10/19 18:16:32 ranametal Exp $ }
 
 interface
 
@@ -71,7 +71,7 @@ type
     procedure HandleException;
     procedure ThreadTerminate; virtual;
     procedure DoTerminate; override;
-    function InternalSendCommand(const Command: string): string;
+    function InternalSendCommand(const Command: string): string; virtual;
   public
     property CommandResult: string read FCommandResult;
     property Terminated;
@@ -444,7 +444,7 @@ function THMPCOTThread.InternalSendCommand(const Command: string): string;
 var
   IPAddr: string;
 begin
-  if FClient.DisableCommandsToClient then
+  if (FClient <> nil) and FClient.DisableCommandsToClient then
   begin
     Result := cmdOk;
     Exit;

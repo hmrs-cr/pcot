@@ -29,7 +29,7 @@ unit Commands;
  *  Definición de los comandos admitidos por el Cliente y el Servidor
  *)
  
-{ $Id: Commands.pas,v 1.11 2007/10/10 01:54:59 ranametal Exp $ }
+{ $Id: Commands.pas,v 1.12 2007/10/19 18:16:32 ranametal Exp $ }
 
 interface
 
@@ -218,6 +218,10 @@ const
   cmdGetMACAddress = 'GETMACADDRESS';
   cmdSetVNCOption = 'SETVNCOPTION:';
   cmdSendFile = 'SENDFILE:';
+
+
+  // comandos de notificacion de cambios entre servidores
+  cmdServNotifyUpdateClientStatus = 'SERVNOTIFYUPDATECLIENTSTATUS:';
 
 implementation
 

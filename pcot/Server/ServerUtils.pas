@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.9 2007/10/01 22:50:03 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.10 2007/10/19 01:32:46 ranametal Exp $ }
 
 interface
 
@@ -42,12 +42,104 @@ function GetScreenShotFileName(const HostName: string): string;
 procedure RexecServerProcessCommand(RexecServer: TIdRexecServer; AThread: TIdContext;
   AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
 function GetFileContends64(const FileName: string): string;
+procedure SendServerNotifyCommand(const Host: string; Port: Integer;
+  const Command: string); overload;
+procedure SendServerNotifyCommand(const Command: string); overload;
 implementation
 uses
-  IdcoderMIME, IdStreamVCL, Utils, ClientObject, Commands;
+  IdcoderMIME, IdStreamVCL, IdRexec, IdException, Utils, ClientObject, Commands,
+  ServerMain;
 
 var
   CS: TCriticalSection;
+
+type
+  TServerNotifyThread = class(THMPCOTThread)
+  private
+    FHost: string;
+    FPort: Integer;
+    FCommand: string;
+  protected
+     function InternalSendCommand(const Command: string): string; override;
+     procedure Execute; override;
+  public
+     constructor Create(const ACommand, AHost: string; APort: Integer);
+  end;
+
+{ TServerNotifyThread }
+
+constructor TServerNotifyThread.Create(const ACommand, AHost: string;
+  APort: Integer);
+begin
+  FHost := AHost;
+  FPort := APort;
+  FCommand := ACommand;
+  FreeOnTerminate := True;
+  inherited Create(False);
+end;
+
+procedure TServerNotifyThread.Execute;
+begin
+  if Terminated then
+    Exit;
+  try
+    //Sleep(5000); { <-- test purposes }
+    FCommandResult := InternalSendCommand(FCommand);
+  except
+    on E: Exception do
+      FCommandResult := cmdError + E.Message;
+  end;
+end;
+
+function TServerNotifyThread.InternalSendCommand(
+  const Command: string): string;
+begin
+  if FRexecClient = nil then
+    FRexecClient := TIdRexec.Create(nil);
+  try
+    FRexecClient.Username := cmdRexecClientUserName;
+    FRexecClient.Password := cmdRexecClientPassword;
+    FRexecClient.Host := FHost;
+    FRexecClient.Port := FPort;
+    Result := '';
+    try
+      Result := FRexecClient.Execute(Command);
+    except
+        on E: EIdSilentException do
+          { NADA }
+        else
+          Result := cmdNoResponce;
+    end;
+  finally
+    FreeAndNil(FRexecClient);
+  end;
+end;
+
+{ Utils }
+
+procedure SendServerNotifyCommand(const Host: string; Port: Integer;
+  const Command: string);
+begin
+  TServerNotifyThread.Create(Command, Host, Port);
+end;
+
+procedure SendServerNotifyCommand(const Command: string);
+var
+  ServersStr: string;
+  ServStr: string;
+  Host: string;
+  Port: Integer;
+begin
+  ServersStr := ServerMainForm.Config.ReadString('Config', 'NotifyServers', '');
+  while ServersStr <> '' do
+  begin
+    ServStr := ExtractStr(ServersStr, ';');
+    Host := ExtractStr(ServStr, ':');
+    Port := StrToIntDef(ServStr, 0);
+    if (Host <> '') and (Port > 0) then
+      SendServerNotifyCommand(Host, Port, Command);
+  end;
+end;
 
 function GetFileContends64(const FileName: string): string;
 var
@@ -107,6 +199,9 @@ procedure RexecServerProcessCommand(RexecServer: TIdRexecServer; AThread: TIdCon
 var
   Client: TClient;
   PrintNotifyParams: TClientNotifyPrintParams;
+  Status: Integer;
+  OldStatus: TClientStatus;
+  Paused: Boolean;
 begin
   CS.Enter;
   try
@@ -185,8 +280,10 @@ begin
       Client := FindHostName(GetCommandParams(cmdClientStartTimerManual));
        if Client = nil then
          SendError(cmdError)
-       else
+       else begin
          Client.StartTimer(0, True, False, False);
+         SendServerNotifyCommand(cmdServNotifyUpdateClientStatus + Client.HostName);
+       end;
     end else
     if IsCommand(cmdPrintNotification) then
     begin
@@ -210,6 +307,17 @@ begin
         Free;
       end;
     end else
+    if IsCommand(cmdServNotifyUpdateClientStatus) then
+    begin
+       Client := FindHostName(GetCommandParams(cmdServNotifyUpdateClientStatus));
+       if Client <> nil then
+       begin
+         OldStatus := Client.Status;
+         Client.GetStatus(Status, Paused);
+         if (Client.Status = csVacant) and (OldStatus in csInUse) then
+           Client.SyncClientWithServer(OldStatus);
+       end;
+    end;
       SendError(cmdNoValidCommand);
   finally
     CS.Leave;

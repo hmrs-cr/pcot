@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.24 2007/10/19 01:32:46 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.25 2007/10/19 18:16:32 ranametal Exp $ }
 interface
 
 uses
@@ -57,6 +57,12 @@ const
   sDefualtPassword = '202cb962ac59075b964b07152d234b70';
 
 type
+  TServerConfig = class(TObject)
+  private
+    FHost: String;
+    FPort: Integer;
+  end;
+
   TCtrlCommand = (hmcStartTimer, hmcReloadBackground, hmcShowTimer,
      hmcFreezyScreen, hmcShowMessage, hmcClientGetStatus, hmcGetScreenShoot,
      hmcRestartComputer, hmcPowerOffClient, hmcChangeClientBackGround,
@@ -125,6 +131,7 @@ type
     FPrintersMonitor: TPrintersMonitor;
     FPrintMonitorDisabled: Boolean;
     FExplisitClose: Boolean;
+    FServerConfigList: TList;
 
     procedure FormDestroy(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -159,6 +166,11 @@ type
     procedure UnHookKeyboard;
 
     procedure PrintNotify(Sender: TOBject; const Params: TPrintNotifyParams);
+
+    function GetServerConfig(Index: Integer): TServerConfig;
+    function GetServerConfigListCount: Integer;
+    function AddServerConfig(const AHost: string; APort: Integer): TServerConfig;
+    procedure RemoveServerConfig(ServerConfig: TServerConfig);
   protected
     procedure CreateParams(var Params: TCreateParams); override;
   public
@@ -197,8 +209,7 @@ type
 
     // Envia al servidor el comando especificado y retorna la respuesta del
     // servidor
-    function ExecRexecCommand(const Command: string;
-      const Host: string = ''; const Port: Integer = 0): string;
+    function ExecRexecCommand(const Command: string): string;
 
     procedure CheckAdminPassword;
 
@@ -512,6 +523,9 @@ end;
 { TLockScreenFrm }
 
 constructor TLockScreenFrm.Create(AOwner: TComponent);
+var
+  ServStr, ServersStr: string;
+
 begin
   if not Assigned(Application.OnException) then
     Application.OnException := ApplicationException;
@@ -534,6 +548,14 @@ begin
 
   FCriticalSection := TCriticalSection.Create;
   ActivateRexecServer;
+
+  ServersStr := FConfig.ReadString('Server', 'Servers', '');
+  while ServersStr <> '' do
+  begin
+    ServStr := ExtractStr(ServersStr, ';');
+    AddServerConfig(ExtractStr(ServStr, ':'),
+      StrTointDef(Servstr, 0));
+  end;
 
   ResetOldCursorPos;
 
@@ -593,6 +615,9 @@ begin
   except
     Application.HandleException(Self);
   end;
+
+  while GetServerConfigListCount > 0 do
+    RemoveServerConfig(GetServerConfig(0));
 
   FConfig.Free;
   FCriticalSection.Free;
@@ -1037,25 +1062,63 @@ begin
   end;
 end;
 
-function TLockScreenFrm.ExecRexecCommand(const Command: string;
-  const Host: string = ''; const Port: Integer = 0): string;
-begin
-  if FRexec = nil then
+function TLockScreenFrm.ExecRexecCommand(const Command: string): string;
+
+  function InternalExecCommand(const Host: string; Port: Integer): string;
   begin
-    FRexec := TIdRexec.Create(Self);
-    if Host = '' then
-      FRexec.Host := FConfig.ReadString('Server', 'Host', '192.168.0.1')
-    else
-      FRexec.Host := Host;
-    if Port = 0 then
-      FRexec.Port := FConfig.ReadInteger('Server', 'Port', 5121)
-    else
-      FRexec.Port := Port;
-    FRexec.Username := cmdRexecClientUserName;
-    FRexec.Password := cmdRexecClientPassword;
+    if FRexec = nil then
+    begin
+      FRexec := TIdRexec.Create(Self);
+      if Host = '' then
+        FRexec.Host := FConfig.ReadString('Server', 'Host', '192.168.0.1')
+      else
+        FRexec.Host := Host;
+      if Port = 0 then
+        FRexec.Port := FConfig.ReadInteger('Server', 'Port', 5121)
+      else
+        FRexec.Port := Port;
+      FRexec.Username := cmdRexecClientUserName;
+      FRexec.Password := cmdRexecClientPassword;
+    end;
+    Result := FRexec.Execute(Command);
+    FreeAndNil(FRexec);
   end;
-  Result := FRexec.Execute(Command);
-  FreeAndNil(FRexec);
+
+var
+  C: Integer;
+begin
+  { Si hay mas de un servidor configurado el comando es enviado al primer
+    servidor que responda, si un servidor no responde se continúa con el
+    siguiente hasta que alguno de los servidores configurados responda o se
+    llegue al final de la lista.
+
+    El servidor que responde se encarga de enviar la notificación a los demás
+    servidores para que actualicen su estado. }
+
+   Result := '';
+   try
+     Result := InternalExecCommand('', 0);
+   except
+    if Result = '' then
+      Result := cmdError;
+   end;
+   
+   if (Result = cmdError) and (GetServerConfigListCount > 0) then
+   begin
+     for C := 0 to GetServerConfigListCount - 1 do
+     begin
+       Result := '';
+       try
+         with GetServerConfig(C) do
+           Result := InternalExecCommand(FHost, FPort);
+       except
+         if Result = '' then
+           Result := cmdError;
+       end;
+       if Result <> cmdError then
+         Exit;
+     end;
+   end;
 end;
 
 destructor TLockScreenFrm.Destroy;
@@ -1651,6 +1714,58 @@ begin
     StrPCopy(szTip, Hint);
     Shell_NotifyIcon(NIM_MODIFY, @FNotifyIconData);
   end;
+end;
+
+function TLockScreenFrm.AddServerConfig(const AHost: string;
+  APort: Integer): TServerConfig;
+
+  function HostExists: Boolean;
+  var
+    C: Integer;
+  begin
+    for C := 0 to GetServerConfigListCount - 1 do
+    begin
+      Result := SameText(GetServerConfig(C).FHost, AHost);
+      if Result then
+        Exit;
+    end;
+    Result := False;
+  end;
+  
+begin
+  Result := nil;
+  if (AHost <> '') and (APort > 0) and
+    not HostExists then
+  begin
+    Result := TServerConfig.Create;
+    Result.FHost := AHost;
+    Result.FPort := APort;
+    if FServerConfigList = nil then
+      FServerConfigList := TList.Create;
+    FServerConfigList.Add(Result);
+  end;
+end;
+
+function TLockScreenFrm.GetServerConfigListCount: Integer;
+begin
+  Result := 0;
+  if FServerConfigList <> nil then
+    Result := FServerConfigList.Count;
+end;
+
+procedure TLockScreenFrm.RemoveServerConfig(ServerConfig: TServerConfig);
+begin
+  FServerConfigList.Remove(ServerConfig);
+  ServerConfig.Free;
+  if FServerConfigList.Count = 0 then
+    FreeAndNil(FServerConfigList);
+end;
+
+function TLockScreenFrm.GetServerConfig(Index: Integer): TServerConfig;
+begin
+  Result := nil;
+  if FServerConfigList <> nil then
+    Result := FServerConfigList[Index];
 end;
 
 end.
