@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.37 2007/10/19 18:16:32 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.39 2007/10/22 20:52:05 ranametal Exp $ }
 
 interface
 
@@ -256,6 +256,7 @@ type
       OptionValues: array of Integer);
     procedure SendFile(const FileName, SaveLocation: string;
       AutoExec: Boolean);
+    procedure NotifyUpdateServers;
   end;
 
 const
@@ -298,7 +299,7 @@ begin
     ServStr := ExtractStr(ServersStr, ';');
     Host := ExtractStr(ServStr, ':');
     Port := StrToIntDef(ServStr, 0);
-    if (Host <> '') and (Port > 0) then
+    if (Host <> '') and (not SameText(Host, GStack.HostName)) and (Port > 0) then
       TServerNotifyThread.Create(AClient, Command, Host, Port);
   end;
 end;
@@ -1108,9 +1109,6 @@ begin
   UpdateTimer;
   if Assigned(FOnStartTimer) then
     FOnStartTimer(Self);
-
-  if not FDisableCommandsToClient then
-    SendServerNotifyCommand(Self, cmdServNotifyUpdateClientStatus + FHostName);
 end;
 
 procedure TClient.StopTimer(SendRemoteCommand: Boolean = True);
@@ -1129,9 +1127,6 @@ begin
     FOnStopTimer(Self);
   SaveStatusFile(Self);
   FTimerPaused := False;
-
-  if not FDisableCommandsToClient then
-    SendServerNotifyCommand(Self, cmdServNotifyUpdateClientStatus + FHostName);
 end;
 
 procedure TClient.SyncClientWithServer(OldStatus: TClientStatus);
@@ -1228,9 +1223,6 @@ begin
 
   if not DisableDontRespondAlert then
     CheckResponse(S);
-
-  if not FDisableCommandsToClient then
-    SendServerNotifyCommand(Self, cmdServNotifyUpdateClientStatus + FHostName);
 end;
 
 procedure TClient.ReanudeClient;
@@ -1372,6 +1364,11 @@ begin
   CheckResponse(SendCommand(cmdSendFile + SaveLocation + '\' +
     ExtractFileName(FileName) + '|' + IntToStr(Ord(AutoExec)) + '|' +
       GetFileContends64(FileName), FUseThreadCommand));
+end;
+
+procedure TClient.NotifyUpdateServers;
+begin
+  SendServerNotifyCommand(Self, cmdServNotifyUpdateClientStatus + FHostName);
 end;
 
 initialization

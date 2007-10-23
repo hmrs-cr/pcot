@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.86 2007/10/20 14:56:24 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.87 2007/10/22 20:52:05 ranametal Exp $ }
 
 interface
 
@@ -436,7 +436,7 @@ type
     procedure ReactivateRexecServer;
     procedure RexecServerCommand(AThread: TIdContext;
       AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
-    procedure RexecServerConnect(AContext: TIdContext);
+    //procedure RexecServerConnect(AContext: TIdContext);
     procedure AddRemoveNotifyIcon(const Add: Boolean);
     procedure WMIconTray(var Msg: TMessage); message WM_ICONTRAY;  
   protected
@@ -1653,6 +1653,7 @@ begin
     begin
       CurrentClient.ClearAllowedTimeClient;
       CurrentClient.StartTimer(Time);
+      CurrentClient.NotifyUpdateServers;
     end;
     Exit;
   end;
@@ -1673,6 +1674,7 @@ begin
           begin
             Client.ClearAllowedTimeClient;
             Client.StartTimer(Time);
+            Client.NotifyUpdateServers;
           end;
         end;
       except
@@ -1730,7 +1732,10 @@ begin
             'Deteniendo tiempo de ' + Client.HostName);
           Application.ProcessMessages;
           if Client.Status <> csUnknow then
+          begin
             Client.StopTimer;
+            Client.NotifyUpdateServers;
+          end;
         except
           Application.HandleException(Self);
         end;
@@ -1757,6 +1762,7 @@ begin
     if PauseWhileCobrando then
       CurrentClient.ReanudeClient;
     CurrentClient.StopTimer;
+   CurrentClient.NotifyUpdateServers; 
   end else
   if PauseWhileCobrando then
     CurrentClient.ReanudeClient;           
@@ -2705,6 +2711,7 @@ begin
     CurrentClient.ReanudeClient
   else
     CurrentClient.PauseClient(False);
+  CurrentClient.NotifyUpdateServers;  
 end;
 
 procedure TServerMainForm.TiempodecadamaquinaClick(Sender: TObject);
@@ -2735,6 +2742,7 @@ begin
   begin
     { TODO : Guardar el motivo en alguna parte para la posterior consulta }
     CurrentClient.StopTimer;
+    CurrentClient.NotifyUpdateServers;
   end;
 end;
 
@@ -3307,7 +3315,7 @@ begin
   end;
   
   FRexecServer.OnCommand := RexecServerCommand;
-  FRexecServer.OnConnect := RexecServerConnect;
+  //FRexecServer.OnConnect := RexecServerConnect;
   FRexecServer.Active := True;
 end;
 
@@ -3431,10 +3439,10 @@ begin
   qryImpresionesMaquina.Value := CurrentClient.HostName;
 end;
 
-procedure TServerMainForm.RexecServerConnect(AContext: TIdContext);
+{procedure TServerMainForm.RexecServerConnect(AContext: TIdContext);
 begin
-  AContext.Connection.IOHandler.MaxLineLength := 0;
-end;
+  //AContext.Connection.IOHandler.MaxLineLength := 0;
+end;}
 
 procedure TServerMainForm.SendFileCmdExecute(Sender: TObject);
 begin
@@ -3448,16 +3456,7 @@ begin
     end;
   finally
     Free;
-  end;(*
-  with TOpenDialog.Create(Self) do
-  try
-    { TODO : Enviar a multiples clientes }
-    Filter := '*.*';
-    if Execute then
-      CurrentClient.SendFile(FileName);
-  finally
-    Free;
-  end;*)
+  end;
 end;
 
 initialization

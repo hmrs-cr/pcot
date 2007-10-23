@@ -46,7 +46,11 @@ no_admin_abort:
 find_window:
   FindWindow $R0 "${WIN_CLASS_NAME}"
   IsWindow $R0 0 start
-    MessageBox MB_OK|MB_ICONEXCLAMATION "Debe cerrar $(^Name) antes de reinstalarlo o actualizarlo"
+    MessageBox MB_YESNO|MB_ICONEXCLAMATION "Para actualizar debe cerrar el programa antes. ¿Desea hacerlo ahora?" IDNO abortinst
+    SendMessage $R0 1034 0 0
+    Sleep 1000
+    Goto find_window
+abortinst:
     Abort
 start:
   MessageBox MB_YESNO|MB_ICONQUESTION "¿Desea actualizar $(^Name)?" IDYES +2

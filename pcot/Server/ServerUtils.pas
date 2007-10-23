@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.10 2007/10/19 01:32:46 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.12 2007/10/22 20:52:05 ranametal Exp $ }
 
 interface
 
@@ -110,7 +110,6 @@ var
   Client: TClient;
   PrintNotifyParams: TClientNotifyPrintParams;
   Status: Integer;
-  OldStatus: TClientStatus;
   Paused: Boolean;
 begin
   CS.Enter;
@@ -190,8 +189,10 @@ begin
       Client := FindHostName(GetCommandParams(cmdClientStartTimerManual));
        if Client = nil then
          SendError(cmdError)
-       else
+       else begin
          Client.StartTimer(0, True, False, False);
+         Client.NotifyUpdateServers;
+       end;
     end else
     if IsCommand(cmdPrintNotification) then
     begin
@@ -220,10 +221,10 @@ begin
        Client := FindHostName(GetCommandParams(cmdServNotifyUpdateClientStatus));
        if Client <> nil then
        begin
-         OldStatus := Client.Status;
          Client.GetStatus(Status, Paused);
-         if (Client.Status = csVacant) and (OldStatus in csInUse) then
-           Client.SyncClientWithServer(OldStatus);
+         if Client.Status = csVacant then
+           // Fuerza a que se repinte el icono y a que se reinicie el tiempo
+           Client.StopTimer(False);
        end;
     end;
       SendError(cmdNoValidCommand);

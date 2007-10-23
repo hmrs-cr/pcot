@@ -24,14 +24,14 @@ object ServerMainForm: TServerMainForm
     Left = 185
     Top = 0
     Width = 5
-    Height = 577
+    Height = 585
     AutoSnap = False
     ResizeStyle = rsUpdate
     OnMoved = Splitter1Moved
   end
   object StatusBar: TStatusBar
     Left = 0
-    Top = 577
+    Top = 585
     Width = 954
     Height = 19
     Panels = <
@@ -46,7 +46,7 @@ object ServerMainForm: TServerMainForm
     Left = 0
     Top = 0
     Width = 185
-    Height = 577
+    Height = 585
     Align = alLeft
     BevelInner = bvLowered
     BevelOuter = bvNone
@@ -57,7 +57,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 1
       Width = 183
-      Height = 575
+      Height = 583
       Align = alClient
       HotTrack = True
       PopupMenu = TabControlPopupMenu
@@ -69,7 +69,7 @@ object ServerMainForm: TServerMainForm
     Left = 190
     Top = 0
     Width = 764
-    Height = 577
+    Height = 585
     Align = alClient
     BevelOuter = bvLowered
     Caption = 'Para comezar: clic en un icono de la izquierda'
@@ -111,7 +111,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 49
       Width = 762
-      Height = 527
+      Height = 535
       ActivePage = ControlTabSheet
       Align = alClient
       Font.Charset = DEFAULT_CHARSET
@@ -131,7 +131,7 @@ object ServerMainForm: TServerMainForm
         ImageIndex = 6
         object Splitter2: TSplitter
           Left = 0
-          Top = 229
+          Top = 237
           Width = 754
           Height = 3
           Cursor = crVSplit
@@ -143,7 +143,7 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 50
           Width = 754
-          Height = 179
+          Height = 187
           Align = alClient
           BevelOuter = bvLowered
           Caption = '00:55:22'
@@ -158,7 +158,7 @@ object ServerMainForm: TServerMainForm
           OnResize = TimePanelResize
           object StartTimeLbl: TLabel
             Left = 1
-            Top = 134
+            Top = 142
             Width = 752
             Height = 44
             Align = alBottom
@@ -191,7 +191,7 @@ object ServerMainForm: TServerMainForm
             Layout = tlBottom
           end
           object CommunicatingPanel: TPanel
-            Left = 232
+            Left = 216
             Top = 9
             Width = 361
             Height = 136
@@ -298,7 +298,7 @@ object ServerMainForm: TServerMainForm
         end
         object Panel1: TPanel
           Left = 0
-          Top = 232
+          Top = 240
           Width = 754
           Height = 263
           Align = alBottom
@@ -818,14 +818,14 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 153
           Width = 754
-          Height = 342
+          Height = 350
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 0
           object Splitter5: TSplitter
             Left = 329
             Top = 28
-            Height = 286
+            Height = 294
             AutoSnap = False
             ResizeStyle = rsUpdate
           end
@@ -893,7 +893,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.672212453700000000
+              Date = 38481.645565127310000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -909,13 +909,13 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.672212453700000000
+              Date = 38481.645565312500000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
           object Panel4: TPanel
             Left = 0
-            Top = 314
+            Top = 322
             Width = 754
             Height = 28
             Align = alBottom
@@ -984,7 +984,7 @@ object ServerMainForm: TServerMainForm
             Left = 0
             Top = 28
             Width = 329
-            Height = 286
+            Height = 294
             Align = alLeft
             DataSource = Modulo.dsFacturas
             Font.Charset = DEFAULT_CHARSET
@@ -1038,7 +1038,7 @@ object ServerMainForm: TServerMainForm
             Left = 332
             Top = 28
             Width = 422
-            Height = 286
+            Height = 294
             Align = alClient
             DataSource = Modulo.dsDetalleFactura
             Font.Charset = DEFAULT_CHARSET
@@ -6333,6 +6333,7 @@ object ServerMainForm: TServerMainForm
     end
     object qryImpresionesPrecio: TFloatField
       FieldName = 'Precio'
+      currency = True
     end
     object qryImpresionesTotalPaginas: TIntegerField
       FieldKind = fkCalculated
@@ -6342,6 +6343,7 @@ object ServerMainForm: TServerMainForm
     object qryImpresionesTotal: TFloatField
       FieldKind = fkCalculated
       FieldName = 'Total'
+      currency = True
       Calculated = True
     end
   end
