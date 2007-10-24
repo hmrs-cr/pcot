@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.39 2007/10/22 20:52:05 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.40 2007/10/23 18:18:21 ranametal Exp $ }
 
 interface
 
@@ -255,7 +255,7 @@ type
     procedure SetVNCOptions(OptionNames: string;
       OptionValues: array of Integer);
     procedure SendFile(const FileName, SaveLocation: string;
-      AutoExec: Boolean);
+      AutoExec: Boolean; const FileData: string = '');
     procedure NotifyUpdateServers;
   end;
 
@@ -288,15 +288,16 @@ uses
 procedure SendServerNotifyCommand(const AClient: TClient;
   const Command: string); overload;
 var
-  ServersStr: string;
   ServStr: string;
   Host: string;
   Port: Integer;
+  ServList: TStrings;
+  C: Integer;
 begin
-  ServersStr := ServerMainForm.Config.ReadString('Config', 'NotifyServers', '');
-  while ServersStr <> '' do
+  ServList := ServerMainForm.GetRegisteredServers;
+  for C := 0 to ServList.Count - 1 do
   begin
-    ServStr := ExtractStr(ServersStr, ';');
+    ServStr := ServList[C];
     Host := ExtractStr(ServStr, ':');
     Port := StrToIntDef(ServStr, 0);
     if (Host <> '') and (not SameText(Host, GStack.HostName)) and (Port > 0) then
@@ -531,14 +532,9 @@ end;
 
 destructor TExecuteCommandThread.Destroy;
 begin
-  try
-    Terminate;
-  except
-    { NADA }
-  end;
+  Terminate;
   inherited Destroy;
 end;
-
 
 procedure TExecuteCommandThread.Execute;
 begin
@@ -1359,11 +1355,16 @@ begin
 end;
 
 procedure TClient.SendFile(const FileName, SaveLocation: string;
-  AutoExec: Boolean);
+  AutoExec: Boolean; const FileData: string = '');
 begin
-  CheckResponse(SendCommand(cmdSendFile + SaveLocation + '\' +
-    ExtractFileName(FileName) + '|' + IntToStr(Ord(AutoExec)) + '|' +
-      GetFileContends64(FileName), FUseThreadCommand));
+  if FileData = '' then
+    CheckResponse(SendCommand(cmdSendFile + SaveLocation + '\' +
+      ExtractFileName(FileName) + '|' + IntToStr(Ord(AutoExec)) + '|' +
+        GetFileContends64(FileName), FUseThreadCommand))
+  else
+    CheckResponse(SendCommand(cmdSendFile + SaveLocation + '\' +
+      ExtractFileName(FileName) + '|' + IntToStr(Ord(AutoExec)) + '|' +
+        FileData, FUseThreadCommand))
 end;
 
 procedure TClient.NotifyUpdateServers;

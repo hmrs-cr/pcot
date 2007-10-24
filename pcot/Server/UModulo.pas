@@ -87,6 +87,8 @@ type
       const Efectivo: Double): Integer;
     function GetFactTotal(const FactId: Integer): Double;
     function IsMySQLEmbedded: Boolean;
+    procedure GetRegisteredServers(Strings: TStrings);
+    procedure RegisterUnRegisterServer(ARegister: Boolean);
   end;
 
 var
@@ -112,7 +114,7 @@ procedure EditRec(const Ds: TDataSet);
 implementation
 
 uses
-  ServerMain, Utils, VisualUtils, UConfigForm;
+  ServerMain, Utils, VisualUtils, UConfigForm, IdStack;
 
 {$R *.dfm}
 
@@ -489,6 +491,62 @@ end;
 function TModulo.IsMySQLEmbedded: Boolean;
 begin
   Result := DBConnection.Protocol = sZeosDriverMySQLEmbded;
+end;
+
+procedure TModulo.GetRegisteredServers(Strings: TStrings);
+begin
+  Strings.Clear;
+  with TZReadOnlyQuery.Create(Self) do
+  try
+    Connection := DBConnection;
+    SQL.Text := 'SELECT ServName, Running FROM RegisteredServers WHERE Running = ''Y''';
+    Open;
+    if RecordCount = 0 then
+      Exit;
+    First;
+    while not Eof do
+    begin
+      if FieldByName('Running').AsBoolean then
+        Strings.Add(FieldByName('ServName').AsString + ':' +
+          FieldByName('Port').AsString);
+      Next;
+    end;
+  finally
+    Free;
+  end;
+end;
+
+procedure TModulo.RegisterUnRegisterServer(ARegister: Boolean);
+var
+  ServName: string;
+begin
+  // El registro de los servidores solo es util cuando se usa MySQL en un
+  // servidor remoto
+  if IsMySQLEmbedded then
+    Exit;
+
+  ServName := GStack.HostName;
+  with TZReadOnlyQuery.Create(Self) do
+  try
+    Connection := DBConnection;
+    SQL.Text := Format('SELECT ServName, Port, Running FROM RegisteredServers ' +
+      'WHERE ServName like ''%s''', [ServName]);
+    Open;
+
+    if RecordCount = 0 then
+    begin
+      Append;
+      FieldByName('ServName').AsString := ServName;
+    end else
+      Edit;
+
+    FieldByName('Port').AsInteger := ServerMainForm.RexecServerPort;
+    FieldByName('Running').AsBoolean := ARegister;
+
+    Post;
+  finally
+    Free;
+  end;
 end;
 
 end.

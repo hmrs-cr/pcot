@@ -4,7 +4,7 @@ CREATE DATABASE IF NOT EXISTS pcot;
 
 CREATE TABLE IF NOT EXISTS Tiempos (
 Id             INTEGER NOT NULL auto_increment,
-Maquina        VARCHAR(32) NOT NULL,
+Maquina        VARCHAR(64) NOT NULL,
 FactId         INTEGER NULL,
 Fecha          DATE NOT NULL,
 Hora           TIME NOT NULL,
@@ -19,7 +19,7 @@ KEY TiemposByFactId (FactId)
 
 CREATE TABLE IF NOT EXISTS Ventas(
 Id             INTEGER NOT NULL auto_increment,
-Maquina        VARCHAR(32) NOT NULL,
+Maquina        VARCHAR(64) NOT NULL,
 FactId         INTEGER NULL,
 Fecha          DATE NOT NULL,
 Hora           TIME NOT NULL,
@@ -36,7 +36,7 @@ KEY VentasByFactId (FactId)
 /* ALTER TABLE Impresiones ADD COLUMN Copias INTEGER NOT NULL DEFAULT 1 AFTER Documento */
 CREATE TABLE IF NOT EXISTS Impresiones(
 Id             INTEGER NOT NULL auto_increment,
-Maquina        VARCHAR(32) NOT NULL,
+Maquina        VARCHAR(64) NOT NULL,
 FactId         INTEGER NULL,
 Fecha          DATE NOT NULL,
 Hora           TIME NOT NULL,
@@ -55,7 +55,7 @@ KEY PrintsByFactId (FactId)
 CREATE TABLE IF NOT EXISTS Facturas(
 Id             INTEGER NOT NULL auto_increment,
 CajeroId       INTEGER NOT NULL DEFAULT 0,
-Maquina        VARCHAR(32) NOT NULL,
+Maquina        VARCHAR(64) NOT NULL,
 Fecha          DATE NOT NULL,
 Hora           TIME NOT NULL,
 Efectivo       FLOAT NOT NULL DEFAULT 0,
@@ -77,7 +77,7 @@ KEY ProdsByDesc (Descripcion)
 
 CREATE TABLE IF NOT EXISTS VentasTmp(
 Id             INTEGER NOT NULL auto_increment,
-Maquina        VARCHAR(32) NOT NULL,
+Maquina        VARCHAR(64) NOT NULL,
 CajeroId       INTEGER NOT NULL DEFAULT 0,
 ProdId         VARCHAR(16) NOT NULL DEFAULT '',
 Cantidad       INTEGER NOT NULL DEFAULT 1,
@@ -90,15 +90,15 @@ KEY VentasTmpByMaquina (Maquina)
 
 CREATE TABLE IF NOT EXISTS ImpresionesTmp(
 Id             INTEGER NOT NULL auto_increment,
-Maquina        VARCHAR(32) NOT NULL,
+Maquina        VARCHAR(64) NOT NULL,
 CajeroId       INTEGER NOT NULL DEFAULT 0,
 PrintId        INTEGER NOT NULL DEFAULT 0,
-Fecha          TIMESTAMP NOT NULL,
+Fecha          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 Impresora      VARCHAR(128) NOT NULL DEFAULT '',
 Documento      VARCHAR(128) NOT NULL DEFAULT '',
 Copias         INTEGER NOT NULL DEFAULT 1,
 Paginas        INTEGER NOT NULL DEFAULT 0,
-Precio        FLOAT NOT NULL DEFAULT 0,
+Precio         FLOAT NOT NULL DEFAULT 0,
 
 PRIMARY KEY (Id),
 KEY ImpresionesTmpByMaquina (Maquina)
@@ -106,9 +106,9 @@ KEY ImpresionesTmpByMaquina (Maquina)
 
 CREATE TABLE IF NOT EXISTS TimeCanceled(
 Id             INTEGER NOT NULL auto_increment,
-Fecha          TIMESTAMP NOT NULL,
+Fecha          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 CajeroId       INTEGER NOT NULL DEFAULT 0,
-Maquina        VARCHAR(32) NOT NULL,
+Maquina        VARCHAR(64) NOT NULL,
 Razon          VARCHAR(256) NOT NULL,
 
 PRIMARY KEY (Id),
@@ -116,10 +116,13 @@ KEY TimeCanceledByCajeroId (CajeroId),
 KEY TimeCanceledByMaquina (Maquina)
 );
 
+CREATE TABLE IF NOT EXISTS RegisteredServers(
+ServName         VARCHAR(64) NOT NULL,
+Port             INTEGER NOT NULL,
+Running          ENUM('N','Y') NOT NULL DEFAULT 'N',
+Fecha            TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-
-
-
-
+PRIMARY KEY (ServName)
+);
 
 COMMIT;

@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.88 2007/10/23 18:18:21 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.89 2007/10/24 01:55:27 ranametal Exp $ }
 
 interface
 
@@ -417,6 +417,7 @@ type
     FRexecServer: TIdRexecServer;
     FExitProgram: Boolean;
     FSilentExit: Boolean;
+    FRegisteredServers: TStrings;
     procedure TimerOnTimer(Sender: TObject);
     procedure UpdateClientScreenShotImage;
     procedure UpdateTotalLabelValues;
@@ -497,6 +498,8 @@ type
     function GetBasePanelRect: TRect;
     procedure ProsessThreadCommandResponse(Client: TClient;
       const Command, Response: string);
+    function RexecServerPort: Integer;
+    function GetRegisteredServers: TStrings;
   end;
 
 var
@@ -840,6 +843,7 @@ begin
   UIConfig.Free;
   Config.Free;
   PrintersMonitor.Free;
+  FRegisteredServers.Free;
 
   while LabList <> nil do
     TLab(LabList[0]).Free;
@@ -2783,55 +2787,54 @@ var
   C, SelCount: Integer;
   VNCviewerWinHandle: HWND;
 
-  procedure StarVNCViewerAndAcomodateWindow(Client: TClient);
-
-    procedure AcomodateVNCWindow(Client: TClient);
-    var
-      I: Integer;
-      {I, W, H, X, Y: Integer;
-      Cuadros: Integer;}
+  procedure AcomodateVNCWindow(Client: TClient);
+  var
+    I: Integer;
+    {I, W, H, X, Y: Integer;
+    Cuadros: Integer;}
+  begin
+    I := 4; // no se espera mas de 2 segundos
+    while not IsWindow(VNCviewerWinHandle) do
     begin
-      I := 4; // no se espera mas de 2 segundos
-      while not IsWindow(VNCviewerWinHandle) do
-      begin
-        Sleep(500); // Para que de tiempo de optener un handle valido
-        VNCviewerWinHandle := FindVNCViewerWindow(Client);
-        Dec(I);
-        if I = 0 then
-          Break;
-      end;
-      if IsWindow(VNCviewerWinHandle) then
-      begin
-      {  //if SelCount = 1 then
-          wth GetBasePanelRect do
-            SetWindowPos(VNCviewerWinHandle, 0, Left, Top, Right, Bottom, SWP_SHOWWINDOW);
-        else begin
-          Cuadros := Selcount;
-          if not Cuadros mod 2 = 0 then
-            Inc(Cuadros);
-
-          W := Screen.DesktopWidth div Cuadros;
-          H := Screen.DesktopHeight div Cuadros;
-          if (Cuadros > 2) then
-          begin
-            if ((Cuadros div 2) mod 2 = 0) then
-            begin
-              W := W * Cuadros div 2;
-              H := H * Cuadros div 2;
-            end else
-            begin
-              W := W * Cuadros;
-              H := H * Cuadros;
-            end;
-          end;
-
-          X := 0;
-          Y := 0;
-          SetWindowPos(VNCviewerWinHandle, 0,  X, Y, W, H, SWP_SHOWWINDOW);
-        end;}
-      end;
+      Sleep(500); // Para que de tiempo de optener un handle valido
+      VNCviewerWinHandle := FindVNCViewerWindow(Client);
+      Dec(I);
+      if I = 0 then
+        Break;
     end;
+    if IsWindow(VNCviewerWinHandle) then
+    begin
+    {  //if SelCount = 1 then
+        wth GetBasePanelRect do
+          SetWindowPos(VNCviewerWinHandle, 0, Left, Top, Right, Bottom, SWP_SHOWWINDOW);
+      else begin
+        Cuadros := Selcount;
+        if not Cuadros mod 2 = 0 then
+          Inc(Cuadros);
 
+        W := Screen.DesktopWidth div Cuadros;
+        H := Screen.DesktopHeight div Cuadros;
+        if (Cuadros > 2) then
+        begin
+          if ((Cuadros div 2) mod 2 = 0) then
+          begin
+            W := W * Cuadros div 2;
+            H := H * Cuadros div 2;
+          end else
+          begin
+            W := W * Cuadros;
+            H := H * Cuadros;
+          end;
+        end;
+
+        X := 0;
+        Y := 0;
+        SetWindowPos(VNCviewerWinHandle, 0,  X, Y, W, H, SWP_SHOWWINDOW);
+      end;}
+    end;
+  end;
+
+  procedure StarVNCViewerAndAcomodateWindow(Client: TClient);
   begin
     VNCviewerWinHandle := FindVNCViewerWindow(Client);
     if IsWindow(VNCviewerWinHandle) then
@@ -2858,15 +2861,25 @@ begin
   end else
   begin
     SelCount := ActiveLab.ListView.SelCount;
+
+    if SelCount = 1 then
+    begin
+      VNCviewerWinHandle := FindVNCViewerWindow(CurrentClient);
+      if IsWindow(VNCviewerWinHandle) then
+      begin
+        AcomodateVNCWindow(CurrentClient);
+        ForceForegroundWindow(VNCviewerWinHandle);
+        Exit;
+      end;
+    end;
+
     Options := DefaultVNCOptions;
-
     if SelCount = 1 then
-      VNCDlgCaption := CurrentClient.HostName
-    else
-      VNCDlgCaption := LangStrFormat('Estaciones', [SelCount], '%d estaciones');
-
-    if SelCount = 1 then
+    begin
+      VNCDlgCaption := CurrentClient.HostName;
       ReadVNCOptions(CurrentClient.HostName, Options);
+    end else
+      VNCDlgCaption := LangStrFormat('Estaciones', [SelCount], '%d estaciones');
 
     if GetVNCOptionsDialog(LangStrFormat('ConnectToVNCCaption', [VNCDlgCaption],
         'Conectar a escritorio remoto en %s'), Options) then
@@ -3486,6 +3499,21 @@ procedure TServerMainForm.UpdateDataSets;
 begin
   qryVentas.Refresh;
   qryImpresiones.Refresh;
+end;
+
+function TServerMainForm.RexecServerPort: Integer;
+begin
+  Result := 0;
+  if (FRexecServer <> nil) and (FRexecServer.Bindings.Count > 0) then
+    Result := FRexecServer.Bindings[0].Port;
+end;
+
+function TServerMainForm.GetRegisteredServers: TStrings;
+begin
+  if FRegisteredServers = nil then
+    FRegisteredServers := TStringList.Create;
+    Result := FRegisteredServers;
+  Modulo.GetRegisteredServers(Result);
 end;
 
 initialization
