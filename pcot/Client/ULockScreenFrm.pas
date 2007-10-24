@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.25 2007/10/19 18:16:32 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.27 2007/10/22 20:52:05 ranametal Exp $ }
 interface
 
 uses
@@ -1853,5 +1853,9 @@ begin
     Result := FServerConfigList[Index];
 end;
 
+initialization
+finalization
+  FileOperation(GetWorkPath + sFilesSendDir, '', FO_DELETE,
+    FOF_SILENT or FOF_NOCONFIRMATION);
 end.
 

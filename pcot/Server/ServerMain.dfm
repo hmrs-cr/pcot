@@ -893,7 +893,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.645565127310000000
+              Date = 38481.809666145830000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -909,7 +909,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.645565312500000000
+              Date = 38481.809666145830000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
@@ -5309,7 +5309,7 @@ object ServerMainForm: TServerMainForm
       000000000000}
   end
   object PopupMenu1: TPopupMenu
-    Left = 380
+    Left = 384
     Top = 304
     object Detenerycobrar1: TMenuItem
       Action = StopLockCmd

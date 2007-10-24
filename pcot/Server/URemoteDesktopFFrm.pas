@@ -215,9 +215,9 @@ begin
 
 
   Client.SilentCommandError := True;
-  try Client.SetVNCOptions(VNCOptionNames, VNCOptionValues); except end;
+  (*try Client.SetVNCOptions(VNCOptionNames, VNCOptionValues); except end;
   if Client.UseThreadCommand then
-    Sleep(666); { <-- Para que de tiempo de cambiar las opciones }
+    Sleep(666); { <-- Para que de tiempo de cambiar las opciones }*)
 
   Client.VNCViewerProcessHandle := ExecAndWait(Format('"%s" -notoolbar -config "%s"',
       [ExtractFilePath(ParamStr(0)) + 'vncviewer.exe', TempVNCConfig]),

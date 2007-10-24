@@ -104,6 +104,21 @@ PRIMARY KEY (Id),
 KEY ImpresionesTmpByMaquina (Maquina)
 );
 
+CREATE TABLE IF NOT EXISTS TimeCanceled(
+Id             INTEGER NOT NULL auto_increment,
+Fecha          TIMESTAMP NOT NULL,
+CajeroId       INTEGER NOT NULL DEFAULT 0,
+Maquina        VARCHAR(32) NOT NULL,
+Razon          VARCHAR(256) NOT NULL,
+
+PRIMARY KEY (Id),
+KEY TimeCanceledByCajeroId (CajeroId),
+KEY TimeCanceledByMaquina (Maquina)
+);
+
+
+
+
 
 
 

@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.16 2007/10/18 02:57:39 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.17 2007/10/20 14:56:24 ranametal Exp $ }
 
 interface
 
@@ -114,6 +114,21 @@ type
     Bevel2: TBevel;
     SaveMACBtn: TSpeedButton;
     Label11: TLabel;
+    TabSheet4: TTabSheet;
+    Notebook: TNotebook;
+    Label17: TLabel;
+    MySQLEmbeddedArgumentsEdt: TMemo;
+    Label13: TLabel;
+    Label14: TLabel;
+    Label15: TLabel;
+    Label16: TLabel;
+    HostNameEdit: TEdit;
+    UsuarioEdit: TEdit;
+    PassEdit: TEdit;
+    DBNameEdit: TEdit;
+    Label12: TLabel;
+    DataBaseTipeComboBox: TComboBox;
+    DBTypeLabel: TLabel;
     procedure PaintBoxPaint(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure TreeViewChange(Sender: TObject; Node: TTreeNode);
@@ -148,6 +163,7 @@ type
     procedure MACAddrEdtKeyDown(Sender: TObject; var Key: Word;
       Shift: TShiftState);
     procedure Button4Click(Sender: TObject);
+    procedure DataBaseTipeComboBoxChange(Sender: TObject);
   private
     TempClientList: TStrings;
     DefStartCounter, DefClientCount, DefClientPort: Integer;
@@ -180,7 +196,7 @@ function RestoreNewLines(const S: string): string;
 implementation
 uses
   Utils, VisualUtils, ServerMain, UCobrarForm, EditTarifaFrm, IniFiles, Labs,
-  Printers, ClientObject, Threads;
+  Printers, ClientObject, Threads, UModulo;
 
 
 {$IFNDEF PCOT_USE_CLX}
@@ -663,6 +679,22 @@ begin
     FactFooterStr := RestoreNewLines(ReadString('TiketeCaja', 'Footer', 'Gracias por preferirnos'));
     FactTabControlChange(FactTabControl);
   end;
+
+  with ServerMainForm.Config do
+  begin
+    if ReadBool(sDBConfig, 'MySQLEmbedded', True) then
+      DataBaseTipeComboBox.ItemIndex := 0
+    else
+      DataBaseTipeComboBox.ItemIndex := 1;
+    DataBaseTipeComboBoxChange(DataBaseTipeComboBox);
+    MySQLEmbeddedArgumentsEdt.Lines.CommaText := ReadString(sDBConfig, sMySQLEmbeddedArgs,
+       sDefaultMySQLEmbededArgs);
+
+    HostNameEdit.Text := ReadString(sDBConfig, 'MySQLHostName', 'localhost');
+    UsuarioEdit.Text := ReadString(sDBConfig, 'MySQLUserName', 'root');
+    PassEdit.Text := ReadString(sDBConfig, 'MySQLUserPass', '');
+    DBNameEdit.Text := ReadString(sDBConfig, 'MySQLDBName', 'pcot');
+  end;
 end;
 
 procedure TConfigForm.SaveOtherOptions;
@@ -675,6 +707,16 @@ begin
     WriteInteger('TiketeCaja', 'PrintPrompt', rgPrint.ItemIndex);
     WriteString('TiketeCaja', 'Header', EscapeNewLines(FactHeaderStr));
     WriteString('TiketeCaja', 'Footer', EscapeNewLines(FactFooterStr));
+
+  end;
+  with ServerMainForm.Config do
+  begin  
+    WriteBool(sDBConfig, 'MySQLEmbedded', DataBaseTipeComboBox.ItemIndex = 0);
+    WriteString(sDBConfig, sMySQLEmbeddedArgs, '"' + MySQLEmbeddedArgumentsEdt.Lines.CommaText + '"');
+    WriteString(sDBConfig, 'MySQLHostName', HostNameEdit.Text);
+    WriteString(sDBConfig, 'MySQLUserName', UsuarioEdit.Text);
+    WriteString(sDBConfig, 'MySQLUserPass', PassEdit.Text);
+    WriteString(sDBConfig, 'MySQLDBName', DBNameEdit.Text);
   end;
 end;
 
@@ -747,6 +789,24 @@ begin
   InitTiketPrinterFont;
   if SeleccionarFuente(Printer.Canvas.Font) then
     SaveTiketPrinterFont(Printer.Canvas.Font);
+end;
+
+procedure TConfigForm.DataBaseTipeComboBoxChange(Sender: TObject);
+const
+  sMySQLServLabel = 'MySQL Servidor remoto es útil para locales ' +
+      'con mas de un punto de venta pero requiere la instalación, configuración ' +
+      'y puesta a punto de un servidor MySQL,  esto es recomendado que sea ' +
+      'realizado por personal técnico capacitado.';
+  sMySQLEmbeddedLabel = 'MySQL incrustado es la opción por defecto ' +
+      'y es útil para locales con un solo punto de venta. ' +
+      'No requiere mayor esfuerzo para su configuracón.';
+begin      
+  Notebook.PageIndex := DataBaseTipeComboBox.ItemIndex;
+  case Notebook.PageIndex of
+    0: DBTypeLabel.Caption := sMySQLEmbeddedLabel ;
+    1: DBTypeLabel.Caption := sMySQLServLabel;
+  end;
+
 end;
 
 end.

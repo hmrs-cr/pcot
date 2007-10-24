@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.87 2007/10/22 20:52:05 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.88 2007/10/23 18:18:21 ranametal Exp $ }
 
 interface
 
@@ -420,6 +420,7 @@ type
     procedure TimerOnTimer(Sender: TObject);
     procedure UpdateClientScreenShotImage;
     procedure UpdateTotalLabelValues;
+    procedure UpdateDataSets;
     procedure HMShowCobrarForm(var Msg: TMessage); message HM_SHOW_COBRAR_FORM;
     procedure HMShowWindow(var Msg: TMessage); message HM_SHOW_WINDOW;
     procedure HMHaltApp(var Msg: TMessage); message HM_HALT_APP;
@@ -1178,7 +1179,9 @@ begin
           TransalateDataSets(sPrintsTableName);
         except
           Application.HandleException(Self);
-        end;                             
+        end;
+        Client1.NotifyUpdateServers;
+        Client2.NotifyUpdateServers;                          
       end;
     end;
     ActiveLab.ListView.Selected := nil;
@@ -1757,6 +1760,10 @@ begin
 
   if PauseWhileCobrando then
     CurrentClient.PauseClient(True);
+    
+  if not Modulo.IsMySQLEmbedded then
+    UpdateDataSets;
+
   if Cobrar(CurrentClient, CurrentClient.ElapsedTime) then
   begin
     if PauseWhileCobrando then
@@ -1994,8 +2001,11 @@ begin
     begin
       Client.UpdateTimer;
       if FSaveStatusFileCount = 60 then
-        UpdateTotalLabelValues
-      else
+      begin
+        if not Modulo.IsMySQLEmbedded then
+          UpdateDataSets;
+        UpdateTotalLabelValues;
+      end else
         if not (Tiempodecadamaquina.Checked and (FSaveStatusFileCount = 60)) then
           Exit;
     end;
@@ -2740,9 +2750,22 @@ begin
   if InputQueryMultyLine('Anular tiempo de ' + CurrentClient.GetFullName,
     'Escriba el motivo por el cual el tiempo es anulado:', S) and (S <> '') then
   begin
-    { TODO : Guardar el motivo en alguna parte para la posterior consulta }
-    CurrentClient.StopTimer;
-    CurrentClient.NotifyUpdateServers;
+    try
+      CurrentClient.StopTimer;
+      CurrentClient.NotifyUpdateServers;
+    except
+      Application.HandleException(Self);
+    end;
+    with TZReadOnlyQuery.Create(nil) do
+    try
+      Connection := Modulo.DBConnection;
+      SQL.Text := Format('INSERT INTO TimeCanceled VALUES ' +
+        '(NULL, ''%s'', %d, ''%s'', ''%s'')', [DateTime2SQLDateTime(Now), 0,
+          CurrentClient.HostName, StringReplace(S, '''', '''''', [rfReplaceAll])]);
+      ExecSQL;
+    finally
+      Free;
+    end;
   end;
 end;
 
@@ -3457,6 +3480,12 @@ begin
   finally
     Free;
   end;
+end;
+
+procedure TServerMainForm.UpdateDataSets;
+begin
+  qryVentas.Refresh;
+  qryImpresiones.Refresh;
 end;
 
 initialization

@@ -33,8 +33,8 @@ unit UModulo;
  interface
 
 uses
-  Windows, SysUtils, Classes, ZConnection, Dialogs, DB, ZAbstractRODataset,
-  ZAbstractDataset, ZDataset, ZSqlProcessor;
+  Windows, SysUtils, Classes, Controls, ZConnection, Dialogs, DB, ZAbstractRODataset,
+  ZAbstractDataset, ZDataset, ZSqlProcessor, Forms;
 
 type
   TModulo = class(TDataModule)
@@ -86,10 +86,20 @@ type
     function CreateNewFact(const Hostname: string;
       const Efectivo: Double): Integer;
     function GetFactTotal(const FactId: Integer): Double;
+    function IsMySQLEmbedded: Boolean;
   end;
 
 var
   Modulo: TModulo;
+
+const
+  sZeosDriverMySQLEmbded = 'mysqld-5';
+  sZeosDriverMySQL = 'mysql-5';
+  sDBConfig = 'MySQLConfig';
+  sMySQLEmbeddedArgs = 'EmbeddedArgs';
+
+  sDefaultMySQLEmbededArgs =
+    '"--skip-bdb","--skip-innodb","--key_buffer_size=8M"';  
 
 function Date2SQLDate(const Date: TDateTime): string;
 function Time2SQLTime(const Date: TDateTime): string;
@@ -102,7 +112,7 @@ procedure EditRec(const Ds: TDataSet);
 implementation
 
 uses
-  ServerMain, Utils;
+  ServerMain, Utils, VisualUtils, UConfigForm;
 
 {$R *.dfm}
 
@@ -163,12 +173,17 @@ begin
     PChar(Ident), PChar(Default), Buffer, SizeOf(Buffer), PChar(GetConfigFileName)));
 end;
 
-const
-  sDBConfig = 'MySQLConfig';
-  sMySQLEmbeddedArgs = 'EmbeddedArgs';
+function ReadIniInt(const Section, Ident: string; Default: Integer): Integer;
+begin
+  Result := StrToIntDef(ReadIniString(Section, Ident, IntToStr(Default)),
+    Default);
+end;
 
-  sDefaultMySQLEmbededArgs =
-    '"--skip-bdb","--skip-innodb","--key_buffer_size=8M"';
+function ReadIniBool(const Section, Ident: string; Default: Boolean): Boolean;
+begin
+  Result := ReadIniInt(Section, Ident, Ord(Default)) <> 0;
+end;
+
 
 var
   gMySQLOptionsCommaText: string = '';
@@ -201,8 +216,7 @@ function LanguageDir: string;
 begin
   Result := IncludeTrailingPathDelimiter(DataDir) + 'share\spanish';
 end;
-
-
+                 
 procedure TModulo.OpenSession;
 
   procedure ReadMySQLArgs(Props: TStrings);
@@ -226,13 +240,63 @@ procedure TModulo.OpenSession;
     gMySQLOptionsCommaText := '';
   end;
 
+var
+  DBName, ErrMsj: string;
 begin
-  DBConnection.Properties.Text := 'compress=yes' + sLineBreak +
+  if ReadIniBool(sDBConfig, 'MySQLEmbedded', True) then
+  begin
+    DBConnection.Protocol := sZeosDriverMySQLEmbded;
+    DBConnection.Properties.Text := 'compress=yes' + sLineBreak +
                                         'dbless=no' + sLineBreak +
                                         'useresult=no' + sLineBreak +
                                         'timeout=30';
-  ReadMySQLArgs(DBConnection.Properties);
-  DBConnection.Connect;
+    ReadMySQLArgs(DBConnection.Properties);
+  end else
+  begin
+    DBConnection.Protocol := sZeosDriverMySQL;
+    DBConnection.HostName := ReadIniString(sDBConfig, 'MySQLHostName', 'localhost');
+    DBConnection.User :=  ReadIniString(sDBConfig, 'MySQLUserName', 'root');
+    DBConnection.Password :=  ReadIniString(sDBConfig, 'MySQLUserPass', '');
+    DBConnection.Port :=  ReadIniInt(sDBConfig, 'MySQLPort',  DBConnection.Port);
+    DBName := ReadIniString(sDBConfig, 'MySQLDBName', 'pcot');
+    // se intenta crea la base de datos si no existe
+    try
+      DBConnection.Database := 'mysql';
+      DBConnection.Connect;
+      with TZReadOnlyQuery.Create(Self) do
+      try
+        Connection := DBConnection;
+        SQL.Text := Format('CREATE DATABASE IF NOT EXISTS %s', [DBName]);
+        ExecSQL;
+      finally
+        Free;
+      end;
+      DBConnection.Disconnect;
+    except
+      DBConnection.Disconnect;
+      { nada }
+    end;
+    DBConnection.Database := DBName;
+  end;
+
+  try
+    DBConnection.Connect;
+  except
+    on E: Exception do
+    begin
+      ErrMsj := E.Message;
+      if not DBConnection.Connected then
+        ErrMsj := ErrMsj + sLineBreak + sLineBreak +
+          'No se pudo conectar a la base de datos por favor verifique la configuración e intentelo de nuevo';
+      if QuestionDlg(ErrMsj) = mrYes then
+        ShowConfigDialog;
+      if not DBConnection.Connected then
+      begin
+        Application.Terminate;
+        Halt(1);
+      end;
+    end;
+  end;
 end;
 
 procedure TModulo.DataModuleCreate(Sender: TObject);
@@ -420,6 +484,11 @@ end;
 procedure TModulo.qryFacturasCalcFields(DataSet: TDataSet);
 begin
   qryFacturasTotal.Value := GetFactTotal(qryFacturasId.Value);
+end;
+
+function TModulo.IsMySQLEmbedded: Boolean;
+begin
+  Result := DBConnection.Protocol = sZeosDriverMySQLEmbded;
 end;
 
 end.

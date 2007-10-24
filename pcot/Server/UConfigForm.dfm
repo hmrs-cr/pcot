@@ -83,7 +83,7 @@ object ConfigForm: TConfigForm
       Top = 1
       Width = 391
       Height = 376
-      ActivePage = CajaTikTabSheet
+      ActivePage = TabSheet4
       Align = alClient
       MultiLine = True
       Style = tsButtons
@@ -655,6 +655,136 @@ object ConfigForm: TConfigForm
             WordWrap = False
             OnExit = FactTextEditExit
           end
+        end
+      end
+      object TabSheet4: TTabSheet
+        Caption = 'Base de datos'
+        ImageIndex = 4
+        TabVisible = False
+        object Label12: TLabel
+          Left = 8
+          Top = 24
+          Width = 109
+          Height = 13
+          Caption = '&Tipo de base de datos:'
+          FocusControl = DataBaseTipeComboBox
+        end
+        object DBTypeLabel: TLabel
+          Left = 8
+          Top = 56
+          Width = 369
+          Height = 97
+          AutoSize = False
+          Caption = '*'
+          WordWrap = True
+        end
+        object Notebook: TNotebook
+          Left = 8
+          Top = 160
+          Width = 369
+          Height = 169
+          PageIndex = 1
+          TabOrder = 0
+          object TPage
+            Left = 0
+            Top = 0
+            Caption = 'Embedded'
+            object Label17: TLabel
+              Left = 8
+              Top = 8
+              Width = 289
+              Height = 17
+              AutoSize = False
+              Caption = 'Par'#225'metros de MySQL incrustado:'
+              WordWrap = True
+            end
+            object MySQLEmbeddedArgumentsEdt: TMemo
+              Left = 8
+              Top = 24
+              Width = 353
+              Height = 137
+              ScrollBars = ssBoth
+              TabOrder = 0
+            end
+          end
+          object TPage
+            Left = 0
+            Top = 0
+            Caption = 'Remote'
+            object Label13: TLabel
+              Left = 8
+              Top = 24
+              Width = 25
+              Height = 13
+              Caption = '&Host:'
+              FocusControl = HostNameEdit
+            end
+            object Label14: TLabel
+              Left = 8
+              Top = 56
+              Width = 39
+              Height = 13
+              Caption = '&Usuario:'
+              FocusControl = UsuarioEdit
+            end
+            object Label15: TLabel
+              Left = 8
+              Top = 88
+              Width = 30
+              Height = 13
+              Caption = '&Clave:'
+              FocusControl = PassEdit
+            end
+            object Label16: TLabel
+              Left = 8
+              Top = 120
+              Width = 73
+              Height = 13
+              Caption = '&Base de Datos:'
+              FocusControl = DBNameEdit
+            end
+            object HostNameEdit: TEdit
+              Left = 96
+              Top = 24
+              Width = 257
+              Height = 21
+              TabOrder = 0
+            end
+            object UsuarioEdit: TEdit
+              Left = 96
+              Top = 56
+              Width = 257
+              Height = 21
+              TabOrder = 1
+            end
+            object PassEdit: TEdit
+              Left = 96
+              Top = 88
+              Width = 257
+              Height = 21
+              TabOrder = 2
+            end
+            object DBNameEdit: TEdit
+              Left = 96
+              Top = 120
+              Width = 257
+              Height = 21
+              TabOrder = 3
+            end
+          end
+        end
+        object DataBaseTipeComboBox: TComboBox
+          Left = 136
+          Top = 24
+          Width = 153
+          Height = 21
+          Style = csDropDownList
+          ItemHeight = 13
+          TabOrder = 1
+          OnChange = DataBaseTipeComboBoxChange
+          Items.Strings = (
+            'MySQL Local incrustado'
+            'MySQL Servidor remodo')
         end
       end
     end

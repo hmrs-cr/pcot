@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.19 2007/10/03 01:03:11 ranametal Exp $ }
+; { $Id: server.nsi,v 1.20 2007/10/18 01:22:46 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -195,6 +195,7 @@ Section "main" SEC01
   SetOverwrite ifnewer
   File "..\..\Server\pcots.exe"
   File "..\..\Server\libmysqld50.dll"
+  File "..\..\Server\libmySQL50.dll"
   File "..\..\Server\vncviewer.exe"
   File /nonfatal "..\..\Server\manual-pdf.pdf"
   SetShellVarContext all
@@ -282,6 +283,7 @@ Section Uninstall
   Delete /REBOOTOK "$INSTDIR\Work\exception.log"
   Delete /REBOOTOK "$INSTDIR\Work\pcots.status"
   Delete /REBOOTOK "$INSTDIR\libmysqld50.dll"
+  Delete /REBOOTOK "$INSTDIR\libmySQL50.dll"
   Delete /REBOOTOK "$INSTDIR\tarifas.ini"
 
   RMDir /r "$INSTDIR\Work\screenshots"
