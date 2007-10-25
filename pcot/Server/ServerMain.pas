@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.90 2007/10/24 19:21:44 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.91 2007/10/25 01:39:30 ranametal Exp $ }
 
 interface
 
@@ -272,7 +272,6 @@ type
     ProdCodEdtSetFocusCmd: TAction;
     N16: TMenuItem;
     Imprimirreportedeestado1: TMenuItem;
-    N17: TMenuItem;
     Cerrar1: TMenuItem;
     TrayIconMenu: TPopupMenu;
     Salir1: TMenuItem;
@@ -306,6 +305,10 @@ type
     ClientVerLbl: TLabel;
     SendFileCmd: TAction;
     Enviararchivo1: TMenuItem;
+    Administrar1: TMenuItem;
+    Usuariosypermisos1: TMenuItem;
+    N17: TMenuItem;
+    Cambiarcontraseades1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -409,6 +412,15 @@ type
     procedure qryImpresionesNewRecord(DataSet: TDataSet);
     procedure SendFileCmdExecute(Sender: TObject);
     procedure qryImpresionesBeforeInsert(DataSet: TDataSet);
+    procedure qryVentasCantidadValidate(Sender: TField);
+    procedure qryVentasPrecioValidate(Sender: TField);
+    procedure qryImpresionesBeforeDelete(DataSet: TDataSet);
+    procedure qryImpresionesCopiasValidate(Sender: TField);
+    procedure qryImpresionesPaginasValidate(Sender: TField);
+    procedure FormShow(Sender: TObject);
+    procedure Usuariosypermisos1Click(Sender: TObject);
+    procedure Cambiarcontraseades1Click(Sender: TObject);
+    procedure Administrar1Click(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -502,7 +514,8 @@ type
       const Command, Response: string);
     function RexecServerPort: Integer;
     function GetRegisteredServers: TStrings;
-    procedure InitUser;
+    function InitUser: Boolean;
+    procedure CheckUserPerm(Perm: Boolean);
   end;
 
 var
@@ -527,7 +540,7 @@ uses
   UFullScreenSSForm, UConfigForm, Threads, VisualUtils, ServerUtils, TypInfo,
   OnlineUpdate, Labs, Math, DateUtils, UModulo, UReporteMaquina, Reportes,
   USelectDateRange, URepOptions, ExceptionHandler, URemoteDesktopFFrm,
-  UProdInventFrm, USendFileFrm;
+  UProdInventFrm, USendFileFrm, ULogginFrm, UAdminUsers;
 
 
 {$R *.dfm}
@@ -1010,6 +1023,7 @@ end;
 
 procedure TServerMainForm.UpdateClientScreenShotImage;
 begin
+  CheckUserPerm(CurrentUser.CanTakeClientScreenshots);
   if (CurrentClient.Status in [csUnknow, csCommunicating]) or
     (CurrentClient.DisableCommandsToClient) then
   begin
@@ -1555,7 +1569,7 @@ end;
 
 procedure TServerMainForm.ShowReportDailyMenuItemClick(Sender: TObject);
 begin
-  CheckOptionTrue(CurrentUser.CanPrintByMachinesReport);
+  CheckUserPerm(CurrentUser.CanPrintByMachinesReport);
   with TReporteMaquinaFrm.Create(Self) do
   try
     ShowModal;
@@ -1625,7 +1639,10 @@ end;
 
 procedure TServerMainForm.HMShowWindow(var Msg: TMessage);
 begin
-  RestoreAndShowApplication;
+  if LogginForm <> nil then
+    ShowLogginForm
+  else
+    RestoreAndShowApplication;
 end;
 
 procedure TServerMainForm.HMHaltApp(var Msg: TMessage);
@@ -2235,7 +2252,7 @@ var
   aTitle: string;
   aStartDate, aEndDate: TDateTime;
 begin
-  CheckOptionTrue(CurrentUser.CanPrintByDayReport);
+  CheckUserPerm(CurrentUser.CanPrintByDayReport);
   aStartDate := -1;
   aEndDate := -1;
   if SeletDateRange(stDay, aStartDate, aEndDate) then
@@ -2261,7 +2278,7 @@ var
   aTitle: string;
   aStartDate, aEndDate: TDateTime;
 begin
-  CheckOptionTrue(CurrentUser.CanPrintByMonthReport);
+  CheckUserPerm(CurrentUser.CanPrintByMonthReport);
   if SeletDateRange(stMonth, aStartDate, aEndDate) then
     with TMonthlyReport.Create(GetReportUniqueTempPath + sReportIndexFileName) do
     try
@@ -2285,7 +2302,7 @@ var
   aTitle: string;
   aStartDate, aEndDate: TDateTime;
 begin
-  CheckOptionTrue(CurrentUser.CanPrintByYearReport);
+  CheckUserPerm(CurrentUser.CanPrintByYearReport);
   if SeletDateRange(stYear, aStartDate, aEndDate) then
     with TYearlyReport.Create(GetReportUniqueTempPath + sReportIndexFileName) do
     try
@@ -2306,7 +2323,7 @@ end;
 
 procedure TServerMainForm.Opcionesdereportes1Click(Sender: TObject);
 begin
-  CheckOptionTrue(CurrentUser.CanEditReportOptions);
+  CheckUserPerm(CurrentUser.CanEditReportOptions);
   with TRepOptionsFrm.Create(nil) do
   try
     ShowModal;
@@ -2339,7 +2356,7 @@ var
   aTitle: string;
   aStartDate, aEndDate: TDateTime;
 begin
-  CheckOptionTrue(CurrentUser.CanPrintByHourReport);
+  CheckUserPerm(CurrentUser.CanPrintByHourReport);
   if SeletDateRange(stHour, aStartDate, aEndDate) then
     with THourlyReport.Create(GetReportUniqueTempPath + sReportIndexFileName) do
     try
@@ -2369,6 +2386,7 @@ end;
 
 procedure TServerMainForm.FreezyScreenCmdExecute(Sender: TObject);
 begin
+  CheckUserPerm(CurrentUser.CanFreezyScreen);
   CurrentClient.FreezyScreen(True);
 end;
 
@@ -2861,6 +2879,7 @@ var
 var
   Client: TClient;
 begin
+  CheckUserPerm(CurrentUser.CanUseRemoteDesktop);
   if PageControl.ActivePage = ScreenShotTabSheet then
   begin
     StarVNCViewerAndAcomodateWindow(CurrentClient);
@@ -3250,6 +3269,7 @@ end;
 
 procedure TServerMainForm.Inventario1Click(Sender: TObject);
 begin
+  CheckUserPerm(CurrentUser.CanEditStock);
   ShowProdInventFrm;
 end;
 
@@ -3410,7 +3430,7 @@ begin
         Application.Restore;
         Hide;
       end else
-        RestoreAndShowApplication;
+        Restaurarventana1.Click;
   end;
 end;
 
@@ -3427,13 +3447,20 @@ end;
 
 procedure TServerMainForm.Cerrar1Click(Sender: TObject);
 begin
-  Application.Restore;
-  Hide;
+  if LogginForm <> nil then
+    LogginForm.Close
+  else begin
+    Application.Restore;
+    Hide;
+  end;
 end;
 
 procedure TServerMainForm.Restaurarventana1Click(Sender: TObject);
 begin
-  RestoreAndShowApplication;
+  if LogginForm <> nil then
+    ShowLogginForm
+  else
+    RestoreAndShowApplication
 end;
 
 procedure TServerMainForm.WMQueryEndSession(var Msg: TWMQueryEndSession);
@@ -3446,6 +3473,7 @@ end;
 
 procedure TServerMainForm.qryVentasBeforeDelete(DataSet: TDataSet);
 begin
+  CheckUserPerm(CurrentUser.CanDeleteFromVentas);
   if qryVentasProdId.Value  <> '' then
     with TZReadOnlyQuery.Create(Self) do
     try
@@ -3491,6 +3519,7 @@ end;}
 
 procedure TServerMainForm.SendFileCmdExecute(Sender: TObject);
 begin
+  CheckUserPerm(CurrentUser.CanSendFiles);
   with TSendFileFrm.Create(Self) do
   try
     Caption := Format(Caption, [CurrentClient.HostName]);
@@ -3530,16 +3559,93 @@ begin
   Abort;
 end;
 
-procedure TServerMainForm.InitUser;
+function TServerMainForm.InitUser: Boolean;
+var
+  UserName, Pass: string;
+  ResultLoggin: Boolean;
 begin
+  Result := False;
   try
-    { TODO : Desplegar "loggin form"}
-    CurrentUser := GetUser(sRootUserName, '');
-    if CurrentUser = nil then
-      CurrentUser := TUser.Create(0);
+    UserName := sRootUserName; { TODO : Usar el nombre del ultimo usuario loggeado }
+    repeat
+      try
+        Result := GetUserNamePassword(UserName, Pass);
+        if Result then
+        begin
+          CurrentUser := GetUser(UserName, Pass);
+          if CurrentUser = nil then
+            ErrorDlg('Nombre de usuario o contraseña incorrectos');
+        end else
+          Exit;
+      except
+        Application.HandleException(Self);
+      end;
+    until (CurrentUser <> nil) or Application.Terminated;
   except
     Application.HandleException(Self);
   end;
+end;
+
+procedure TServerMainForm.CheckUserPerm(Perm: Boolean);
+begin
+  CheckOptionTrue(CurrentUser,
+      Perm);
+end;
+
+procedure TServerMainForm.qryVentasCantidadValidate(Sender: TField);
+begin
+  if qryVentas.State = dsEdit then
+    CheckUserPerm(CurrentUser.CanSetVentasCantidad);
+end;
+
+procedure TServerMainForm.qryVentasPrecioValidate(Sender: TField);
+begin
+  if qryVentas.State = dsEdit then
+    CheckUserPerm(CurrentUser.CanSetVentasCantidad);
+end;
+
+procedure TServerMainForm.qryImpresionesBeforeDelete(DataSet: TDataSet);
+begin
+  CheckUserPerm(CurrentUser.CanDeleteFromPrints);
+end;
+
+procedure TServerMainForm.qryImpresionesCopiasValidate(Sender: TField);
+begin
+  if qryImpresiones.State = dsEdit then
+    CheckUserPerm(CurrentUser.CanSetPrintCopies);
+end;
+
+procedure TServerMainForm.qryImpresionesPaginasValidate(Sender: TField);
+begin
+  if qryImpresiones.State = dsEdit then
+    CheckUserPerm(CurrentUser.CanSetPrintPages);
+end;
+
+procedure TServerMainForm.FormShow(Sender: TObject);
+begin
+//
+end;
+
+procedure TServerMainForm.Usuariosypermisos1Click(Sender: TObject);
+begin
+  CheckUserPerm(CurrentUser.CanModifyUsers);
+  with TAdminUserFrm.Create(Self) do
+  try
+    ShowModal;
+  finally
+    Free;
+  end;
+end;
+
+procedure TServerMainForm.Cambiarcontraseades1Click(Sender: TObject);
+begin
+// TODO : Implementar
+end;
+
+procedure TServerMainForm.Administrar1Click(Sender: TObject);
+begin
+  Cambiarcontraseades1.Caption := Format('Cambiar contraseña de %s...',
+    [CurrentUser.UserName]);
 end;
 
 initialization

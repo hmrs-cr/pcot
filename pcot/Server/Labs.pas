@@ -30,7 +30,7 @@ unit Labs;
  *
  *)
 
-{ $Id: Labs.pas,v 1.12 2007/10/01 22:50:03 ranametal Exp $ }
+{ $Id: Labs.pas,v 1.13 2007/10/09 02:35:05 ranametal Exp $ }
 
 interface
 
@@ -211,7 +211,8 @@ begin
 
   FLabViewMenuItem.Free;
   FListView.Free;
-  ServerMainForm.IconViewTabControl.Tabs.Delete(ServerMainForm.IconViewTabControl.Tabs.IndexOf(LabName));
+  if ServerMainForm <> nil then
+    ServerMainForm.IconViewTabControl.Tabs.Delete(ServerMainForm.IconViewTabControl.Tabs.IndexOf(LabName));
   
 {******}
  { FCountDownList := '';

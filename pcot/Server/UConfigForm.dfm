@@ -1,6 +1,6 @@
 object ConfigForm: TConfigForm
-  Left = 132
-  Top = 52
+  Left = 76
+  Top = 88
   BorderStyle = bsDialog
   Caption = '+'
   ClientHeight = 447
@@ -58,8 +58,8 @@ object ConfigForm: TConfigForm
     Height = 25
     Caption = 'Aceptar'
     Default = True
-    ModalResult = 1
     TabOrder = 1
+    OnClick = OkBtnClick
   end
   object CancelBtn: TButton
     Left = 470
@@ -83,7 +83,7 @@ object ConfigForm: TConfigForm
       Top = 1
       Width = 391
       Height = 376
-      ActivePage = TabSheet4
+      ActivePage = ClientsConfigTabSheet
       Align = alClient
       MultiLine = True
       Style = tsButtons
@@ -154,7 +154,7 @@ object ConfigForm: TConfigForm
           Top = 8
           Width = 369
           Height = 353
-          ActivePage = TabSheet1
+          ActivePage = TabSheet2
           TabOrder = 0
           OnChange = PageControl2Change
           object TabSheet1: TTabSheet

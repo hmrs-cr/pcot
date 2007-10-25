@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.17 2007/10/20 14:56:24 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.18 2007/10/24 01:55:27 ranametal Exp $ }
 
 interface
 
@@ -164,6 +164,7 @@ type
       Shift: TShiftState);
     procedure Button4Click(Sender: TObject);
     procedure DataBaseTipeComboBoxChange(Sender: TObject);
+    procedure OkBtnClick(Sender: TObject);
   private
     TempClientList: TStrings;
     DefStartCounter, DefClientCount, DefClientPort: Integer;
@@ -807,6 +808,12 @@ begin
     1: DBTypeLabel.Caption := sMySQLServLabel;
   end;
 
+end;
+
+procedure TConfigForm.OkBtnClick(Sender: TObject);
+begin
+  ServerMainForm.CheckUserPerm(ServerMainForm.CurrentUser.CanEditProgramOptions);
+  ModalResult := mrOk; 
 end;
 
 end.

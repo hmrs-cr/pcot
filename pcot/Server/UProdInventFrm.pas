@@ -44,6 +44,12 @@ type
     procedure DBGridDblClick(Sender: TObject);
     procedure DBGridDrawColumnCell(Sender: TObject; const Rect: TRect;
       DataCol: Integer; Column: TColumn; State: TGridDrawState);
+    procedure tblProductosBeforeInsert(DataSet: TDataSet);
+    procedure tblProductosBeforeDelete(DataSet: TDataSet);
+    procedure tblProductosIdValidate(Sender: TField);
+    procedure tblProductosDescripcionValidate(Sender: TField);
+    procedure tblProductosExistenciaValidate(Sender: TField);
+    procedure tblProductosPrecioValidate(Sender: TField);
   private
     FEditing: Boolean;
   public
@@ -58,7 +64,7 @@ function LookupProdCod: string;
 procedure ShowProdInventFrm;
 implementation
 
-uses UModulo;
+uses UModulo, Users, ServerMain;
 
 {$R *.dfm}
 
@@ -181,6 +187,41 @@ begin
     DBGrid.Canvas.Font.Color := clRed;
     DBGrid.DefaultDrawColumnCell(Rect, DataCol, Column, State);
   end;
+end;
+
+procedure TProdInventFrm.tblProductosBeforeInsert(DataSet: TDataSet);
+begin
+  ServerMainForm.CheckUserPerm(ServerMainForm.CurrentUser.CanAddToStock);
+end;
+
+procedure TProdInventFrm.tblProductosBeforeDelete(DataSet: TDataSet);
+begin
+  if tblProductos.State = dsEdit then
+    ServerMainForm.CheckUserPerm(ServerMainForm.CurrentUser.CanDeleteFromStock);
+end;
+
+procedure TProdInventFrm.tblProductosIdValidate(Sender: TField);
+begin
+  if tblProductos.State = dsEdit then
+    ServerMainForm.CheckUserPerm(ServerMainForm.CurrentUser.CanSetStockId);
+end;
+
+procedure TProdInventFrm.tblProductosDescripcionValidate(Sender: TField);
+begin
+  if tblProductos.State = dsEdit then
+    ServerMainForm.CheckUserPerm(ServerMainForm.CurrentUser.CanSetStockDesc);
+end;
+
+procedure TProdInventFrm.tblProductosExistenciaValidate(Sender: TField);
+begin
+  if tblProductos.State = dsEdit then
+    ServerMainForm.CheckUserPerm(ServerMainForm.CurrentUser.CanSetExists);
+end;
+
+procedure TProdInventFrm.tblProductosPrecioValidate(Sender: TField);
+begin
+  if tblProductos.State = dsEdit then
+    ServerMainForm.CheckUserPerm(ServerMainForm.CurrentUser.CanSetPrecio);
 end;
 
 end.

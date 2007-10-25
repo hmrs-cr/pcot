@@ -27,7 +27,7 @@ program pcots;
  ********************************************************************************
  *)
 
-{ $Id: pcots.dpr,v 1.13 2007/10/22 20:52:05 ranametal Exp $ }
+{ $Id: pcots.dpr,v 1.14 2007/10/25 01:39:30 ranametal Exp $ }
 
 {$I config.inc}
 
@@ -36,6 +36,7 @@ program pcots;
 uses
   XPTheme,
   ExceptionHandler,
+  SysUtils,
   Forms,
   ServerMain in 'ServerMain.pas' {ServerMainForm},
   ClientObject in 'ClientObject.pas',
@@ -60,16 +61,26 @@ uses
   UProdInventFrm in 'UProdInventFrm.pas' {ProdInventFrm},
   distctrl in 'distctrl.pas',
   USendFileFrm in 'USendFileFrm.pas' {SendFileFrm},
-  Users in 'Users.pas';
+  Users in 'Users.pas',
+  ULogginFrm in 'ULogginFrm.pas' {LogginForm},
+  UAdminUsers in 'UAdminUsers.pas' {AdminUserFrm};
 
 {$R *.res}
 
 begin
   if CanNotRun then
     Exit;
+
   Application.Initialize;
   Application.CreateForm(TServerMainForm, ServerMainForm);
   Application.CreateForm(TModulo, Modulo);
-  ServerMainForm.InitUser;
+  if not ServerMainForm.InitUser then
+  begin
+    // Si no se pudo inisializar un usuario pues se
+    // termina la aplicacion
+    FreeAndNil(Modulo);
+    FreeAndNil(ServerMainForm);
+  end;
+  
   Application.Run;
 end.

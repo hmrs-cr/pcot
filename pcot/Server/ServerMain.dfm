@@ -18,20 +18,21 @@ object ServerMainForm: TServerMainForm
   OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
   OnDestroy = FormDestroy
+  OnShow = FormShow
   PixelsPerInch = 96
   TextHeight = 13
   object Splitter1: TSplitter
     Left = 185
     Top = 0
     Width = 5
-    Height = 585
+    Height = 577
     AutoSnap = False
     ResizeStyle = rsUpdate
     OnMoved = Splitter1Moved
   end
   object StatusBar: TStatusBar
     Left = 0
-    Top = 585
+    Top = 577
     Width = 954
     Height = 19
     Panels = <
@@ -46,7 +47,7 @@ object ServerMainForm: TServerMainForm
     Left = 0
     Top = 0
     Width = 185
-    Height = 585
+    Height = 577
     Align = alLeft
     BevelInner = bvLowered
     BevelOuter = bvNone
@@ -57,7 +58,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 1
       Width = 183
-      Height = 583
+      Height = 575
       Align = alClient
       HotTrack = True
       PopupMenu = TabControlPopupMenu
@@ -69,7 +70,7 @@ object ServerMainForm: TServerMainForm
     Left = 190
     Top = 0
     Width = 764
-    Height = 585
+    Height = 577
     Align = alClient
     BevelOuter = bvLowered
     Caption = 'Para comezar: clic en un icono de la izquierda'
@@ -111,7 +112,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 49
       Width = 762
-      Height = 535
+      Height = 527
       ActivePage = ControlTabSheet
       Align = alClient
       Font.Charset = DEFAULT_CHARSET
@@ -131,7 +132,7 @@ object ServerMainForm: TServerMainForm
         ImageIndex = 6
         object Splitter2: TSplitter
           Left = 0
-          Top = 237
+          Top = 229
           Width = 754
           Height = 3
           Cursor = crVSplit
@@ -143,7 +144,7 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 50
           Width = 754
-          Height = 187
+          Height = 179
           Align = alClient
           BevelOuter = bvLowered
           Caption = '00:55:22'
@@ -158,7 +159,7 @@ object ServerMainForm: TServerMainForm
           OnResize = TimePanelResize
           object StartTimeLbl: TLabel
             Left = 1
-            Top = 142
+            Top = 134
             Width = 752
             Height = 44
             Align = alBottom
@@ -298,7 +299,7 @@ object ServerMainForm: TServerMainForm
         end
         object Panel1: TPanel
           Left = 0
-          Top = 240
+          Top = 232
           Width = 754
           Height = 263
           Align = alBottom
@@ -707,15 +708,15 @@ object ServerMainForm: TServerMainForm
         object ScreenShotScrollBox: TScrollBox
           Left = 0
           Top = 28
-          Width = 683
-          Height = 500
+          Width = 754
+          Height = 467
           Align = alClient
           TabOrder = 0
           object ScreenShotImage: TImage
             Left = 0
             Top = 0
-            Width = 679
-            Height = 496
+            Width = 750
+            Height = 463
             Align = alClient
             Stretch = True
             OnMouseDown = ScreenShotImageMouseDown
@@ -726,7 +727,7 @@ object ServerMainForm: TServerMainForm
         object ToolBar3: TToolBar
           Left = 0
           Top = 0
-          Width = 683
+          Width = 754
           Height = 28
           AutoSize = True
           BorderWidth = 1
@@ -818,14 +819,14 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 153
           Width = 754
-          Height = 350
+          Height = 342
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 0
           object Splitter5: TSplitter
             Left = 329
             Top = 28
-            Height = 294
+            Height = 286
             AutoSnap = False
             ResizeStyle = rsUpdate
           end
@@ -893,7 +894,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.608101284720000000
+              Date = 38481.673181053240000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -909,13 +910,13 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.608101284720000000
+              Date = 38481.673181053240000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
           object Panel4: TPanel
             Left = 0
-            Top = 322
+            Top = 314
             Width = 754
             Height = 28
             Align = alBottom
@@ -984,7 +985,7 @@ object ServerMainForm: TServerMainForm
             Left = 0
             Top = 28
             Width = 329
-            Height = 294
+            Height = 286
             Align = alLeft
             DataSource = Modulo.dsFacturas
             Font.Charset = DEFAULT_CHARSET
@@ -1038,7 +1039,7 @@ object ServerMainForm: TServerMainForm
             Left = 332
             Top = 28
             Width = 422
-            Height = 294
+            Height = 286
             Align = alClient
             DataSource = Modulo.dsDetalleFactura
             Font.Charset = DEFAULT_CHARSET
@@ -1302,13 +1303,6 @@ object ServerMainForm: TServerMainForm
     object ShowMenu: TMenuItem
       Caption = 'Ver'
       SubMenuImages = ImageList1
-      object Inventario1: TMenuItem
-        Caption = 'Inventario de productos...'
-        OnClick = Inventario1Click
-      end
-      object N17: TMenuItem
-        Caption = '-'
-      end
       object Tiempodecadamaquina: TMenuItem
         Caption = 'Tiempo de cada m'#225'quina'
         OnClick = TiempodecadamaquinaClick
@@ -1363,6 +1357,25 @@ object ServerMainForm: TServerMainForm
         Caption = 'Opciones de reportes...'
         ImageIndex = 23
         OnClick = Opcionesdereportes1Click
+      end
+    end
+    object Administrar1: TMenuItem
+      Caption = 'Administrar'
+      OnClick = Administrar1Click
+      object Usuariosypermisos1: TMenuItem
+        Caption = 'Usuarios y permisos...'
+        OnClick = Usuariosypermisos1Click
+      end
+      object Inventario1: TMenuItem
+        Caption = 'Inventario de productos...'
+        OnClick = Inventario1Click
+      end
+      object N17: TMenuItem
+        Caption = '-'
+      end
+      object Cambiarcontraseades1: TMenuItem
+        Caption = 'Cambiar contrase'#241'a de %s...'
+        OnClick = Cambiarcontraseades1Click
       end
     end
     object HelpMenu: TMenuItem
@@ -6278,6 +6291,7 @@ object ServerMainForm: TServerMainForm
     end
     object qryVentasCantidad: TIntegerField
       FieldName = 'Cantidad'
+      OnValidate = qryVentasCantidadValidate
     end
     object qryVentasDescripcion: TStringField
       FieldName = 'Descripcion'
@@ -6285,6 +6299,7 @@ object ServerMainForm: TServerMainForm
     end
     object qryVentasPrecio: TFloatField
       FieldName = 'Precio'
+      OnValidate = qryVentasPrecioValidate
       currency = True
     end
     object qryVentasTotal: TFloatField
@@ -6300,6 +6315,7 @@ object ServerMainForm: TServerMainForm
     OnCalcFields = qryImpresionesCalcFields
     BeforeInsert = qryImpresionesBeforeInsert
     AfterPost = DataSetChangeUpdateLabels
+    BeforeDelete = qryImpresionesBeforeDelete
     AfterDelete = DataSetChangeUpdateLabels
     OnNewRecord = qryImpresionesNewRecord
     Params = <>
@@ -6328,9 +6344,11 @@ object ServerMainForm: TServerMainForm
     end
     object qryImpresionesCopias: TIntegerField
       FieldName = 'Copias'
+      OnValidate = qryImpresionesCopiasValidate
     end
     object qryImpresionesPaginas: TIntegerField
       FieldName = 'Paginas'
+      OnValidate = qryImpresionesPaginasValidate
     end
     object qryImpresionesPrecio: TFloatField
       FieldName = 'Precio'

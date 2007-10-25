@@ -61,20 +61,22 @@ type
 const
   sRootUserName = 'Admin';
   sDefaultRootPass = '';
+  RootUserId = 1;
 
 function GetUser(const AUSerName, APass: string): TUser;
 function CreateNewUser(const AUserName, APass: string): TUser;
-procedure CheckOptionTrue(Option: Boolean);
+procedure CheckOptionTrue(User: TUser; Option: Boolean);
 implementation
 uses
   UModulo, ZAbstractRODataset, ZDataset, Utils, VisualUtils;
 
-procedure CheckOptionTrue(Option: Boolean);
+procedure CheckOptionTrue(User: TUser; Option: Boolean);
 begin
   if not Option then
   begin
     { TODO: Mostrar nombre del usuario }
-    ErrorDlg('Usted no está aurorizado para realizar esta acción');
+    ErrorDlg('%s no está autorizado para realizar esta acción',
+      [User.UserName]);
     Abort;
   end;
 end;
@@ -92,6 +94,20 @@ begin
   with TZReadOnlyQuery.Create(nil) do
   try
     Connection := Modulo.DBConnection;
+
+    // Primeros vemos si hay usuarios o no usuarios configurados
+    SQL.Text := 'SELECT Count(*) AS Total FROM USERS';
+    Open;
+    if FieldByName('Total').AsInteger = 0 then
+    begin
+      // Si no hay usuarios configurados pues retornamos el superusuario
+      // o usuario root
+      Result := TUser.Create(RootUserId);
+      Exit;
+    end;
+
+
+    Close;
     SQL.Text := Format('SELECT Id FROM Users WHERE (Name like ''%s'') AND ' +
       '(Pass = ''%s'')', [AUserName, MD5OfString(APass)]);
     Open;
@@ -108,23 +124,28 @@ constructor TUser.Create(AId: Integer);
 begin
   Id := AId;
 
-  if Id >= 1 then
+  if Id >= RootUserId then
     with TZQuery.Create(nil) do
     try
       Connection := Modulo.DBConnection;
-      SQL.Text := 'SELECT Id, Name, LastLog, Perms FROM Users WHERE ' +
+      SQL.Text := 'SELECT * FROM Users WHERE ' +
         Format('Id = %d', [Id]);
       Open;
       if RecordCount > 0 then
       begin
         UserName := FieldByName('Name').AsString;
-        if Id = 0 then
+        Password := FieldByName('Pass').AsString;
+        if Id = RootUserId then
           ReadUserPerms('')
         else
           ReadUserPerms(FieldByName('Perms').AsString);
         Edit;
         FieldByName('LastLog').AsDateTime := Now;
         Post;
+      end else
+      begin
+        UserName := sRootUserName;
+        ReadUserPerms('');
       end;
     finally
       Free;

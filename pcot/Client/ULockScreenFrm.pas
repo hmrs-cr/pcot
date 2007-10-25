@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.27 2007/10/22 20:52:05 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.28 2007/10/24 01:55:27 ranametal Exp $ }
 interface
 
 uses
@@ -1855,7 +1855,8 @@ end;
 
 initialization
 finalization
-  FileOperation(GetWorkPath + sFilesSendDir, '', FO_DELETE,
-    FOF_SILENT or FOF_NOCONFIRMATION);
+  if DirectoryExists(GetWorkPath + sFilesSendDir) then
+    FileOperation(GetWorkPath + sFilesSendDir, '', FO_DELETE,
+      FOF_SILENT or FOF_NOCONFIRMATION);
 end.
 

@@ -203,30 +203,36 @@ object ProdInventFrm: TProdInventFrm
   end
   object tblProductos: TZTable
     Connection = Modulo.DBConnection
+    BeforeInsert = tblProductosBeforeInsert
+    BeforeDelete = tblProductosBeforeDelete
     TableName = 'Productos'
     Left = 296
     Top = 80
     object tblProductosId: TStringField
       DisplayLabel = 'C'#243'digo'
       FieldName = 'Id'
+      OnValidate = tblProductosIdValidate
       Size = 16
     end
     object tblProductosDescripcion: TStringField
       DisplayLabel = 'Descripci'#243'n'
       FieldName = 'Descripcion'
+      OnValidate = tblProductosDescripcionValidate
       Size = 64
     end
     object tblProductosExistencia: TIntegerField
       FieldName = 'Existencia'
+      OnValidate = tblProductosExistenciaValidate
     end
     object tblProductosPrecio: TFloatField
       FieldName = 'Precio'
+      OnValidate = tblProductosPrecioValidate
       currency = True
     end
   end
   object dsProductos: TDataSource
     DataSet = tblProductos
-    Left = 336
-    Top = 72
+    Left = 328
+    Top = 88
   end
 end
