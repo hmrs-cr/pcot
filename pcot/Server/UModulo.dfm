@@ -1,8 +1,9 @@
 object Modulo: TModulo
   OldCreateOrder = False
   OnCreate = DataModuleCreate
-  Left = 43
-  Top = 87
+  OnDestroy = DataModuleDestroy
+  Left = 169
+  Top = 248
   Height = 407
   Width = 500
   object DBConnection: TZConnection

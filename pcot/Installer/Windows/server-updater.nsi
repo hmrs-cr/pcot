@@ -2,6 +2,7 @@
 !include "config.nsh"
 
 SetCompressor /SOLID lzma
+!system "StripReloc ..\..\Server\pcots.exe"
 
 !define PRODUCT_NAME "HM-PCOT (server)"
 !define PRODUCT_VERSION "${VER_MAY}.${VER_MIN}.${VER_REV}"

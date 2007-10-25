@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.89 2007/10/24 01:55:27 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.90 2007/10/24 19:21:44 ranametal Exp $ }
 
 interface
 
@@ -45,7 +45,7 @@ uses
   IdComponent, IdTCPServer, IdRemoteCMDServer,  IdRexecServer, IdContext,
   IdTCPClient, SyncObjs, IdAntiFreezeBase, IdAntiFreeze, ClientObject, Types,
   ZAbstractRODataset, ZDataset, WinSpool, PrintMonitor, ShellAPI,
-  ZAbstractDataset;
+  ZAbstractDataset, Users;
 
 const
   WM_ICONTRAY = WM_USER + 4;
@@ -408,6 +408,7 @@ type
     procedure qryImpresionesCalcFields(DataSet: TDataSet);
     procedure qryImpresionesNewRecord(DataSet: TDataSet);
     procedure SendFileCmdExecute(Sender: TObject);
+    procedure qryImpresionesBeforeInsert(DataSet: TDataSet);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -444,6 +445,7 @@ type
   protected
     procedure CreateParams(var Params: TCreateParams); override;
   public
+    CurrentUser: TUser;
     Config: TCustomIniFile;
     UIConfig: TCustomIniFile;
     PrintMonitorDisabled: Boolean;
@@ -500,6 +502,7 @@ type
       const Command, Response: string);
     function RexecServerPort: Integer;
     function GetRegisteredServers: TStrings;
+    procedure InitUser;
   end;
 
 var
@@ -1552,6 +1555,7 @@ end;
 
 procedure TServerMainForm.ShowReportDailyMenuItemClick(Sender: TObject);
 begin
+  CheckOptionTrue(CurrentUser.CanPrintByMachinesReport);
   with TReporteMaquinaFrm.Create(Self) do
   try
     ShowModal;
@@ -2231,6 +2235,7 @@ var
   aTitle: string;
   aStartDate, aEndDate: TDateTime;
 begin
+  CheckOptionTrue(CurrentUser.CanPrintByDayReport);
   aStartDate := -1;
   aEndDate := -1;
   if SeletDateRange(stDay, aStartDate, aEndDate) then
@@ -2256,6 +2261,7 @@ var
   aTitle: string;
   aStartDate, aEndDate: TDateTime;
 begin
+  CheckOptionTrue(CurrentUser.CanPrintByMonthReport);
   if SeletDateRange(stMonth, aStartDate, aEndDate) then
     with TMonthlyReport.Create(GetReportUniqueTempPath + sReportIndexFileName) do
     try
@@ -2279,6 +2285,7 @@ var
   aTitle: string;
   aStartDate, aEndDate: TDateTime;
 begin
+  CheckOptionTrue(CurrentUser.CanPrintByYearReport);
   if SeletDateRange(stYear, aStartDate, aEndDate) then
     with TYearlyReport.Create(GetReportUniqueTempPath + sReportIndexFileName) do
     try
@@ -2299,6 +2306,7 @@ end;
 
 procedure TServerMainForm.Opcionesdereportes1Click(Sender: TObject);
 begin
+  CheckOptionTrue(CurrentUser.CanEditReportOptions);
   with TRepOptionsFrm.Create(nil) do
   try
     ShowModal;
@@ -2331,6 +2339,7 @@ var
   aTitle: string;
   aStartDate, aEndDate: TDateTime;
 begin
+  CheckOptionTrue(CurrentUser.CanPrintByHourReport);
   if SeletDateRange(stHour, aStartDate, aEndDate) then
     with THourlyReport.Create(GetReportUniqueTempPath + sReportIndexFileName) do
     try
@@ -3305,7 +3314,7 @@ procedure TServerMainForm.ProdCodeEdtKeyDown(Sender: TObject;
 begin
   if Key = VK_RETURN then
   begin
-    AddProductoTolist(ProdCodeEdt.Text);
+    AddProductoTolist(Trim(ProdCodeEdt.Text));
     ProdCodeEdt.Text := '';
   end;
 end;
@@ -3514,6 +3523,23 @@ begin
     FRegisteredServers := TStringList.Create;
     Result := FRegisteredServers;
   Modulo.GetRegisteredServers(Result);
+end;
+
+procedure TServerMainForm.qryImpresionesBeforeInsert(DataSet: TDataSet);
+begin
+  Abort;
+end;
+
+procedure TServerMainForm.InitUser;
+begin
+  try
+    { TODO : Desplegar "loggin form"}
+    CurrentUser := GetUser(sRootUserName, '');
+    if CurrentUser = nil then
+      CurrentUser := TUser.Create(0);
+  except
+    Application.HandleException(Self);
+  end;
 end;
 
 initialization

@@ -689,9 +689,9 @@ object ServerMainForm: TServerMainForm
                 OnKeyDown = ProdCodeEdtKeyDown
               end
               object ShowLookupCodFrmBtn: TButton
-                Left = 197
+                Left = 200
                 Top = 7
-                Width = 22
+                Width = 19
                 Height = 21
                 Caption = '...'
                 TabOrder = 1
@@ -893,7 +893,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.809666145830000000
+              Date = 38481.608101284720000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -909,7 +909,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.809666145830000000
+              Date = 38481.608101284720000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
@@ -6298,6 +6298,7 @@ object ServerMainForm: TServerMainForm
   object qryImpresiones: TZQuery
     Connection = Modulo.DBConnection
     OnCalcFields = qryImpresionesCalcFields
+    BeforeInsert = qryImpresionesBeforeInsert
     AfterPost = DataSetChangeUpdateLabels
     AfterDelete = DataSetChangeUpdateLabels
     OnNewRecord = qryImpresionesNewRecord

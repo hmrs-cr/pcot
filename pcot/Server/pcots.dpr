@@ -27,7 +27,7 @@ program pcots;
  ********************************************************************************
  *)
 
-{ $Id: pcots.dpr,v 1.12 2007/10/20 14:56:24 ranametal Exp $ }
+{ $Id: pcots.dpr,v 1.13 2007/10/22 20:52:05 ranametal Exp $ }
 
 {$I config.inc}
 
@@ -59,7 +59,8 @@ uses
   URemoteDesktopFFrm in 'URemoteDesktopFFrm.pas' {RemoteDesktopFrm},
   UProdInventFrm in 'UProdInventFrm.pas' {ProdInventFrm},
   distctrl in 'distctrl.pas',
-  USendFileFrm in 'USendFileFrm.pas' {SendFileFrm};
+  USendFileFrm in 'USendFileFrm.pas' {SendFileFrm},
+  Users in 'Users.pas';
 
 {$R *.res}
 
@@ -69,5 +70,6 @@ begin
   Application.Initialize;
   Application.CreateForm(TServerMainForm, ServerMainForm);
   Application.CreateForm(TModulo, Modulo);
+  ServerMainForm.InitUser;
   Application.Run;
 end.

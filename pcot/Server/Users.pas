@@ -1,0 +1,264 @@
+unit Users;
+
+interface
+uses
+  SysUtils, Classes, IniFiles;
+
+
+type
+  TUser = class(TObject)
+  private
+
+  public
+    Id: Integer;
+    UserName: string;
+    Password: string;
+    //LastLog: TDateTime;
+
+    // Permisos de usuarios
+    CanCreateUsers: Boolean;
+    CanDeleteUsers: Boolean;
+    CanModifyUsers: Boolean;
+
+    // Permisos de reportes
+    CanPrintByMachinesReport: Boolean;
+    CanPrintByHourReport: Boolean;
+    CanPrintByDayReport: Boolean;
+    CanPrintByMonthReport: Boolean;
+    CanPrintByYearReport: Boolean;
+    CanEditReportOptions: Boolean;
+
+    // Permisos de inventarios
+    CanEditStock: Boolean;
+    CanAddToStock: Boolean;
+    CanDeleteFromStock: Boolean;
+    CanSetStockId: Boolean;
+    CanSetStockDesc: Boolean;
+    CanSetExists: Boolean;
+    CanSetPrecio{¿?}: Boolean;
+
+    // Permisos de ventas
+    CanDeleteFromVentas{¿?}: Boolean;
+    CanSetVentasCantidad{¿?}: Boolean;
+    CansetVentasPrecio{¿?}: Boolean;
+    CanDeleteFromPrints: Boolean;
+    CanSetPrintCopies: Boolean;
+    CanSetPrintPages: Boolean;
+
+    // Otros Permisos
+    CanEditProgramOptions: Boolean;
+    CanUseRemoteDesktop: Boolean;
+    CanTakeClientScreenshots: Boolean;
+    CanSendFiles: Boolean;
+    CanFreezyScreen: Boolean;
+
+    procedure ReadUserPerms(const AText: string);
+    procedure WriteUserPerms(var AText: string);
+    procedure PostChanges;
+    constructor Create(AId: Integer);
+  end;
+
+const
+  sRootUserName = 'Admin';
+  sDefaultRootPass = '';
+
+function GetUser(const AUSerName, APass: string): TUser;
+function CreateNewUser(const AUserName, APass: string): TUser;
+procedure CheckOptionTrue(Option: Boolean);
+implementation
+uses
+  UModulo, ZAbstractRODataset, ZDataset, Utils, VisualUtils;
+
+procedure CheckOptionTrue(Option: Boolean);
+begin
+  if not Option then
+  begin
+    { TODO: Mostrar nombre del usuario }
+    ErrorDlg('Usted no está aurorizado para realizar esta acción');
+    Abort;
+  end;
+end;
+
+function CreateNewUser(const AUserName, APass: string): TUser;
+begin
+  Result := TUser.Create(-1);
+  Result.UserName := AUserName;
+  Result.Password := MD5OfString(APass);
+end;
+
+function GetUser(const AUSerName, APass: string): TUser;
+begin
+  Result := nil;
+  with TZReadOnlyQuery.Create(nil) do
+  try
+    Connection := Modulo.DBConnection;
+    SQL.Text := Format('SELECT Id FROM Users WHERE (Name like ''%s'') AND ' +
+      '(Pass = ''%s'')', [AUserName, MD5OfString(APass)]);
+    Open;
+    if RecordCount > 0 then
+      Result := TUser.Create(FieldByName('Id').AsInteger);
+  finally
+    Free;
+  end;
+end;
+
+{ TUser }
+
+constructor TUser.Create(AId: Integer);
+begin
+  Id := AId;
+
+  if Id >= 1 then
+    with TZQuery.Create(nil) do
+    try
+      Connection := Modulo.DBConnection;
+      SQL.Text := 'SELECT Id, Name, LastLog, Perms FROM Users WHERE ' +
+        Format('Id = %d', [Id]);
+      Open;
+      if RecordCount > 0 then
+      begin
+        UserName := FieldByName('Name').AsString;
+        if Id = 0 then
+          ReadUserPerms('')
+        else
+          ReadUserPerms(FieldByName('Perms').AsString);
+        Edit;
+        FieldByName('LastLog').AsDateTime := Now;
+        Post;
+      end;
+    finally
+      Free;
+    end
+  else
+    ReadUserPerms('');
+end;
+
+procedure TUser.PostChanges;
+var
+  PermText: string;
+begin
+  WriteUserPerms(PermText);
+  with TZQuery.Create(nil) do
+  try
+    Connection := Modulo.DBConnection;
+    SQL.Text := 'SELECT Name, Pass, Perms FROM Users WHERE ' +
+      Format('Id = %d', [Id]);
+    Open;
+
+    if (Id = -1) and (RecordCount > 0) then
+      raise Exception.Create(Format('Ya existe un usuario con el nombre %s', [UserName]));
+
+    if RecordCount > 0 then
+      Edit
+    else
+      Append;
+    FieldByName('Name').AsString := UserName;
+    FieldByName('Pass').AsString := Password;
+    FieldByName('Perms').AsString := PermText;
+    Post;
+  finally
+    Free;
+  end;
+end;
+
+procedure TUser.ReadUserPerms(const AText: string);
+var
+  Strings: TStrings;
+begin
+  with TMemIniFile.Create('') do
+  try
+    Strings := TStringList.Create;
+    try
+      Strings.Text := AText;
+      SetStrings(Strings);
+    finally
+      Strings.Free;
+    end;
+
+    CanCreateUsers := ReadBool('UserPerms', 'CanCreateUsers', True);
+    CanDeleteUsers := ReadBool('UserPerms', 'CanDeleteUsers', True);
+    CanModifyUsers := ReadBool('UserPerms', 'CanModifyUsers', True);
+
+    CanPrintByMachinesReport := ReadBool('UserPerms', 'CanPrintByMachinesReport', True);
+    CanPrintByHourReport := ReadBool('UserPerms', 'CanPrintByHourReport', True);
+    CanPrintByDayReport := ReadBool('UserPerms', 'CanPrintByDayReport', True);
+    CanPrintByMonthReport := ReadBool('UserPerms', 'CanPrintByMonthReport', True);
+    CanPrintByYearReport := ReadBool('UserPerms', 'CanPrintByYearReport', True);
+    CanEditReportOptions := ReadBool('UserPerms', 'CanEditReportOptions', True);
+
+    CanEditStock := ReadBool('UserPerms', 'CanEditStock', True);
+    CanAddToStock := ReadBool('UserPerms', 'CanAddToStock', True);
+    CanDeleteFromStock := ReadBool('UserPerms', 'CanDeleteFromStock', True);
+    CanSetStockId := ReadBool('UserPerms', 'CanSetStockId', True);
+    CanSetStockDesc := ReadBool('UserPerms', 'CanSetStockDesc', True);
+    CanSetExists := ReadBool('UserPerms', 'CanSetExists', True);
+    CanSetPrecio{¿?} := ReadBool('UserPerms', 'CanSetPrecio', True);
+
+    CanDeleteFromVentas{¿?} := ReadBool('UserPerms', 'CanDeleteFromVentas', True);
+    CanSetVentasCantidad{¿?} := ReadBool('UserPerms', 'CanSetVentasCantidad', True);
+    CansetVentasPrecio{¿?} := ReadBool('UserPerms', 'CansetVentasPrecio', True);
+    CanDeleteFromPrints := ReadBool('UserPerms', 'CanDeleteFromPrints', True);
+    CanSetPrintCopies := ReadBool('UserPerms', 'CanSetPrintCopies', True);
+    CanSetPrintPages := ReadBool('UserPerms', 'CanSetPrintPages', True);
+
+    CanEditProgramOptions := ReadBool('UserPerms', 'CanEditProgramOptions', True);
+    CanUseRemoteDesktop := ReadBool('UserPerms', 'CanUseRemoteDesktop', True);
+    CanTakeClientScreenshots := ReadBool('UserPerms', 'CanTakeClientScreenshots', True);
+    CanSendFiles := ReadBool('UserPerms', 'CanSendFiles', True);
+    CanFreezyScreen := ReadBool('UserPerms', 'CanFreezyScreen', True);
+  finally
+    Free;
+  end;
+end;
+
+procedure TUser.WriteUserPerms(var AText: string);
+var
+  Strings: TStrings;
+begin
+  with TMemIniFile.Create('') do
+  try
+    WriteBool('UserPerms', 'CanCreateUsers', CanCreateUsers);
+    WriteBool('UserPerms', 'CanDeleteUsers', CanDeleteUsers);
+    WriteBool('UserPerms', 'CanModifyUsers', CanModifyUsers);
+
+    WriteBool('UserPerms', 'CanPrintByMachinesReport', CanPrintByMachinesReport);
+    WriteBool('UserPerms', 'CanPrintByHourReport', CanPrintByHourReport);
+    WriteBool('UserPerms', 'CanPrintByDayReport', CanPrintByDayReport);
+    WriteBool('UserPerms', 'CanPrintByMonthReport', CanPrintByMonthReport);
+    WriteBool('UserPerms', 'CanPrintByYearReport', CanPrintByYearReport);
+    WriteBool('UserPerms', 'CanEditReportOptions', CanEditReportOptions);
+
+    WriteBool('UserPerms', 'CanEditStock', CanEditStock);
+    WriteBool('UserPerms', 'CanAddToStock', CanAddToStock);
+    WriteBool('UserPerms', 'CanDeleteFromStock', CanDeleteFromStock);
+    WriteBool('UserPerms', 'CanSetStockId', True);
+    WriteBool('UserPerms', 'CanSetStockDesc', CanSetStockDesc);
+    WriteBool('UserPerms', 'CanSetExists', CanSetExists);
+    {¿?}WriteBool('UserPerms', 'CanSetPrecio', CanSetPrecio);
+
+    {¿?}WriteBool('UserPerms', 'CanDeleteFromVentas', CanDeleteFromVentas);
+    {¿?}WriteBool('UserPerms', 'CanSetVentasCantidad', CanSetVentasCantidad);
+    {¿?}WriteBool('UserPerms', 'CansetVentasPrecio', CansetVentasPrecio);
+    WriteBool('UserPerms', 'CanDeleteFromPrints', CanDeleteFromPrints);
+    WriteBool('UserPerms', 'CanSetPrintCopies', CanSetPrintCopies);
+    WriteBool('UserPerms', 'CanSetPrintPages', CanSetPrintPages);
+
+    WriteBool('UserPerms', 'CanEditProgramOptions', CanEditProgramOptions);
+    WriteBool('UserPerms', 'CanUseRemoteDesktop', CanUseRemoteDesktop);
+    WriteBool('UserPerms', 'CanTakeClientScreenshots', CanTakeClientScreenshots);
+    WriteBool('UserPerms', 'CanSendFiles', CanSendFiles);
+    WriteBool('UserPerms', 'CanFreezyScreen', CanFreezyScreen);
+
+    Strings := TStringList.Create;
+    try
+      GetStrings(Strings);
+      AText := Strings.Text;
+    finally
+      Strings.Free;
+    end;
+  finally
+    Free;
+  end;
+end;
+
+end.

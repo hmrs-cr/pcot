@@ -70,6 +70,7 @@ type
     procedure qryFacturasAfterScroll(DataSet: TDataSet);
     procedure qryDetalleFacturaAfterOpen(DataSet: TDataSet);
     procedure qryFacturasCalcFields(DataSet: TDataSet);
+    procedure DataModuleDestroy(Sender: TObject);
   private
     FGetFactTotalQuery: TZReadOnlyQuery;
   public
@@ -306,6 +307,7 @@ begin
   if not DirectoryExists(DatabaseDirectoy) then
     ForceDirectories(DatabaseDirectoy);
   OpenSession;
+  RegisterUnRegisterServer(True);
 end;
 
 {procedure TModulo.OpenTiemposQuery(const Maquina: string;
@@ -499,7 +501,7 @@ begin
   with TZReadOnlyQuery.Create(Self) do
   try
     Connection := DBConnection;
-    SQL.Text := 'SELECT ServName, Running FROM RegisteredServers WHERE Running = ''Y''';
+    SQL.Text := 'SELECT ServName, Running, Port FROM RegisteredServers WHERE Running = ''Y''';
     Open;
     if RecordCount = 0 then
       Exit;
@@ -522,11 +524,11 @@ var
 begin
   // El registro de los servidores solo es util cuando se usa MySQL en un
   // servidor remoto
-  if IsMySQLEmbedded then
+  if IsMySQLEmbedded or (ServerMainForm = nil) then
     Exit;
 
   ServName := GStack.HostName;
-  with TZReadOnlyQuery.Create(Self) do
+  with TZQuery.Create(Self) do
   try
     Connection := DBConnection;
     SQL.Text := Format('SELECT ServName, Port, Running FROM RegisteredServers ' +
@@ -547,6 +549,11 @@ begin
   finally
     Free;
   end;
+end;
+
+procedure TModulo.DataModuleDestroy(Sender: TObject);
+begin
+  RegisterUnRegisterServer(False);
 end;
 
 end.
