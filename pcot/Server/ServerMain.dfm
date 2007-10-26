@@ -894,7 +894,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.673181053240000000
+              Date = 38481.580068171300000000
               OnDateChange = UpdateDataSetFiltered
             end
             object FilterToLbl: TLabel
@@ -910,7 +910,7 @@ object ServerMainForm: TServerMainForm
               Top = 0
               Width = 96
               Height = 22
-              Date = 38481.673181053240000000
+              Date = 38481.580068171300000000
               OnDateChange = UpdateDataSetFiltered
             end
           end
@@ -1372,6 +1372,10 @@ object ServerMainForm: TServerMainForm
       end
       object N17: TMenuItem
         Caption = '-'
+      end
+      object Cambiardeusuario1: TMenuItem
+        Caption = 'Cambiar de usuario...'
+        OnClick = Cambiardeusuario1Click
       end
       object Cambiarcontraseades1: TMenuItem
         Caption = 'Cambiar contrase'#241'a de %s...'

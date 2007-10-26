@@ -17,8 +17,9 @@ type
     PasswordEdt: TEdit;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure FormCreate(Sender: TObject);
+    procedure FormShow(Sender: TObject);
   private
-    { Private declarations }
+    FHideOnClose: Boolean;
   public
     { Public declarations }
   end;
@@ -26,15 +27,16 @@ type
 var
   LogginForm: TLogginForm;
 
-function GetUserNamePassword(var UserName, Password: string): Boolean;
-procedure ShowLogginForm;
+function LogginDialog(var UserName, Password: string;
+  HideOnClose: Boolean = False): Boolean;
+procedure ShowLogginDialog;
 implementation
 uses
   Utils;
 
 {$R *.dfm}
 
-procedure ShowLogginForm;
+procedure ShowLogginDialog;
 begin
   if IsIconic(Application.Handle) then
     Application.Restore
@@ -45,19 +47,21 @@ begin
   end;
 end;
 
-function GetUserNamePassword(var UserName, Password: string): Boolean;
+function InternalLogginDialog(var UserName, Password: string;
+  HideOnClose: Boolean): Boolean;
 begin
   Result := False;
 
   if LogginForm <> nil then
   begin
-    ShowLogginForm;
+    ShowLogginDialog;
     Exit;
   end;
 
   LogginForm := TLogginForm.Create(Application);
   try
     LogginForm.UserNameEdt.Text := UserName;
+    LogginForm.FHideOnClose := HideOnClose;    
     Result := LogginForm.ShowModal = mrOk;
     if Result then
     begin
@@ -69,9 +73,16 @@ begin
   end;
 end;
 
+function LogginDialog(var UserName, Password: string;
+  HideOnClose: Boolean = False): Boolean;
+begin
+  Result := InternalLogginDialog(UserName, Password, HideOnClose);
+end;
+
+
 procedure TLogginForm.FormClose(Sender: TObject; var Action: TCloseAction);
 begin
-  if ModalResult = mrCancel then
+  if FHideOnClose and (ModalResult = mrCancel) then
   begin
     Action := caNone;
     Hide;
@@ -82,6 +93,12 @@ procedure TLogginForm.FormCreate(Sender: TObject);
 begin
   Caption := Application.MainForm.Caption + ' - ' + Caption;
   Image1.Picture.Icon := Application.Icon;
+end;
+
+procedure TLogginForm.FormShow(Sender: TObject);
+begin
+  Application.BringToFront;
+  ForceForegroundWindow(Application.Handle);
 end;
 
 end.

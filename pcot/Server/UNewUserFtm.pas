@@ -26,7 +26,7 @@ type
 var
   NewUserFrm: TNewUserFrm;
 
-function GetNewUserData(var UserName, PassWord: string): Boolean;
+function NewUserDialog(var UserName, PassWord: string): Boolean;
 implementation
 
 uses
@@ -34,7 +34,7 @@ uses
 
 {$R *.dfm}
 
-function GetNewUserData(var UserName, PassWord: string): Boolean;
+function NewUserDialog(var UserName, PassWord: string): Boolean;
 begin
   with TNewUserFrm.Create(nil) do
   try
@@ -57,16 +57,22 @@ begin
     if (Trim(UserNameEdt.Text) = '') or (Trim(NuevaClaveEdit.Text) = '') then
     begin
       ErrorDlg('Debe especificar un nombre de usuario y contraseña');
+      if Trim(UserNameEdt.Text) = '' then
+        UserNameEdt.SetFocus
+      else if Trim(NuevaClaveEdit.Text) = '' then
+        NuevaClaveEdit.SetFocus;
       Abort;
     end;
     if AdminUserFrm.UserListBox.Items.IndexOf(UserNameEdt.Text) >= 0 then
     begin
       ErrorDlg('Ya existe un usuario con nombre %s', [UserNameEdt.Text]);
+      UserNameEdt.SetFocus;
       Abort;
     end;
     if NuevaClaveEdit.Text <> ConfirNuevaClaveEdit.Text then
     begin
       ErrorDlg('Las contraseñas que escribió no coinsiden');
+      NuevaClaveEdit.SetFocus;
       Abort;
     end;
   end;

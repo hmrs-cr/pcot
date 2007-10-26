@@ -132,8 +132,7 @@ Pass           VARCHAR(32) NOT NULL DEFAULT '',
 LastLog        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 Perms          TEXT NOT NULL DEFAULT '',
 
-PRIMARY KEY (Id),
-KEY UsersByName (Name)
+PRIMARY KEY (Id)
 );
 
 

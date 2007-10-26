@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.92 2007/10/25 19:28:34 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.93 2007/10/26 00:24:56 ranametal Exp $ }
 
 interface
 
@@ -309,6 +309,7 @@ type
     Usuariosypermisos1: TMenuItem;
     N17: TMenuItem;
     Cambiarcontraseades1: TMenuItem;
+    Cambiardeusuario1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -421,6 +422,7 @@ type
     procedure Usuariosypermisos1Click(Sender: TObject);
     procedure Cambiarcontraseades1Click(Sender: TObject);
     procedure Administrar1Click(Sender: TObject);
+    procedure Cambiardeusuario1Click(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -864,7 +866,8 @@ begin
 
   while LabList <> nil do
     TLab(LabList[0]).Free;
- AddRemoveNotifyIcon(False);   
+ AddRemoveNotifyIcon(False);
+ FreeAndNil(CurrentUser);
 end;
 
 
@@ -1641,7 +1644,7 @@ end;
 procedure TServerMainForm.HMShowWindow(var Msg: TMessage);
 begin
   if LogginForm <> nil then
-    ShowLogginForm
+    ShowLogginDialog
   else
     RestoreAndShowApplication;
 end;
@@ -3459,7 +3462,7 @@ end;
 procedure TServerMainForm.Restaurarventana1Click(Sender: TObject);
 begin
   if LogginForm <> nil then
-    ShowLogginForm
+    ShowLogginDialog
   else
     RestoreAndShowApplication
 end;
@@ -3564,17 +3567,26 @@ function TServerMainForm.InitUser: Boolean;
 var
   UserName, Pass: string;
 begin
+  if not Config.ReadBool('Config', 'EnableUsersSystem', False) then
+  begin
+    Result := True;
+    CurrentUser := TUser.Create(RootUserId);
+    Exit;
+  end;
+
   Result := False;
   try
-    UserName := sRootUserName; { TODO : Usar el nombre del ultimo usuario loggeado }
+    UserName := UIConfig.ReadString('Status', 'LastUserLogged', sRootUserName);
     repeat
       try
-        Result := GetUserNamePassword(UserName, Pass);
+        Result := LogginDialog(UserName, Pass, True);
         if Result then
         begin
           CurrentUser := GetUser(UserName, Pass);
           if CurrentUser = nil then
-            ErrorDlg('Nombre de usuario o contraseña incorrectos');
+            ErrorDlg('Nombre de usuario o contraseña incorrectos')
+          else
+            UIConfig.WriteString('Status', 'LastUserLogged', CurrentUser.UserName);
         end else
           Exit;
       except
@@ -3588,20 +3600,31 @@ end;
 
 procedure TServerMainForm.CheckUserPerm(Perm: Boolean);
 begin
-  CheckOptionTrue(CurrentUser,
-      Perm);
+  if CurrentUser.Id <> RootUserId then
+    CheckOptionTrue(CurrentUser,
+        Perm);
 end;
 
 procedure TServerMainForm.qryVentasCantidadValidate(Sender: TField);
 begin
   if qryVentas.State = dsEdit then
-    CheckUserPerm(CurrentUser.CanSetVentasCantidad);
+    try
+      CheckUserPerm(CurrentUser.CanSetVentasCantidad);
+    except
+      on EAbort do
+        qryVentas.Cancel;
+    end;
 end;
 
 procedure TServerMainForm.qryVentasPrecioValidate(Sender: TField);
 begin
   if qryVentas.State = dsEdit then
-    CheckUserPerm(CurrentUser.CanSetVentasCantidad);
+    try
+      CheckUserPerm(CurrentUser.CanSetVentasCantidad);
+    except
+      on EAbort do
+        qryVentas.Cancel;
+    end;
 end;
 
 procedure TServerMainForm.qryImpresionesBeforeDelete(DataSet: TDataSet);
@@ -3612,13 +3635,23 @@ end;
 procedure TServerMainForm.qryImpresionesCopiasValidate(Sender: TField);
 begin
   if qryImpresiones.State = dsEdit then
-    CheckUserPerm(CurrentUser.CanSetPrintCopies);
+    try
+      CheckUserPerm(CurrentUser.CanSetPrintCopies);
+    except
+      on EAbort do
+        qryImpresiones.Cancel;
+    end;
 end;
 
 procedure TServerMainForm.qryImpresionesPaginasValidate(Sender: TField);
 begin
   if qryImpresiones.State = dsEdit then
-    CheckUserPerm(CurrentUser.CanSetPrintPages);
+    try
+      CheckUserPerm(CurrentUser.CanSetPrintPages);
+    except
+      on EAbort do
+        qryImpresiones.Cancel;
+    end;
 end;
 
 procedure TServerMainForm.FormShow(Sender: TObject);
@@ -3652,6 +3685,24 @@ procedure TServerMainForm.Administrar1Click(Sender: TObject);
 begin
   Cambiarcontraseades1.Caption := Format('Cambiar contraseña de %s...',
     [CurrentUser.UserName]);
+end;
+
+procedure TServerMainForm.Cambiardeusuario1Click(Sender: TObject);
+var
+  UserName, Pass: string;
+  User: TUser;
+begin
+  UserName := UIConfig.ReadString('Status', 'LastUserLogged', sRootUserName);
+  if LogginDialog(UserName, Pass) then
+  begin
+    User := GetUser(UserName, Pass);
+    if User <> nil then
+    begin
+      CurrentUser.Free;
+      CurrentUser := User;
+    end else
+      ErrorDlg('Nombre de usuario o contraseña incorrectos');
+  end;
 end;
 
 initialization

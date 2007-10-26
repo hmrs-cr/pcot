@@ -4,36 +4,38 @@ interface
 
 uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
-  Dialogs, StdCtrls, Menus, Buttons, CheckLst, Users;
+  Dialogs, StdCtrls, Menus, Buttons, CheckLst, Users, ExtCtrls;
 
 type
   TAdminUserFrm = class(TForm)
+    AceptarBtn: TButton;
+    CancelarBtn: TButton;
+    MultiUserAvalChk: TCheckBox;
     GroupBox1: TGroupBox;
     UserListBox: TListBox;
     GroupBox2: TGroupBox;
     Label1: TLabel;
+    Label2: TLabel;
     UserNameEdt: TEdit;
     SerUserNameBtn: TButton;
-    Label2: TLabel;
     SerPassBtn: TButton;
     GroupBox3: TGroupBox;
-    AceptarBtn: TButton;
-    CancelarBtn: TButton;
-    PopupMenu: TPopupMenu;
-    Agregar1: TMenuItem;
-    Eliminar1: TMenuItem;
+    Label3: TLabel;
+    Label4: TLabel;
+    Label5: TLabel;
+    Label6: TLabel;
+    Label7: TLabel;
     AdminUsersPerms: TCheckListBox;
     OtherPerms: TCheckListBox;
     AdminSalesPerms: TCheckListBox;
     AdminStockPerms: TCheckListBox;
     PrintReportPerms: TCheckListBox;
-    Label3: TLabel;
-    Label4: TLabel;
-    Label5: TLabel;
-    Label6: TLabel;
-    DelBtn: TSpeedButton;
-    InsertBtn: TSpeedButton;
-    Label7: TLabel;
+    PopupMenu: TPopupMenu;
+    Agregar1: TMenuItem;
+    Eliminar1: TMenuItem;
+    DelBtn: TBitBtn;
+    InsertBtn: TBitBtn;
+    Bevel1: TBevel;
     procedure FormCreate(Sender: TObject);
     procedure InsertBtnClick(Sender: TObject);
     procedure DelBtnClick(Sender: TObject);
@@ -41,11 +43,21 @@ type
     procedure FormDestroy(Sender: TObject);
     procedure SerUserNameBtnClick(Sender: TObject);
     procedure SerPassBtnClick(Sender: TObject);
+    procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    procedure AdminUsersPermsClickCheck(Sender: TObject);
+    procedure PrintReportPermsClickCheck(Sender: TObject);
+    procedure AdminStockPermsClickCheck(Sender: TObject);
+    procedure AdminSalesPermsClickCheck(Sender: TObject);
+    procedure OtherPermsClickCheck(Sender: TObject);
+    procedure UserNameEdtChange(Sender: TObject);
+    procedure MultiUserAvalChkClick(Sender: TObject);
   private
+    FDeletedUsers: TStrings;
     procedure CreateNewUser(const AUserName, APassword: string);
     procedure DeleteUser(Index: Integer);
     procedure LoadUserData(User: TUser);
     procedure AddUser(Id: Integer);
+    function SelectedUser: TUser;
   public
     { Public declarations }
   end;
@@ -65,6 +77,7 @@ procedure TAdminUserFrm.FormCreate(Sender: TObject);
 begin
   ServerMainForm.ImageList1.GetBitmap(Agregar1.ImageIndex, InsertBtn.Glyph);
   ServerMainForm.ImageList1.GetBitmap(Eliminar1.ImageIndex, DelBtn.Glyph);
+  FDeletedUsers := TStringList.Create;
 
   with TZReadOnlyQuery.Create(Self) do
   try
@@ -84,20 +97,29 @@ begin
   finally
     Free;
   end;
+
+  MultiUserAvalChk.Checked := ServerMainForm.Config.ReadBool('Config', 'EnableUsersSystem', False);
+  MultiUserAvalChkClick(MultiUserAvalChk);
 end;
 
 procedure TAdminUserFrm.InsertBtnClick(Sender: TObject);
 var
   UName, UPass: string;
 begin
-  if GetNewUserData(UName, UPass) then
+  ServerMainForm.CheckUserPerm(ServerMainForm.CurrentUser.CanCreateUsers);
+  if NewUserDialog(UName, UPass) then
     CreateNewUser(UName, UPass);
 end;
 
 procedure TAdminUserFrm.DelBtnClick(Sender: TObject);
 begin
-  if (UserListBox.ItemIndex >= 1) {and } then 
+  if (UserListBox.ItemIndex >= 1) and (QuestionDlg('¿Está seguro que desea ' +
+    'eliminar al usuario %s?', [SelectedUser.UserName]) = mrYes) then
+  begin
+    ServerMainForm.CheckUserPerm(ServerMainForm.CurrentUser.CanDeleteUsers);
+    FDeletedUsers.Add(SelectedUser.UserName);
     DeleteUser(UserListBox.ItemIndex);
+  end;
 end;
 
 procedure TAdminUserFrm.CreateNewUser(const AUserName, APassword: string);
@@ -158,22 +180,23 @@ procedure TAdminUserFrm.UserListBoxClick(Sender: TObject);
 begin
   if UserListBox.ItemIndex >= 0 then
   begin
-    LoadUserData(TUser(UserListBox.Items.Objects[UserListBox.ItemIndex]));
+    LoadUserData(SelectedUser);
     SerPassBtn.Enabled  := True;
-    SerUserNameBtn.Enabled := True;
-    UserNameEdt.Enabled := True;
-    Label1.Enabled := True;
+    SerUserNameBtn.Enabled := UserNameEdt.Text <> SelectedUser.UserName;
+    UserNameEdt.Enabled := UserListBox.ItemIndex > 0;
+    DelBtn.Enabled := UserListBox.ItemIndex > 0;
+    Label1.Enabled := UserListBox.ItemIndex > 0;
     Label2.Enabled := True;
-    Label3.Enabled := True;
-    Label4.Enabled := True;
-    Label5.Enabled := True;
-    Label6.Enabled := True;
-    Label7.Enabled := True;
-    AdminUsersPerms.Enabled := True;
-    PrintReportPerms.Enabled := True;
-    AdminStockPerms.Enabled := True;
-    AdminSalesPerms.Enabled := True;
-    OtherPerms.Enabled := True;
+    Label3.Enabled := UserListBox.ItemIndex > 0;
+    Label4.Enabled := UserListBox.ItemIndex > 0;
+    Label5.Enabled := UserListBox.ItemIndex > 0;
+    Label6.Enabled := UserListBox.ItemIndex > 0;
+    Label7.Enabled := UserListBox.ItemIndex > 0;
+    AdminUsersPerms.Enabled := UserListBox.ItemIndex > 0;
+    PrintReportPerms.Enabled := UserListBox.ItemIndex > 0;
+    AdminStockPerms.Enabled := UserListBox.ItemIndex > 0;
+    AdminSalesPerms.Enabled := UserListBox.ItemIndex > 0;
+    OtherPerms.Enabled := UserListBox.ItemIndex > 0;
   end;
 end;
 
@@ -181,10 +204,9 @@ procedure TAdminUserFrm.FormDestroy(Sender: TObject);
 begin
   while UserListBox.Items.Count > 0 do
   begin
-    if ModalResult = mrOk then
-      TUser(UserListBox.Items.Objects[0]).PostChanges;
     DeleteUser(0);
   end;
+  FDeletedUsers.Free;
 end;
 
 procedure TAdminUserFrm.AddUser(Id: Integer);
@@ -201,7 +223,8 @@ begin
     ErrorDlg('Ya existe un usuario con nombre %s', [UserNameEdt.Text])
   else begin
     UserListBox.Items[UserListBox.ItemIndex] := UserNameEdt.Text;
-    TUser(UserListBox.Items.Objects[UserListBox.ItemIndex]).UserName := UserNameEdt.Text;
+    SelectedUser.UserName := UserNameEdt.Text;
+    UserNameEdtChange(UserNameEdt);
   end;
 end;
 
@@ -210,9 +233,144 @@ var
   User: TUser;
   NewPass: string;
 begin
-  User := TUser(UserListBox.Items.Objects[UserListBox.ItemIndex]);
-  if ChangePasswordDialog(User.UserName, User.Password, NewPass) then
+  User := SelectedUser;
+  if ChangePasswordDialog(User.UserName, '', NewPass) then
     User.Password := NewPass;
+end;
+
+function TAdminUserFrm.SelectedUser: TUser;
+begin
+  Result := nil;
+  if UserListBox.ItemIndex >= 0 then
+    Result := TUser(UserListBox.Items.Objects[UserListBox.ItemIndex])
+end;
+
+procedure TAdminUserFrm.FormClose(Sender: TObject;
+  var Action: TCloseAction);
+var
+  C: Integer;
+begin
+  if ModalResult = mrOk then
+  begin
+    if MultiUserAvalChk.Checked then
+    begin
+      if TUser(UserListBox.Items.Objects[0]).Password = '' then
+      begin
+        ErrorDlg('Debe especificar una clave para el usuario Admin');
+        Abort;
+      end;
+
+      with TZReadOnlyQuery.Create(Self) do
+      try
+        Connection := Modulo.DBConnection;
+        for C := 0 to FDeletedUsers.Count - 1 do
+        begin
+          Close;
+          SQL.Text := Format('DELETE FROM Users WHERE Name like ''%s''', [FDeletedUsers[C]]);
+          ExecSQL;
+        end;
+      finally
+        Free;
+      end;
+      for C := 0 to UserListBox.Items.Count - 1 do
+        TUser(UserListBox.Items.Objects[C]).PostChanges;
+    end;
+    ServerMainForm.Config.WriteBool('Config', 'EnableUsersSystem',
+      MultiUserAvalChk.Checked);
+  end;
+end;
+
+procedure TAdminUserFrm.AdminUsersPermsClickCheck(Sender: TObject);
+begin
+  with SelectedUser do
+  begin
+    CanCreateUsers := AdminUsersPerms.Checked[0];
+    CanDeleteUsers := AdminUsersPerms.Checked[1];
+    CanModifyUsers := AdminUsersPerms.Checked[2];
+  end;
+end;
+
+procedure TAdminUserFrm.PrintReportPermsClickCheck(Sender: TObject);
+begin
+  with SelectedUser do
+  begin
+    CanPrintByMachinesReport := PrintReportPerms.Checked[0];
+    CanPrintByHourReport := PrintReportPerms.Checked[1];
+    CanPrintByDayReport := PrintReportPerms.Checked[2];
+    CanPrintByMonthReport := PrintReportPerms.Checked[3];
+    CanPrintByYearReport := PrintReportPerms.Checked[4];
+    CanEditReportOptions := PrintReportPerms.Checked[5];
+  end;
+end;
+
+procedure TAdminUserFrm.AdminStockPermsClickCheck(Sender: TObject);
+begin
+  with SelectedUser do
+  begin
+    CanEditStock := AdminStockPerms.Checked[0];
+    CanAddToStock := AdminStockPerms.Checked[1];
+    CanDeleteFromStock := AdminStockPerms.Checked[1];
+    CanSetStockId := AdminStockPerms.Checked[3];
+    CanSetStockDesc := AdminStockPerms.Checked[4];
+    CanSetExists := AdminStockPerms.Checked[5];
+    CanSetPrecio{¿?} := AdminStockPerms.Checked[6];
+  end;
+end;
+
+procedure TAdminUserFrm.AdminSalesPermsClickCheck(Sender: TObject);
+begin
+  with SelectedUser do
+  begin
+    CanDeleteFromVentas{¿?} := AdminSalesPerms.Checked[0];
+    CanSetVentasCantidad{¿?} := AdminSalesPerms.Checked[1];
+    CansetVentasPrecio{¿?} := AdminSalesPerms.Checked[2];
+    CanDeleteFromPrints := AdminSalesPerms.Checked[3];
+    CanSetPrintCopies := AdminSalesPerms.Checked[4];
+    CanSetPrintPages := AdminSalesPerms.Checked[5];
+  end;
+end;
+
+procedure TAdminUserFrm.OtherPermsClickCheck(Sender: TObject);
+begin
+  with SelectedUser do
+  begin
+    CanEditProgramOptions := OtherPerms.Checked[0];
+    CanUseRemoteDesktop := OtherPerms.Checked[1];
+    CanTakeClientScreenshots := OtherPerms.Checked[2];
+    CanSendFiles := OtherPerms.Checked[3];
+    CanFreezyScreen := OtherPerms.Checked[4];
+  end;
+end;
+
+procedure TAdminUserFrm.UserNameEdtChange(Sender: TObject);
+begin
+  SerUserNameBtn.Enabled := UserNameEdt.Text <> SelectedUser.UserName;
+end;
+
+procedure TAdminUserFrm.MultiUserAvalChkClick(Sender: TObject);
+begin
+  UserListBox.Enabled := MultiUserAvalChk.Checked;
+  if UserListBox.Enabled then
+    UserListBoxClick(UserListBox)
+  else begin
+    SerPassBtn.Enabled  := False;
+    SerUserNameBtn.Enabled := False;
+    UserNameEdt.Enabled := False;
+    Label1.Enabled := False;
+    Label2.Enabled := False;
+    Label3.Enabled := False;
+    Label4.Enabled := False;
+    Label5.Enabled := False;
+    Label6.Enabled := False;
+    Label7.Enabled := False;
+    AdminUsersPerms.Enabled := False;
+    PrintReportPerms.Enabled := False;
+    AdminStockPerms.Enabled := False;
+    AdminSalesPerms.Enabled := False;
+    OtherPerms.Enabled := False;
+  end;
+  InsertBtn.Enabled := MultiUserAvalChk.Checked;
+  DelBtn.Enabled := MultiUserAvalChk.Checked;
 end;
 
 end.

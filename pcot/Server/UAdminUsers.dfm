@@ -1,10 +1,10 @@
 object AdminUserFrm: TAdminUserFrm
-  Left = 111
-  Top = 35
+  Left = 155
+  Top = 110
   BorderStyle = bsDialog
   Caption = 'Administrar usuarios'
-  ClientHeight = 408
-  ClientWidth = 778
+  ClientHeight = 441
+  ClientWidth = 776
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -13,46 +13,60 @@ object AdminUserFrm: TAdminUserFrm
   Font.Style = []
   OldCreateOrder = False
   Position = poScreenCenter
+  OnClose = FormClose
   OnCreate = FormCreate
   OnDestroy = FormDestroy
   PixelsPerInch = 96
   TextHeight = 13
-  object DelBtn: TSpeedButton
-    Left = 34
-    Top = 327
-    Width = 25
-    Height = 25
-    Hint = 'Eliminar'
-    Flat = True
-    Margin = 4
-    ParentShowHint = False
-    ShowHint = True
-    OnClick = DelBtnClick
+  object Bevel1: TBevel
+    Left = 160
+    Top = 24
+    Width = 609
+    Height = 9
+    Shape = bsTopLine
   end
-  object InsertBtn: TSpeedButton
-    Left = 8
-    Top = 327
-    Width = 25
+  object AceptarBtn: TButton
+    Left = 603
+    Top = 408
+    Width = 75
     Height = 25
-    Hint = 'Agregar...'
-    Flat = True
-    Margin = 4
-    ParentShowHint = False
-    ShowHint = True
-    OnClick = InsertBtnClick
+    Caption = 'Aceptar'
+    Default = True
+    ModalResult = 1
+    TabOrder = 0
+  end
+  object CancelarBtn: TButton
+    Left = 691
+    Top = 408
+    Width = 75
+    Height = 25
+    Cancel = True
+    Caption = 'Cancelar'
+    ModalResult = 2
+    TabOrder = 1
+  end
+  object MultiUserAvalChk: TCheckBox
+    Left = 8
+    Top = 16
+    Width = 165
+    Height = 17
+    Caption = 'Habilitar sistema multi-usuario'
+    TabOrder = 2
+    OnClick = MultiUserAvalChkClick
   end
   object GroupBox1: TGroupBox
     Left = 8
-    Top = 8
+    Top = 48
     Width = 161
-    Height = 313
+    Height = 321
     Caption = 'Usuarios'
-    TabOrder = 0
+    TabOrder = 3
     object UserListBox: TListBox
       Left = 8
       Top = 16
       Width = 145
-      Height = 289
+      Height = 297
+      Enabled = False
       ItemHeight = 13
       PopupMenu = PopupMenu
       TabOrder = 0
@@ -61,11 +75,11 @@ object AdminUserFrm: TAdminUserFrm
   end
   object GroupBox2: TGroupBox
     Left = 176
-    Top = 8
+    Top = 48
     Width = 593
     Height = 89
     Caption = 'Opciones'
-    TabOrder = 1
+    TabOrder = 4
     object Label1: TLabel
       Left = 16
       Top = 24
@@ -90,6 +104,7 @@ object AdminUserFrm: TAdminUserFrm
       Height = 21
       Enabled = False
       TabOrder = 0
+      OnChange = UserNameEdtChange
     end
     object SerUserNameBtn: TButton
       Left = 288
@@ -114,11 +129,11 @@ object AdminUserFrm: TAdminUserFrm
   end
   object GroupBox3: TGroupBox
     Left = 176
-    Top = 104
+    Top = 144
     Width = 593
     Height = 257
     Caption = 'Permisos'
-    TabOrder = 2
+    TabOrder = 5
     object Label3: TLabel
       Left = 8
       Top = 24
@@ -164,11 +179,12 @@ object AdminUserFrm: TAdminUserFrm
       Top = 40
       Width = 177
       Height = 57
+      OnClickCheck = AdminUsersPermsClickCheck
       Ctl3D = True
       Enabled = False
       ItemHeight = 13
       Items.Strings = (
-        'Crear usuario'
+        'Crear usuarios'
         'Eliminar usuarios'
         'Editar informaci'#243'n de usuarios')
       ParentCtl3D = False
@@ -179,6 +195,7 @@ object AdminUserFrm: TAdminUserFrm
       Top = 40
       Width = 201
       Height = 97
+      OnClickCheck = OtherPermsClickCheck
       Enabled = False
       ItemHeight = 13
       Items.Strings = (
@@ -194,6 +211,7 @@ object AdminUserFrm: TAdminUserFrm
       Top = 160
       Width = 393
       Height = 89
+      OnClickCheck = AdminSalesPermsClickCheck
       Enabled = False
       ItemHeight = 13
       Items.Strings = (
@@ -210,6 +228,7 @@ object AdminUserFrm: TAdminUserFrm
       Top = 40
       Width = 185
       Height = 97
+      OnClickCheck = AdminStockPermsClickCheck
       Enabled = False
       ItemHeight = 13
       Items.Strings = (
@@ -227,6 +246,7 @@ object AdminUserFrm: TAdminUserFrm
       Top = 120
       Width = 177
       Height = 129
+      OnClickCheck = PrintReportPermsClickCheck
       Enabled = False
       ItemHeight = 13
       Items.Strings = (
@@ -239,30 +259,30 @@ object AdminUserFrm: TAdminUserFrm
       TabOrder = 4
     end
   end
-  object AceptarBtn: TButton
-    Left = 603
-    Top = 376
+  object DelBtn: TBitBtn
+    Left = 96
+    Top = 375
     Width = 75
     Height = 25
-    Caption = 'Aceptar'
-    Default = True
-    ModalResult = 1
-    TabOrder = 3
+    Caption = '&Eliminar'
+    Enabled = False
+    TabOrder = 6
+    OnClick = DelBtnClick
   end
-  object CancelarBtn: TButton
-    Left = 691
-    Top = 376
+  object InsertBtn: TBitBtn
+    Left = 8
+    Top = 375
     Width = 75
     Height = 25
-    Cancel = True
-    Caption = 'Cancelar'
-    ModalResult = 2
-    TabOrder = 4
+    Caption = '&Agregar'
+    Enabled = False
+    TabOrder = 7
+    OnClick = InsertBtnClick
   end
   object PopupMenu: TPopupMenu
     Images = ServerMainForm.ImageList1
-    Left = 65
-    Top = 318
+    Left = 113
+    Top = 334
     object Agregar1: TMenuItem
       Caption = 'Agregar'
       ImageIndex = 14

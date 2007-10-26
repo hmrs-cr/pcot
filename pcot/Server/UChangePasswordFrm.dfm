@@ -46,7 +46,7 @@ object ChangePasWordFrm: TChangePasWordFrm
     Width = 161
     Height = 21
     PasswordChar = '*'
-    TabOrder = 0
+    TabOrder = 2
   end
   object NuevaClaveEdit: TEdit
     Left = 160
@@ -62,7 +62,7 @@ object ChangePasWordFrm: TChangePasWordFrm
     Width = 161
     Height = 21
     PasswordChar = '*'
-    TabOrder = 2
+    TabOrder = 0
   end
   object AceptarBtn: TButton
     Left = 164

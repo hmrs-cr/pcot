@@ -41,6 +41,9 @@ begin
   try
     FOldPass := OldPassword;
     Caption := Format(Caption, [UserName]);
+    Label3.Enabled := FOldPass <> '';
+    ClaveActualEdit.Enabled := FOldPass <> '';
+    ClaveActualEdit.ParentColor := FOldPass = '';
     Result := ShowModal = mrOk;
     if Result then
       NewPassword := MD5OfString((Trim(NuevaClaveEdit.Text)));
@@ -54,19 +57,22 @@ procedure TChangePasWordFrm.FormClose(Sender: TObject;
 begin
   if ModalResult = mrOk then
   begin
-    if MD5OfString(ClaveActualEdit.Text) <> FOldPass then
+    if (FOldPass <> '') and (MD5OfString(ClaveActualEdit.Text) <> FOldPass) then
     begin
       ErrorDlg('La contraseña actual es incorrecta');
+      ClaveActualEdit.SetFocus;
       Abort;
     end;
     if Trim(NuevaClaveEdit.Text) = '' then
     begin
-      ErrorDlg('Debe especificar un nombre de usuario y contraseña');
+      ErrorDlg('Debe especificar una nueva contraseña');
+      NuevaClaveEdit.SetFocus;
       Abort;
     end;
     if NuevaClaveEdit.Text <> ConfirNuevaClaveEdit.Text then
     begin
       ErrorDlg('Las contraseñas que escribió no coinsiden');
+      NuevaClaveEdit.SetFocus;
       Abort;
     end;
   end;

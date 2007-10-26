@@ -196,8 +196,7 @@ end;
 
 procedure TProdInventFrm.tblProductosBeforeDelete(DataSet: TDataSet);
 begin
-  if tblProductos.State = dsEdit then
-    ServerMainForm.CheckUserPerm(ServerMainForm.CurrentUser.CanDeleteFromStock);
+  ServerMainForm.CheckUserPerm(ServerMainForm.CurrentUser.CanDeleteFromStock);
 end;
 
 procedure TProdInventFrm.tblProductosIdValidate(Sender: TField);
