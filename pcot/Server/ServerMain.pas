@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.91 2007/10/25 01:39:30 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.92 2007/10/25 19:28:34 ranametal Exp $ }
 
 interface
 
@@ -540,7 +540,8 @@ uses
   UFullScreenSSForm, UConfigForm, Threads, VisualUtils, ServerUtils, TypInfo,
   OnlineUpdate, Labs, Math, DateUtils, UModulo, UReporteMaquina, Reportes,
   USelectDateRange, URepOptions, ExceptionHandler, URemoteDesktopFFrm,
-  UProdInventFrm, USendFileFrm, ULogginFrm, UAdminUsers;
+  UProdInventFrm, USendFileFrm, ULogginFrm, UAdminUsers,
+  UChangePasswordFrm;
 
 
 {$R *.dfm}
@@ -3562,7 +3563,6 @@ end;
 function TServerMainForm.InitUser: Boolean;
 var
   UserName, Pass: string;
-  ResultLoggin: Boolean;
 begin
   Result := False;
   try
@@ -3629,17 +3629,23 @@ end;
 procedure TServerMainForm.Usuariosypermisos1Click(Sender: TObject);
 begin
   CheckUserPerm(CurrentUser.CanModifyUsers);
-  with TAdminUserFrm.Create(Self) do
+  AdminUserFrm := TAdminUserFrm.Create(Self);
   try
-    ShowModal;
+    AdminUserFrm.ShowModal;
   finally
-    Free;
+    FreeAndNil(AdminUserFrm);
   end;
 end;
 
 procedure TServerMainForm.Cambiarcontraseades1Click(Sender: TObject);
+var
+  NewPass: string;
 begin
-// TODO : Implementar
+  if ChangePasswordDialog(CurrentUser.UserName, CurrentUser.Password, NewPass) then
+  begin
+    CurrentUser.Password := NewPass;
+    CurrentUser.PostChanges;
+  end;
 end;
 
 procedure TServerMainForm.Administrar1Click(Sender: TObject);

@@ -1,10 +1,10 @@
 object AdminUserFrm: TAdminUserFrm
-  Left = 324
-  Top = 66
+  Left = 111
+  Top = 35
   BorderStyle = bsDialog
   Caption = 'Administrar usuarios'
-  ClientHeight = 394
-  ClientWidth = 683
+  ClientHeight = 408
+  ClientWidth = 778
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -14,6 +14,7 @@ object AdminUserFrm: TAdminUserFrm
   OldCreateOrder = False
   Position = poScreenCenter
   OnCreate = FormCreate
+  OnDestroy = FormDestroy
   PixelsPerInch = 96
   TextHeight = 13
   object DelBtn: TSpeedButton
@@ -26,6 +27,7 @@ object AdminUserFrm: TAdminUserFrm
     Margin = 4
     ParentShowHint = False
     ShowHint = True
+    OnClick = DelBtnClick
   end
   object InsertBtn: TSpeedButton
     Left = 8
@@ -37,6 +39,7 @@ object AdminUserFrm: TAdminUserFrm
     Margin = 4
     ParentShowHint = False
     ShowHint = True
+    OnClick = InsertBtnClick
   end
   object GroupBox1: TGroupBox
     Left = 8
@@ -45,7 +48,7 @@ object AdminUserFrm: TAdminUserFrm
     Height = 313
     Caption = 'Usuarios'
     TabOrder = 0
-    object ListBox1: TListBox
+    object UserListBox: TListBox
       Left = 8
       Top = 16
       Width = 145
@@ -53,12 +56,13 @@ object AdminUserFrm: TAdminUserFrm
       ItemHeight = 13
       PopupMenu = PopupMenu
       TabOrder = 0
+      OnClick = UserListBoxClick
     end
   end
   object GroupBox2: TGroupBox
     Left = 176
     Top = 8
-    Width = 497
+    Width = 593
     Height = 89
     Caption = 'Opciones'
     TabOrder = 1
@@ -68,7 +72,8 @@ object AdminUserFrm: TAdminUserFrm
       Width = 92
       Height = 13
       Caption = '&Nombre de usuario:'
-      FocusControl = UserNameEt
+      Enabled = False
+      FocusControl = UserNameEdt
     end
     object Label2: TLabel
       Left = 16
@@ -76,44 +81,42 @@ object AdminUserFrm: TAdminUserFrm
       Width = 57
       Height = 13
       Caption = '&Contrase'#241'a:'
-      FocusControl = PassEdt
+      Enabled = False
     end
-    object UserNameEt: TEdit
+    object UserNameEdt: TEdit
       Left = 128
       Top = 24
       Width = 153
       Height = 21
+      Enabled = False
       TabOrder = 0
     end
-    object Button1: TButton
+    object SerUserNameBtn: TButton
       Left = 288
       Top = 24
       Width = 75
       Height = 25
       Caption = 'Cambiar...'
+      Enabled = False
       TabOrder = 1
+      OnClick = SerUserNameBtnClick
     end
-    object PassEdt: TEdit
+    object SerPassBtn: TButton
       Left = 128
-      Top = 56
-      Width = 153
-      Height = 21
-      TabOrder = 2
-    end
-    object Button2: TButton
-      Left = 288
       Top = 56
       Width = 75
       Height = 25
       Caption = 'Cambiar...'
-      TabOrder = 3
+      Enabled = False
+      TabOrder = 2
+      OnClick = SerPassBtnClick
     end
   end
   object GroupBox3: TGroupBox
     Left = 176
     Top = 104
-    Width = 497
-    Height = 249
+    Width = 593
+    Height = 257
     Caption = 'Permisos'
     TabOrder = 2
     object Label3: TLabel
@@ -122,6 +125,7 @@ object AdminUserFrm: TAdminUserFrm
       Width = 164
       Height = 13
       Caption = 'Permisos para administrar usuarios:'
+      Enabled = False
     end
     object Label4: TLabel
       Left = 8
@@ -129,6 +133,7 @@ object AdminUserFrm: TAdminUserFrm
       Width = 147
       Height = 13
       Caption = 'Permisos para imprimir reportes:'
+      Enabled = False
     end
     object Label5: TLabel
       Left = 192
@@ -136,47 +141,76 @@ object AdminUserFrm: TAdminUserFrm
       Width = 171
       Height = 13
       Caption = 'Permisos para administrar inventario:'
+      Enabled = False
     end
     object Label6: TLabel
       Left = 192
       Top = 144
-      Width = 120
+      Width = 144
       Height = 13
-      Caption = 'Permisos manejar ventas:'
+      Caption = 'Permisos para manejar ventas:'
+      Enabled = False
     end
-    object CheckListBox1: TCheckListBox
+    object Label7: TLabel
+      Left = 384
+      Top = 24
+      Width = 72
+      Height = 13
+      Caption = 'Otros permisos:'
+      Enabled = False
+    end
+    object AdminUsersPerms: TCheckListBox
       Left = 8
       Top = 40
       Width = 177
       Height = 57
+      Ctl3D = True
+      Enabled = False
       ItemHeight = 13
       Items.Strings = (
         'Crear usuario'
         'Eliminar usuarios'
         'Editar informaci'#243'n de usuarios')
+      ParentCtl3D = False
       TabOrder = 0
     end
-    object CheckListBox2: TCheckListBox
+    object OtherPerms: TCheckListBox
       Left = 384
       Top = 40
-      Width = 105
+      Width = 201
       Height = 97
+      Enabled = False
       ItemHeight = 13
+      Items.Strings = (
+        'Cambiar configuraci'#243'n del programa'
+        'Usar escritorio remoto'
+        'Tomar instantanea de pantalla '
+        'Enviar archivos a clientes'
+        'Congelar pantalla de cliente')
       TabOrder = 1
     end
-    object CheckListBox3: TCheckListBox
+    object AdminSalesPerms: TCheckListBox
       Left = 192
       Top = 160
-      Width = 177
-      Height = 81
+      Width = 393
+      Height = 89
+      Enabled = False
       ItemHeight = 13
+      Items.Strings = (
+        'Elimnar ventas'
+        'Modificar cantidad de art'#237'culos'
+        'Modificar precio de art'#237'culos'
+        'Eliminar impreciones'
+        'Modificar cantidad de copias de impresiones'
+        'Modificar cantidad de paginas de impresion')
       TabOrder = 2
     end
-    object CheckListBox4: TCheckListBox
+    object AdminStockPerms: TCheckListBox
       Left = 192
       Top = 40
       Width = 185
       Height = 97
+      Enabled = False
       ItemHeight = 13
       Items.Strings = (
         'Adminisrar inventario'
@@ -188,15 +222,17 @@ object AdminUserFrm: TAdminUserFrm
         'Modificar precio de art'#237'culos')
       TabOrder = 3
     end
-    object CheckListBox5: TCheckListBox
+    object PrintReportPerms: TCheckListBox
       Left = 8
       Top = 120
       Width = 177
-      Height = 121
+      Height = 129
+      Enabled = False
       ItemHeight = 13
       Items.Strings = (
         'Imprimir reporte por m'#225'quina'
         'Imprimir reporte por horas'
+        'Impreimir reporte diario'
         'Imprimir reporte por mes'
         'Imprimir reporte por a'#241'o'
         'Modificar opciones de reportes')
@@ -204,8 +240,8 @@ object AdminUserFrm: TAdminUserFrm
     end
   end
   object AceptarBtn: TButton
-    Left = 507
-    Top = 360
+    Left = 603
+    Top = 376
     Width = 75
     Height = 25
     Caption = 'Aceptar'
@@ -214,8 +250,8 @@ object AdminUserFrm: TAdminUserFrm
     TabOrder = 3
   end
   object CancelarBtn: TButton
-    Left = 595
-    Top = 360
+    Left = 691
+    Top = 376
     Width = 75
     Height = 25
     Cancel = True
@@ -225,15 +261,17 @@ object AdminUserFrm: TAdminUserFrm
   end
   object PopupMenu: TPopupMenu
     Images = ServerMainForm.ImageList1
-    Left = 297
-    Top = 310
+    Left = 65
+    Top = 318
     object Agregar1: TMenuItem
       Caption = 'Agregar'
       ImageIndex = 14
+      OnClick = InsertBtnClick
     end
     object Eliminar1: TMenuItem
       Caption = 'Eliminar'
       ImageIndex = 13
+      OnClick = DelBtnClick
     end
   end
 end

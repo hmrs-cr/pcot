@@ -96,7 +96,7 @@ begin
     Connection := Modulo.DBConnection;
 
     // Primeros vemos si hay usuarios o no usuarios configurados
-    SQL.Text := 'SELECT Count(*) AS Total FROM USERS';
+    SQL.Text := 'SELECT Count(*) AS Total FROM Users';
     Open;
     if FieldByName('Total').AsInteger = 0 then
     begin
