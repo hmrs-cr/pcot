@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.40 2007/10/23 18:18:21 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.41 2007/10/24 19:21:44 ranametal Exp $ }
 
 interface
 
@@ -275,6 +275,8 @@ function ReadStatusFile(Client: TClient): Integer;
 function SaveStatusFile(Client: TClient): Boolean;
 function SaveBase64StreamToImageFile(const Stream: string; Picture: TBitmap;
   const FileName: string): string;
+procedure SendServerNotifyCommand(const AClient: TClient;
+  const Command: string); overload;  
 implementation
 
 uses

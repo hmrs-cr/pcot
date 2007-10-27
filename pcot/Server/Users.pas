@@ -13,6 +13,7 @@ type
     Id: Integer;
     UserName: string;
     Password: string;
+    RealName: string;
     //LastLog: TDateTime;
 
     // Permisos de usuarios
@@ -56,6 +57,7 @@ type
     procedure WriteUserPerms(var AText: string);
     procedure PostChanges;
     constructor Create(AId: Integer);
+    procedure LoadUserData;
   end;
 
 const
@@ -123,7 +125,11 @@ end;
 constructor TUser.Create(AId: Integer);
 begin
   Id := AId;
+  LoadUserData;
+end;
 
+procedure TUser.LoadUserData;
+begin
   if Id >= RootUserId then
     with TZQuery.Create(nil) do
     try
@@ -135,6 +141,7 @@ begin
       begin
         UserName := FieldByName('Name').AsString;
         Password := FieldByName('Pass').AsString;
+        RealName := FieldByName('CompleteName').AsString;
         if Id = RootUserId then
           ReadUserPerms('')
         else
@@ -162,7 +169,7 @@ begin
   with TZQuery.Create(nil) do
   try
     Connection := Modulo.DBConnection;
-    SQL.Text := 'SELECT Name, Pass, Perms FROM Users WHERE ' +
+    SQL.Text := 'SELECT Name, Pass, Perms, CompleteName FROM Users WHERE ' +
       Format('Id = %d', [Id]);
     Open;
 
@@ -176,6 +183,7 @@ begin
     FieldByName('Name').AsString := UserName;
     FieldByName('Pass').AsString := Password;
     FieldByName('Perms').AsString := PermText;
+    FieldByName('CompleteName').AsString := RealName;
     Post;
   finally
     Free;
@@ -252,7 +260,7 @@ begin
     WriteBool('UserPerms', 'CanEditStock', CanEditStock);
     WriteBool('UserPerms', 'CanAddToStock', CanAddToStock);
     WriteBool('UserPerms', 'CanDeleteFromStock', CanDeleteFromStock);
-    WriteBool('UserPerms', 'CanSetStockId', True);
+    WriteBool('UserPerms', 'CanSetStockId', CanSetStockId);
     WriteBool('UserPerms', 'CanSetStockDesc', CanSetStockDesc);
     WriteBool('UserPerms', 'CanSetExists', CanSetExists);
     {¿?}WriteBool('UserPerms', 'CanSetPrecio', CanSetPrecio);

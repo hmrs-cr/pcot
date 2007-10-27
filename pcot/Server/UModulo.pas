@@ -64,6 +64,7 @@ type
     qryDetalleFacturaCantidad: TLargeintField;
     qryDetalleFacturaFactId: TIntegerField;
     qryFacturasMaquina: TStringField;
+    qryFacturasCajero: TStringField;
     procedure DataModuleCreate(Sender: TObject);
     procedure qryFacturasAfterOpen(DataSet: TDataSet);
     procedure qryFacturasAfterClose(DataSet: TDataSet);
@@ -406,7 +407,8 @@ begin
     { TODO : Cuando el sistema multi-usuario este listo agregar el 
        Id del cajero (usuario) actual  }
     SQL.Text :=  Format('INSERT INTO Facturas VALUES(NULL, %d, ''%s'', ''%s'', ''%s'', ''%s'')',
-      [0, Hostname, Date2SQLDate(Date), Time2SQLTime(Time), MyFloat2Str(Efectivo)]);
+      [ServerMainForm.CurrentUser.Id, Hostname, Date2SQLDate(Date),
+        Time2SQLTime(Time), MyFloat2Str(Efectivo)]);
     ExecSQL;
     Close;
     SQL.Text := 'SELECT LAST_INSERT_ID() as LastId';
@@ -421,22 +423,18 @@ procedure TModulo.OpenFacturasQuery(const Maquina: string; const StartDate,
   EndDate: TDateTime);
 var
   TempSQL: string;
-  WhereOrAnd: string;
 begin
   qryFacturas.Close;
 
-  TempSQL := 'SELECT * FROM Facturas';
+  TempSQL := 'SELECT Facturas.*, Users.Name AS Cajero FROM Facturas, Users WHERE ' +
+    'Facturas.CajeroId = Users.Id';
 
   if Maquina <> '' then
-  begin
-    TempSQL := Format('%s WHERE (Maquina LIKE ''%s'')', [TempSQL, Maquina]);
-    WhereOrAnd := 'AND';
-  end else
-    WhereOrAnd := 'WHERE';
+    TempSQL := Format('%s AND (Maquina LIKE ''%s'')', [TempSQL, Maquina]);
 
   if (StartDate > -1) and (EndDate > -1) then
-    TempSQL := TempSQL + Format(' %s (Fecha BETWEEN ''%s'' AND ''%s'') ',
-      [WhereOrAnd, Date2SQLDate(StartDate), Date2SQLDate(EndDate)]);
+    TempSQL := Format('%s AND (Fecha BETWEEN ''%s'' AND ''%s'') ',
+      [TempSQL, Date2SQLDate(StartDate), Date2SQLDate(EndDate)]);
 
   TempSQL := TempSQL + ' ORDER By Fecha DESC, HORA DESC';
 

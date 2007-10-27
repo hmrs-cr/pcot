@@ -29,7 +29,7 @@ unit Commands;
  *  Definición de los comandos admitidos por el Cliente y el Servidor
  *)
  
-{ $Id: Commands.pas,v 1.12 2007/10/19 18:16:32 ranametal Exp $ }
+{ $Id: Commands.pas,v 1.14 2007/10/22 20:52:05 ranametal Exp $ }
 
 interface
 
@@ -227,6 +227,7 @@ const
 
   // comandos de notificacion de cambios entre servidores
   cmdServNotifyUpdateClientStatus = 'SERVNOTIFYUPDATECLIENTSTATUS:';
+  cmdServNotifyReloadUserData = 'SERVNOTIFYRELOADUSERDATA';
 
 implementation
 

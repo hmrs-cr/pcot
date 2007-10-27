@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.12 2007/10/22 20:52:05 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.13 2007/10/23 18:18:21 ranametal Exp $ }
 
 interface
 
@@ -44,7 +44,8 @@ procedure RexecServerProcessCommand(RexecServer: TIdRexecServer; AThread: TIdCon
 function GetFileContends64(const FileName: string): string;
 implementation
 uses
-  IdcoderMIME, IdStreamVCL, IdRexec, IdException, Utils, ClientObject, Commands;
+  IdcoderMIME, IdStreamVCL, IdRexec, IdException, Utils, ClientObject, Commands,
+  ServerMain;
 
 var
   CS: TCriticalSection;
@@ -226,7 +227,12 @@ begin
            // Fuerza a que se repinte el icono y a que se reinicie el tiempo
            Client.StopTimer(False);
        end;
-    end;
+    end else
+    if IsCommand(cmdServNotifyReloadUserData) then
+    begin
+      ServerMainForm.ReloadUserData;
+      SendResults(cmdOk);
+    end else
       SendError(cmdNoValidCommand);
   finally
     CS.Leave;

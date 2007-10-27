@@ -83,6 +83,10 @@ object Modulo: TModulo
       FieldName = 'Id'
       DisplayFormat = '00000'
     end
+    object qryFacturasCajero: TStringField
+      FieldName = 'Cajero'
+      Size = 32
+    end
     object qryFacturasMaquina: TStringField
       FieldName = 'Maquina'
       Size = 32

@@ -1,10 +1,10 @@
 object AdminUserFrm: TAdminUserFrm
-  Left = 155
-  Top = 110
+  Left = 56
+  Top = 65
   BorderStyle = bsDialog
   Caption = 'Administrar usuarios'
-  ClientHeight = 441
-  ClientWidth = 776
+  ClientHeight = 480
+  ClientWidth = 778
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -26,8 +26,8 @@ object AdminUserFrm: TAdminUserFrm
     Shape = bsTopLine
   end
   object AceptarBtn: TButton
-    Left = 603
-    Top = 408
+    Left = 608
+    Top = 440
     Width = 75
     Height = 25
     Caption = 'Aceptar'
@@ -36,8 +36,8 @@ object AdminUserFrm: TAdminUserFrm
     TabOrder = 0
   end
   object CancelarBtn: TButton
-    Left = 691
-    Top = 408
+    Left = 696
+    Top = 440
     Width = 75
     Height = 25
     Cancel = True
@@ -56,16 +56,16 @@ object AdminUserFrm: TAdminUserFrm
   end
   object GroupBox1: TGroupBox
     Left = 8
-    Top = 48
+    Top = 40
     Width = 161
-    Height = 321
+    Height = 345
     Caption = 'Usuarios'
     TabOrder = 3
     object UserListBox: TListBox
       Left = 8
       Top = 16
       Width = 145
-      Height = 297
+      Height = 321
       Enabled = False
       ItemHeight = 13
       PopupMenu = PopupMenu
@@ -77,7 +77,7 @@ object AdminUserFrm: TAdminUserFrm
     Left = 176
     Top = 48
     Width = 593
-    Height = 89
+    Height = 121
     Caption = 'Opciones'
     TabOrder = 4
     object Label1: TLabel
@@ -91,45 +91,73 @@ object AdminUserFrm: TAdminUserFrm
     end
     object Label2: TLabel
       Left = 16
-      Top = 56
+      Top = 88
       Width = 57
       Height = 13
       Caption = '&Contrase'#241'a:'
       Enabled = False
     end
+    object Label8: TLabel
+      Left = 16
+      Top = 56
+      Width = 86
+      Height = 13
+      Caption = 'N&ombre completo:'
+      Enabled = False
+      FocusControl = CompleteNameEdt
+    end
     object UserNameEdt: TEdit
       Left = 128
       Top = 24
-      Width = 153
+      Width = 97
       Height = 21
       Enabled = False
       TabOrder = 0
       OnChange = UserNameEdtChange
     end
-    object SerUserNameBtn: TButton
-      Left = 288
+    object SetUserNameBtn: TButton
+      Left = 232
       Top = 24
       Width = 75
       Height = 25
       Caption = 'Cambiar...'
       Enabled = False
       TabOrder = 1
-      OnClick = SerUserNameBtnClick
+      OnClick = SetUserNameBtnClick
     end
-    object SerPassBtn: TButton
+    object SetPassBtn: TButton
       Left = 128
-      Top = 56
+      Top = 88
       Width = 75
       Height = 25
       Caption = 'Cambiar...'
       Enabled = False
       TabOrder = 2
-      OnClick = SerPassBtnClick
+      OnClick = SetPassBtnClick
+    end
+    object CompleteNameEdt: TEdit
+      Left = 128
+      Top = 56
+      Width = 313
+      Height = 21
+      Enabled = False
+      TabOrder = 3
+      OnChange = CompleteNameEdtChange
+    end
+    object SetCompleteNameBtn: TButton
+      Left = 448
+      Top = 56
+      Width = 75
+      Height = 25
+      Caption = 'Cambiar...'
+      Enabled = False
+      TabOrder = 4
+      OnClick = SetCompleteNameBtnClick
     end
   end
   object GroupBox3: TGroupBox
     Left = 176
-    Top = 144
+    Top = 176
     Width = 593
     Height = 257
     Caption = 'Permisos'
@@ -261,7 +289,7 @@ object AdminUserFrm: TAdminUserFrm
   end
   object DelBtn: TBitBtn
     Left = 96
-    Top = 375
+    Top = 407
     Width = 75
     Height = 25
     Caption = '&Eliminar'
@@ -271,7 +299,7 @@ object AdminUserFrm: TAdminUserFrm
   end
   object InsertBtn: TBitBtn
     Left = 8
-    Top = 375
+    Top = 407
     Width = 75
     Height = 25
     Caption = '&Agregar'

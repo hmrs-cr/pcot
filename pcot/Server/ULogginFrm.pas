@@ -18,8 +18,10 @@ type
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure FormCreate(Sender: TObject);
     procedure FormShow(Sender: TObject);
+    procedure FormActivate(Sender: TObject);
   private
     FHideOnClose: Boolean;
+    FDondShow: Boolean;
   public
     { Public declarations }
   end;
@@ -28,7 +30,7 @@ var
   LogginForm: TLogginForm;
 
 function LogginDialog(var UserName, Password: string;
-  HideOnClose: Boolean = False): Boolean;
+  HideOnClose: Boolean = False; DontShow: Boolean = False): Boolean;
 procedure ShowLogginDialog;
 implementation
 uses
@@ -48,7 +50,7 @@ begin
 end;
 
 function InternalLogginDialog(var UserName, Password: string;
-  HideOnClose: Boolean): Boolean;
+  HideOnClose, DontShow: Boolean): Boolean;
 begin
   Result := False;
 
@@ -61,7 +63,8 @@ begin
   LogginForm := TLogginForm.Create(Application);
   try
     LogginForm.UserNameEdt.Text := UserName;
-    LogginForm.FHideOnClose := HideOnClose;    
+    LogginForm.FHideOnClose := HideOnClose;
+    LogginForm.FDondShow := DontShow;
     Result := LogginForm.ShowModal = mrOk;
     if Result then
     begin
@@ -74,9 +77,10 @@ begin
 end;
 
 function LogginDialog(var UserName, Password: string;
-  HideOnClose: Boolean = False): Boolean;
+  HideOnClose: Boolean = False; DontShow: Boolean = False): Boolean;
 begin
-  Result := InternalLogginDialog(UserName, Password, HideOnClose);
+  Result := InternalLogginDialog(UserName, Password, HideOnClose,
+    DontShow);
 end;
 
 
@@ -99,6 +103,12 @@ procedure TLogginForm.FormShow(Sender: TObject);
 begin
   Application.BringToFront;
   ForceForegroundWindow(Application.Handle);
+end;
+
+procedure TLogginForm.FormActivate(Sender: TObject);
+begin
+  if FDondShow then
+    Hide;
 end;
 
 end.

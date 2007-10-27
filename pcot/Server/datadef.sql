@@ -54,7 +54,7 @@ KEY PrintsByFactId (FactId)
 
 CREATE TABLE IF NOT EXISTS Facturas(
 Id             INTEGER NOT NULL auto_increment,
-CajeroId       INTEGER NOT NULL DEFAULT 0,
+CajeroId       INTEGER NOT NULL DEFAULT 1,
 Maquina        VARCHAR(64) NOT NULL,
 Fecha          DATE NOT NULL,
 Hora           TIME NOT NULL,
@@ -128,6 +128,7 @@ PRIMARY KEY (ServName)
 CREATE TABLE IF NOT EXISTS Users(
 Id             INTEGER NOT NULL auto_increment,
 Name           VARCHAR(32) NOT NULL UNIQUE,
+CompleteName   VARCHAR(64) NOT NULL,
 Pass           VARCHAR(32) NOT NULL DEFAULT '',
 LastLog        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 Perms          TEXT NOT NULL DEFAULT '',

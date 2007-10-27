@@ -204,6 +204,7 @@ object ProdInventFrm: TProdInventFrm
   object tblProductos: TZTable
     Connection = Modulo.DBConnection
     BeforeInsert = tblProductosBeforeInsert
+    BeforeEdit = tblProductosBeforeEdit
     BeforeDelete = tblProductosBeforeDelete
     TableName = 'Productos'
     Left = 296

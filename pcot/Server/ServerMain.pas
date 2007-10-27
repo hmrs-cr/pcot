@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.93 2007/10/26 00:24:56 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.94 2007/10/26 19:49:16 ranametal Exp $ }
 
 interface
 
@@ -413,16 +413,15 @@ type
     procedure qryImpresionesNewRecord(DataSet: TDataSet);
     procedure SendFileCmdExecute(Sender: TObject);
     procedure qryImpresionesBeforeInsert(DataSet: TDataSet);
-    procedure qryVentasCantidadValidate(Sender: TField);
-    procedure qryVentasPrecioValidate(Sender: TField);
     procedure qryImpresionesBeforeDelete(DataSet: TDataSet);
-    procedure qryImpresionesCopiasValidate(Sender: TField);
-    procedure qryImpresionesPaginasValidate(Sender: TField);
     procedure FormShow(Sender: TObject);
     procedure Usuariosypermisos1Click(Sender: TObject);
     procedure Cambiarcontraseades1Click(Sender: TObject);
     procedure Administrar1Click(Sender: TObject);
     procedure Cambiardeusuario1Click(Sender: TObject);
+    procedure qryVentasBeforeEdit(DataSet: TDataSet);
+    procedure qryVentasBeforeInsert(DataSet: TDataSet);
+    procedure qryImpresionesBeforeEdit(DataSet: TDataSet);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -518,6 +517,7 @@ type
     function GetRegisteredServers: TStrings;
     function InitUser: Boolean;
     procedure CheckUserPerm(Perm: Boolean);
+    procedure ReloadUserData;
   end;
 
 var
@@ -556,6 +556,12 @@ function CanNotRun: Boolean;
   var
     WinHandle: HWND;
   begin
+    if FindCmdLineSwitch('multinst') then
+    begin
+      Result := False;
+      Exit;
+    end;
+
     if DebugMode or FindCmdLineSwitch('mi') then
     begin
       Result := False;
@@ -710,7 +716,7 @@ var
   S: string;
   C: Integer;
 begin
-  Application.ShowMainForm := not FindCmdLineSwitch('smtt');
+  // TODO : Arreglar: Application.ShowMainForm := not FindCmdLineSwitch('smtt');
   try
     Config := TIniFile.Create(GetConfigFileName);
     UIConfig := TIniFile.Create(GetUIConfigFileName);
@@ -2568,7 +2574,7 @@ begin
       Append;
     FieldByName('PrintId').AsInteger := Id;
     FieldByName('Maquina').AsString := Client.HostName;
-    FieldByName('CajeroId').AsInteger := 0;
+    FieldByName('CajeroId').AsInteger := CurrentUser.Id;
     FieldByName('Fecha').AsDateTime := Now;
     FieldByName('Impresora').AsString := AParams.PrinterName;
     FieldByName('Documento').AsString := AParams.DocName;
@@ -3325,6 +3331,7 @@ begin
   else}
   qryVentas.Append;
   qryVentasProdId.Value := Cod;
+  qryVentasCajeroId.Value := CurrentUser.Id;
   qryVentasMaquina.Value := CurrentClient.HostName;
   qryVentasCantidad.Value := qryVentasCantidad.Value + 1;
   qryVentasDescripcion.Value := Descripcion;
@@ -3362,6 +3369,10 @@ end;
 procedure TServerMainForm.ActivateRexecServer;
 begin
   FreeAndNil(FRexecServer);
+
+  if FindCmdLineSwitch('nobind') then
+    Exit;
+
   FRexecServer := TIdRexecServer.Create(Self);
   
   with Config do
@@ -3560,7 +3571,9 @@ end;
 
 procedure TServerMainForm.qryImpresionesBeforeInsert(DataSet: TDataSet);
 begin
-  Abort;
+  //Abort;
+  qryImpresionesCopias.ReadOnly := False;
+  qryImpresionesPaginas.ReadOnly := False;
 end;
 
 function TServerMainForm.InitUser: Boolean;
@@ -3579,7 +3592,8 @@ begin
     UserName := UIConfig.ReadString('Status', 'LastUserLogged', sRootUserName);
     repeat
       try
-        Result := LogginDialog(UserName, Pass, True);
+        Result := LogginDialog(UserName, Pass, True,
+          FindCmdLineSwitch('smtt'));
         if Result then
         begin
           CurrentUser := GetUser(UserName, Pass);
@@ -3605,53 +3619,9 @@ begin
         Perm);
 end;
 
-procedure TServerMainForm.qryVentasCantidadValidate(Sender: TField);
-begin
-  if qryVentas.State = dsEdit then
-    try
-      CheckUserPerm(CurrentUser.CanSetVentasCantidad);
-    except
-      on EAbort do
-        qryVentas.Cancel;
-    end;
-end;
-
-procedure TServerMainForm.qryVentasPrecioValidate(Sender: TField);
-begin
-  if qryVentas.State = dsEdit then
-    try
-      CheckUserPerm(CurrentUser.CanSetVentasCantidad);
-    except
-      on EAbort do
-        qryVentas.Cancel;
-    end;
-end;
-
 procedure TServerMainForm.qryImpresionesBeforeDelete(DataSet: TDataSet);
 begin
   CheckUserPerm(CurrentUser.CanDeleteFromPrints);
-end;
-
-procedure TServerMainForm.qryImpresionesCopiasValidate(Sender: TField);
-begin
-  if qryImpresiones.State = dsEdit then
-    try
-      CheckUserPerm(CurrentUser.CanSetPrintCopies);
-    except
-      on EAbort do
-        qryImpresiones.Cancel;
-    end;
-end;
-
-procedure TServerMainForm.qryImpresionesPaginasValidate(Sender: TField);
-begin
-  if qryImpresiones.State = dsEdit then
-    try
-      CheckUserPerm(CurrentUser.CanSetPrintPages);
-    except
-      on EAbort do
-        qryImpresiones.Cancel;
-    end;
 end;
 
 procedure TServerMainForm.FormShow(Sender: TObject);
@@ -3664,7 +3634,12 @@ begin
   CheckUserPerm(CurrentUser.CanModifyUsers);
   AdminUserFrm := TAdminUserFrm.Create(Self);
   try
-    AdminUserFrm.ShowModal;
+    if (AdminUserFrm.ShowModal = mrOk) and
+      (CurrentUser.Id <> RootUserId) then
+    begin
+      ReloadUserData;
+      SendServerNotifyCommand(CurrentClient, cmdServNotifyReloadUserData);
+    end;
   finally
     FreeAndNil(AdminUserFrm);
   end;
@@ -3703,6 +3678,34 @@ begin
     end else
       ErrorDlg('Nombre de usuario o contraseña incorrectos');
   end;
+end;
+
+procedure TServerMainForm.qryVentasBeforeEdit(DataSet: TDataSet);
+begin
+  qryVentasCantidad.ReadOnly := (qryVentasCantidad.Value > 0) and
+    (not CurrentUser.CanSetVentasCantidad);
+  qryVentasPrecio.ReadOnly := (qryVentasPrecio.Value > 0) and
+    (not CurrentUser.CansetVentasPrecio);
+end;
+
+procedure TServerMainForm.qryVentasBeforeInsert(DataSet: TDataSet);
+begin
+  qryVentasCantidad.ReadOnly := False;
+  qryVentasPrecio.ReadOnly := False;
+end;
+
+procedure TServerMainForm.qryImpresionesBeforeEdit(DataSet: TDataSet);
+begin
+  qryImpresionesCopias.ReadOnly := (qryImpresionesCopias.Value > 0) and
+    (not CurrentUser.CanSetPrintCopies);
+  qryImpresionesPaginas.ReadOnly := (qryImpresionesPaginas.Value > 0) and
+     (not CurrentUser.CanSetPrintPages);
+end;
+
+procedure TServerMainForm.ReloadUserData;
+begin
+  if CurrentUser <> nil then
+    CurrentUser.LoadUserData;
 end;
 
 initialization

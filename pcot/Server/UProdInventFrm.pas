@@ -50,6 +50,7 @@ type
     procedure tblProductosDescripcionValidate(Sender: TField);
     procedure tblProductosExistenciaValidate(Sender: TField);
     procedure tblProductosPrecioValidate(Sender: TField);
+    procedure tblProductosBeforeEdit(DataSet: TDataSet);
   private
     FEditing: Boolean;
   public
@@ -192,6 +193,10 @@ end;
 procedure TProdInventFrm.tblProductosBeforeInsert(DataSet: TDataSet);
 begin
   ServerMainForm.CheckUserPerm(ServerMainForm.CurrentUser.CanAddToStock);
+  tblProductosId.ReadOnly := False;
+  tblProductosDescripcion.ReadOnly := False;
+  tblProductosExistencia.ReadOnly := False;
+  tblProductosPrecio.ReadOnly := False;
 end;
 
 procedure TProdInventFrm.tblProductosBeforeDelete(DataSet: TDataSet);
@@ -221,6 +226,17 @@ procedure TProdInventFrm.tblProductosPrecioValidate(Sender: TField);
 begin
   if tblProductos.State = dsEdit then
     ServerMainForm.CheckUserPerm(ServerMainForm.CurrentUser.CanSetPrecio);
+end;
+
+procedure TProdInventFrm.tblProductosBeforeEdit(DataSet: TDataSet);
+begin
+  with ServerMainForm.CurrentUser do
+  begin
+    tblProductosId.ReadOnly := not CanSetStockId;
+    tblProductosDescripcion.ReadOnly := not CanSetStockDesc;
+    tblProductosExistencia.ReadOnly := not CanSetExists;
+    tblProductosPrecio.ReadOnly := not  CanSetPrecio;
+  end;
 end;
 
 end.

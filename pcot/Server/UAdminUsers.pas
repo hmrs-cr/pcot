@@ -17,8 +17,8 @@ type
     Label1: TLabel;
     Label2: TLabel;
     UserNameEdt: TEdit;
-    SerUserNameBtn: TButton;
-    SerPassBtn: TButton;
+    SetUserNameBtn: TButton;
+    SetPassBtn: TButton;
     GroupBox3: TGroupBox;
     Label3: TLabel;
     Label4: TLabel;
@@ -36,13 +36,16 @@ type
     DelBtn: TBitBtn;
     InsertBtn: TBitBtn;
     Bevel1: TBevel;
+    Label8: TLabel;
+    CompleteNameEdt: TEdit;
+    SetCompleteNameBtn: TButton;
     procedure FormCreate(Sender: TObject);
     procedure InsertBtnClick(Sender: TObject);
     procedure DelBtnClick(Sender: TObject);
     procedure UserListBoxClick(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
-    procedure SerUserNameBtnClick(Sender: TObject);
-    procedure SerPassBtnClick(Sender: TObject);
+    procedure SetUserNameBtnClick(Sender: TObject);
+    procedure SetPassBtnClick(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure AdminUsersPermsClickCheck(Sender: TObject);
     procedure PrintReportPermsClickCheck(Sender: TObject);
@@ -51,6 +54,8 @@ type
     procedure OtherPermsClickCheck(Sender: TObject);
     procedure UserNameEdtChange(Sender: TObject);
     procedure MultiUserAvalChkClick(Sender: TObject);
+    procedure CompleteNameEdtChange(Sender: TObject);
+    procedure SetCompleteNameBtnClick(Sender: TObject);
   private
     FDeletedUsers: TStrings;
     procedure CreateNewUser(const AUserName, APassword: string);
@@ -143,6 +148,7 @@ end;
 procedure TAdminUserFrm.LoadUserData(User: TUser);
 begin
   UserNameEdt.Text := User.UserName;
+  CompleteNameEdt.Text := SelectedUser.RealName;
   AdminUsersPerms.Checked[0] := User.CanCreateUsers;
   AdminUsersPerms.Checked[1] := User.CanDeleteUsers;
   AdminUsersPerms.Checked[2] := User.CanModifyUsers;
@@ -173,7 +179,7 @@ begin
   OtherPerms.Checked[1] := User.CanUseRemoteDesktop;
   OtherPerms.Checked[2] := User.CanTakeClientScreenshots;
   OtherPerms.Checked[3] := User.CanSendFiles;
-  OtherPerms.Checked[4] := User.CanFreezyScreen; 
+  OtherPerms.Checked[4] := User.CanFreezyScreen;
 end;
 
 procedure TAdminUserFrm.UserListBoxClick(Sender: TObject);
@@ -181,8 +187,10 @@ begin
   if UserListBox.ItemIndex >= 0 then
   begin
     LoadUserData(SelectedUser);
-    SerPassBtn.Enabled  := True;
-    SerUserNameBtn.Enabled := UserNameEdt.Text <> SelectedUser.UserName;
+    SetPassBtn.Enabled  := True;
+    SetUserNameBtn.Enabled := UserNameEdt.Text <> SelectedUser.UserName;
+    SetCompleteNameBtn.Enabled := UserNameEdt.Text <> SelectedUser.UserName;
+    CompleteNameEdt.Enabled := UserListBox.ItemIndex > 0;
     UserNameEdt.Enabled := UserListBox.ItemIndex > 0;
     DelBtn.Enabled := UserListBox.ItemIndex > 0;
     Label1.Enabled := UserListBox.ItemIndex > 0;
@@ -192,6 +200,7 @@ begin
     Label5.Enabled := UserListBox.ItemIndex > 0;
     Label6.Enabled := UserListBox.ItemIndex > 0;
     Label7.Enabled := UserListBox.ItemIndex > 0;
+    Label8.Enabled := UserListBox.ItemIndex > 0;
     AdminUsersPerms.Enabled := UserListBox.ItemIndex > 0;
     PrintReportPerms.Enabled := UserListBox.ItemIndex > 0;
     AdminStockPerms.Enabled := UserListBox.ItemIndex > 0;
@@ -217,7 +226,7 @@ begin
   UserListBox.Items.AddObject(User.UserName, User);
 end;
 
-procedure TAdminUserFrm.SerUserNameBtnClick(Sender: TObject);
+procedure TAdminUserFrm.SetUserNameBtnClick(Sender: TObject);
 begin
   if UserListBox.Items.IndexOf(UserNameEdt.Text) >= 0 then
     ErrorDlg('Ya existe un usuario con nombre %s', [UserNameEdt.Text])
@@ -228,7 +237,7 @@ begin
   end;
 end;
 
-procedure TAdminUserFrm.SerPassBtnClick(Sender: TObject);
+procedure TAdminUserFrm.SetPassBtnClick(Sender: TObject);
 var
   User: TUser;
   NewPass: string;
@@ -309,7 +318,7 @@ begin
   begin
     CanEditStock := AdminStockPerms.Checked[0];
     CanAddToStock := AdminStockPerms.Checked[1];
-    CanDeleteFromStock := AdminStockPerms.Checked[1];
+    CanDeleteFromStock := AdminStockPerms.Checked[2];
     CanSetStockId := AdminStockPerms.Checked[3];
     CanSetStockDesc := AdminStockPerms.Checked[4];
     CanSetExists := AdminStockPerms.Checked[5];
@@ -344,7 +353,8 @@ end;
 
 procedure TAdminUserFrm.UserNameEdtChange(Sender: TObject);
 begin
-  SerUserNameBtn.Enabled := UserNameEdt.Text <> SelectedUser.UserName;
+  SetUserNameBtn.Enabled := (UserNameEdt.Text <> '') and
+    (UserNameEdt.Text <> SelectedUser.UserName);
 end;
 
 procedure TAdminUserFrm.MultiUserAvalChkClick(Sender: TObject);
@@ -353,8 +363,9 @@ begin
   if UserListBox.Enabled then
     UserListBoxClick(UserListBox)
   else begin
-    SerPassBtn.Enabled  := False;
-    SerUserNameBtn.Enabled := False;
+    SetPassBtn.Enabled  := False;
+    SetUserNameBtn.Enabled := False;
+    SetCompleteNameBtn.Enabled := False;
     UserNameEdt.Enabled := False;
     Label1.Enabled := False;
     Label2.Enabled := False;
@@ -371,6 +382,18 @@ begin
   end;
   InsertBtn.Enabled := MultiUserAvalChk.Checked;
   DelBtn.Enabled := MultiUserAvalChk.Checked;
+end;
+
+procedure TAdminUserFrm.CompleteNameEdtChange(Sender: TObject);
+begin
+  SetCompleteNameBtn.Enabled := (CompleteNameEdt.Text <> '') and
+    (CompleteNameEdt.Text <> SelectedUser.RealName);
+end;
+
+procedure TAdminUserFrm.SetCompleteNameBtnClick(Sender: TObject);
+begin
+  SelectedUser.RealName := CompleteNameEdt.Text;
+  CompleteNameEdtChange(CompleteNameEdt);
 end;
 
 end.
