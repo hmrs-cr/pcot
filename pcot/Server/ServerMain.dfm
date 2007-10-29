@@ -1,8 +1,8 @@
 object ServerMainForm: TServerMainForm
-  Left = 27
-  Top = 44
+  Left = 119
+  Top = 153
   Width = 962
-  Height = 650
+  Height = 589
   Caption = 'HM PCOT Server'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -25,14 +25,14 @@ object ServerMainForm: TServerMainForm
     Left = 185
     Top = 0
     Width = 5
-    Height = 585
+    Height = 516
     AutoSnap = False
     ResizeStyle = rsUpdate
     OnMoved = Splitter1Moved
   end
   object StatusBar: TStatusBar
     Left = 0
-    Top = 585
+    Top = 516
     Width = 954
     Height = 19
     Panels = <
@@ -47,7 +47,7 @@ object ServerMainForm: TServerMainForm
     Left = 0
     Top = 0
     Width = 185
-    Height = 585
+    Height = 516
     Align = alLeft
     BevelInner = bvLowered
     BevelOuter = bvNone
@@ -58,7 +58,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 1
       Width = 183
-      Height = 583
+      Height = 514
       Align = alClient
       HotTrack = True
       PopupMenu = TabControlPopupMenu
@@ -70,7 +70,7 @@ object ServerMainForm: TServerMainForm
     Left = 190
     Top = 0
     Width = 764
-    Height = 585
+    Height = 516
     Align = alClient
     BevelOuter = bvLowered
     Caption = 'Para comezar: clic en un icono de la izquierda'
@@ -112,7 +112,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 49
       Width = 762
-      Height = 535
+      Height = 466
       ActivePage = ControlTabSheet
       Align = alClient
       Font.Charset = DEFAULT_CHARSET
@@ -132,7 +132,7 @@ object ServerMainForm: TServerMainForm
         ImageIndex = 6
         object Splitter2: TSplitter
           Left = 0
-          Top = 237
+          Top = 168
           Width = 754
           Height = 3
           Cursor = crVSplit
@@ -144,7 +144,7 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 50
           Width = 754
-          Height = 187
+          Height = 118
           Align = alClient
           BevelOuter = bvLowered
           Caption = '00:55:22'
@@ -159,7 +159,7 @@ object ServerMainForm: TServerMainForm
           OnResize = TimePanelResize
           object StartTimeLbl: TLabel
             Left = 1
-            Top = 142
+            Top = 73
             Width = 752
             Height = 44
             Align = alBottom
@@ -299,7 +299,7 @@ object ServerMainForm: TServerMainForm
         end
         object Panel1: TPanel
           Left = 0
-          Top = 240
+          Top = 171
           Width = 754
           Height = 263
           Align = alBottom
@@ -815,280 +815,6 @@ object ServerMainForm: TServerMainForm
       object InfoTabSheet: TTabSheet
         Caption = 'Informaci'#243'n'
         ImageIndex = 4
-        object Panel2: TPanel
-          Left = 0
-          Top = 153
-          Width = 754
-          Height = 350
-          Align = alClient
-          BevelOuter = bvNone
-          TabOrder = 0
-          object Splitter5: TSplitter
-            Left = 329
-            Top = 28
-            Height = 294
-            AutoSnap = False
-            ResizeStyle = rsUpdate
-          end
-          object ToolBar1: TToolBar
-            Left = 0
-            Top = 0
-            Width = 754
-            Height = 28
-            AutoSize = True
-            BorderWidth = 1
-            Caption = 'ToolBar3'
-            Flat = True
-            Images = ImageList1
-            ParentShowHint = False
-            ShowHint = True
-            TabOrder = 0
-            object PrintReportBtn: TToolButton
-              Left = 0
-              Top = 0
-              Hint = 'Imprimir'
-              Caption = 'Imprimir'
-              ImageIndex = 9
-              OnClick = PrintReportBtnClick
-            end
-            object ToolButton2: TToolButton
-              Left = 23
-              Top = 0
-              Width = 8
-              Caption = 'ToolButton2'
-              ImageIndex = 1
-              Style = tbsSeparator
-            end
-            object FilterByHostInfoChk: TCheckBox
-              Left = 31
-              Top = 0
-              Width = 178
-              Height = 22
-              Caption = 'Filtrar por maquina seleccionada'
-              Checked = True
-              State = cbChecked
-              TabOrder = 3
-              OnClick = FilterByHostInfoChkClick
-            end
-            object ToolButton1: TToolButton
-              Left = 209
-              Top = 0
-              Width = 8
-              Caption = 'ToolButton1'
-              ImageIndex = 2
-              Style = tbsSeparator
-            end
-            object FilterByDateInfoChk: TCheckBox
-              Left = 217
-              Top = 0
-              Width = 131
-              Height = 22
-              Caption = 'Filtrar por fecha desde:  '
-              Checked = True
-              State = cbChecked
-              TabOrder = 0
-              OnClick = FilterByDateInfoChkClick
-            end
-            object DatePicker1: THMDatePicker
-              Left = 348
-              Top = 0
-              Width = 96
-              Height = 22
-              Date = 38481.396763414350000000
-              OnDateChange = UpdateDataSetFiltered
-            end
-            object FilterToLbl: TLabel
-              Left = 444
-              Top = 0
-              Width = 41
-              Height = 22
-              Caption = '  hasta:  '
-              Layout = tlCenter
-            end
-            object DatePicker2: THMDatePicker
-              Left = 485
-              Top = 0
-              Width = 96
-              Height = 22
-              Date = 38481.396763587960000000
-              OnDateChange = UpdateDataSetFiltered
-            end
-          end
-          object Panel4: TPanel
-            Left = 0
-            Top = 322
-            Width = 754
-            Height = 28
-            Align = alBottom
-            BevelOuter = bvNone
-            Caption = ' '
-            TabOrder = 1
-            DesignSize = (
-              754
-              28)
-            object _UsageTimeLbl: TLabel
-              Left = 4
-              Top = 8
-              Width = 34
-              Height = 13
-              Caption = 'Total:'
-              Font.Charset = DEFAULT_CHARSET
-              Font.Color = clMaroon
-              Font.Height = -11
-              Font.Name = 'MS Sans Serif'
-              Font.Style = [fsBold]
-              ParentFont = False
-            end
-            object _TotalMoneyLbl: TLabel
-              Left = 612
-              Top = 8
-              Width = 34
-              Height = 13
-              Anchors = [akTop, akRight]
-              Caption = 'Total:'
-              Font.Charset = DEFAULT_CHARSET
-              Font.Color = clMaroon
-              Font.Height = -11
-              Font.Name = 'MS Sans Serif'
-              Font.Style = [fsBold]
-              ParentFont = False
-            end
-            object TotalFactLbl: TLabel
-              Left = 48
-              Top = 8
-              Width = 6
-              Height = 13
-              Caption = '*'
-              Font.Charset = DEFAULT_CHARSET
-              Font.Color = clWindowText
-              Font.Height = -11
-              Font.Name = 'MS Sans Serif'
-              Font.Style = [fsBold]
-              ParentFont = False
-            end
-            object TotalFactDetailLbl: TLabel
-              Left = 660
-              Top = 8
-              Width = 6
-              Height = 13
-              Anchors = [akTop, akRight]
-              Caption = '*'
-              Font.Charset = DEFAULT_CHARSET
-              Font.Color = clWindowText
-              Font.Height = -11
-              Font.Name = 'MS Sans Serif'
-              Font.Style = [fsBold]
-              ParentFont = False
-            end
-          end
-          object FactdDBGrid: THMDBGrid
-            Left = 0
-            Top = 28
-            Width = 329
-            Height = 294
-            Align = alLeft
-            DataSource = Modulo.dsFacturas
-            Font.Charset = DEFAULT_CHARSET
-            Font.Color = clWindowText
-            Font.Height = -11
-            Font.Name = 'MS Sans Serif'
-            Font.Style = []
-            Options = [dgTitles, dgColumnResize, dgColLines, dgTabs, dgRowSelect, dgConfirmDelete, dgCancelOnExit]
-            ParentFont = False
-            ReadOnly = True
-            TabOrder = 2
-            TitleFont.Charset = DEFAULT_CHARSET
-            TitleFont.Color = clWindowText
-            TitleFont.Height = -11
-            TitleFont.Name = 'MS Sans Serif'
-            TitleFont.Style = [fsBold]
-            Columns = <
-              item
-                Expanded = False
-                FieldName = 'Id'
-                Title.Caption = 'N'#250'mero'
-                Width = 55
-                Visible = True
-              end
-              item
-                Expanded = False
-                FieldName = 'Cajero'
-                Width = 101
-                Visible = True
-              end
-              item
-                Expanded = False
-                FieldName = 'Fecha'
-                Width = 91
-                Visible = True
-              end
-              item
-                Expanded = False
-                FieldName = 'Hora'
-                Width = 90
-                Visible = True
-              end
-              item
-                Expanded = False
-                FieldName = 'Maquina'
-                Title.Caption = 'M'#225'quina'
-                Visible = False
-              end
-              item
-                Expanded = False
-                FieldName = 'Total'
-                Width = 61
-                Visible = True
-              end>
-          end
-          object DetailFactDBGrid: THMDBGrid
-            Left = 332
-            Top = 28
-            Width = 422
-            Height = 294
-            Align = alClient
-            DataSource = Modulo.dsDetalleFactura
-            Font.Charset = DEFAULT_CHARSET
-            Font.Color = clWindowText
-            Font.Height = -11
-            Font.Name = 'MS Sans Serif'
-            Font.Style = []
-            Options = [dgTitles, dgColumnResize, dgColLines, dgTabs, dgRowSelect, dgConfirmDelete, dgCancelOnExit]
-            ParentFont = False
-            ReadOnly = True
-            TabOrder = 3
-            TitleFont.Charset = DEFAULT_CHARSET
-            TitleFont.Color = clWindowText
-            TitleFont.Height = -11
-            TitleFont.Name = 'MS Sans Serif'
-            TitleFont.Style = [fsBold]
-            Columns = <
-              item
-                Expanded = False
-                FieldName = 'Cantidad'
-                Width = 55
-                Visible = True
-              end
-              item
-                Expanded = False
-                FieldName = 'Descripcion'
-                Width = 202
-                Visible = True
-              end
-              item
-                Expanded = False
-                FieldName = 'Precio'
-                Width = 69
-                Visible = True
-              end
-              item
-                Expanded = False
-                FieldName = 'Total'
-                Width = 76
-                Visible = True
-              end>
-          end
-        end
         object Panel5: TPanel
           Left = 0
           Top = 0
@@ -1096,7 +822,7 @@ object ServerMainForm: TServerMainForm
           Height = 153
           Align = alTop
           BevelOuter = bvNone
-          TabOrder = 1
+          TabOrder = 0
           DesignSize = (
             754
             153)
@@ -3730,7 +3456,6 @@ object ServerMainForm: TServerMainForm
     end
   end
   object dsPrintsDataSet: TDataSource
-    DataSet = qryImpresiones
     Left = 312
     Top = 336
   end

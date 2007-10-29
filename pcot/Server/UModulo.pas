@@ -50,47 +50,28 @@ type
     qryTiemposHoraStr: TStringField;
     qryTiemposTiempoUso: TIntegerField;
     dsTiempos: TDataSource;
-    dsFacturas: TDataSource;
-    qryFacturas: TZReadOnlyQuery;
-    qryFacturasId: TIntegerField;
-    qryFacturasFecha: TDateField;
-    qryFacturasHora: TTimeField;
-    qryFacturasTotal: TFloatField;
-    qryDetalleFactura: TZReadOnlyQuery;
-    dsDetalleFactura: TDataSource;
-    qryDetalleFacturaDescripcion: TStringField;
-    qryDetalleFacturaPrecio: TFloatField;
-    qryDetalleFacturaTotal: TFloatField;
-    qryDetalleFacturaCantidad: TLargeintField;
-    qryDetalleFacturaFactId: TIntegerField;
-    qryFacturasMaquina: TStringField;
-    qryFacturasCajero: TStringField;
     procedure DataModuleCreate(Sender: TObject);
-    procedure qryFacturasAfterOpen(DataSet: TDataSet);
-    procedure qryFacturasAfterClose(DataSet: TDataSet);
-    procedure qryFacturasAfterScroll(DataSet: TDataSet);
-    procedure qryDetalleFacturaAfterOpen(DataSet: TDataSet);
-    procedure qryFacturasCalcFields(DataSet: TDataSet);
     procedure DataModuleDestroy(Sender: TObject);
   private
-    FGetFactTotalQuery: TZReadOnlyQuery;
+    
   public
     procedure OpenSession;
     {procedure OpenTiemposQuery(const Maquina: string;
       const StartDate: TDateTime = -1; const EndDate: TDateTime = -1);}
     procedure ExecSQLQuery(const aSQL: string);
-    procedure OpenFacturasQuery(const Maquina: string;
-      const StartDate: TDateTime = -1; const EndDate: TDateTime = -1);
+    procedure CreateDBProcessorError(Processor: TZSQLProcessor; StatementIndex:
+      Integer; E: Exception; var ErrorHandleAction: TZErrorHandleAction);
     procedure CreateDatabaseIfNotExists;
     function DatabaseDirectoy: string;
 
     function SumarCampo(Field: TNumericField): Double;
     function CreateNewFact(const Hostname: string;
       const Efectivo: Double): Integer;
-    function GetFactTotal(const FactId: Integer): Double;
     function IsMySQLEmbedded: Boolean;
     procedure GetRegisteredServers(Strings: TStrings);
     procedure RegisterUnRegisterServer(ARegister: Boolean);
+    procedure AddTimeCanceledEntrie(const HostName, Razon: string;
+      const UId, Time: Cardinal);
   end;
 
 var
@@ -116,7 +97,7 @@ procedure EditRec(const Ds: TDataSet);
 implementation
 
 uses
-  ServerMain, Utils, VisualUtils, UConfigForm, IdStack;
+  ServerMain, Utils, VisualUtils, UConfigForm, IdStack, ExceptionHandler;
 
 {$R *.dfm}
 
@@ -351,6 +332,7 @@ begin
   with TZSQLProcessor.Create(nil) do
   try
     Connection := DBConnection;
+    OnError := CreateDBProcessorError;
     ResStr := TResourceStream.Create(HInstance, 'SQLScript', RT_RCDATA);
     try
       Script.LoadFromStream(ResStr);
@@ -419,75 +401,6 @@ begin
   end;
 end;
 
-procedure TModulo.OpenFacturasQuery(const Maquina: string; const StartDate,
-  EndDate: TDateTime);
-var
-  TempSQL: string;
-begin
-  qryFacturas.Close;
-
-  TempSQL := 'SELECT Facturas.*, Users.Name AS Cajero FROM Facturas, Users WHERE ' +
-    'Facturas.CajeroId = Users.Id';
-
-  if Maquina <> '' then
-    TempSQL := Format('%s AND (Maquina LIKE ''%s'')', [TempSQL, Maquina]);
-
-  if (StartDate > -1) and (EndDate > -1) then
-    TempSQL := Format('%s AND (Fecha BETWEEN ''%s'' AND ''%s'') ',
-      [TempSQL, Date2SQLDate(StartDate), Date2SQLDate(EndDate)]);
-
-  TempSQL := TempSQL + ' ORDER By Fecha DESC, HORA DESC';
-
-  qryFacturas.SQL.Text := TempSQL;
-  qryFacturas.Open;
-end;
-
-procedure TModulo.qryFacturasAfterOpen(DataSet: TDataSet);
-begin
- // qryDetalleFactura.Open;
-   ServerMainForm.TotalFactLbl.Caption := FormatCurr(SumarCampo(qryFacturasTotal));
-end;
-
-procedure TModulo.qryFacturasAfterClose(DataSet: TDataSet);
-begin
-  qryDetalleFactura.Close;
-  FreeAndNil(FGetFactTotalQuery);
-end;
-
-procedure TModulo.qryFacturasAfterScroll(DataSet: TDataSet);
-begin
-  // No se por que putas la mierda de Master/Detail no funca bien, entoses
-  // se hace esta maniobra para solucionar el problema
-  qryDetalleFactura.Close;
-  qryDetalleFactura.Params.ParamByName('Id').AsInteger := qryFacturasId.Value;
-  qryDetalleFactura.Open; 
-end;
-
-procedure TModulo.qryDetalleFacturaAfterOpen(DataSet: TDataSet);
-begin
-  ServerMainForm.TotalFactDetailLbl.Caption := FormatCurr(GetFactTotal(qryFacturasId.Value));
-end;
-
-function TModulo.GetFactTotal(const FactId: Integer): Double;
-begin
-  if FGetFactTotalQuery = nil then
-  begin
-    FGetFactTotalQuery := TZReadOnlyQuery.Create(Self);
-    FGetFactTotalQuery.Connection := DBConnection;
-    FGetFactTotalQuery.SQL.Text := 'SELECT SUM(Total) AS Total From  ( ' +
-      qryDetalleFactura.SQL.Text +' ) AS FactTotal';
-  end;
-  FGetFactTotalQuery.Close;  
-  FGetFactTotalQuery.Params.ParamByName('Id').AsInteger := FactId;
-  FGetFactTotalQuery.Open;
-  Result := FGetFactTotalQuery.FieldByName('Total').AsFloat;
-end;
-
-procedure TModulo.qryFacturasCalcFields(DataSet: TDataSet);
-begin
-  qryFacturasTotal.Value := GetFactTotal(qryFacturasId.Value);
-end;
-
 function TModulo.IsMySQLEmbedded: Boolean;
 begin
   Result := DBConnection.Protocol = sZeosDriverMySQLEmbded;
@@ -552,6 +465,29 @@ end;
 procedure TModulo.DataModuleDestroy(Sender: TObject);
 begin
   RegisterUnRegisterServer(False);
+end;
+
+procedure TModulo.CreateDBProcessorError(Processor: TZSQLProcessor;
+  StatementIndex: Integer; E: Exception;
+  var ErrorHandleAction: TZErrorHandleAction);
+begin
+  ErrorHandleAction := eaSkip;
+  HandleException(Processor, E, True);
+end;
+
+procedure TModulo.AddTimeCanceledEntrie(const HostName, Razon: string;
+  const UId, Time: Cardinal);
+begin
+    with TZReadOnlyQuery.Create(nil) do
+    try
+      Connection := DBConnection;
+      SQL.Text := Format('INSERT INTO TimeCanceled VALUES ' +
+        '(NULL, ''%s'', %d, ''%s'', ''%s'', %d)', [DateTime2SQLDateTime(Now), UId,
+            HostName, StringReplace(Razon, '''', '''''', [rfReplaceAll]), Time] );
+      ExecSQL;
+    finally
+      Free;
+    end;
 end;
 
 end.

@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.94 2007/10/26 19:49:16 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.95 2007/10/27 17:28:05 ranametal Exp $ }
 
 interface
 
@@ -45,7 +45,7 @@ uses
   IdComponent, IdTCPServer, IdRemoteCMDServer,  IdRexecServer, IdContext,
   IdTCPClient, SyncObjs, IdAntiFreezeBase, IdAntiFreeze, ClientObject, Types,
   ZAbstractRODataset, ZDataset, WinSpool, PrintMonitor, ShellAPI,
-  ZAbstractDataset, Users;
+  ZAbstractDataset, Users, UInfoQueriesFrame;
 
 const
   WM_ICONTRAY = WM_USER + 4;
@@ -195,19 +195,6 @@ type
     FullSizeSSBtn: TToolButton;
     FullScreenSSBtn: TToolButton;
     InfoTabSheet: TTabSheet;
-    Panel2: TPanel;
-    ToolBar1: TToolBar;
-    PrintReportBtn: TToolButton;
-    ToolButton2: TToolButton;
-    FilterByDateInfoChk: TCheckBox;
-    DatePicker1: THMDatePicker;
-    FilterToLbl: TLabel;
-    DatePicker2: THMDatePicker;
-    Panel4: TPanel;
-    _UsageTimeLbl: TLabel;
-    _TotalMoneyLbl: TLabel;
-    TotalFactLbl: TLabel;
-    TotalFactDetailLbl: TLabel;
     Panel5: TPanel;
     Bevel2: TBevel;
     Label3: TLabel;
@@ -240,11 +227,6 @@ type
     Detenerycobrar1: TMenuItem;
     StartVNCCmd: TAction;
     Controlarcliente1: TMenuItem;
-    FactdDBGrid: THMDBGrid;
-    Splitter5: TSplitter;
-    DetailFactDBGrid: THMDBGrid;
-    FilterByHostInfoChk: TCheckBox;
-    ToolButton1: TToolButton;
     EncendertodasWOL1: TMenuItem;
     PowerOnCmd: TAction;
     EncenderWOL1: TMenuItem;
@@ -289,6 +271,15 @@ type
     qryVentasDescripcion: TStringField;
     qryVentasPrecio: TFloatField;
     qryVentasTotal: TFloatField;
+    Label13: TLabel;
+    ClientVerLbl: TLabel;
+    SendFileCmd: TAction;
+    Enviararchivo1: TMenuItem;
+    Administrar1: TMenuItem;
+    Usuariosypermisos1: TMenuItem;
+    N17: TMenuItem;
+    Cambiarcontraseades1: TMenuItem;
+    Cambiardeusuario1: TMenuItem;
     qryImpresiones: TZQuery;
     qryImpresionesMaquina: TStringField;
     qryImpresionesCajeroId: TIntegerField;
@@ -301,15 +292,6 @@ type
     qryImpresionesPrecio: TFloatField;
     qryImpresionesTotalPaginas: TIntegerField;
     qryImpresionesTotal: TFloatField;
-    Label13: TLabel;
-    ClientVerLbl: TLabel;
-    SendFileCmd: TAction;
-    Enviararchivo1: TMenuItem;
-    Administrar1: TMenuItem;
-    Usuariosypermisos1: TMenuItem;
-    N17: TMenuItem;
-    Cambiarcontraseades1: TMenuItem;
-    Cambiardeusuario1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -328,15 +310,12 @@ type
     procedure AboutMenuItemClick(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure ShowStatusBarMenuItemClick(Sender: TObject);
-    procedure UpdateDataSetFiltered(Sender: TObject);
-    procedure PrintReportBtnClick(Sender: TObject);
     procedure SendMsgAllMenuItemClick(Sender: TObject);
     procedure PowerOffAllMenuItemClick(Sender: TObject);
     procedure RestartAllMenuItemClick(Sender: TObject);
     procedure SetBackgroundAllMenuItemClick(Sender: TObject);
     procedure ShowReportDailyMenuItemClick(Sender: TObject);
     procedure FullScreenSSBtnClick(Sender: TObject);
-    procedure FilterByDateInfoChkClick(Sender: TObject);
     procedure ShowOptionsMenuItemClick(Sender: TObject);
     procedure ModifyTimeCmdExecute(Sender: TObject);
     procedure SendMessageCmdExecute(Sender: TObject);
@@ -389,7 +368,6 @@ type
     procedure AnularClientCmdExecute(Sender: TObject);
     procedure StartVNCCmdUpdate(Sender: TObject);
     procedure StartVNCCmdExecute(Sender: TObject);
-    procedure FilterByHostInfoChkClick(Sender: TObject);
     procedure EncendertodasWOL1Click(Sender: TObject);
     procedure PowerOnCmdExecute(Sender: TObject);
     procedure TimePanelResize(Sender: TObject);
@@ -425,7 +403,6 @@ type
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
-    CurrentClient: TClient;
     FSaveStatusFileCount: Integer;
     FOSInfoShowDialogBox: Boolean;
     FRexecServer: TIdRexecServer;
@@ -441,7 +418,6 @@ type
     procedure HMHaltApp(var Msg: TMessage); message HM_HALT_APP;
     procedure WMQueryEndSession(var Msg: TWMQueryEndSession); message WM_QUERYENDSESSION;
     procedure CheckIfYaCobrada(aClient: TClient = nil);
-    procedure ResetDatePickerValues;
     procedure CheckIfResponde(aClient: TClient = nil);
     procedure PrintNotifyLocal(Sender: TOBject; const Params: TPrintNotifyParams);
     procedure CenterCommunicatingPanel;
@@ -454,15 +430,17 @@ type
       AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
     //procedure RexecServerConnect(AContext: TIdContext);
     procedure AddRemoveNotifyIcon(const Add: Boolean);
-    procedure WMIconTray(var Msg: TMessage); message WM_ICONTRAY;  
+    procedure WMIconTray(var Msg: TMessage); message WM_ICONTRAY;
   protected
     procedure CreateParams(var Params: TCreateParams); override;
   public
     CurrentUser: TUser;
+    CurrentClient: TClient;
     Config: TCustomIniFile;
     UIConfig: TCustomIniFile;
     PrintMonitorDisabled: Boolean;
     PrintersMonitor: TPrintersMonitor;
+    InfoQueryFrame: TInfoQueryFrame;
 
     procedure UpdateItemIconCaption(Item: TListItem);
     procedure AppShowHint(var HintStr: string; var CanShow: Boolean; var HintInfo: THintInfo);
@@ -508,7 +486,6 @@ type
     procedure UpdateClientSysInfoLabels; overload;
     procedure UpdateClientSysInfoLabels(S: string); overload;
 
-    procedure OpenFacturasQuery;
     procedure StartMonitoringPrinters;
     function GetBasePanelRect: TRect;
     procedure ProsessThreadCommandResponse(Client: TClient;
@@ -773,7 +750,7 @@ begin
 
     Memo1.Width := UIConfig.ReadInteger('Status', 'NotesWidth', Memo1.Width);
     PrintsDBGridPanel.Height := UIConfig.ReadInteger('Status', 'PrintsDBGrid.Height', PrintsDBGridPanel.Height);
-    FactdDBGrid.Width := UIConfig.ReadInteger('Status', 'FactdDBGrid.Width', FactdDBGrid.Width);
+
     Panel1.Height := UIConfig.ReadInteger('Status', 'AddPanelHeight',Panel1.Height);
     //Label1.Left := Panel1.Width - Memo1.Width;
     Splitter3Moved(nil);
@@ -824,8 +801,7 @@ begin
 
   VentasDBGrid.LoadOptions;
   PrintsDBGrid.LoadOptions;
-  FactdDBGrid.LoadOptions;
-  DetailFactDBGrid.LoadOptions;
+
   Tiempodecadamaquina.Checked := UIConfig.ReadBool('Config', 'ShowTimeLabel', True);
   CommunicatingPanel.Font := Font;
   AddRemoveNotifyIcon(True);
@@ -836,6 +812,8 @@ var
   C: Integer;
   VNCviewerWinHandle: HWND;
 begin
+  FreeAndNil(InfoQueryFrame);
+  
   for C := 0 to ClientList.Count - 1 do
   // Se cierran todas las ventanas del VNCViewer que esten abiertas
   begin
@@ -846,13 +824,10 @@ begin
 
   PrintsDBGrid.SaveOptions;
   VentasDBGrid.SaveOptions;
-  FactdDBGrid.SaveOptions;
-  DetailFactDBGrid.SaveOptions;
 
   UIConfig.WriteInteger('Status', 'NotesWidth', Memo1.Width);
   UIConfig.WriteInteger('Status', 'AddPanelHeight',Panel1.Height);
   UIConfig.WriteInteger('Status', 'PrintsDBGrid.Height', PrintsDBGridPanel.Height);
-  UIConfig.WriteInteger('Status', 'FactdDBGrid.Width', FactdDBGrid.Width);
 
   UIConfig.WriteInteger('Status', 'ListView.Width', IconViewPanel.Width);
   UIConfig.WriteBool('Status', 'StatusBar.Visible', StatusBar.Visible);
@@ -963,7 +938,8 @@ begin
   else if PageControl.ActivePage = InfoTabSheet then
   begin
     UpdateClientSysInfoLabels;
-    OpenFacturasQuery;
+    if InfoQueryFrame <> nil then
+      InfoQueryFrame.OpenQueries;
   end;
 //  try
     if PageControl.ActivePage = InfoTabSheet then
@@ -982,7 +958,8 @@ begin
       Memo1.Clear;
     end;
     UpdateTotalLabelValues;
-    ResetDatePickerValues;
+    if InfoQueryFrame <> nil then
+      InfoQueryFrame.ResetDatePickerValues;
 //  except
     { DATA }
 //  end;
@@ -992,7 +969,8 @@ end;
 procedure TServerMainForm.PageControlChange(Sender: TObject);
 begin
   ScreenShotImage.Picture.Graphic := nil;
-  Modulo.qryFacturas.Close;
+  if InfoQueryFrame <> nil then
+    InfoQueryFrame.CloseDataSets;
   ClientSysInfoLabelsSetUknow;
   if PageControl.ActivePage = ScreenShotTabSheet then
   begin
@@ -1003,14 +981,14 @@ begin
   end else
   if PageControl.ActivePage = InfoTabSheet then
   begin
-    OpenFacturasQuery;
-    PrintReportBtn.Enabled := Modulo.qryFacturas.Active;
-    FilterByDateInfoChk.Enabled := Modulo.qryFacturas.Active;
-    FilterByHostInfoChk.Enabled :=  Modulo.qryFacturas.Active;
-    DatePicker1.Enabled := Modulo.qryFacturas.Active;
-    DatePicker2.Enabled := Modulo.qryFacturas.Active;
-    //InfoDBGridEnabled := Modulo.qryTiempos.Active;
-    FilterToLbl.Enabled := Modulo.qryFacturas.Active;
+    if InfoQueryFrame = nil then
+    begin
+      InfoQueryFrame := TInfoQueryFrame.Create(Self);
+      InfoQueryFrame.Align := alClient;
+      InfoQueryFrame.Parent := InfoTabSheet;
+    end;
+    InfoQueryFrame.OpenQueries;
+    InfoQueryFrame.UpdateEnabledControls;
     Application.ProcessMessages;
     UpdateClientSysInfoLabels;
   end;
@@ -1410,24 +1388,6 @@ begin
   end;
 end;
 
-procedure TServerMainForm.UpdateDataSetFiltered(Sender: TObject);
-begin
-  OpenFacturasQuery;
-end;
-
-procedure TServerMainForm.ResetDatePickerValues;
-begin
-  DatePicker1.Date := Date;
-  DatePicker2.Date := Date;
-  UpdateDataSetFiltered(nil);
-end;
-
-procedure TServerMainForm.PrintReportBtnClick(Sender: TObject);
-begin
-  PrintFact(Modulo.qryFacturasId.Value);
-end;
-
-
 procedure TServerMainForm.SendMsgAllMenuItemClick(Sender: TObject);
 var
   S: string;
@@ -1614,11 +1574,6 @@ begin
     with TFullScreenSSForm.Create(Self) do Show;
 end;
 
-procedure TServerMainForm.FilterByDateInfoChkClick(Sender: TObject);
-begin
-  OpenFacturasQuery;
-end;
-
 procedure TServerMainForm.ShowOptionsMenuItemClick(Sender: TObject);
 begin
   if IsShiftPressed then
@@ -1757,6 +1712,7 @@ var
   C: Integer;
   Client: TClient;
   PauseWhileCobrando: Boolean;
+  Time: Cardinal;
 begin
   if IsShiftPressed then
   begin
@@ -1771,8 +1727,11 @@ begin
           Application.ProcessMessages;
           if Client.Status <> csUnknow then
           begin
+            Time := Client.ElapsedTime;
             Client.StopTimer;
             Client.NotifyUpdateServers;
+            Modulo.AddTimeCanceledEntrie(Client.HostName, '', CurrentUser.Id,
+              Time);
           end;
         except
           Application.HandleException(Self);
@@ -2228,33 +2187,6 @@ begin
     else
       InfoDlg('Borrado con exito el Keylog de ' + IntToStr(I) + ' maquinas');
   end;
-end;
-
-procedure TServerMainForm.OpenFacturasQuery;
-var
-  StartD, EndD: TDateTime;
-  Host: string;
-begin
-  if PageControl.ActivePage <>  InfoTabSheet then
-  begin
-    Modulo.qryFacturas.Close;
-    Exit;
-  end;
-
-  Host := '';
-  StartD := -1;
-  EndD := -1;
-
-  if FilterByHostInfoChk.Checked then
-    Host := CurrentClient.HostName;
-
-  if FilterByDateInfoChk.Checked then
-  begin
-    StartD := DatePicker1.Date;
-    EndD := DatePicker2.Date;
-  end;
-  
-  Modulo.OpenFacturasQuery(Host, StartD, EndD);
 end;
 
 procedure TServerMainForm.Ventasdiarias1Click(Sender: TObject);
@@ -2784,6 +2716,7 @@ end;
 procedure TServerMainForm.AnularClientCmdExecute(Sender: TObject);
 var
   S: string;
+  Time: Cardinal;
 begin
   if CurrentClient.Status in [csVacant, csUnknow] then
     Exit;
@@ -2791,22 +2724,16 @@ begin
   if InputQueryMultyLine('Anular tiempo de ' + CurrentClient.GetFullName,
     'Escriba el motivo por el cual el tiempo es anulado:', S) and (S <> '') then
   begin
+    Time := 0;
     try
+      Time := CurrentClient.ElapsedTime;
       CurrentClient.StopTimer;
       CurrentClient.NotifyUpdateServers;
     except
       Application.HandleException(Self);
     end;
-    with TZReadOnlyQuery.Create(nil) do
-    try
-      Connection := Modulo.DBConnection;
-      SQL.Text := Format('INSERT INTO TimeCanceled VALUES ' +
-        '(NULL, ''%s'', %d, ''%s'', ''%s'')', [DateTime2SQLDateTime(Now), 0,
-          CurrentClient.HostName, StringReplace(S, '''', '''''', [rfReplaceAll])]);
-      ExecSQL;
-    finally
-      Free;
-    end;
+    Modulo.AddTimeCanceledEntrie(CurrentClient.HostName, S, CurrentUser.Id,
+      Time);
   end;
 end;
 
@@ -2937,11 +2864,6 @@ begin
       end;
     end;
   end;
-end;
-
-procedure TServerMainForm.FilterByHostInfoChkClick(Sender: TObject);
-begin
-  OpenFacturasQuery;
 end;
 
 procedure TServerMainForm.EncendertodasWOL1Click(Sender: TObject);

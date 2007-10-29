@@ -27,7 +27,7 @@ program pcots;
  ********************************************************************************
  *)
 
-{ $Id: pcots.dpr,v 1.15 2007/10/25 19:28:34 ranametal Exp $ }
+{ $Id: pcots.dpr,v 1.16 2007/10/26 00:24:57 ranametal Exp $ }
 
 {$I config.inc}
 
@@ -65,7 +65,8 @@ uses
   ULogginFrm in 'ULogginFrm.pas' {LogginForm},
   UAdminUsers in 'UAdminUsers.pas' {AdminUserFrm},
   UChangePasswordFrm in 'UChangePasswordFrm.pas' {ChangePasWordFrm},
-  UNewUserFtm in 'UNewUserFtm.pas' {NewUserFrm};
+  UNewUserFtm in 'UNewUserFtm.pas' {NewUserFrm},
+  UInfoQueriesFrame in 'UInfoQueriesFrame.pas' {InfoQueryFrame: TFrame};
 
 {$R *.res}
 
@@ -76,8 +77,6 @@ begin
   Application.Initialize;
   Application.CreateForm(TServerMainForm, ServerMainForm);
   Application.CreateForm(TModulo, Modulo);
-  Application.CreateForm(TChangePasWordFrm, ChangePasWordFrm);
-  Application.CreateForm(TNewUserFrm, NewUserFrm);
   if not ServerMainForm.InitUser then
   begin
     // Si no se pudo inisializar un usuario pues se

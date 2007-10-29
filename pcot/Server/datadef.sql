@@ -78,7 +78,7 @@ KEY ProdsByDesc (Descripcion)
 CREATE TABLE IF NOT EXISTS VentasTmp(
 Id             INTEGER NOT NULL auto_increment,
 Maquina        VARCHAR(64) NOT NULL,
-CajeroId       INTEGER NOT NULL DEFAULT 0,
+CajeroId       INTEGER NOT NULL DEFAULT 1,
 ProdId         VARCHAR(16) NOT NULL DEFAULT '',
 Cantidad       INTEGER NOT NULL DEFAULT 1,
 Descripcion    VARCHAR(64) NOT NULL,
@@ -91,7 +91,7 @@ KEY VentasTmpByMaquina (Maquina)
 CREATE TABLE IF NOT EXISTS ImpresionesTmp(
 Id             INTEGER NOT NULL auto_increment,
 Maquina        VARCHAR(64) NOT NULL,
-CajeroId       INTEGER NOT NULL DEFAULT 0,
+CajeroId       INTEGER NOT NULL DEFAULT 1,
 PrintId        INTEGER NOT NULL DEFAULT 0,
 Fecha          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 Impresora      VARCHAR(128) NOT NULL DEFAULT '',
@@ -107,9 +107,10 @@ KEY ImpresionesTmpByMaquina (Maquina)
 CREATE TABLE IF NOT EXISTS TimeCanceled(
 Id             INTEGER NOT NULL auto_increment,
 Fecha          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-CajeroId       INTEGER NOT NULL DEFAULT 0,
+CajeroId       INTEGER NOT NULL DEFAULT 1,
 Maquina        VARCHAR(64) NOT NULL,
 Razon          VARCHAR(256) NOT NULL,
+TiempoUso      INTEGER NOT NULL,
 
 PRIMARY KEY (Id),
 KEY TimeCanceledByCajeroId (CajeroId),
@@ -128,13 +129,15 @@ PRIMARY KEY (ServName)
 CREATE TABLE IF NOT EXISTS Users(
 Id             INTEGER NOT NULL auto_increment,
 Name           VARCHAR(32) NOT NULL UNIQUE,
-CompleteName   VARCHAR(64) NOT NULL,
+CompleteName   VARCHAR(64) NOT NULL DEFAULT '',
 Pass           VARCHAR(32) NOT NULL DEFAULT '',
 LastLog        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 Perms          TEXT NOT NULL DEFAULT '',
 
 PRIMARY KEY (Id)
 );
+/* Usuario root */
+INSERT INTO Users (Id, Name) VALUES(1, 'Admin');
 
 
 COMMIT;

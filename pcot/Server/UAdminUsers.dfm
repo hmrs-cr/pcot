@@ -3,7 +3,7 @@ object AdminUserFrm: TAdminUserFrm
   Top = 65
   BorderStyle = bsDialog
   Caption = 'Administrar usuarios'
-  ClientHeight = 480
+  ClientHeight = 473
   ClientWidth = 778
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET

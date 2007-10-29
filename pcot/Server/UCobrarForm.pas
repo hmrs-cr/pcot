@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.17 2007/10/12 13:42:58 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.18 2007/10/18 02:57:39 ranametal Exp $ }
 
 interface
 
@@ -116,7 +116,7 @@ implementation
 
 uses
   Utils, VisualUtils, ServerMain, IniFiles, UModulo, ZAbstractRODataset,
-  Printers, ShellAPI, UConfigForm;
+  Printers, ShellAPI, UConfigForm, UInfoQueriesFrame;
 
 {$IFNDEF PCOT_USE_CLX}
 {$R *.dfm}
@@ -215,7 +215,7 @@ begin
 
   FDetailDataSet := TZReadOnlyQuery.Create(nil);
   FDetailDataSet.Connection := Modulo.DBConnection;
-  FDetailDataSet.SQL.Assign(Modulo.qryDetalleFactura.SQL);
+  FDetailDataSet.SQL.Text := sDetailFactSQL;
   FDetailDataSet.Params.ParamByName('Id').AsInteger := AFactId;
   FFactDataSet := TZReadOnlyQuery.Create(nil);
   FFactDataSet.Connection := Modulo.DBConnection;
@@ -271,6 +271,25 @@ procedure TPrintFact.Print;
      end;
    end;
 
+   function GetUserName(Id: Integer): string;
+   begin
+     Result := 'N/A';
+     with TZReadOnlyQuery.Create(nil) do
+     try
+       Connection := Modulo.DBConnection;
+       SQL.Text := Format('SELECT Name, CompleteName FROM Users WHERE Id = %d', [Id]);
+       Open;
+       if RecordCount > 0 then
+       begin
+         Result := FieldByName('CompleteName').AsString;
+         if Result = '' then
+           Result := FieldByName('Name').AsString;
+       end;
+     finally
+       Free;
+     end;
+   end;
+
 var
   S: string;
   FactTotal, Efectivo: Double;
@@ -290,7 +309,7 @@ begin
   FFactLines.Add(Format('Factura Nº: %.5d', [FFactId]));
   { TODO : Cuando el sistema multi-usuario este listo agregar el nombre del
      cajero (usuario y no solo us id }
-  FFactLines.Add(Format('Cajero: %d', [FFactDataSet.FieldByName('CajeroId').AsInteger]));
+  FFactLines.Add(Format('Cajero: %s', [GetUserName(FFactDataSet.FieldByName('CajeroId').AsInteger)]));
   S := StringOfChar(' ', FPaperWidth);
   FFactLines.Add(StringOfChar('-', FPaperWidth));  
   WriteStrToStr(S, 'Cant.', 1, 7);
@@ -316,7 +335,7 @@ begin
   end;
 
   FFactLines.Add(StringOfChar('-', FPaperWidth));
-  FactTotal := Modulo.GetFactTotal(FFactId);
+  FactTotal := ServerMainForm.InfoQueryFrame.GetFactTotal(FFactId);
   Efectivo := FFactDataSet.FieldByName('Efectivo').AsFloat;
   FFactLines.Add(Alr('Total: ' + FormatCurr(FactTotal)));
   if Efectivo <> 0 then

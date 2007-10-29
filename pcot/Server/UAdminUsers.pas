@@ -258,14 +258,19 @@ procedure TAdminUserFrm.FormClose(Sender: TObject;
   var Action: TCloseAction);
 var
   C: Integer;
+  User: TUser;
+  NewPass: string;
 begin
   if ModalResult = mrOk then
   begin
     if MultiUserAvalChk.Checked then
     begin
-      if TUser(UserListBox.Items.Objects[0]).Password = '' then
+      User := TUser(UserListBox.Items.Objects[0]);
+      if User.Password = '' then
       begin
-        ErrorDlg('Debe especificar una clave para el usuario Admin');
+        ErrorDlg('Debe especificar una contraseña para el usuario Admin');
+        if ChangePasswordDialog(User.UserName, '', NewPass) then
+          User.Password := NewPass;
         Abort;
       end;
 
