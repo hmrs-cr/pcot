@@ -154,7 +154,7 @@ object ConfigForm: TConfigForm
           Top = 8
           Width = 369
           Height = 353
-          ActivePage = TabSheet2
+          ActivePage = TabSheet1
           TabOrder = 0
           OnChange = PageControl2Change
           object TabSheet1: TTabSheet
@@ -612,7 +612,7 @@ object ConfigForm: TConfigForm
           Font.Height = -11
           Font.Name = 'MS Sans Serif'
           Font.Style = []
-          ItemHeight = 13
+          ItemHeight = 0
           ParentFont = False
           TabOrder = 3
         end

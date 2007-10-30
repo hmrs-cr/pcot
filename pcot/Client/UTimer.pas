@@ -29,7 +29,7 @@ unit UTimer;
  *   Ventana del reloj. Muestra el tiempo de uso de la PC.
  *)
 
-{ $Id: UTimer.pas,v 1.20 2007/10/10 01:54:59 ranametal Exp $ }
+{ $Id: UTimer.pas,v 1.21 2007/10/17 19:30:58 ranametal Exp $ }
 
 interface
 
@@ -65,12 +65,14 @@ type
     FStartStatusPaused: Boolean;
     FTimerPaused: Boolean;
     FPausedTickCount: Cardinal;
+    FStartTime: TDateTime;
     procedure UpdateTimer;
     function GetAllowedTime: Cardinal;
   public
     procedure StartTimer(const Seconds: Cardinal;
-      const AllowedTimeServer: Cardinal = 0);
-    procedure ContinueFreeTimer(const  Seconds: Cardinal);
+      const AllowedTimeServer: Cardinal = 0; const StartDateTime: TDateTime = 0);
+    procedure ContinueFreeTimer(const  Seconds: Cardinal;
+      const StartDateTime: TDateTime = 0);
     procedure StopTimer;
     function CheckStatus: Boolean;
     procedure SaveStatusFile;
@@ -82,6 +84,7 @@ type
     property SecondCount: Cardinal read FSecondCount;
     property AllowedTime: Cardinal read GetAllowedTime;
     property TimerPaused: Boolean read FTimerPaused;
+    property StartTime: TDateTime read FstartTime write FStartTime;
   end;
 
 var
@@ -120,7 +123,7 @@ begin
 end;
 
 procedure TTimerFrm.StartTimer(const Seconds: Cardinal;
-  const AllowedTimeServer: Cardinal = 0);
+  const AllowedTimeServer: Cardinal = 0; const StartDateTime: TDateTime = 0);
 begin
   Timer.Enabled := True;
   FSecondCount := Seconds;
@@ -128,6 +131,7 @@ begin
   FAllowedTime := FSecondCount;
   FAllowedTimeServer := AllowedTimeServer;
   FFreeTime := Seconds = 0;
+  FStartTime := StartDateTime;
   TimerPanel.Caption := SecToStr(FSecondCount);
   if LockScreenFrm.Visible then
     LockScreenFrm.UnLockScreen;
@@ -150,11 +154,13 @@ begin
     LockScreenFrm.ExecCtrlCommand(hmcMonitorPower, MONITOR_OFF);
 end;
 
-procedure TTimerFrm.ContinueFreeTimer(const Seconds: Cardinal);
+procedure TTimerFrm.ContinueFreeTimer(const Seconds: Cardinal;
+  const StartDateTime: TDateTime = 0);
 begin
   FSecondCount := 0;
   FStartTickCount := IdGlobal.Ticks - Seconds * 1000;
   FFreeTime := True;
+  FStartTime := StartDateTime;
   if LockScreenFrm.Visible then
     LockScreenFrm.UnLockScreen;
   Show;

@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.21 2007/10/18 01:22:22 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.22 2007/10/18 19:19:50 ranametal Exp $ }
 
 interface
 
@@ -169,7 +169,13 @@ begin
       FClient.MustCobrar := True;}
   end;
 
+
+  // Un feo y poco elegante truco para que se actualice el "Caption" del icono
+  // fep pero funciona
+  FClient.Thread := nil;
   ServerMainForm.UpdateItemIconCaption(FClient.Data);
+  FClient.Thread := Self;
+
   ServerMainForm.UpdateIconImageIndex(FClient);
 end;
 

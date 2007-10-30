@@ -295,10 +295,12 @@ type
     Controldeenergia1: TMenuItem;
     N20: TMenuItem;
     N21: TMenuItem;
-    cmdSuspendClient: TAction;
-    cmdHimbernate: TAction;
+    SuspendClientCmd: TAction;
+    HimbernateCmd: TAction;
     Anulartiempo2: TMenuItem;
     Hibernar1: TMenuItem;
+    LoggoutCmd: TAction;
+    Cerrarsesin1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -407,7 +409,8 @@ type
     procedure qryVentasBeforeEdit(DataSet: TDataSet);
     procedure qryVentasBeforeInsert(DataSet: TDataSet);
     procedure qryImpresionesBeforeEdit(DataSet: TDataSet);
-    procedure cmdHimbernateExecute(Sender: TObject);
+    procedure HimbernateCmdExecute(Sender: TObject);
+    procedure LoggoutCmdExecute(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -706,6 +709,7 @@ begin
     Config := TIniFile.Create(GetConfigFileName);
     UIConfig := TIniFile.Create(GetUIConfigFileName);
     ReadReportOptions;
+    Tiempodecadamaquina.Checked := UIConfig.ReadBool('Config', 'ShowTimeLabel', True);
 
     ActivateRexecServer;
     {LangFileName := GetLangPath + UIConfig.ReadString('Config', 'Language',
@@ -810,7 +814,6 @@ begin
   VentasDBGrid.LoadOptions;
   PrintsDBGrid.LoadOptions;
 
-  Tiempodecadamaquina.Checked := UIConfig.ReadBool('Config', 'ShowTimeLabel', True);
   CommunicatingPanel.Font := Font;
   AddRemoveNotifyIcon(True);
 end;
@@ -1652,9 +1655,13 @@ begin
     Time := GetTime(ClientIdPanel.Caption);
     if (Time <> LimitFrmCanceled) and CheckIfAlreadyInUse then
     begin
-      CurrentClient.ClearAllowedTimeClient;
-      CurrentClient.StartTimer(Time);
-      CurrentClient.NotifyUpdateServers;
+      if CurrentClient.TimerPaused then
+        CurrentClient.ReanudeClient
+      else begin
+        CurrentClient.ClearAllowedTimeClient;
+        CurrentClient.StartTimer(Time);
+        CurrentClient.NotifyUpdateServers;
+      end;
     end;
     Exit;
   end;
@@ -1673,9 +1680,13 @@ begin
           Application.ProcessMessages;
           if CheckIfAlreadyInUse(Client) then
           begin
-            Client.ClearAllowedTimeClient;
-            Client.StartTimer(Time);
-            Client.NotifyUpdateServers;
+            if Client.TimerPaused then
+              Client.ReanudeClient
+            else begin
+              Client.ClearAllowedTimeClient;
+              Client.StartTimer(Time);
+              Client.NotifyUpdateServers;
+            end;
           end;
         end;
       except
@@ -3547,7 +3558,7 @@ end;
 
 procedure TServerMainForm.CheckUserPerm(Perm: Boolean);
 begin
-  if CurrentUser.Id <> RootUserId then
+  if (CurrentUser <> nil) and (CurrentUser.Id <> RootUserId) then
     CheckOptionTrue(CurrentUser,
         Perm);
 end;
@@ -3641,14 +3652,14 @@ begin
     CurrentUser.LoadUserData;
 end;
 
-procedure TServerMainForm.cmdHimbernateExecute(Sender: TObject);
+procedure TServerMainForm.HimbernateCmdExecute(Sender: TObject);
 var
   Client: TClient;
   C: Integer;
 begin
   if ActiveLab.ListView.SelCount = 1 then
   begin
-    CurrentClient.SetSuspendState(Sender = cmdHimbernate);
+    CurrentClient.SetSuspendState(Sender = HimbernateCmd);
     Exit;
   end;
 
@@ -3657,11 +3668,32 @@ begin
     try
       Client := TClient(ActiveLab.ListView.Items[C].Data);
       if (Client.Status <> csUnknow)  then
-        Client.SetSuspendState(Sender = cmdHimbernate);
+        Client.SetSuspendState(Sender = HimbernateCmd);
     except
       Application.HandleException(Self);
     end;
 end;
+
+procedure TServerMainForm.LoggoutCmdExecute(Sender: TObject);
+var
+  Client: TClient;
+  C: Integer;
+begin
+  if ActiveLab.ListView.SelCount = 1 then
+  begin
+    CurrentClient.LoggoutUserClient;
+    Exit;
+  end;
+
+  for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+    if ActiveLab.ListView.Items[C].Selected then
+    try
+      Client := TClient(ActiveLab.ListView.Items[C].Data);
+      if (Client.Status <> csUnknow)  then
+        Client.LoggoutUserClient;
+    except
+      Application.HandleException(Self);
+    end;end;
 
 initialization
 end.

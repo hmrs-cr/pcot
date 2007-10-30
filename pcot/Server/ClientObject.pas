@@ -218,6 +218,7 @@ type
       const SaveFileName: string = ''): Boolean;
     function PowerOffClient: Boolean;
     function RestartClient: Boolean;
+    function LoggoutUserClient: Boolean;
     function SendMessage(const AMessage: string): string;
     function GetStatus(var Status: Integer; var Paused: Boolean;
       AutoStartTimer: Boolean = True): Boolean;
@@ -1380,7 +1381,17 @@ const
   SuspendModes: array[Boolean] of string =
     (cmdSerSuspenStateSuspend, cmdSerSuspenStateHimbernate);
 begin
-  CheckResponse(SendCommand(cmdSetSuspendState + SuspendModes[Himbernate]));
+  CheckResponse(SendCommand(cmdSetSuspendState +
+    SuspendModes[Himbernate], FUseThreadCommand));
+end;
+
+function TClient.LoggoutUserClient: Boolean;
+var
+  S: string;
+begin
+  S := SendCommand(cmdLoggoutUserClient, FUseThreadCommand);
+  CheckResponse(S);
+  Result := S <> cmdNoResponce;
 end;
 
 initialization

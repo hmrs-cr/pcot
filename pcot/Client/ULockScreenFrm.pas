@@ -70,7 +70,7 @@ type
      hmcRestartComputer, hmcPowerOffClient, hmcChangeClientBackGround,
      hmcGetOSInfo, hmcGetVersion, hmcSetWallDesktopWallpaper, hmcPauseClient,
      hmcGetMACAddress, hmcMonitorPower, hmcSetVNCOption, hmcSendFile,
-     hmcSetSuspendState);
+     hmcSetSuspendState, hmcCloseSession);
 
   TLockScreenFrm = class(TForm)
     HostNameLabel: TLabel;
@@ -284,7 +284,7 @@ begin
   if hLib = 0 then
     hLib := LoadLibrary(PChar(module));
   if hLib <> 0 then
-    Result := getProcAddress(hLib, PChar(functionname))
+    Result := GetProcAddress(hLib, PChar(functionname))
   else
     Result := nil;
 end;
@@ -483,7 +483,10 @@ begin
     SPIF_UPDATEINIFILE or SPIF_SENDCHANGE);
 end;
 
-function RestartComputer(PowerOff: Boolean): Boolean;
+type
+  TExitWindowsAction = (ewaLoggout, ewaRestart, ewaPowerOff);
+
+function RestartComputer(Action: TExitWindowsAction): Boolean;
 { Restarts the computer. The function will NOT return if it is successful,
   since Windows kills the process immediately after sending it a WM_ENDSESSION
   message. }
@@ -519,10 +522,13 @@ begin
     end;
   end;
 
-  if PowerOff then
-    Flags := EWX_POWEROFF or EWX_FORCE
-  else
-    Flags := EWX_REBOOT or EWX_FORCE;
+  Flags := EWX_LOGOFF;
+  case Action of
+    ewaLoggout: Flags := EWX_LOGOFF;
+    ewaRestart: Flags := EWX_REBOOT;
+    ewaPowerOff: Flags := EWX_POWEROFF;
+  end;
+  Flags := Flags or EWX_FORCE;
 
   if not ExitWindowsEx(Flags, 0) then
   begin
@@ -990,11 +996,13 @@ function TLockScreenFrm.ExecCtrlCommand(const Command: TCtrlCommand;
   const CommandData: Integer = 0; const CommandStr: string = ''): string;
 var
   Secs, At: Cardinal;
+  ExitAction: TExitWindowsAction;
 
   S, TmpStr: string;
   Stream: TStream;
   P, P2: PChar;
   I: Integer;
+  DateTime: TDateTime;
 begin
   Result := '';
   case Command of
@@ -1005,8 +1013,18 @@ begin
     hmcStartTimer:
       case CommandData of
         stcStopTimer: TimerFrm.StopTimer;
-        stcNormalStartTimer: TimerFrm.StartTimer(StrToInt64(FCtrlCmdStr));
-        stcContinueFreeTimer: TimerFrm.ContinueFreeTimer(StrToInt64(FCtrlCmdStr));
+        stcNormalStartTimer:
+          begin
+            Secs := StrToInt64(ExtractStr(FCtrlCmdStr, ';'));
+            DateTime := StrToFloatDef(FCtrlCmdStr, 0);
+            TimerFrm.StartTimer(Secs, 0, DateTime);
+          end;
+        stcContinueFreeTimer:
+          begin
+            Secs := StrToInt64(ExtractStr(FCtrlCmdStr, ';'));
+            DateTime := StrToFloatDef(FCtrlCmdStr, 0);
+            TimerFrm.ContinueFreeTimer(Secs, DateTime);
+          end;
         stcContinueCountDown:
           begin
             Secs := StrToInt64(ExtractStr(FCtrlCmdStr, ';'));
@@ -1054,9 +1072,15 @@ begin
          // TODO: Revisar y agregar opcion para bloquear pantallazos
          Result := GetScreenShotEncode64;
       end;
-    hmcRestartComputer, hmcPowerOffClient:
+    hmcRestartComputer, hmcPowerOffClient, hmcCloseSession:
       begin
-        FAllowEndSession := RestartComputer(Command = hmcPowerOffClient);
+        ExitAction := ewaLoggout;
+        case Command of
+          hmcRestartComputer: ExitAction := ewaRestart;
+          hmcPowerOffClient: ExitAction := ewaPowerOff;
+          hmcCloseSession: ExitAction := ewaLoggout;
+        end;
+        FAllowEndSession := RestartComputer(ExitAction);
         if FAllowEndSession then
         begin
           Result := cmdOk;
@@ -1551,6 +1575,10 @@ begin
     Params := GetCommandParams(cmdSetSuspendState);
     Result := ExecCtrlCommand(hmcSetSuspendState, Integer(SameText(Params, 'True')
       or SameText(Params, cmdSerSuspenStateHimbernate)));
+  end else
+  if IsCommand(cmdLoggoutUserClient) then
+  begin
+    Result := ExecCtrlCommand(hmcCloseSession);
   end;
 end;
 

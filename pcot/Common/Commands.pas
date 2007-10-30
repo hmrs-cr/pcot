@@ -83,6 +83,8 @@ const
     cmdRestartClientResponse = cmdOK;
     cmdRestartClientError = cmdError;
 
+  cmdLoggoutUserClient = 'LOGGOUT';
+
   // Envía un mensaje de texto al cliente. El comando se debe enviar seguido del
   // mensaje de texto. El cliente debe mostrar el mensaje y dar lugar a que el
   // usuario escriba una respuesta y enviar la respuesta de regreso al servidor.
