@@ -25,14 +25,14 @@ object ServerMainForm: TServerMainForm
     Left = 185
     Top = 0
     Width = 5
-    Height = 516
+    Height = 524
     AutoSnap = False
     ResizeStyle = rsUpdate
     OnMoved = Splitter1Moved
   end
   object StatusBar: TStatusBar
     Left = 0
-    Top = 516
+    Top = 524
     Width = 954
     Height = 19
     Panels = <
@@ -47,7 +47,7 @@ object ServerMainForm: TServerMainForm
     Left = 0
     Top = 0
     Width = 185
-    Height = 516
+    Height = 524
     Align = alLeft
     BevelInner = bvLowered
     BevelOuter = bvNone
@@ -58,7 +58,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 1
       Width = 183
-      Height = 514
+      Height = 522
       Align = alClient
       HotTrack = True
       PopupMenu = TabControlPopupMenu
@@ -70,7 +70,7 @@ object ServerMainForm: TServerMainForm
     Left = 190
     Top = 0
     Width = 764
-    Height = 516
+    Height = 524
     Align = alClient
     BevelOuter = bvLowered
     Caption = 'Para comezar: clic en un icono de la izquierda'
@@ -112,7 +112,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 49
       Width = 762
-      Height = 466
+      Height = 474
       ActivePage = ControlTabSheet
       Align = alClient
       Font.Charset = DEFAULT_CHARSET
@@ -132,7 +132,7 @@ object ServerMainForm: TServerMainForm
         ImageIndex = 6
         object Splitter2: TSplitter
           Left = 0
-          Top = 168
+          Top = 176
           Width = 754
           Height = 3
           Cursor = crVSplit
@@ -144,7 +144,7 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 50
           Width = 754
-          Height = 118
+          Height = 126
           Align = alClient
           BevelOuter = bvLowered
           Caption = '00:55:22'
@@ -159,7 +159,7 @@ object ServerMainForm: TServerMainForm
           OnResize = TimePanelResize
           object StartTimeLbl: TLabel
             Left = 1
-            Top = 73
+            Top = 81
             Width = 752
             Height = 44
             Align = alBottom
@@ -299,7 +299,7 @@ object ServerMainForm: TServerMainForm
         end
         object Panel1: TPanel
           Left = 0
-          Top = 171
+          Top = 179
           Width = 754
           Height = 263
           Align = alBottom
@@ -3263,6 +3263,16 @@ object ServerMainForm: TServerMainForm
       OnExecute = SendFileCmdExecute
       OnUpdate = UpdateClientCommandAction
     end
+    object cmdSuspendClient: TAction
+      Caption = 'Suspender'
+      OnExecute = cmdHimbernateExecute
+      OnUpdate = UpdateClientCommandAction
+    end
+    object cmdHimbernate: TAction
+      Caption = 'Hibernar'
+      OnExecute = cmdHimbernateExecute
+      OnUpdate = UpdateClientCommandAction
+    end
   end
   object ListViewPopupMenu: TPopupMenu
     Images = ImageList1
@@ -3355,17 +3365,32 @@ object ServerMainForm: TServerMainForm
     object N11: TMenuItem
       Caption = '-'
     end
-    object EncenderWOL1: TMenuItem
-      Action = PowerOnCmd
-      ImageIndex = 25
-    end
-    object Reiniciar1: TMenuItem
-      Action = RestartCmd
-      ImageIndex = 1
-    end
-    object Apagar1: TMenuItem
-      Action = PowerOffCmd
-      ImageIndex = 2
+    object Controldeenergia1: TMenuItem
+      Caption = 'Control de energia'
+      object EncenderWOL1: TMenuItem
+        Action = PowerOnCmd
+        ImageIndex = 25
+      end
+      object N20: TMenuItem
+        Caption = '-'
+      end
+      object Anulartiempo2: TMenuItem
+        Action = cmdSuspendClient
+      end
+      object Hibernar1: TMenuItem
+        Action = cmdHimbernate
+      end
+      object N21: TMenuItem
+        Caption = '-'
+      end
+      object Reiniciar1: TMenuItem
+        Action = RestartCmd
+        ImageIndex = 1
+      end
+      object Apagar1: TMenuItem
+        Action = PowerOffCmd
+        ImageIndex = 2
+      end
     end
     object N7: TMenuItem
       Caption = '-'
@@ -3456,6 +3481,7 @@ object ServerMainForm: TServerMainForm
     end
   end
   object dsPrintsDataSet: TDataSource
+    DataSet = qryImpresiones
     Left = 312
     Top = 336
   end

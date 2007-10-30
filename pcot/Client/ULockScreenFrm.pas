@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.28 2007/10/24 01:55:27 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.29 2007/10/25 19:28:34 ranametal Exp $ }
 interface
 
 uses
@@ -69,7 +69,8 @@ type
      hmcFreezyScreen, hmcShowMessage, hmcClientGetStatus, hmcGetScreenShoot,
      hmcRestartComputer, hmcPowerOffClient, hmcChangeClientBackGround,
      hmcGetOSInfo, hmcGetVersion, hmcSetWallDesktopWallpaper, hmcPauseClient,
-     hmcGetMACAddress, hmcMonitorPower, hmcSetVNCOption, hmcSendFile);
+     hmcGetMACAddress, hmcMonitorPower, hmcSetVNCOption, hmcSendFile,
+     hmcSetSuspendState);
 
   TLockScreenFrm = class(TForm)
     HostNameLabel: TLabel;
@@ -270,6 +271,35 @@ type
 var
   ShellFoldersRead: array[Boolean, TShellFolderID] of Boolean;
   ShellFolders: array[Boolean, TShellFolderID] of String;
+
+var
+  _SetSuspendState: function (Hibernate, ForceCritical, DisableWakeEvent: BOOL): BOOL
+  stdcall = nil;
+
+function LinkAPI(const module, functionname: string): Pointer;
+var
+  hLib: HMODULE;
+begin
+  hLib := GetModulehandle(PChar(module));
+  if hLib = 0 then
+    hLib := LoadLibrary(PChar(module));
+  if hLib <> 0 then
+    Result := getProcAddress(hLib, PChar(functionname))
+  else
+    Result := nil;
+end;
+
+function SetSuspendState(Hibernate, ForceCritical,
+  DisableWakeEvent: Boolean): Boolean;
+begin
+  if not Assigned(_SetSuspendState) then
+    @_SetSuspendState := LinkAPI('POWRPROF.dll', 'SetSuspendState');
+  if Assigned(_SetSuspendState) then
+    Result := _SetSuspendState(Hibernate, ForceCritical,
+      DisableWakeEvent)
+  else
+    Result := False;
+end;
 
 function GetRealShellFolder(const Common: Boolean; const ID: TShellFolderID): String;
 
@@ -1144,6 +1174,13 @@ begin
           ShellExecute(Handle, nil, PChar(S), nil, nil, 0);
         Result := cmdOk;
       end;
+    hmcSetSuspendState:
+      begin
+        if SetSuspendState(Boolean(CommandData), False, True) then
+          Result := cmdOk
+        else
+          Result := cmdError;
+      end;
   end;
 end;
 
@@ -1508,6 +1545,12 @@ begin
   begin
     Result := ExecCtrlCommand(hmcSendFile, 0,
       GetCommandParams(cmdSendFile));
+  end else
+  if IsCommand(cmdSetSuspendState) then
+  begin
+    Params := GetCommandParams(cmdSetSuspendState);
+    Result := ExecCtrlCommand(hmcSetSuspendState, Integer(SameText(Params, 'True')
+      or SameText(Params, cmdSerSuspenStateHimbernate)));
   end;
 end;
 

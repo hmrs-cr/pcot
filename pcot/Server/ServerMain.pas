@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.95 2007/10/27 17:28:05 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.96 2007/10/29 21:49:47 ranametal Exp $ }
 
 interface
 
@@ -292,6 +292,13 @@ type
     qryImpresionesPrecio: TFloatField;
     qryImpresionesTotalPaginas: TIntegerField;
     qryImpresionesTotal: TFloatField;
+    Controldeenergia1: TMenuItem;
+    N20: TMenuItem;
+    N21: TMenuItem;
+    cmdSuspendClient: TAction;
+    cmdHimbernate: TAction;
+    Anulartiempo2: TMenuItem;
+    Hibernar1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -400,6 +407,7 @@ type
     procedure qryVentasBeforeEdit(DataSet: TDataSet);
     procedure qryVentasBeforeInsert(DataSet: TDataSet);
     procedure qryImpresionesBeforeEdit(DataSet: TDataSet);
+    procedure cmdHimbernateExecute(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -602,7 +610,7 @@ procedure OpenTmpQuery(Query: TZQuery; const TableName, Maquina: string);
 begin
   Query.Close;
   Query.SQL.Text := Format('SELECT * FROM %s ' +
-    'WHERE Maquina like ''%s''', [TableName, Maquina]);
+    'WHERE Maquina like ''%s'' ORDER BY Id', [TableName, Maquina]);
   Query.Open;
 end;
 
@@ -938,7 +946,7 @@ begin
   else if PageControl.ActivePage = InfoTabSheet then
   begin
     UpdateClientSysInfoLabels;
-    if InfoQueryFrame <> nil then
+    if (InfoQueryFrame <> nil) and (InfoQueryFrame.FilterByHostInfoChk.Checked) then
       InfoQueryFrame.OpenQueries;
   end;
 //  try
@@ -958,8 +966,8 @@ begin
       Memo1.Clear;
     end;
     UpdateTotalLabelValues;
-    if InfoQueryFrame <> nil then
-      InfoQueryFrame.ResetDatePickerValues;
+    {if InfoQueryFrame <> nil then
+      InfoQueryFrame.ResetDatePickerValues;}
 //  except
     { DATA }
 //  end;
@@ -1969,6 +1977,7 @@ end;
 
 procedure TServerMainForm.Memo1Exit(Sender: TObject);
 begin
+  ForceDirectories(ExtractFileDir(CurrentNotesFileName));
   Memo1.Lines.SaveToFile(CurrentNotesFileName);
 end;
 
@@ -2627,14 +2636,16 @@ procedure TServerMainForm.AppShowHint(var HintStr: string;
   var CanShow: Boolean; var HintInfo: THintInfo);
 var
   Cell: TGridCoord;
+  Grid: THMDBGrid;
 begin
-  if HintInfo.HintControl = PrintsDBGrid then
+  if (HintInfo.HintControl is THMDBGrid) then
   begin
+    Grid := THMDBGrid(HintInfo.HintControl);
     HintInfo.HideTimeout := 30;
     HintInfo.ReshowTimeout := 1;
-    Cell := PrintsDBGrid.GetDataCellUnderMouse;
+    Cell := Grid.GetDataCellUnderMouse;
     if (Cell.X >= 0) and (Cell.Y >= 0) then
-      HintStr := PrintsDBGrid.GetCellText(Cell.X, Cell.Y);
+      HintStr := Grid.GetCellText(Cell.X, Cell.Y);
   end;
 end;
 
@@ -3628,6 +3639,28 @@ procedure TServerMainForm.ReloadUserData;
 begin
   if CurrentUser <> nil then
     CurrentUser.LoadUserData;
+end;
+
+procedure TServerMainForm.cmdHimbernateExecute(Sender: TObject);
+var
+  Client: TClient;
+  C: Integer;
+begin
+  if ActiveLab.ListView.SelCount = 1 then
+  begin
+    CurrentClient.SetSuspendState(Sender = cmdHimbernate);
+    Exit;
+  end;
+
+  for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+    if ActiveLab.ListView.Items[C].Selected then
+    try
+      Client := TClient(ActiveLab.ListView.Items[C].Data);
+      if (Client.Status <> csUnknow)  then
+        Client.SetSuspendState(Sender = cmdHimbernate);
+    except
+      Application.HandleException(Self);
+    end;
 end;
 
 initialization

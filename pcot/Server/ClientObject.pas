@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.41 2007/10/24 19:21:44 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.42 2007/10/27 17:28:05 ranametal Exp $ }
 
 interface
 
@@ -257,6 +257,7 @@ type
     procedure SendFile(const FileName, SaveLocation: string;
       AutoExec: Boolean; const FileData: string = '');
     procedure NotifyUpdateServers;
+    procedure SetSuspendState(Himbernate: Boolean);
   end;
 
 const
@@ -1372,6 +1373,14 @@ end;
 procedure TClient.NotifyUpdateServers;
 begin
   SendServerNotifyCommand(Self, cmdServNotifyUpdateClientStatus + FHostName);
+end;
+
+procedure TClient.SetSuspendState(Himbernate: Boolean);
+const
+  SuspendModes: array[Boolean] of string =
+    (cmdSerSuspenStateSuspend, cmdSerSuspenStateHimbernate);
+begin
+  CheckResponse(SendCommand(cmdSetSuspendState + SuspendModes[Himbernate]));
 end;
 
 initialization
