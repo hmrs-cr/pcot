@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.13 2007/10/23 18:18:21 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.14 2007/10/27 17:28:05 ranametal Exp $ }
 
 interface
 
@@ -143,7 +143,7 @@ begin
             IntToStr(Client.Time) + ';' + IntToStr(Client.AllowedTime));
       end else
       begin
-        Client.StopTimer(False);
+        Client.StopTimer(caNone);
         SendResults(cmdClientGetStatusResponseVacant);
       end;
     end else
@@ -225,7 +225,7 @@ begin
          Client.GetStatus(Status, Paused);
          if Client.Status = csVacant then
            // Fuerza a que se repinte el icono y a que se reinicie el tiempo
-           Client.StopTimer(False);
+           Client.StopTimer(caNone);
        end;
     end else
     if IsCommand(cmdServNotifyReloadUserData) then

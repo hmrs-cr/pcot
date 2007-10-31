@@ -1,40 +1,41 @@
 object InfoQueryFrame: TInfoQueryFrame
   Left = 0
   Top = 0
-  Width = 813
+  Width = 796
   Height = 429
   TabOrder = 0
   object Bevel1: TBevel
     Left = 0
-    Top = 28
-    Width = 813
+    Top = 58
+    Width = 796
     Height = 3
     Align = alTop
     Shape = bsTopLine
   end
   object PageControl: TPageControl
     Left = 0
-    Top = 31
-    Width = 813
-    Height = 398
+    Top = 61
+    Width = 796
+    Height = 368
     ActivePage = TabSheet1
     Align = alClient
     Style = tsFlatButtons
     TabOrder = 0
+    OnChange = PageControlChange
     object TabSheet1: TTabSheet
       Caption = 'Facturas'
       object Splitter5: TSplitter
         Left = 329
         Top = 0
-        Height = 339
+        Height = 309
         AutoSnap = False
         ResizeStyle = rsUpdate
       end
       object DetailFactDBGrid: THMDBGrid
         Left = 332
         Top = 0
-        Width = 473
-        Height = 339
+        Width = 456
+        Height = 309
         Align = alClient
         DataSource = dsDetalleFactura
         Font.Charset = DEFAULT_CHARSET
@@ -81,7 +82,7 @@ object InfoQueryFrame: TInfoQueryFrame
         Left = 0
         Top = 0
         Width = 329
-        Height = 339
+        Height = 309
         Align = alLeft
         DataSource = dsFacturas
         Font.Charset = DEFAULT_CHARSET
@@ -139,15 +140,15 @@ object InfoQueryFrame: TInfoQueryFrame
       end
       object Panel4: TPanel
         Left = 0
-        Top = 339
-        Width = 805
+        Top = 309
+        Width = 788
         Height = 28
         Align = alBottom
         BevelOuter = bvNone
         Caption = ' '
         TabOrder = 2
         DesignSize = (
-          805
+          788
           28)
         object _UsageTimeLbl: TLabel
           Left = 4
@@ -163,7 +164,7 @@ object InfoQueryFrame: TInfoQueryFrame
           ParentFont = False
         end
         object _TotalMoneyLbl: TLabel
-          Left = 601
+          Left = 584
           Top = 8
           Width = 34
           Height = 13
@@ -190,7 +191,7 @@ object InfoQueryFrame: TInfoQueryFrame
           ParentFont = False
         end
         object TotalFactDetailLbl: TLabel
-          Left = 649
+          Left = 632
           Top = 8
           Width = 6
           Height = 13
@@ -211,8 +212,8 @@ object InfoQueryFrame: TInfoQueryFrame
       object TimeCanceledGrid: THMDBGrid
         Left = 0
         Top = 0
-        Width = 805
-        Height = 367
+        Width = 788
+        Height = 337
         Align = alClient
         DataSource = dsTimeCancel
         Font.Charset = DEFAULT_CHARSET
@@ -274,8 +275,8 @@ object InfoQueryFrame: TInfoQueryFrame
   object ToolBar1: TToolBar
     Left = 0
     Top = 0
-    Width = 813
-    Height = 28
+    Width = 796
+    Height = 58
     AutoSize = True
     BorderWidth = 1
     Caption = 'ToolBar3'
@@ -335,7 +336,7 @@ object InfoQueryFrame: TInfoQueryFrame
       Top = 0
       Width = 96
       Height = 22
-      Date = 38481.684637939810000000
+      Date = 38481.637803993060000000
       OnDateChange = UpdateDataSetFiltered
     end
     object FilterToLbl: TLabel
@@ -351,8 +352,46 @@ object InfoQueryFrame: TInfoQueryFrame
       Top = 0
       Width = 96
       Height = 22
-      Date = 38481.684637939810000000
+      Date = 38481.637804166670000000
       OnDateChange = UpdateDataSetFiltered
+    end
+    object ToolButton3: TToolButton
+      Left = 0
+      Top = 0
+      Width = 8
+      Caption = 'ToolButton3'
+      ImageIndex = 3
+      Wrap = True
+      Style = tbsSeparator
+    end
+    object Panel1: TPanel
+      Left = 0
+      Top = 30
+      Width = 236
+      Height = 22
+      BevelOuter = bvNone
+      TabOrder = 4
+      object CajeroComboBox: TComboBox
+        Left = 105
+        Top = 0
+        Width = 120
+        Height = 21
+        Style = csDropDownList
+        ItemHeight = 13
+        TabOrder = 0
+        OnClick = UpdateDataSetFiltered
+      end
+      object FilterByCajeroChk: TCheckBox
+        Left = 5
+        Top = 0
+        Width = 100
+        Height = 22
+        Caption = 'Filtrar por cajero:  '
+        Checked = True
+        State = cbChecked
+        TabOrder = 1
+        OnClick = UpdateDataSetFiltered
+      end
     end
   end
   object dsFacturas: TDataSource
@@ -432,28 +471,6 @@ object InfoQueryFrame: TInfoQueryFrame
     Params = <>
     Left = 32
     Top = 280
-    object qryTimeCancelFecha: TDateField
-      FieldName = 'Fecha'
-    end
-    object qryTimeCancelHora: TTimeField
-      FieldName = 'Hora'
-    end
-    object qryTimeCancelRazon: TStringField
-      FieldName = 'Razon'
-      Size = 256
-    end
-    object qryTimeCancelMaquina: TStringField
-      FieldName = 'Maquina'
-      Size = 64
-    end
-    object qryTimeCancelTimeStr: TStringField
-      FieldName = 'TimeStr'
-      Size = 16
-    end
-    object qryTimeCancelCajero: TStringField
-      FieldName = 'Cajero'
-      Size = 32
-    end
   end
   object dsTimeCancel: TDataSource
     DataSet = qryTimeCancel

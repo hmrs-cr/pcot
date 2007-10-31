@@ -25,14 +25,14 @@ object ServerMainForm: TServerMainForm
     Left = 185
     Top = 0
     Width = 5
-    Height = 673
+    Height = 681
     AutoSnap = False
     ResizeStyle = rsUpdate
     OnMoved = Splitter1Moved
   end
   object StatusBar: TStatusBar
     Left = 0
-    Top = 673
+    Top = 681
     Width = 1024
     Height = 19
     Panels = <
@@ -47,7 +47,7 @@ object ServerMainForm: TServerMainForm
     Left = 0
     Top = 0
     Width = 185
-    Height = 673
+    Height = 681
     Align = alLeft
     BevelInner = bvLowered
     BevelOuter = bvNone
@@ -58,7 +58,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 1
       Width = 183
-      Height = 671
+      Height = 679
       Align = alClient
       HotTrack = True
       PopupMenu = TabControlPopupMenu
@@ -70,7 +70,7 @@ object ServerMainForm: TServerMainForm
     Left = 190
     Top = 0
     Width = 834
-    Height = 673
+    Height = 681
     Align = alClient
     BevelOuter = bvLowered
     Caption = 'Para comezar: clic en un icono de la izquierda'
@@ -112,7 +112,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 49
       Width = 832
-      Height = 623
+      Height = 631
       ActivePage = ControlTabSheet
       Align = alClient
       Font.Charset = DEFAULT_CHARSET
@@ -132,7 +132,7 @@ object ServerMainForm: TServerMainForm
         ImageIndex = 6
         object Splitter2: TSplitter
           Left = 0
-          Top = 325
+          Top = 333
           Width = 824
           Height = 3
           Cursor = crVSplit
@@ -144,7 +144,7 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 50
           Width = 824
-          Height = 275
+          Height = 283
           Align = alClient
           BevelOuter = bvLowered
           Caption = '00:55:22'
@@ -159,7 +159,7 @@ object ServerMainForm: TServerMainForm
           OnResize = TimePanelResize
           object StartTimeLbl: TLabel
             Left = 1
-            Top = 230
+            Top = 238
             Width = 822
             Height = 44
             Align = alBottom
@@ -299,7 +299,7 @@ object ServerMainForm: TServerMainForm
         end
         object Panel1: TPanel
           Left = 0
-          Top = 328
+          Top = 336
           Width = 824
           Height = 263
           Align = alBottom
@@ -3379,11 +3379,8 @@ object ServerMainForm: TServerMainForm
       object N20: TMenuItem
         Caption = '-'
       end
-      object Anulartiempo2: TMenuItem
-        Action = SuspendClientCmd
-      end
       object Hibernar1: TMenuItem
-        Action = HimbernateCmd
+        Action = SuspendClientCmd
       end
       object N21: TMenuItem
         Caption = '-'

@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.29 2007/10/25 19:28:34 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.31 2007/10/30 20:09:13 ranametal Exp $ }
 interface
 
 uses
@@ -992,6 +992,56 @@ begin
   PostMessage(Handle, HM_PCOT_CTRL_COMMAND, Integer(Command), CommandData);
 end;
 
+
+// Esto es para que la madre de tiempo de que si hay algun otro servidor que
+// puedapidiendo status lo logre obtener antes de que el equipo se apague
+type
+  TPowerEventThread = class(TThread)
+  private
+    FActionStr: string;
+    FForm: TLockScreenFrm;
+  protected
+    procedure Execute; override;
+    procedure ExecuteCtrlCommand;
+  public
+    constructor Create(Form: TLockScreenFrm;
+      const ActionStr: string);
+  end;
+
+
+{ TPowerEventThread }
+
+constructor TPowerEventThread.Create(Form: TLockScreenFrm;
+  const ActionStr: string);
+begin
+  FActionStr := ActionStr;
+  FForm := Form;
+  FreeOnTerminate := True;
+  inherited Create(False);
+end;
+
+procedure TPowerEventThread.Execute;
+begin
+  Sleep(3500);
+  Synchronize(ExecuteCtrlCommand);
+end;
+
+procedure TPowerEventThread.ExecuteCtrlCommand;
+begin
+  if FActionStr = cmdStopTimerRestart then
+  begin
+    FForm.PostCtrlCommand(hmcRestartComputer);
+  end else
+  if FActionStr = cmdStopTimerSuspend then
+  begin
+    FForm.PostCtrlCommand(hmcSetSuspendState);
+  end else
+  if FActionStr = cmdStopTimerPowerOff then
+  begin
+    FForm.PostCtrlCommand(hmcPowerOffClient);
+  end;
+end;                  
+
 function TLockScreenFrm.ExecCtrlCommand(const Command: TCtrlCommand;
   const CommandData: Integer = 0; const CommandStr: string = ''): string;
 var
@@ -1012,7 +1062,11 @@ begin
       ReloadBackground;
     hmcStartTimer:
       case CommandData of
-        stcStopTimer: TimerFrm.StopTimer;
+        stcStopTimer:
+          begin
+            TimerFrm.StopTimer;
+            TPowerEventThread.Create(Self, CommandStr);
+          end;
         stcNormalStartTimer:
           begin
             Secs := StrToInt64(ExtractStr(FCtrlCmdStr, ';'));
@@ -1454,7 +1508,8 @@ begin
   end else
   if IsCommand(cmdStopTimer) then
   begin
-    PostCtrlCommand(hmcStartTimer, stcStopTimer);
+    Params := GetCommandParams(cmdStopTimer);
+    PostCtrlCommand(hmcStartTimer, stcStopTimer, Params);
     Result := cmdStopTimerResponse;
   end else
   if IsCommand(cmdMessage) then
@@ -1573,8 +1628,9 @@ begin
   if IsCommand(cmdSetSuspendState) then
   begin
     Params := GetCommandParams(cmdSetSuspendState);
-    Result := ExecCtrlCommand(hmcSetSuspendState, Integer(SameText(Params, 'True')
+    PostCtrlCommand(hmcSetSuspendState, Integer(SameText(Params, 'True')
       or SameText(Params, cmdSerSuspenStateHimbernate)));
+    Result := cmdOk;  
   end else
   if IsCommand(cmdLoggoutUserClient) then
   begin
@@ -1923,6 +1979,7 @@ begin
   if FServerConfigList <> nil then
     Result := FServerConfigList[Index];
 end;
+
 
 initialization
 finalization

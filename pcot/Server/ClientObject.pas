@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.42 2007/10/27 17:28:05 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.44 2007/10/30 20:09:13 ranametal Exp $ }
 
 interface
 
@@ -41,6 +41,13 @@ uses
   Windows, SysUtils, Classes, {$IFNDEF CONSOLE}Graphics, Jpeg, PNGImage, ExtCtrls,{$ENDIF}
   IdRexec, IdAssignedNumbers, IdStack, IdCoderMIME, IdIOHandlerStack, IdGlobal,
   Labs;
+
+const
+  caNone = -1;
+  caLockSecreen = 0;
+  caRestart = 1;
+  caSuspend = 2;
+  caPowerOff = 3;
 
 type
   TClientStatus = (csUnknow, csCommunicating, csDisabled, csFreeTime,
@@ -237,7 +244,7 @@ type
     procedure StartTimer(const ATime: Cardinal = 0; DontSendCommand: Boolean = False;
       ForceFreeTime: Boolean = False; AInternalStartTimer: Boolean = True);
     procedure UpdateTimer(CallEvent: Boolean = True);
-    procedure StopTimer(SendRemoteCommand: Boolean = True);
+    procedure StopTimer(ClientAction: Integer = caLockSecreen);
     procedure ClearAllowedTimeClient;
     //  Similar a TPersistent.Assign
     procedure TranslateData(SourceCliente: TClient);
@@ -1070,7 +1077,7 @@ end;
 
 procedure TClient.SetWithoutResponse;
 begin
-  StopTimer(False);
+  StopTimer(caNone);
   FStatus := csUnknow;
 end;
 
@@ -1111,18 +1118,22 @@ begin
     FOnStartTimer(Self);
 end;
 
-procedure TClient.StopTimer(SendRemoteCommand: Boolean = True);
+procedure TClient.StopTimer(ClientAction: Integer = caLockSecreen);
 (*
  *  Detiene la cuenta del tiempo de uso del cliente y bloquea la pantalla de
  *  de este.
  *)
+const
+  ActionStrs: array[1..3] of string = (cmdStopTimerRestart, cmdStopTimerSuspend,
+    cmdStopTimerPowerOff);
 begin
   if FDisableCommandsToClient then
     FStatus := csDisabled
   else
     FStatus := csVacant;
-  if SendRemoteCommand then
-    try CheckResponse(SendCommand(cmdStopTimer, FUseThreadCommand)); except { nada } end;
+  if ClientAction > caNone then
+    try CheckResponse(SendCommand(cmdStopTimer +
+      ActionStrs[ClientAction], FUseThreadCommand)); except { nada } end;
   if Assigned(FOnStopTimer) then
     FOnStopTimer(Self);
   SaveStatusFile(Self);

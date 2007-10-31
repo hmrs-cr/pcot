@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.96 2007/10/29 21:49:47 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.98 2007/10/30 20:09:13 ranametal Exp $ }
 
 interface
 
@@ -297,7 +297,6 @@ type
     N21: TMenuItem;
     SuspendClientCmd: TAction;
     HimbernateCmd: TAction;
-    Anulartiempo2: TMenuItem;
     Hibernar1: TMenuItem;
     LoggoutCmd: TAction;
     Cerrarsesin1: TMenuItem;
@@ -445,6 +444,7 @@ type
   protected
     procedure CreateParams(var Params: TCreateParams); override;
   public
+    FLastClientAction: Integer;
     CurrentUser: TUser;
     CurrentClient: TClient;
     Config: TCustomIniFile;
@@ -668,8 +668,10 @@ begin
     StartTimeLbl.Caption := '';
     if CurrentClient.MustCobrar then
     begin
-      if Cobrar(CurrentClient, CurrentClient.AllowedTime) then
+      if Cobrar(CurrentClient, CurrentClient.AllowedTime, FLastClientAction) then
+      begin
         CurrentClient.MustCobrar := False;
+      end;
     end;
   end;
   TClient(Sender).StartTime := -1;
@@ -1265,7 +1267,7 @@ end;
 
 procedure TServerMainForm.HMShowCobrarForm(var Msg: TMessage);
 begin
-  if Cobrar(CurrentClient, CurrentClient.AllowedTime) then
+  if Cobrar(CurrentClient, CurrentClient.AllowedTime, FLastClientAction) then
   begin
     CurrentClient.MustCobrar := False;
     RepaintClientIcon(CurrentClient);
@@ -1284,8 +1286,9 @@ begin
   if aClient = nil then
     aClient := CurrentClient;
   if aClient.MustCobrar then
-    if not Cobrar(aClient, aClient.AllowedTime) then
+    if not Cobrar(aClient, aClient.AllowedTime, FLastClientAction) then
       SysUtils.Abort;
+   
   aClient.MustCobrar := False;
   RepaintClientIcon(aClient);
   UpdateIconImageIndex(aClient);
@@ -1747,7 +1750,7 @@ begin
           if Client.Status <> csUnknow then
           begin
             Time := Client.ElapsedTime;
-            Client.StopTimer;
+            Client.StopTimer(FLastClientAction);
             Client.NotifyUpdateServers;
             Modulo.AddTimeCanceledEntrie(Client.HostName, '', CurrentUser.Id,
               Time);
@@ -1777,12 +1780,12 @@ begin
   if not Modulo.IsMySQLEmbedded then
     UpdateDataSets;
 
-  if Cobrar(CurrentClient, CurrentClient.ElapsedTime) then
+  if Cobrar(CurrentClient, CurrentClient.ElapsedTime, FLastClientAction) then
   begin
     if PauseWhileCobrando then
       CurrentClient.ReanudeClient;
-    CurrentClient.StopTimer;
-   CurrentClient.NotifyUpdateServers; 
+    CurrentClient.StopTimer(FLastClientAction);
+   CurrentClient.NotifyUpdateServers;
   end else
   if PauseWhileCobrando then
     CurrentClient.ReanudeClient;           
@@ -2749,7 +2752,7 @@ begin
     Time := 0;
     try
       Time := CurrentClient.ElapsedTime;
-      CurrentClient.StopTimer;
+      CurrentClient.StopTimer(FLastClientAction);
       CurrentClient.NotifyUpdateServers;
     except
       Application.HandleException(Self);
@@ -3398,7 +3401,7 @@ procedure TServerMainForm.FormClose(Sender: TObject;
 begin
   if not FExitProgram then
   begin
-    Action := caNone;
+    Action := Forms.caNone;
     Application.Restore;
     Hide;
   end;
@@ -3693,7 +3696,8 @@ begin
         Client.LoggoutUserClient;
     except
       Application.HandleException(Self);
-    end;end;
+    end;
+end;
 
 initialization
 end.

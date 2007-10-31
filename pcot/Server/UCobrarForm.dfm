@@ -1,11 +1,11 @@
 object CobrarForm: TCobrarForm
-  Left = 315
-  Top = 149
+  Left = 303
+  Top = 103
   ActiveControl = PagaConEdit
   BorderStyle = bsDialog
   Caption = 'Cobrar a %s'
-  ClientHeight = 386
-  ClientWidth = 339
+  ClientHeight = 502
+  ClientWidth = 448
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -19,11 +19,14 @@ object CobrarForm: TCobrarForm
   OnDestroy = FormDestroy
   OnKeyDown = FormKeyDown
   OnKeyUp = FormKeyUp
+  DesignSize = (
+    448
+    502)
   PixelsPerInch = 96
   TextHeight = 13
   object OkBtn: TButton
-    Left = 165
-    Top = 349
+    Left = 347
+    Top = 13
     Width = 75
     Height = 25
     Caption = 'Aceptar'
@@ -32,8 +35,8 @@ object CobrarForm: TCobrarForm
     OnClick = OkBtnClick
   end
   object CancelBtn: TButton
-    Left = 253
-    Top = 349
+    Left = 347
+    Top = 45
     Width = 75
     Height = 25
     Cancel = True
@@ -42,7 +45,7 @@ object CobrarForm: TCobrarForm
     TabOrder = 3
   end
   object CobrarGroupBox: TGroupBox
-    Left = 8
+    Left = 6
     Top = 4
     Width = 321
     Height = 333
@@ -350,13 +353,28 @@ object CobrarForm: TCobrarForm
     end
   end
   object StopWithoutCash: TButton
-    Left = 49
-    Top = 349
+    Left = 335
+    Top = 464
     Width = 105
     Height = 25
+    Anchors = [akLeft, akBottom]
     Caption = 'Detener sin cobrar'
     Enabled = False
     ModalResult = 6
     TabOrder = 1
+  end
+  object ActionRadioGroup: TRadioGroup
+    Left = 8
+    Top = 344
+    Width = 321
+    Height = 145
+    Caption = 'Accion a tomar'
+    ItemIndex = 0
+    Items.Strings = (
+      'Bloquear pantalla y apagar monitor'
+      'Reiniciar equipo'
+      'Suspender equipo'
+      'Apagar equipo')
+    TabOrder = 4
   end
 end

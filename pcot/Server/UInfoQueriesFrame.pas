@@ -47,13 +47,11 @@ type
     DatePicker1: THMDatePicker;
     FilterToLbl: TLabel;
     DatePicker2: THMDatePicker;
-    qryTimeCancelFecha: TDateField;
-    qryTimeCancelHora: TTimeField;
-    qryTimeCancelRazon: TStringField;
-    qryTimeCancelMaquina: TStringField;
-    qryTimeCancelTimeStr: TStringField;
-    qryTimeCancelCajero: TStringField;
     Bevel1: TBevel;
+    ToolButton3: TToolButton;
+    Panel1: TPanel;
+    CajeroComboBox: TComboBox;
+    FilterByCajeroChk: TCheckBox;
     procedure PrintReportBtnClick(Sender: TObject);
     procedure UpdateDataSetFiltered(Sender: TObject);
     procedure qryFacturasAfterClose(DataSet: TDataSet);
@@ -61,14 +59,16 @@ type
     procedure qryFacturasAfterScroll(DataSet: TDataSet);
     procedure qryFacturasCalcFields(DataSet: TDataSet);
     procedure qryDetalleFacturaAfterOpen(DataSet: TDataSet);
+    procedure PageControlChange(Sender: TObject);
   private
     FGetFactTotalQuery: TZReadOnlyQuery;
+    FMustUpdateQueries: Boolean;
   public
     procedure OpenFacturasQuery(const Maquina: string;
-      const StartDate: TDateTime = -1; const EndDate: TDateTime = -1); overload;
+      Uid: Integer; const StartDate: TDateTime = -1; const EndDate: TDateTime = -1); overload;
 
    procedure OpenTimeCancelQuery(const Maquina: string;
-     const StartDate, EndDate: TDateTime); overload;
+     UId: Integer; const StartDate, EndDate: TDateTime); overload;
 
    procedure OpenQueries;
 
@@ -116,6 +116,24 @@ begin
   qryDetalleFactura.SQL.Text := sDetailFactSQL;
   DatePicker1.Date := Date;
   DatePicker2.Date := Date;
+  FMustUpdateQueries := True;
+
+  with TZReadOnlyQuery.Create(Self) do
+  try
+    Connection := Modulo.DBConnection;
+    SQL.Text := 'SELECT Id, Name FROM Users ORDER BY Name';
+    Open;
+    First;
+    while not Eof do
+    begin
+      CajeroComboBox.Items.AddObject(FieldByName('Name').AsString,
+        TObject(FieldByName('Id').AsInteger));
+      Next;
+    end;
+  finally
+    Free;
+  end;
+  CajeroComboBox.ItemIndex := CajeroComboBox.Items.IndexOf(ServerMainForm.CurrentUser.UserName);
 end;
 
 destructor TInfoQueryFrame.Destroy;
@@ -137,6 +155,7 @@ end;
 procedure TInfoQueryFrame.UpdateDataSetFiltered(Sender: TObject);
 begin
   OpenQueries;
+  FMustUpdateQueries := True;
 end;
 
 procedure TInfoQueryFrame.ResetDatePickerValues;
@@ -211,7 +230,7 @@ begin
 end;
 
 procedure TInfoQueryFrame.OpenFacturasQuery(const Maquina: string;
-  const StartDate, EndDate: TDateTime);
+  UId: Integer; const StartDate, EndDate: TDateTime);
 var
   TempSQL: string;
 begin
@@ -222,6 +241,9 @@ begin
 
   if Maquina <> '' then
     TempSQL := Format('%s AND (Maquina LIKE ''%s'') ', [TempSQL, Maquina]);
+
+  if UId <> 0 then
+    TempSQL := Format('%s AND (CajeroId = %d) ', [TempSQL, UId]);
 
   if (StartDate > -1) and (EndDate > -1) then
     TempSQL := Format('%s AND (Fecha BETWEEN ''%s'' AND ''%s'') ',
@@ -240,7 +262,7 @@ begin
 end;
 
 procedure TInfoQueryFrame.OpenTimeCancelQuery(const Maquina: string;
-  const StartDate, EndDate: TDateTime);
+  UId: Integer; const StartDate, EndDate: TDateTime);
 var
   TempSQL: string;
 begin
@@ -254,6 +276,9 @@ begin
 
   if Maquina <> '' then
     TempSQL := Format('%s AND (Maquina LIKE ''%s'') ', [TempSQL, Maquina]);
+
+  if UId <> 0 then
+    TempSQL := Format('%s AND (CajeroId = %d) ', [TempSQL, UId]);
 
   if (StartDate > -1) and (EndDate > -1) then
     TempSQL := Format('%s AND (Fecha BETWEEN ''%s 00:00:00'' AND ''%s 23:59:59'') ',
@@ -269,13 +294,18 @@ procedure TInfoQueryFrame.OpenQueries;
 var
   StartD, EndD: TDateTime;
   Host: string;
+  User: Integer;
 begin
   Host := '';
+  User := 0;
   StartD := -1;
   EndD := -1;
   
   if FilterByHostInfoChk.Checked then
     Host := ServerMainForm.CurrentClient.HostName;
+
+  if FilterByCajeroChk.Checked then
+    User := Integer(CajeroComboBox.Items.Objects[CajeroComboBox.ItemIndex]);
 
   if FilterByDateInfoChk.Checked then
   begin
@@ -283,8 +313,23 @@ begin
     EndD := DatePicker2.Date;
   end;
 
-  OpenFacturasQuery(Host, StartD, EndD);
-  OpenTimeCancelQuery(Host, StartD, EndD);
+  Application.ProcessMessages;
+  Screen.Cursor := crHourGlass;
+  try
+    case PageControl.ActivePageIndex of
+      0: OpenFacturasQuery(Host, User, StartD, EndD);
+      1: OpenTimeCancelQuery(Host, User, StartD, EndD);
+    end;
+  finally
+    Screen.Cursor := crDefault;
+  end;
+end;
+
+procedure TInfoQueryFrame.PageControlChange(Sender: TObject);
+begin
+  if FMustUpdateQueries then
+    OpenQueries;
+  FMustUpdateQueries := False;
 end;
 
 end.

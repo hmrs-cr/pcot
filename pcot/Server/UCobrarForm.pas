@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.18 2007/10/18 02:57:39 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.19 2007/10/29 21:49:47 ranametal Exp $ }
 
 interface
 
@@ -72,6 +72,7 @@ type
     Label2: TLabel;
     CurrencyStrLbl5: TLabel;
     MontoPrintsEdt: TEdit;
+    ActionRadioGroup: TRadioGroup;
     procedure FormCreate(Sender: TObject);
     procedure TotalPagarEditKeyPress(Sender: TObject; var Key: Char);
     procedure  CalcularCambio(Sender: TObject);
@@ -104,7 +105,8 @@ const
   sMontoXHora = 'MontoXHora';
   sRedondeo = 'Redondeo';
 
-function Cobrar(AClient: TClient; const TiempoUso: Cardinal): Boolean;
+function Cobrar(AClient: TClient; const TiempoUso: Cardinal;
+  var ClientAction: Integer): Boolean;
 function GetTarifasConfigFile(Lab: TLab): string;
 function CalculateActiveLabDefaultCobro(const Time: Cardinal): Double;
 procedure PrintFact(const FactId: Integer);
@@ -397,7 +399,8 @@ begin
     Result := ExtractFilePath(Lab.ConfigFile.FileName) + 'tarifas.ini';
 end;
 
-function Cobrar(AClient: TClient; const TiempoUso: Cardinal): Boolean;
+function Cobrar(AClient: TClient; const TiempoUso: Cardinal;
+  var ClientAction: Integer): Boolean;
 var
   FactId: Integer;
 begin
@@ -408,6 +411,12 @@ begin
     CobrarForm.ReadTarifas;
     CobrarForm.TarifasCombo.ItemIndex := ActiveLab.LastCoborIndex;
     CobrarForm.CalcularCobro;
+    CobrarForm.ActionRadioGroup.ItemIndex := ClientAction;
+    if AClient.DisableCommandsToClient then
+    begin
+      CobrarForm.ActionRadioGroup.Visible := False;
+      CobrarForm.Height := 145;
+    end;
     Result := CobrarForm.ShowModal in [mrYes, mrOk];
     if Result then
     begin
@@ -421,6 +430,7 @@ begin
       end;
       ServerMainForm.ClearVentasDataSet;
       ServerMainForm.ClearPrintsDataSet;
+      ClientAction := CobrarForm.ActionRadioGroup.ItemIndex;
       case ServerMainForm.UIConfig.ReadInteger('TiketeCaja', 'PrintPrompt', ppNunca) of
         ppSiempre: PrintFact(FactId);
         ppPreguntar: if QuestionDlg('¿Imprimir tiquete de caja?') = mrYes then PrintFact(FactId);
