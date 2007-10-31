@@ -240,16 +240,16 @@ begin
     'Facturas.CajeroId = Users.Id ';
 
   if Maquina <> '' then
-    TempSQL := Format('%s AND (Maquina LIKE ''%s'') ', [TempSQL, Maquina]);
+    TempSQL := Format('%s AND (Facturas.Maquina LIKE ''%s'') ', [TempSQL, Maquina]);
 
   if UId <> 0 then
-    TempSQL := Format('%s AND (CajeroId = %d) ', [TempSQL, UId]);
+    TempSQL := Format('%s AND (Facturas.CajeroId = %d) ', [TempSQL, UId]);
 
   if (StartDate > -1) and (EndDate > -1) then
-    TempSQL := Format('%s AND (Fecha BETWEEN ''%s'' AND ''%s'') ',
+    TempSQL := Format('%s AND (Facturas.Fecha BETWEEN ''%s'' AND ''%s'') ',
       [TempSQL, Date2SQLDate(StartDate), Date2SQLDate(EndDate)]);
 
-  TempSQL := TempSQL + ' ORDER By Fecha DESC, HORA DESC';
+  TempSQL := TempSQL + ' ORDER By Facturas.Fecha DESC, Facturas.Hora DESC';
 
   qryFacturas.SQL.Text := TempSQL;
   qryFacturas.Open;
@@ -268,23 +268,23 @@ var
 begin
   qryTimeCancel.Close;
 
-  TempSQL := 'SELECT DATE(TimeCanceled.Fecha) AS Fecha, TIME(TimeCanceled.Fecha) ' +
+  TempSQL := 'SELECT DATE(TimeCanceled.Fecha) AS Fecha1, TIME(TimeCanceled.Fecha) ' +
     'AS Hora, TimeCanceled.Maquina, TimeCanceled.Razon, ' +
     'TIME_FORMAT(SEC_TO_TIME(TimeCanceled.TiempoUso), ''%H:%i'') ' +
     'AS TimeStr, Users.Name AS Cajero FROM TimeCanceled, Users WHERE ' +
     'TimeCanceled.CajeroId = Users.Id ';
 
   if Maquina <> '' then
-    TempSQL := Format('%s AND (Maquina LIKE ''%s'') ', [TempSQL, Maquina]);
+    TempSQL := Format('%s AND (TimeCanceled.Maquina LIKE ''%s'') ', [TempSQL, Maquina]);
 
   if UId <> 0 then
-    TempSQL := Format('%s AND (CajeroId = %d) ', [TempSQL, UId]);
+    TempSQL := Format('%s AND (TimeCanceled.CajeroId = %d) ', [TempSQL, UId]);
 
   if (StartDate > -1) and (EndDate > -1) then
-    TempSQL := Format('%s AND (Fecha BETWEEN ''%s 00:00:00'' AND ''%s 23:59:59'') ',
+    TempSQL := Format('%s AND (TimeCanceled.Fecha BETWEEN ''%s 00:00:00'' AND ''%s 23:59:59'') ',
       [TempSQL, Date2SQLDate(StartDate), Date2SQLDate(EndDate)]);
 
-  TempSQL := TempSQL + ' ORDER By Fecha DESC';
+  TempSQL := TempSQL + ' ORDER By TimeCanceled.Fecha DESC';
 
   qryTimeCancel.SQL.Text := TempSQL;
   qryTimeCancel.Open;

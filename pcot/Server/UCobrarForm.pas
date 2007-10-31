@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.19 2007/10/29 21:49:47 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.20 2007/10/31 00:42:01 ranametal Exp $ }
 
 interface
 
@@ -415,7 +415,7 @@ begin
     if AClient.DisableCommandsToClient then
     begin
       CobrarForm.ActionRadioGroup.Visible := False;
-      CobrarForm.Height := 145;
+      CobrarForm.Height := 375;
     end;
     Result := CobrarForm.ShowModal in [mrYes, mrOk];
     if Result then

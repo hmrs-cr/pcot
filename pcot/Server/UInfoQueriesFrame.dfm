@@ -233,7 +233,7 @@ object InfoQueryFrame: TInfoQueryFrame
         Columns = <
           item
             Expanded = False
-            FieldName = 'Fecha'
+            FieldName = 'Fecha1'
             Width = 77
             Visible = True
           end
@@ -336,7 +336,7 @@ object InfoQueryFrame: TInfoQueryFrame
       Top = 0
       Width = 96
       Height = 22
-      Date = 38481.637803993060000000
+      Date = 38481.782418067130000000
       OnDateChange = UpdateDataSetFiltered
     end
     object FilterToLbl: TLabel
@@ -352,7 +352,7 @@ object InfoQueryFrame: TInfoQueryFrame
       Top = 0
       Width = 96
       Height = 22
-      Date = 38481.637804166670000000
+      Date = 38481.782418252320000000
       OnDateChange = UpdateDataSetFiltered
     end
     object ToolButton3: TToolButton

@@ -4,7 +4,7 @@ object CobrarForm: TCobrarForm
   ActiveControl = PagaConEdit
   BorderStyle = bsDialog
   Caption = 'Cobrar a %s'
-  ClientHeight = 502
+  ClientHeight = 503
   ClientWidth = 448
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -21,7 +21,7 @@ object CobrarForm: TCobrarForm
   OnKeyUp = FormKeyUp
   DesignSize = (
     448
-    502)
+    503)
   PixelsPerInch = 96
   TextHeight = 13
   object OkBtn: TButton
@@ -354,7 +354,7 @@ object CobrarForm: TCobrarForm
   end
   object StopWithoutCash: TButton
     Left = 335
-    Top = 464
+    Top = 465
     Width = 105
     Height = 25
     Anchors = [akLeft, akBottom]
