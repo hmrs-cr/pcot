@@ -33,7 +33,6 @@ KEY VentasByFechaHora (Fecha DESC,Hora DESC),
 KEY VentasByFactId (FactId)
 );
 
-/* ALTER TABLE Impresiones ADD COLUMN Copias INTEGER NOT NULL DEFAULT 1 AFTER Documento */
 CREATE TABLE IF NOT EXISTS Impresiones(
 Id             INTEGER NOT NULL auto_increment,
 Maquina        VARCHAR(64) NOT NULL,
@@ -52,6 +51,7 @@ KEY PrintsByFechaHora (Fecha DESC,Hora DESC),
 KEY PrintsByFactId (FactId)
 );
 
+/* ALTER TABLE Impresiones ADD COLUMN CurrencyId INTEGER NULL AFTER CajeroId */
 CREATE TABLE IF NOT EXISTS Facturas(
 Id             INTEGER NOT NULL auto_increment,
 CajeroId       INTEGER NOT NULL DEFAULT 1,
@@ -138,6 +138,16 @@ PRIMARY KEY (Id)
 );
 /* Usuario root */
 INSERT INTO Users (Id, Name) VALUES(1, 'Admin');
+
+                         
+CREATE TABLE IF NOT EXISTS Tarifas(
+Id             INTEGER NOT NULL auto_increment,
+Name           VARCHAR(32) NOT NULL DEFAULT '',
+MontoXHora     FLOAT NOT NULL DEFAULT 0,
+Redondeo       VARCHAR(512),
+CurrencyStr    VARCHAR(8)
+);
+
 
 
 COMMIT;

@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.31 2007/10/30 20:09:13 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.32 2007/10/31 00:42:01 ranametal Exp $ }
 interface
 
 uses
@@ -1065,7 +1065,12 @@ begin
         stcStopTimer:
           begin
             TimerFrm.StopTimer;
-            TPowerEventThread.Create(Self, CommandStr);
+            if CommandStr = cmdStopTimerPowerOffMon then
+              ExecCtrlCommand(hmcMonitorPower, MONITOR_OFF)
+            else if CommandStr = cmdStopTimerLockScr then
+              { nada }
+            else
+              TPowerEventThread.Create(Self, CommandStr);
           end;
         stcNormalStartTimer:
           begin
@@ -1980,11 +1985,10 @@ begin
     Result := FServerConfigList[Index];
 end;
 
-
 initialization
 finalization
   if DirectoryExists(GetWorkPath + sFilesSendDir) then
     FileOperation(GetWorkPath + sFilesSendDir, '', FO_DELETE,
-      FOF_SILENT or FOF_NOCONFIRMATION);
+      FOF_SILENT or FOF_NOCONFIRMATION or FOF_NOERRORUI);
 end.
 

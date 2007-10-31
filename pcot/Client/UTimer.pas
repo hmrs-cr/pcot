@@ -29,7 +29,7 @@ unit UTimer;
  *   Ventana del reloj. Muestra el tiempo de uso de la PC.
  *)
 
-{ $Id: UTimer.pas,v 1.21 2007/10/17 19:30:58 ranametal Exp $ }
+{ $Id: UTimer.pas,v 1.22 2007/10/30 20:09:13 ranametal Exp $ }
 
 interface
 
@@ -150,8 +150,6 @@ begin
   TimerPanel.Caption := SecToStr(FSecondCount);
   LockScreenFrm.LockScreen;
   LockScreenFrm.HideTaskBarWindow;
-  if LockScreenFrm.Config.ReadBool('Misc', 'AutoPowerOffScreen', True) then
-    LockScreenFrm.ExecCtrlCommand(hmcMonitorPower, MONITOR_OFF);
 end;
 
 procedure TTimerFrm.ContinueFreeTimer(const Seconds: Cardinal;

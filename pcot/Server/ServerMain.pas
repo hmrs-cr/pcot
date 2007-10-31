@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.98 2007/10/30 20:09:13 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.99 2007/10/31 00:42:01 ranametal Exp $ }
 
 interface
 
@@ -294,7 +294,6 @@ type
     qryImpresionesTotal: TFloatField;
     Controldeenergia1: TMenuItem;
     N20: TMenuItem;
-    N21: TMenuItem;
     SuspendClientCmd: TAction;
     HimbernateCmd: TAction;
     Hibernar1: TMenuItem;
@@ -3678,25 +3677,41 @@ begin
 end;
 
 procedure TServerMainForm.LoggoutCmdExecute(Sender: TObject);
+
+  function CheckIfInUse(aClient: TClient = nil): Boolean;
+  begin
+     Result := True;
+     if aClient = nil then
+       aClient := CurrentClient;
+     if (aClient.Status in csInUse) then
+       Result := (QuestionDlg(aClient.HostName + ' se encuentra en uso. ' +
+         '¿Está seguro que desea cerrar la sesión de ' +
+         aClient.HostName + '?') = drYes);
+  end;
+
 var
   Client: TClient;
   C: Integer;
 begin
   if ActiveLab.ListView.SelCount = 1 then
   begin
-    CurrentClient.LoggoutUserClient;
+    if (QuestionDlg('¿Está seguro que desea cerrar la sesíon de %s',
+      [CurrentClient.HostName]) = drYes) and CheckIfInUse then
+         CurrentClient.LoggoutUserClient;
     Exit;
   end;
 
-  for C := 0 to ActiveLab.ListView.Items.Count - 1 do
-    if ActiveLab.ListView.Items[C].Selected then
-    try
-      Client := TClient(ActiveLab.ListView.Items[C].Data);
-      if (Client.Status <> csUnknow)  then
-        Client.LoggoutUserClient;
-    except
-      Application.HandleException(Self);
-    end;
+  if (QuestionDlg('¿Está seguro que desea cerrar sesión de ' +
+    NStations(ActiveLab.ListView.SelCount) + '?') = drYes) then
+    for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+      if ActiveLab.ListView.Items[C].Selected then
+      try
+        Client := TClient(ActiveLab.ListView.Items[C].Data);
+        if (Client.Status <> csUnknow) and CheckIfInUse(Client)  then
+          Client.LoggoutUserClient;
+      except
+        Application.HandleException(Self);
+      end;
 end;
 
 initialization

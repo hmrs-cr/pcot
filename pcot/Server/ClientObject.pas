@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.44 2007/10/30 20:09:13 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.45 2007/10/31 00:42:01 ranametal Exp $ }
 
 interface
 
@@ -44,10 +44,12 @@ uses
 
 const
   caNone = -1;
-  caLockSecreen = 0;
-  caRestart = 1;
-  caSuspend = 2;
-  caPowerOff = 3;
+  caLockSecreenPowerOfMonitor = 0;
+  caLockSecreen = 1;
+  caRestart = 2;
+  caSuspend = 3;
+  caPowerOff = 4;
+  caCount = 5;
 
 type
   TClientStatus = (csUnknow, csCommunicating, csDisabled, csFreeTime,
@@ -1124,8 +1126,8 @@ procedure TClient.StopTimer(ClientAction: Integer = caLockSecreen);
  *  de este.
  *)
 const
-  ActionStrs: array[1..3] of string = (cmdStopTimerRestart, cmdStopTimerSuspend,
-    cmdStopTimerPowerOff);
+  ActionStrs: array[0..4] of string = (cmdStopTimerPowerOffMon, cmdStopTimerLockScr,
+    cmdStopTimerRestart, cmdStopTimerSuspend, cmdStopTimerPowerOff);
 begin
   if FDisableCommandsToClient then
     FStatus := csDisabled

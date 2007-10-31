@@ -341,7 +341,7 @@ begin
   I := RepProfileCombo.ItemIndex;
   if I <> RepProfileCombo.Items.IndexOf(sDefaultProfileName) then
   begin
-    if QuestionDlg('¿Seuro que desea borrar el perfil %s?',
+    if QuestionDlg('¿Seguro que desea borrar el perfil %s?',
       [RepProfileCombo.Items[I]]) = mrYes then
      begin
         FileOperation(ExcludeTrailingPathDelimiter(GetSelectedProfilePath),
@@ -395,5 +395,5 @@ initialization
 finalization
   if DirectoryExists(ExcludeTrailingPathDelimiter(GetReportTempPath)) then
     FileOperation(ExcludeTrailingPathDelimiter(GetReportTempPath), '',
-      FO_DELETE, FOF_SILENT or FOF_NOCONFIRMATION);
+      FO_DELETE, FOF_SILENT or FOF_NOCONFIRMATION or FOF_NOERRORUI);
 end.

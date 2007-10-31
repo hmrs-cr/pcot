@@ -368,10 +368,11 @@ object CobrarForm: TCobrarForm
     Top = 344
     Width = 321
     Height = 145
-    Caption = 'Accion a tomar'
+    Caption = 'Acci'#243'n a tomar'
     ItemIndex = 0
     Items.Strings = (
       'Bloquear pantalla y apagar monitor'
+      'Solo bloquear pantalla'
       'Reiniciar equipo'
       'Suspender equipo'
       'Apagar equipo')

@@ -29,7 +29,7 @@ unit Commands;
  *  Definición de los comandos admitidos por el Cliente y el Servidor
  *)
  
-{ $Id: Commands.pas,v 1.17 2007/10/30 20:09:13 ranametal Exp $ }
+{ $Id: Commands.pas,v 1.18 2007/10/31 00:42:01 ranametal Exp $ }
 
 interface
 
@@ -103,6 +103,8 @@ const
 
   // El cliente debe deter el conteo de tiempo y bloquea la pantalla.
   cmdStopTimer = 'STOPTIMER: ';
+    cmdStopTimerPowerOffMon = 'PWROFFMON';
+    cmdStopTimerLockScr = 'LOCKSCR';
     cmdStopTimerRestart = 'REST';
     cmdStopTimerSuspend = 'SUSP';
     cmdStopTimerPowerOff = 'OFF';
