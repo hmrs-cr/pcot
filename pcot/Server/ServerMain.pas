@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.99 2007/10/31 00:42:01 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.100 2007/10/31 20:10:16 ranametal Exp $ }
 
 interface
 
@@ -171,8 +171,8 @@ type
     PowerOffBtn: TToolButton;
     Panel1: TPanel;
     Splitter3: TSplitter;
-    Label8: TLabel;
-    Label1: TLabel;
+    VentasBtn: TLabel;
+    NotasLbl: TLabel;
     Panel3: TPanel;
     TotalCapLbl: TLabel;
     TotalLbl: TLabel;
@@ -180,7 +180,7 @@ type
     TotalVentasLbl: TLabel;
     TotalPrintsCapLbl: TLabel;
     TotalPrintsLbl: TLabel;
-    Label10: TLabel;
+    TimeCLbl: TLabel;
     TiempoTotalLbl: TLabel;
     Memo1: TMemo;
     ScreenShotTabSheet: TTabSheet;
@@ -214,7 +214,7 @@ type
     PrintsDBGridPanel: TPanel;
     PrintsDBGrid: THMDBGrid;
     Panel8: TPanel;
-    Label2: TLabel;
+    TotalPagLbl: TLabel;
     TotalPaginasLbl: TLabel;
     Label11: TLabel;
     ListViewImageList: TImageList;
@@ -234,7 +234,7 @@ type
     CommunicatingAnimate: TAnimate;
     CommunicatingCancleBtn: TButton;
     CommunicatingLabel: TLabel;
-    Label12: TLabel;
+    WaitLbl: TLabel;
     ImageList32x32Dis: TImageList;
     PowerOfScreenCmd: TAction;
     PowerOnScreenCmd: TAction;
@@ -1771,6 +1771,7 @@ begin
 
   CheckIfResponde;
 
+  { TODO: arreglar esto}
   PauseWhileCobrando := UIConfig.ReadBool('Config', 'PausarTiempoAlCobrar', False);
 
   if PauseWhileCobrando then
@@ -2433,7 +2434,7 @@ end;
 
 procedure TServerMainForm.Splitter3Moved(Sender: TObject);
 begin
-  Label1.Left := Memo1.Left;
+  NotasLbl.Left := Memo1.Left;
 end;
 
 procedure TServerMainForm.Splitter3Paint(Sender: TObject);
@@ -2642,7 +2643,7 @@ end;
 
 procedure TServerMainForm.Splitter4Moved(Sender: TObject);
 begin
-  TotalPaginasLbl.Top := Label2.Top;
+  TotalPaginasLbl.Top := TotalPagLbl.Top;
 end;
 
 procedure TServerMainForm.AppShowHint(var HintStr: string;
@@ -2659,7 +2660,7 @@ begin
     Cell := Grid.GetDataCellUnderMouse;
     if (Cell.X >= 0) and (Cell.Y >= 0) then
       HintStr := Grid.GetCellText(Cell.X, Cell.Y);
-  end;
+  end;                          
 end;
 
 procedure TServerMainForm.UpdateItemIconCaption(Item: TListItem);

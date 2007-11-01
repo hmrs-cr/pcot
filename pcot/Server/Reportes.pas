@@ -231,6 +231,7 @@ var
 
   GlobTotalTiempo: Cardinal;
   GlobTotalRecaudadoTiempo, GlobTotalRecaudadVentas, GlobTotalNeto: Double;
+  ArticulosVendidos, GlobArticulosVendidosNeto: Integer;
 
   function GetHostNameStr(const Hostname: string): string;
   var
@@ -255,12 +256,13 @@ begin
     (not FSinglePage) then
   begin
     WriteToFile('<table class=summarytable><tr class=summaryrow><th class=ByMachineReportH1>M&aacute;quina</th><th class=ByMachineReportH2>Tiempo de uso</th>' +
-      '<th class=ByMachineReportH3>Monto recaudado</th><th class=ByMachineReportH4>Monto por ventas</th><th class=ByMachineReportH5>Total</th></tr>');
+      '<th class=ByMachineReportH3>Monto recaudado</th><th class=ByMachineReportH4>Art&iacute;culos vendidos</th><th class=ByMachineReportH5>Monto por ventas</th><th class=ByMachineReportH6>Total</th></tr>');
 
     GlobTotalTiempo := 0;
     GlobTotalRecaudadoTiempo := 0;
     GlobTotalRecaudadVentas := 0;
     GlobTotalNeto := 0;
+    GlobArticulosVendidosNeto := 0;
 
     PorTiempoSeries := FChart.AddVertBarSeries('Monto horas');
     PorTiempoSeries.SeriesColor := clRed;
@@ -283,17 +285,19 @@ begin
       GlobTotalRecaudadoTiempo := GlobTotalRecaudadoTiempo + TotalRecaudadoTiempo;
       FQuery.Close;
 
-      FQuery.SQL.Text := Format('SELECT SUM(Cantidad * Precio) AS Total FROM Ventas WHERE ' +
+      FQuery.SQL.Text := Format('SELECT SUM(Cantidad) AS TotalArt, SUM(Cantidad * Precio) AS Total FROM Ventas WHERE ' +
       GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
       ' AND (Maquina LIKE ''%s'')',  [Client.HostName]);
       FQuery.Open;
       TotalRecaudadVentas := FQuery.FieldByName('Total').AsFloat;
+      ArticulosVendidos := FQuery.FieldByName('TotalArt').AsInteger;
       FQuery.Close;
+
 
       { TODO : Agregar opcion para incluir las impresiones en una columna diferente }
       { TODO : Incluir las impresiones para el resto de reportes }
       { TODO : Incluir reportes especificos de impresiones }
-      FQuery.SQL.Text := Format('SELECT SUM(Paginas * Precio) AS Total FROM Impresiones WHERE ' +
+      FQuery.SQL.Text := Format('SELECT SUM((Copias * Paginas) * Precio) AS Total FROM Impresiones WHERE ' +
         GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
         ' AND (Maquina LIKE ''%s'')',  [Client.HostName]);
       FQuery.Open;
@@ -306,6 +310,7 @@ begin
       GlobTotalRecaudadVentas := GlobTotalRecaudadVentas + TotalRecaudadVentas;
       TotalNeto := TotalRecaudadVentas + TotalRecaudadoTiempo;
       GlobTotalNeto := GlobTotalNeto + TotalNeto;
+      GlobArticulosVendidosNeto := GlobArticulosVendidosNeto + ArticulosVendidos;
 
       if TotalRecaudadoTiempo > 0 then
       begin
@@ -313,14 +318,20 @@ begin
         PorVentasSeries.AddBar(TotalRecaudadVentas, Client.HostName, clTeeColor);
       end;
 
-      WriteToFile('<tr class=summaryrow><tr><td class=ByMachineReportC1>%s</td><td class=ByMachineReportC2>%s</td><td class=ByMachineReportC3>%s</td><td class=ByMachineReportC4>%s</td><td class=ByMachineReportC5>%s</td></tr>',
+      WriteToFile('<tr class=summaryrow><tr><td class=ByMachineReportC1>%s</td>' +
+        '<td class=ByMachineReportC2>%s</td><td class=ByMachineReportC3>%s</td>' +
+        '<td class=ByMachineReportC4>%d</td><td class=ByMachineReportC5>%s</td>' +
+        '<td class=ByMachineReportC6>%s</td></tr>',
        [GetHostNameStr(Client.HostName), TiempoUsoStr, FormatCurr(TotalRecaudadoTiempo),
-         FormatCurr(TotalRecaudadVentas), FormatCurr(TotalNeto)]);
+         ArticulosVendidos, FormatCurr(TotalRecaudadVentas), FormatCurr(TotalNeto)]);
 
     end;
-    WriteToFile('<tr class=summaryrow><th class=ByMachineReportF1>Total:</th><th class=ByMachineReportF2>%s</th><th class=ByMachineReportF3>%s</th><th class=ByMachineReportF4>%s</th><th class=ByMachineReportF5>%s</th></tr>',
+    WriteToFile('<tr class=summaryrow><th class=ByMachineReportF1>Total:</th>' +
+      '<th class=ByMachineReportF2>%s</th><th class=ByMachineReportF3>%s</th>' +
+      '<th class=ByMachineReportF4>%d</th><th class=ByMachineReportF5>%s</th>' +
+      '<th class=ByMachineReportF6>%s</th></tr>',
       [SecToStr(GlobTotalTiempo), FormatCurr(GlobTotalRecaudadoTiempo),
-      FormatCurr(GlobTotalRecaudadVentas), FormatCurr(GlobTotalNeto)]);
+       GlobArticulosVendidosNeto, FormatCurr(GlobTotalRecaudadVentas), FormatCurr(GlobTotalNeto)]);
     WriteToFile('</table><br>');
 
     FChart.SaveToFile(GetChartFileName);
@@ -510,8 +521,9 @@ begin
         FQuery.FieldByName('Paginas').AsString,
         FQuery.FieldByName('Impresora').AsString,
         FormatCurr(FQuery.FieldByName('Precio').AsFloat),
-        FormatCurr(FQuery.FieldByName('Paginas').AsInteger * FQuery.FieldByName('Precio').AsFloat)]);
-        MontoCobradoTotalVentas := MontoCobradoTotalVentas + FQuery.FieldByName('Paginas').AsInteger * FQuery.FieldByName('Precio').AsFloat;
+        FormatCurr((FQuery.FieldByName('Copias').AsInteger * FQuery.FieldByName('Paginas').AsInteger) * FQuery.FieldByName('Precio').AsFloat)]);
+        MontoCobradoTotalVentas := MontoCobradoTotalVentas +
+          (FQuery.FieldByName('Copias').AsInteger * FQuery.FieldByName('Paginas').AsInteger) * FQuery.FieldByName('Paginas').AsInteger * FQuery.FieldByName('Precio').AsFloat;
         FQuery.Next;
     end;
 
