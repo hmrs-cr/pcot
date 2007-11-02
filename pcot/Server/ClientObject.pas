@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.45 2007/10/31 00:42:01 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.46 2007/10/31 20:10:16 ranametal Exp $ }
 
 interface
 
@@ -80,7 +80,8 @@ type
     procedure HandleException;
     procedure ThreadTerminate; virtual;
     procedure DoTerminate; override;
-    function InternalSendCommand(const Command: string): string; virtual;
+    function InternalSendCommand(const Command: string;
+      const USerName: string = ''; const Password: string = ''): string; virtual;
   public
     property CommandResult: string read FCommandResult;
     property Terminated;
@@ -107,7 +108,8 @@ type
     FPort: Integer;
     FCommand: string;
   protected
-    function InternalSendCommand(const Command: string): string; override;
+    function InternalSendCommand(const Command: string;
+      const USerName: string = ''; const Password: string = ''): string; override;
     procedure Execute; override;
   public
     constructor Create(AClient: TClient;
@@ -489,7 +491,8 @@ begin
     FClient.FSilentCommandError := False;
 end;
 
-function THMPCOTThread.InternalSendCommand(const Command: string): string;
+function THMPCOTThread.InternalSendCommand(const Command: string;
+  const USerName: string = ''; const Password: string = ''): string;
 var
   IPAddr: string;
 begin
@@ -502,8 +505,14 @@ begin
   if FRexecClient = nil then
     FRexecClient := TIdRexec.Create(nil);
   try
-    FRexecClient.Username := cmdRexecServerUserName;
-    FRexecClient.Password := cmdRexecServerPassword;
+    if USerName <> '' then
+      FRexecClient.Username := USerName
+    else
+      FRexecClient.Username := cmdRexecServerUserName;
+    if Password <> '' then
+      FRexecClient.Password := Password
+    else
+      FRexecClient.Password := cmdRexecServerPassword;
 
     IPAddr := FClient.GetIPAddress;
     if GStack.IsIP(IPAddr) then
@@ -597,7 +606,8 @@ begin
 end;
 
 function TServerNotifyThread.InternalSendCommand(
-  const Command: string): string;
+  const Command: string; const USerName: string = '';
+    const Password: string = ''): string;
 begin
   if FRexecClient = nil then
     FRexecClient := TIdRexec.Create(nil);

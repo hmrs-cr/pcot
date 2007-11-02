@@ -96,9 +96,10 @@ type
   TReportByDates = class(TPCOTReport)
   protected
     FTotalMontoHoras, FMontoTotalVentas, FMontoTotalVentasNeto,
-    FMontoTotalHorasNeto, FMontoTotalNeto: Double;
+    FMontoTotalHorasNeto, FMontoTotalNeto, FTotalTotal: Double;
+    FHorasTotal: Cardinal;
     FHorasTotalNeto: Cardinal;
-    FTempQuery: TZReadOnlyQuery;
+    FVentasQuery, FPrintsQuery: TZReadOnlyQuery;
 
     procedure WriteTableFooter;
     procedure ResetTotalsFields;
@@ -545,13 +546,16 @@ end;
 constructor TReportByDates.Create(const AFileName: string);
 begin
   inherited Create(AFileName);
-  FTempQuery := TZReadOnlyQuery.Create(nil);
-  FTempQuery.Connection := Modulo.DBConnection;
+  FVentasQuery := TZReadOnlyQuery.Create(nil);
+  FPrintsQuery := TZReadOnlyQuery.Create(nil);
+  FVentasQuery.Connection := Modulo.DBConnection;
+  FPrintsQuery.Connection := Modulo.DBConnection;
 end;
 
 destructor TReportByDates.Destroy;
 begin
-  FTempQuery.Free;
+  FVentasQuery.Free;
+  FPrintsQuery.Free;
   inherited Destroy;
 end;
 
@@ -567,8 +571,8 @@ procedure TReportByDates.SumTotalsFields;
 begin
     FMontoTotalHorasNeto := FMontoTotalHorasNeto + FTotalMontoHoras;
     FMontoTotalVentasNeto := FMontoTotalVentasNeto + FMontoTotalVentas;
-    FMontoTotalNeto := FMontoTotalNeto + (FMontoTotalVentas + FTotalMontoHoras);
-    FHorasTotalNeto := FHorasTotalNeto + Cardinal(FQuery.FieldByName('TotalHoras').AsInteger);
+    FMontoTotalNeto := FMontoTotalNeto + FTotalTotal;
+    FHorasTotalNeto := FHorasTotalNeto + FHorasTotal;
 end;
 
 procedure TReportByDates.WriteTableFooter;
@@ -586,11 +590,22 @@ procedure TDailyReport.Generate(const Title: string);
 
 
    function GetMontoTotalVentas(const Fecha: TDateTime): Double;
+
+     // Ls impresiones se podrian incluir en una columna por aparte
+     function GetMontoTotalPrints(const Fecha: TDateTime): Double;
+     begin
+       if FPrintsQuery.Locate('Fecha', Fecha, []) then
+         Result := FPrintsQuery.FieldByName('TotalPrints').AsFloat
+       else
+         Result := 0;
+     end;
+
    begin
-     if FTempQuery.Locate('Fecha', Fecha, []) then
-       Result := FTempQuery.FieldByName('TotalVentas').AsFloat
+     if FVentasQuery.Locate('Fecha', Fecha, []) then
+       Result := FVentasQuery.FieldByName('TotalVentas').AsFloat
      else
        Result := 0;
+     Result := Result + GetMontoTotalPrints(Fecha);
    end;
 
 var
@@ -606,13 +621,18 @@ begin
     'BETWEEN ''%s'' AND ''%s'' GROUP BY Fecha ORDER BY Fecha',
       [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
 
-  FTempQuery.SQL.Text := Format('SELECT Fecha, SUM(Cantidad * Precio) AS TotalVentas ' +
+  FVentasQuery.SQL.Text := Format('SELECT Fecha, SUM(Cantidad * Precio) AS TotalVentas ' +
     ' FROM Ventas WHERE Fecha ' +
     'BETWEEN ''%s'' AND ''%s'' GROUP BY Fecha ORDER BY Fecha',
       [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
 
+  FPrintsQuery.SQL.Text := Format('SELECT Fecha, SUM((Copias * Paginas) * Precio) AS TotalPrints ' +
+    'FROM Impresiones WHERE Fecha BETWEEN ''%s'' AND ''%s'' GROUP BY Fecha ORDER BY Fecha',
+    [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+
   FQuery.Open;
-  FTempQuery.Open;
+  FVentasQuery.Open;
+  FPrintsQuery.Open;
   ResetTotalsFields;
 
   PorTiempoSeries := FChart.AddVertBarSeries('Monto horas');
@@ -624,17 +644,19 @@ begin
   begin
     FMontoTotalVentas := GetMontoTotalVentas(FQuery.FieldByName('Fecha').AsDateTime);
     FTotalMontoHoras := FQuery.FieldByName('TotalMonto').AsFloat;
+    FHorasTotal := FQuery.FieldByName('TotalHoras').AsInteger;
 
-    WriteToFile('<tr class=summaryrow><td class=ByDatesReportC1>%s</td><td class=ByDatesReportC2>%s</td><td class=ByDatesReportC3>%s</td><td class=ByDatesReportC4>%s</td><td class=ByDatesReportC5>%s</td></tr>',
-      [FQuery.FieldByName('Fecha').DisplayText,
-       SecToStr(FQuery.FieldByName('TotalHoras').AsInteger),
-       FormatCurr(FTotalMontoHoras),
-       FormatCurr(FMontoTotalVentas),
-       FormatCurr(FMontoTotalVentas + FTotalMontoHoras)]);
+    FTotalTotal :=  FMontoTotalVentas + FTotalMontoHoras;
 
-
-    if FTotalMontoHoras > 0 then
+    if FTotalTotal > 0 then
     begin
+      WriteToFile('<tr class=summaryrow><td class=ByDatesReportC1>%s</td><td class=ByDatesReportC2>%s</td><td class=ByDatesReportC3>%s</td><td class=ByDatesReportC4>%s</td><td class=ByDatesReportC5>%s</td></tr>',
+        [FQuery.FieldByName('Fecha').DisplayText,
+         SecToStr(FHorasTotal),
+         FormatCurr(FTotalMontoHoras),
+         FormatCurr(FMontoTotalVentas),
+         FormatCurr(FTotalTotal)]);
+
       PorTiempoSeries.AddBar(FTotalMontoHoras,
         FQuery.FieldByName('Fecha').DisplayText, clTeeColor);
       PorVentasSeries.AddBar(FMontoTotalVentas,
@@ -646,7 +668,7 @@ begin
     FQuery.Next;
   end;
   FQuery.Close;
-  FTempQuery.Close;
+  FVentasQuery.Close;
 
   WriteTableFooter;
 
@@ -663,11 +685,22 @@ end;
 procedure TMonthlyReport.Generate(const Title: string);
 
   function GetMontoTotalVentas(const Ano, Mes: string): Double;
+
+     // Ls impresiones se podrian incluir en una columna por aparte
+     function GetMontoTotalPrints(const Ano, Mes: string): Double;
+     begin
+       if FPrintsQuery.Locate('Ano;Mes', VarArrayOf([Ano, Mes]), [loCaseInsensitive]) then
+         Result := FPrintsQuery.FieldByName('TotalPrints').AsFloat
+       else
+         Result := 0;
+     end;
+
   begin
-     if FTempQuery.Locate('Ano;Mes', VarArrayOf([Ano, Mes]), [loCaseInsensitive]) then
-       Result := FTempQuery.FieldByName('TotalVentas').AsFloat
+     if FVentasQuery.Locate('Ano;Mes', VarArrayOf([Ano, Mes]), [loCaseInsensitive]) then
+       Result := FVentasQuery.FieldByName('TotalVentas').AsFloat
      else
        Result := 0;
+     Result := Result + GetMontoTotalPrints(Ano, Mes);
   end;
 
   function GetMonthName(const MonthNumber: Byte): string;
@@ -692,39 +725,50 @@ begin
     'BETWEEN ''%s'' AND ''%s'' GROUP BY Ano, Mes ORDER BY Ano, Mes',
       [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
 
-  FTempQuery.SQL.Text := Format('SELECT YEAR(Fecha) as Ano, MONTH(Fecha) as Mes, ' +
+  FVentasQuery.SQL.Text := Format('SELECT YEAR(Fecha) as Ano, MONTH(Fecha) as Mes, ' +
     ' SUM(Cantidad * Precio) AS TotalVentas ' +
     ' FROM Ventas WHERE Fecha ' +
     'BETWEEN ''%s'' AND ''%s'' GROUP BY Ano, Mes ORDER BY Ano, Mes',
       [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
 
+  FPrintsQuery.SQL.Text := Format('SELECT YEAR(Fecha) AS Ano, MONTH(Fecha) AS Mes, ' +
+  ' SUM((Copias * Paginas) * Precio) AS TotalPrints ' +
+    'FROM Impresiones WHERE Fecha BETWEEN ''%s'' AND ''%s'' GROUP BY Ano, Mes ORDER BY Ano, Mes',
+    [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+
+
   FQuery.Open;
-  FTempQuery.Open;
+  FVentasQuery.Open;
+  FPrintsQuery.Open;
   ResetTotalsFields;
 
   PorTiempoSeries := FChart.AddVertBarSeries('Monto horas');
   PorTiempoSeries.SeriesColor := clRed;
   PorVentasSeries := FChart.AddVertBarSeries('Monto por ventas');
   PorVentasSeries.SeriesColor := clBlue;
-  
-  
+
+
   while not FQuery.Eof do
   begin
     FMontoTotalVentas := GetMontoTotalVentas(FQuery.FieldByName('Ano').AsString,
       FQuery.FieldByName('Mes').AsString);
     FTotalMontoHoras := FQuery.FieldByName('TotalMonto').AsFloat;
-    MesStr := GetMonthName(FQuery.FieldByName('Mes').AsInteger) + ' ' +
-      FQuery.FieldByName('Ano').AsString;
-    WriteToFile('<tr class=summaryrow><td class=ByDatesReportC1>%s</td><td class=ByDatesReportC2>%s</td><td class=ByDatesReportC3>%s</td><td class=ByDatesReportC4>%s</td><td class=ByDatesReportC5>%s</td></tr>',
-      [MesStr,
-       SecToStr(FQuery.FieldByName('TotalHoras').AsInteger),
-       FormatCurr(FTotalMontoHoras),
-       FormatCurr(FMontoTotalVentas),
-       FormatCurr(FMontoTotalVentas + FTotalMontoHoras)]);
+    FHorasTotal := FQuery.FieldByName('TotalHoras').AsInteger;
 
+    FTotalTotal := FMontoTotalVentas + FTotalMontoHoras;
 
-    if FTotalMontoHoras > 0 then
+    if FTotalTotal > 0 then
     begin
+      MesStr := GetMonthName(FQuery.FieldByName('Mes').AsInteger) + ' ' +
+        FQuery.FieldByName('Ano').AsString;
+    
+      WriteToFile('<tr class=summaryrow><td class=ByDatesReportC1>%s</td><td class=ByDatesReportC2>%s</td><td class=ByDatesReportC3>%s</td><td class=ByDatesReportC4>%s</td><td class=ByDatesReportC5>%s</td></tr>',
+        [MesStr,
+         SecToStr(FHorasTotal),
+         FormatCurr(FTotalMontoHoras),
+         FormatCurr(FMontoTotalVentas),
+         FormatCurr(FTotalTotal)]);
+
       PorTiempoSeries.AddBar(FTotalMontoHoras, MesStr, clTeeColor);
       PorVentasSeries.AddBar(FMontoTotalVentas, MesStr, clTeeColor);
     end;
@@ -734,7 +778,7 @@ begin
     FQuery.Next;
   end;
   FQuery.Close;
-  FTempQuery.Close;
+  FVentasQuery.Close;
 
   WriteTableFooter;
 
@@ -751,11 +795,22 @@ end;
 procedure TYearlyReport.Generate(const Title: string);
 
   function GetMontoTotalVentas(const Ano: string): Double;
+
+     // Ls impresiones se podrian incluir en una columna por aparte
+     function GetMontoTotalPrints(const Ano: string): Double;
+     begin
+       if FPrintsQuery.Locate('Ano', Ano, []) then
+         Result := FPrintsQuery.FieldByName('TotalPrints').AsFloat
+       else
+         Result := 0;
+     end;
+
   begin
-     if FTempQuery.Locate('Ano', Ano, []) then
-       Result := FTempQuery.FieldByName('TotalVentas').AsFloat
+     if FVentasQuery.Locate('Ano', Ano, []) then
+       Result := FVentasQuery.FieldByName('TotalVentas').AsFloat
      else
        Result := 0;
+     Result := Result + GetMontoTotalPrints(Ano);
   end;
 
 var
@@ -772,14 +827,21 @@ begin
     'BETWEEN ''%s'' AND ''%s'' GROUP BY Ano ORDER BY Ano',
       [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
 
-  FTempQuery.SQL.Text := Format('SELECT YEAR(Fecha) as Ano,  ' +
+  FVentasQuery.SQL.Text := Format('SELECT YEAR(Fecha) as Ano,  ' +
     ' SUM(Cantidad * Precio) AS TotalVentas ' +
     ' FROM Ventas WHERE Fecha ' +
     'BETWEEN ''%s'' AND ''%s'' GROUP BY Ano ORDER BY Ano',
       [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
 
+  FPrintsQuery.SQL.Text := Format('SELECT YEAR(Fecha) AS Ano, ' +
+  ' SUM((Copias * Paginas) * Precio) AS TotalPrints ' +
+    'FROM Impresiones WHERE Fecha BETWEEN ''%s'' AND ''%s'' GROUP BY Ano ORDER BY Ano',
+    [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+
+
   FQuery.Open;
-  FTempQuery.Open;
+  FVentasQuery.Open;
+  FPrintsQuery.Open;
   ResetTotalsFields;
 
   PorTiempoSeries := FChart.AddVertBarSeries('Monto horas');
@@ -791,15 +853,19 @@ begin
   begin
     FMontoTotalVentas := GetMontoTotalVentas(FQuery.FieldByName('Ano').AsString);
     FTotalMontoHoras := FQuery.FieldByName('TotalMonto').AsFloat;
-    WriteToFile('<tr class=summaryrow><td class=ByDatesReportC1>%s</td><td class=ByDatesReportC2>%s</td><td class=ByDatesReportC3>%s</td><td class=ByDatesReportC4>%s</td><td class=ByDatesReportC5>%s</td></tr>',
-      [FQuery.FieldByName('Ano').AsString,
-       SecToStr(FQuery.FieldByName('TotalHoras').AsInteger),
-       FormatCurr(FTotalMontoHoras),
-       FormatCurr(FMontoTotalVentas),
-       FormatCurr(FMontoTotalVentas + FTotalMontoHoras)]);
+    FHorasTotal := FQuery.FieldByName('TotalHoras').AsInteger;
 
-     if FTotalMontoHoras > 0 then
+    FTotalTotal := FMontoTotalVentas + FTotalMontoHoras;
+
+    if FTotalTotal > 0 then
     begin
+      WriteToFile('<tr class=summaryrow><td class=ByDatesReportC1>%s</td><td class=ByDatesReportC2>%s</td><td class=ByDatesReportC3>%s</td><td class=ByDatesReportC4>%s</td><td class=ByDatesReportC5>%s</td></tr>',
+        [FQuery.FieldByName('Ano').AsString,
+         SecToStr(FHorasTotal),
+         FormatCurr(FTotalMontoHoras),
+         FormatCurr(FMontoTotalVentas),
+         FormatCurr(FTotalTotal)]);
+
       PorTiempoSeries.AddBar(FTotalMontoHoras,
         FQuery.FieldByName('Ano').DisplayText, clTeeColor);
       PorVentasSeries.AddBar(FMontoTotalVentas,
@@ -811,7 +877,7 @@ begin
     FQuery.Next;
   end;
   FQuery.Close;
-  FTempQuery.Close;
+  FVentasQuery.Close;
 
   WriteTableFooter;
 
@@ -828,15 +894,27 @@ end;
 procedure THourlyReport.Generate(const Title: string);
 
   function GetMontoTotalVentas(const Hora: string): Double;
+
+     // Ls impresiones se podrian incluir en una columna por aparte
+     function GetMontoTotalPrints(const Hora: string): Double;
+     begin
+       if FPrintsQuery.Locate('Hora1', Hora, []) then
+         Result := FPrintsQuery.FieldByName('TotalPrints').AsFloat
+       else
+         Result := 0;
+     end;
+
   begin
-     if FTempQuery.Locate('Hora1', Hora, []) then
-       Result := FTempQuery.FieldByName('TotalVentas').AsFloat
+     if FVentasQuery.Locate('Hora1', Hora, []) then
+       Result := FVentasQuery.FieldByName('TotalVentas').AsFloat
      else
        Result := 0;
+     Result := Result + GetMontoTotalPrints(Hora);
   end;
 
 var
   PorTiempoSeries, PorVentasSeries: TBarSeries;
+  HoraI: Integer;
 begin
   WriteHeader(Title);
 
@@ -849,46 +927,65 @@ begin
     ' WHERE  Fecha BETWEEN ''%s'' AND ''%s'' ' +
     ' GROUP BY Hora1 ORDER BY Hora1', [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
 
-  FTempQuery.SQL.Text := Format('SELECT Hour(Hora) as Hora1, ' +
+  FVentasQuery.SQL.Text := Format('SELECT Hour(Hora) as Hora1, ' +
     ' SUM(Cantidad * Precio) AS TotalVentas FROM Ventas ' +
     ' WHERE  Fecha BETWEEN ''%s'' AND ''%s'' ' +
     ' GROUP BY Hora1 ORDER BY Hora1', [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
 
+  FPrintsQuery.SQL.Text := Format('SELECT Hour(Hora) AS Hora1, ' +
+  ' SUM((Copias * Paginas) * Precio) AS TotalPrints ' +
+    'FROM Impresiones WHERE Fecha BETWEEN ''%s'' AND ''%s'' GROUP BY Hora1 ORDER BY Hora1',
+    [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+
   FQuery.Open;
-  FTempQuery.Open;
+  FVentasQuery.Open;
+  FPrintsQuery.Open;
   ResetTotalsFields;
 
   PorTiempoSeries := FChart.AddVertBarSeries('Monto horas');
   PorTiempoSeries.SeriesColor := clRed;
   PorVentasSeries := FChart.AddVertBarSeries('Monto por ventas');
   PorVentasSeries.SeriesColor := clBlue;
-  
-  while not FQuery.Eof do
-  begin
-    FMontoTotalVentas := GetMontoTotalVentas(FQuery.FieldByName('Hora1').AsString);
-    FTotalMontoHoras := FQuery.FieldByName('TotalMonto').AsFloat;
 
-    WriteToFile('<tr class=summaryrow><td class=ByHourReportC1>%s</td><td class=ByHourReportC2>%s</td><td class=ByHourReportC3>%s</td><td class=ByHourReportC4>%s</td><td class=ByHourReportC5>%s</td></tr>',
-      [FQuery.FieldByName('Hora1').AsString,
-       SecToStr(FQuery.FieldByName('TotalHoras').AsInteger),
+
+  // Esto es un "quick hack" para resolver un pequeño problema que se presenta
+  // con las horas.
+  // Poco elegante pero funciona.
+  for HoraI := 0 to 23 do
+  begin
+    FMontoTotalVentas := GetMontoTotalVentas(IntToStr(HoraI));
+
+    if FQuery.Locate('Hora1', HoraI, []) then
+    begin
+      FTotalMontoHoras := FQuery.FieldByName('TotalMonto').AsFloat;
+      FHorasTotal := FQuery.FieldByName('TotalHoras').AsInteger;
+    end else
+    begin
+      FTotalMontoHoras := 0;
+      FHorasTotal := 0;
+    end;
+
+    FTotalTotal := FMontoTotalVentas + FTotalMontoHoras;
+
+    if FTotalTotal > 0 then
+    begin
+      WriteToFile('<tr class=summaryrow><td class=ByHourReportC1>%s</td><td class=ByHourReportC2>%s</td><td class=ByHourReportC3>%s</td><td class=ByHourReportC4>%s</td><td class=ByHourReportC5>%s</td></tr>',
+      [IntToStr(HoraI),
+       SecToStr(FHorasTotal),
        FormatCurr(FTotalMontoHoras),
        FormatCurr(FMontoTotalVentas),
-       FormatCurr(FMontoTotalVentas + FTotalMontoHoras)]);
+       FormatCurr(FTotalTotal)]);
 
-     if FTotalMontoHoras > 0 then
-    begin
       PorTiempoSeries.AddBar(FTotalMontoHoras,
-        FQuery.FieldByName('Hora1').DisplayText, clTeeColor);
+        IntToStr(HoraI), clTeeColor);
       PorVentasSeries.AddBar(FMontoTotalVentas,
-        FQuery.FieldByName('Hora1').DisplayText, clTeeColor);
+        IntToStr(HoraI), clTeeColor);
     end;
 
     SumTotalsFields;
-
-    FQuery.Next;
   end;
   FQuery.Close;
-  FTempQuery.Close;
+  FVentasQuery.Close;
 
   WriteTableFooter;
 

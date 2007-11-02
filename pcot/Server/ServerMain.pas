@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.100 2007/10/31 20:10:16 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.101 2007/11/01 21:54:35 ranametal Exp $ }
 
 interface
 
@@ -3512,7 +3512,7 @@ function TServerMainForm.GetRegisteredServers: TStrings;
 begin
   if FRegisteredServers = nil then
     FRegisteredServers := TStringList.Create;
-    Result := FRegisteredServers;
+  Result := FRegisteredServers;
   Modulo.GetRegisteredServers(Result);
 end;
 

@@ -409,24 +409,25 @@ end;
 procedure TModulo.GetRegisteredServers(Strings: TStrings);
 begin
   Strings.Clear;
-  with TZReadOnlyQuery.Create(Self) do
-  try
-    Connection := DBConnection;
-    SQL.Text := 'SELECT ServName, Running, Port FROM RegisteredServers WHERE Running = ''Y''';
-    Open;
-    if RecordCount = 0 then
-      Exit;
-    First;
-    while not Eof do
-    begin
-      if FieldByName('Running').AsBoolean then
-        Strings.Add(FieldByName('ServName').AsString + ':' +
-          FieldByName('Port').AsString);
-      Next;
+  if not IsMySQLEmbedded then
+    with TZReadOnlyQuery.Create(Self) do
+    try
+      Connection := DBConnection;
+      SQL.Text := 'SELECT ServName, Running, Port FROM RegisteredServers WHERE Running = ''Y''';
+      Open;
+      if RecordCount = 0 then
+        Exit;
+      First;
+      while not Eof do
+      begin
+        if FieldByName('Running').AsBoolean then
+          Strings.Add(FieldByName('ServName').AsString + ':' +
+            FieldByName('Port').AsString);
+        Next;
+      end;
+    finally
+      Free;
     end;
-  finally
-    Free;
-  end;
 end;
 
 procedure TModulo.RegisterUnRegisterServer(ARegister: Boolean);

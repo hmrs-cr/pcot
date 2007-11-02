@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.22 2007/10/18 19:19:50 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.23 2007/10/30 20:09:13 ranametal Exp $ }
 
 interface
 
@@ -75,7 +75,8 @@ implementation
 
 uses
   Utils, ServerMain, IniFiles, ComCtrls, VisualUtils, IdGlobal, IdStack,
-  IdRexec, IdUDPBase, IdUDPClient, IdException, ExceptionHandler, Commands;
+  IdRexec, IdUDPBase, IdUDPClient, IdException, ExceptionHandler, Commands,
+  UModulo;
 
 
 { TAddClientThread }
@@ -107,6 +108,8 @@ end;
 procedure TAddClientThread.Execute;
 var
   ResponseOk: Boolean;
+  ServersList: TStringList;
+  C: Integer;
 begin
   if (not DebugMode) and (FGetStatusOnStart) then
   begin
@@ -131,6 +134,29 @@ begin
           Sleep(1000);
         end;
       until ResponseOk or (FTimeOutCount = 0);
+      if Terminated then
+        Exit;
+
+      { si hay mas servidores configurados solicitar el estatus desde estos }
+      if not ResponseOk then
+      begin
+        ServersList := TStringList.Create;
+        try
+          Modulo.GetRegisteredServers(ServersList);
+          for C := 0 to ServersList.Count - 1 do
+          begin
+            if Terminated then
+              Exit;
+
+            FCommandResult := InternalSendCommand(cmdClientGetStatus, cmdRexecClientUserName, cmdRexecClientPassword);
+            if ((FCommandResult <> '') and (FCommandResult <> cmdNoResponce)) and
+              (FCommandResult <> cmdHelloErrorNoPC) then
+                Break;
+          end;
+        finally
+          ServersList.Free;
+        end;
+      end;
     finally
       Synchronizer.EndRead;
     end
