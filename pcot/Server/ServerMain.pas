@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.101 2007/11/01 21:54:35 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.102 2007/11/02 00:50:47 ranametal Exp $ }
 
 interface
 
@@ -1733,7 +1733,7 @@ var
   C: Integer;
   Client: TClient;
   PauseWhileCobrando: Boolean;
-  Time: Cardinal;
+  ElapsedTime, Time: Cardinal;
 begin
   if IsShiftPressed then
   begin
@@ -1772,19 +1772,20 @@ begin
   CheckIfResponde;
 
   { TODO: arreglar esto}
-  PauseWhileCobrando := UIConfig.ReadBool('Config', 'PausarTiempoAlCobrar', False);
+  PauseWhileCobrando := UIConfig.ReadBool('Config', 'PausarTiempoAlCobrar', True);
+
+
+  ElapsedTime := CurrentClient.ElapsedTime;
 
   if PauseWhileCobrando then
     CurrentClient.PauseClient(True);
-    
+
   if not Modulo.IsMySQLEmbedded then
     UpdateDataSets;
 
-  if Cobrar(CurrentClient, CurrentClient.ElapsedTime, FLastClientAction) then
+  if Cobrar(CurrentClient, ElapsedTime, FLastClientAction) then
   begin
-    if PauseWhileCobrando then
-      CurrentClient.ReanudeClient;
-    CurrentClient.StopTimer(FLastClientAction);
+   CurrentClient.StopTimer(FLastClientAction);
    CurrentClient.NotifyUpdateServers;
   end else
   if PauseWhileCobrando then

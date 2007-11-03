@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.46 2007/10/31 20:10:16 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.47 2007/11/02 00:50:47 ranametal Exp $ }
 
 interface
 
@@ -1139,6 +1139,7 @@ const
   ActionStrs: array[0..4] of string = (cmdStopTimerPowerOffMon, cmdStopTimerLockScr,
     cmdStopTimerRestart, cmdStopTimerSuspend, cmdStopTimerPowerOff);
 begin
+  FTimerPaused := False;
   if FDisableCommandsToClient then
     FStatus := csDisabled
   else

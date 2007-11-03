@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.32 2007/10/31 00:42:01 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.33 2007/10/31 20:10:16 ranametal Exp $ }
 interface
 
 uses
@@ -70,7 +70,7 @@ type
      hmcRestartComputer, hmcPowerOffClient, hmcChangeClientBackGround,
      hmcGetOSInfo, hmcGetVersion, hmcSetWallDesktopWallpaper, hmcPauseClient,
      hmcGetMACAddress, hmcMonitorPower, hmcSetVNCOption, hmcSendFile,
-     hmcSetSuspendState, hmcCloseSession);
+     hmcSetSuspendState, hmcCloseSession, hmcLockScreen);
 
   TLockScreenFrm = class(TForm)
     HostNameLabel: TLabel;
@@ -1264,6 +1264,13 @@ begin
         else
           Result := cmdError;
       end;
+    hmcLockScreen:
+      begin
+        if CommandData = stcTrue then
+          LockScreen
+        else
+          UnLockScreen;
+      end;
   end;
 end;
 
@@ -1767,7 +1774,7 @@ end;
 
 procedure TLockScreenFrm.HookKeyBoard;
 begin
-  if IsWinNT and (FHookKeyBoardHandle = 0) then
+  if (not FDebugMode) and IsWinNT and (FHookKeyBoardHandle = 0) then
     FHookKeyBoardHandle := SetWindowsHookEx(WH_KEYBOARD_LL,
       @LowLevelKeyboardProc, HInstance, 0)
   else

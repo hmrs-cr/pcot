@@ -168,13 +168,13 @@ end;
 
 procedure TInfoQueryFrame.UpdateEnabledControls;
 begin
-  PrintReportBtn.Enabled := qryFacturas.Active;
+{  PrintReportBtn.Enabled := qryFacturas.Active;
   FilterByDateInfoChk.Enabled := qryFacturas.Active;
   FilterByHostInfoChk.Enabled :=  qryFacturas.Active;
   DatePicker1.Enabled := qryFacturas.Active;
   DatePicker2.Enabled := qryFacturas.Active;
   //InfoDBGridEnabled := Modulo.qryTiempos.Active;
-  FilterToLbl.Enabled := qryFacturas.Active;
+  FilterToLbl.Enabled := qryFacturas.Active;}
 end;
 
 procedure TInfoQueryFrame.UpdateTotalLabels;

@@ -29,7 +29,7 @@ unit UTimer;
  *   Ventana del reloj. Muestra el tiempo de uso de la PC.
  *)
 
-{ $Id: UTimer.pas,v 1.22 2007/10/30 20:09:13 ranametal Exp $ }
+{ $Id: UTimer.pas,v 1.23 2007/10/31 20:10:16 ranametal Exp $ }
 
 interface
 
@@ -146,6 +146,7 @@ end;
 procedure TTimerFrm.StopTimer;
 begin
   Timer.Enabled := False;
+  FTimerPaused := False;
   FSecondCount := 0;
   TimerPanel.Caption := SecToStr(FSecondCount);
   LockScreenFrm.LockScreen;
