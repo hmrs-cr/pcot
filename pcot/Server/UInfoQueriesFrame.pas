@@ -60,9 +60,12 @@ type
     procedure qryFacturasCalcFields(DataSet: TDataSet);
     procedure qryDetalleFacturaAfterOpen(DataSet: TDataSet);
     procedure PageControlChange(Sender: TObject);
+    procedure qryTimeCancelAfterOpen(DataSet: TDataSet);
   private
     FGetFactTotalQuery: TZReadOnlyQuery;
     FMustUpdateQueries: Boolean;
+    procedure qryTimeCancelRazonDisplayText(Sender: TField;
+      var Text: String; DisplayText: Boolean);
   public
     procedure OpenFacturasQuery(const Maquina: string;
       Uid: Integer; const StartDate: TDateTime = -1; const EndDate: TDateTime = -1); overload;
@@ -272,7 +275,7 @@ begin
     'AS Hora, TimeCanceled.Maquina, TimeCanceled.Razon, ' +
     'TIME_FORMAT(SEC_TO_TIME(TimeCanceled.TiempoUso), ''%H:%i'') ' +
     'AS TimeStr, Users.Name AS Cajero FROM TimeCanceled, Users WHERE ' +
-    'TimeCanceled.CajeroId = Users.Id ';
+    '(TimeCanceled.CajeroId = Users.Id) ';
 
   if Maquina <> '' then
     TempSQL := Format('%s AND (TimeCanceled.Maquina LIKE ''%s'') ', [TempSQL, Maquina]);
@@ -330,6 +333,24 @@ begin
   if FMustUpdateQueries then
     OpenQueries;
   FMustUpdateQueries := False;
+end;
+
+procedure TInfoQueryFrame.qryTimeCancelRazonDisplayText(Sender: TField;
+  var Text: String; DisplayText: Boolean);
+begin
+  if DisplayText then
+    Text := StringReplace(Sender.AsString, sLineBreak, ' ', [rfReplaceAll])
+  else
+    Text := Sender.AsString;
+end;
+
+procedure TInfoQueryFrame.qryTimeCancelAfterOpen(DataSet: TDataSet);
+var
+  RazonField: TField;
+begin
+  RazonField := qryTimeCancel.FindField('Razon');
+  if RazonField <> nil then
+    RazonField.OnGetText := qryTimeCancelRazonDisplayText;
 end;
 
 end.

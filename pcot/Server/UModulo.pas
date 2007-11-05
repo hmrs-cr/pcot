@@ -70,8 +70,8 @@ type
     function IsMySQLEmbedded: Boolean;
     procedure GetRegisteredServers(Strings: TStrings);
     procedure RegisterUnRegisterServer(ARegister: Boolean);
-    procedure AddTimeCanceledEntrie(const HostName, Razon: string;
-      const UId, Time: Cardinal);
+    function AddTimeCanceledEntrie(const HostName, Razon: string;
+      const UId, Time: Cardinal): Integer;
   end;
 
 var
@@ -476,8 +476,8 @@ begin
   HandleException(Processor, E, True);
 end;
 
-procedure TModulo.AddTimeCanceledEntrie(const HostName, Razon: string;
-  const UId, Time: Cardinal);
+function TModulo.AddTimeCanceledEntrie(const HostName, Razon: string;
+  const UId, Time: Cardinal): Integer;
 begin
     with TZReadOnlyQuery.Create(nil) do
     try
@@ -486,6 +486,10 @@ begin
         '(NULL, ''%s'', %d, ''%s'', ''%s'', %d)', [DateTime2SQLDateTime(Now), UId,
             HostName, StringReplace(Razon, '''', '''''', [rfReplaceAll]), Time] );
       ExecSQL;
+      Close;
+      SQL.Text := 'SELECT LAST_INSERT_ID() as LastId';
+      Open;
+      Result := FieldByName('LastId').AsInteger;
     finally
       Free;
     end;

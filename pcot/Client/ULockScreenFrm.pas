@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.33 2007/10/31 20:10:16 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.34 2007/11/03 15:39:08 ranametal Exp $ }
 interface
 
 uses
@@ -1908,8 +1908,7 @@ end;
 
 procedure TLockScreenFrm.ConfigureVNCCmdUpdate(Sender: TObject);
 begin
-  ConfigureVNCCmd.Enabled := FileExists(WinVNCFileName) and IsShiftPressed;
-  ConfigureVNCCmd.Visible := ConfigureVNCCmd.Enabled;
+  ConfigureVNCCmd.Visible := FileExists(WinVNCFileName) and IsShiftPressed;
 end;
 
 procedure TLockScreenFrm.HMHaltApp(var Msg: TMessage);
@@ -1925,8 +1924,7 @@ end;
 
 procedure TLockScreenFrm.ConfigureCmdUpdate(Sender: TObject);
 begin
-  ConfigureCmd.Enabled := IsShiftPressed;
-  ConfigureCmd.Visible := ConfigureCmd.Enabled;
+  ConfigureCmd.Visible := IsShiftPressed;
   N5.Visible := ConfigureCmd.Visible;
 end;
 

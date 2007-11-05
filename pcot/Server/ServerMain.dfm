@@ -25,14 +25,14 @@ object ServerMainForm: TServerMainForm
     Left = 185
     Top = 0
     Width = 5
-    Height = 568
+    Height = 560
     AutoSnap = False
     ResizeStyle = rsUpdate
     OnMoved = Splitter1Moved
   end
   object StatusBar: TStatusBar
     Left = 0
-    Top = 568
+    Top = 560
     Width = 938
     Height = 19
     Panels = <
@@ -47,7 +47,7 @@ object ServerMainForm: TServerMainForm
     Left = 0
     Top = 0
     Width = 185
-    Height = 568
+    Height = 560
     Align = alLeft
     BevelInner = bvLowered
     BevelOuter = bvNone
@@ -58,7 +58,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 1
       Width = 183
-      Height = 566
+      Height = 558
       Align = alClient
       HotTrack = True
       PopupMenu = TabControlPopupMenu
@@ -70,7 +70,7 @@ object ServerMainForm: TServerMainForm
     Left = 190
     Top = 0
     Width = 748
-    Height = 568
+    Height = 560
     Align = alClient
     BevelOuter = bvLowered
     Caption = 'Para comezar: clic en un icono de la izquierda'
@@ -112,7 +112,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 49
       Width = 746
-      Height = 518
+      Height = 510
       ActivePage = ControlTabSheet
       Align = alClient
       Font.Charset = DEFAULT_CHARSET
@@ -132,7 +132,7 @@ object ServerMainForm: TServerMainForm
         ImageIndex = 6
         object Splitter2: TSplitter
           Left = 0
-          Top = 220
+          Top = 212
           Width = 738
           Height = 3
           Cursor = crVSplit
@@ -144,7 +144,7 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 50
           Width = 738
-          Height = 170
+          Height = 162
           Align = alClient
           BevelOuter = bvLowered
           Caption = '00:55:22'
@@ -159,7 +159,7 @@ object ServerMainForm: TServerMainForm
           OnResize = TimePanelResize
           object StartTimeLbl: TLabel
             Left = 1
-            Top = 125
+            Top = 117
             Width = 736
             Height = 44
             Align = alBottom
@@ -299,7 +299,7 @@ object ServerMainForm: TServerMainForm
         end
         object Panel1: TPanel
           Left = 0
-          Top = 223
+          Top = 215
           Width = 738
           Height = 263
           Align = alBottom
@@ -3273,6 +3273,7 @@ object ServerMainForm: TServerMainForm
       Caption = 'Reiniciar'
       Hint = 'Reiniciar'
       ImageIndex = 3
+      ShortCut = 16466
       OnExecute = RestartCmdExecute
       OnUpdate = UpdateClientCommandAction
     end
@@ -3280,6 +3281,7 @@ object ServerMainForm: TServerMainForm
       Caption = 'Apagar'
       Hint = 'Apagar'
       ImageIndex = 4
+      ShortCut = 16449
       OnExecute = PowerOffCmdExecute
       OnUpdate = UpdateClientCommandAction
     end
@@ -3369,6 +3371,7 @@ object ServerMainForm: TServerMainForm
     end
     object PowerOnCmd: TAction
       Caption = 'Encender (WOL)'
+      ShortCut = 16453
       OnExecute = PowerOnCmdExecute
       OnUpdate = UpdateClientCommandAction
     end
@@ -3403,6 +3406,7 @@ object ServerMainForm: TServerMainForm
     object SuspendClientCmd: TAction
       Caption = 'Suspender'
       ImageIndex = 29
+      ShortCut = 16467
       OnExecute = HimbernateCmdExecute
       OnUpdate = UpdateClientCommandAction
     end
@@ -3414,8 +3418,15 @@ object ServerMainForm: TServerMainForm
     object LoggoutCmd: TAction
       Caption = 'Cerrar sesi'#243'n'
       ImageIndex = 30
+      ShortCut = 16460
       OnExecute = LoggoutCmdExecute
       OnUpdate = UpdateClientCommandAction
+    end
+    object UndoCmd: TAction
+      Caption = 'Deshacer'
+      ShortCut = 16474
+      OnExecute = UndoCmdExecute
+      OnUpdate = UndoCmdUpdate
     end
   end
   object ListViewPopupMenu: TPopupMenu

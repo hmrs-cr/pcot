@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.102 2007/11/02 00:50:47 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.103 2007/11/03 15:39:08 ranametal Exp $ }
 
 interface
 
@@ -299,6 +299,7 @@ type
     Hibernar1: TMenuItem;
     LoggoutCmd: TAction;
     Cerrarsesin1: TMenuItem;
+    UndoCmd: TAction;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -409,6 +410,8 @@ type
     procedure qryImpresionesBeforeEdit(DataSet: TDataSet);
     procedure HimbernateCmdExecute(Sender: TObject);
     procedure LoggoutCmdExecute(Sender: TObject);
+    procedure UndoCmdUpdate(Sender: TObject);
+    procedure UndoCmdExecute(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -659,6 +662,8 @@ begin
 end;
 
 procedure TServerMainForm.ClientStopTimer(Sender: TObject);
+var
+  Dummy: Integer;
 begin
   if Sender = CurrentClient then
   begin
@@ -667,7 +672,7 @@ begin
     StartTimeLbl.Caption := '';
     if CurrentClient.MustCobrar then
     begin
-      if Cobrar(CurrentClient, CurrentClient.AllowedTime, FLastClientAction) then
+      if Cobrar(CurrentClient, CurrentClient.AllowedTime, FLastClientAction, Dummy) then
       begin
         CurrentClient.MustCobrar := False;
       end;
@@ -1265,8 +1270,10 @@ begin
 end;
 
 procedure TServerMainForm.HMShowCobrarForm(var Msg: TMessage);
+var
+  Dummy: Integer;
 begin
-  if Cobrar(CurrentClient, CurrentClient.AllowedTime, FLastClientAction) then
+  if Cobrar(CurrentClient, CurrentClient.AllowedTime, FLastClientAction, Dummy) then
   begin
     CurrentClient.MustCobrar := False;
     RepaintClientIcon(CurrentClient);
@@ -1281,11 +1288,13 @@ begin
 end;
 
 procedure TServerMainForm.CheckIfYaCobrada(aClient: TClient = nil);
+var
+  Dummy: Integer;
 begin
   if aClient = nil then
     aClient := CurrentClient;
   if aClient.MustCobrar then
-    if not Cobrar(aClient, aClient.AllowedTime, FLastClientAction) then
+    if not Cobrar(aClient, aClient.AllowedTime, FLastClientAction, Dummy) then
       SysUtils.Abort;
    
   aClient.MustCobrar := False;
@@ -1730,7 +1739,7 @@ end;
 
 procedure TServerMainForm.StopLockCmdExecute(Sender: TObject);
 var
-  C: Integer;
+  C, Id: Integer;
   Client: TClient;
   PauseWhileCobrando: Boolean;
   ElapsedTime, Time: Cardinal;
@@ -1751,8 +1760,9 @@ begin
             Time := Client.ElapsedTime;
             Client.StopTimer(FLastClientAction);
             Client.NotifyUpdateServers;
-            Modulo.AddTimeCanceledEntrie(Client.HostName, '', CurrentUser.Id,
-              Time);
+            Id := Modulo.AddTimeCanceledEntrie(Client.HostName, '',
+              CurrentUser.Id, Time);
+            Client.SetUndoCancelIdFactId(0, Id);
           end;
         except
           Application.HandleException(Self);
@@ -1783,9 +1793,10 @@ begin
   if not Modulo.IsMySQLEmbedded then
     UpdateDataSets;
 
-  if Cobrar(CurrentClient, ElapsedTime, FLastClientAction) then
+  if Cobrar(CurrentClient, ElapsedTime, FLastClientAction, Id) then
   begin
    CurrentClient.StopTimer(FLastClientAction);
+   CurrentClient.SetUndoCancelIdFactId(Id, 0);
    CurrentClient.NotifyUpdateServers;
   end else
   if PauseWhileCobrando then
@@ -2743,6 +2754,7 @@ procedure TServerMainForm.AnularClientCmdExecute(Sender: TObject);
 var
   S: string;
   Time: Cardinal;
+  Id: Integer;
 begin
   if CurrentClient.Status in [csVacant, csUnknow] then
     Exit;
@@ -2758,8 +2770,9 @@ begin
     except
       Application.HandleException(Self);
     end;
-    Modulo.AddTimeCanceledEntrie(CurrentClient.HostName, S, CurrentUser.Id,
-      Time);
+    Id := Modulo.AddTimeCanceledEntrie(CurrentClient.HostName, S,
+      CurrentUser.Id, Time);
+    CurrentClient.SetUndoCancelIdFactId(0, Id);
   end;
 end;
 
@@ -3070,7 +3083,7 @@ begin
   OSLabel.Hint := OSLabel.Caption;
   UsrLabel.Caption := ExtractStr(S, #13);
   S2 := ExtractStr(S, #13);
-  if S2[1] = 'Y' then
+  if (S2 <> '') and (S2[1] = 'Y') then
     UsrLabel.Caption := UsrLabel.Caption + ' (Admin)';
   UsrLabel.Hint := UsrLabel.Caption;
   MemLabel.Caption := ExtractStr(S, #13);
@@ -3714,6 +3727,95 @@ begin
       except
         Application.HandleException(Self);
       end;
+end;
+
+procedure TServerMainForm.UndoCmdUpdate(Sender: TObject);
+begin
+  UndoCmd.Enabled := (CurrentClient <> nil) and
+    (CurrentClient.Status <> csCommunicating) and
+      (ActiveLab.ListView.SelCount > 0) and
+        (ActiveControl = ActiveLab.ListView) and 
+          CurrentClient.CanPerformUndo;
+end;
+
+procedure TServerMainForm.UndoCmdExecute(Sender: TObject);
+begin
+  if CurrentClient.UndoInfo.CancelId <> 0 then
+  begin
+    with TZReadOnlyQuery.Create(Self) do
+    try
+      Connection := Modulo.DBConnection;
+      SQL.Text := Format('DELETE FROM TimeCanceled WHERE Id = %d',
+        [CurrentClient.UndoInfo.CancelId]);
+      ExecSQL;
+    finally
+      Free;
+    end;
+  end;
+  if CurrentClient.UndoInfo.FactId <> 0 then
+  begin
+    with TZReadOnlyQuery.Create(Self) do
+    try
+      Connection := Modulo.DBConnection;
+      { TODO : Si hay mas tiemposde otra maquinas asociados a esta factura
+        se deben de agregar a la cuenta antes de eliminarse }
+      SQL.Text := Format('DELETE FROM Tiempos WHERE FactId = %d',
+        [CurrentClient.UndoInfo.FactId]);
+      ExecSQL;
+      Close;
+      SQL.Text := Format('SELECT * FROM Impresiones WHERE FactId = %d',
+        [CurrentClient.UndoInfo.FactId]);
+      Open;
+      First;
+      while not Eof do
+      begin
+        qryImpresiones.Append;
+        qryImpresionesMaquina.Value := FieldByName('Maquina').AsString;
+        qryImpresionesCajeroId.Value := CurrentUser.Id;
+        qryImpresionesPrintId.Value := 0;
+        qryImpresionesFecha.Value := FieldByName('Fecha').AsDateTime + Time;
+        qryImpresionesImpresora.Value := FieldByName('Impresora').AsString;
+        qryImpresionesDocumento.Value := FieldByName('Documento').AsString;
+        qryImpresionesCopias.Value := FieldByName('Copias').AsInteger;
+        qryImpresionesPaginas.Value := FieldByName('Paginas').AsInteger;
+        qryImpresionesPrecio.Value := FieldByName('Precio').AsFloat;
+        qryImpresiones.Post;
+        Next
+      end;
+      Close;
+      SQL.Text := Format('DELETE FROM Impresiones WHERE FactId = %d',
+        [CurrentClient.UndoInfo.FactId]);
+      ExecSQL;
+      Close;
+      SQL.Text := Format('SELECT * FROM Ventas WHERE FactId = %d',
+        [CurrentClient.UndoInfo.FactId]);
+      Open;
+      First;
+      while not Eof do
+      begin
+        qryVentas.Append;
+        qryVentasMaquina.Value := FieldByName('Maquina').AsString;
+        qryVentasCajeroId.Value := CurrentUser.Id;
+        qryVentasProdId.Value := ''; { TODO : Encontrar la manera de restaurar el codigo del producto }
+        qryVentasCantidad.Value := FieldByName('Cantidad').AsInteger;
+        qryVentasDescripcion.Value := FieldByName('Descripcion').AsString;
+        qryVentasPrecio.Value := FieldByName('Precio').AsFloat;
+        qryVentas.Post;
+        Next;
+      end;
+      Close;
+      SQL.Text := Format('DELETE FROM Ventas WHERE FactId = %d',
+        [CurrentClient.UndoInfo.FactId]);
+      ExecSQL;
+      Close;
+      SQL.Text := Format('DELETE FROM Facturas WHERE Id = %d',
+        [CurrentClient.UndoInfo.FactId]);
+      ExecSQL;
+    finally
+      Free;
+    end;
+  end;
+  CurrentClient.UndoLastStopTime;
 end;
 
 initialization

@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.20 2007/10/31 00:42:01 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.21 2007/10/31 00:56:03 ranametal Exp $ }
 
 interface
 
@@ -106,7 +106,7 @@ const
   sRedondeo = 'Redondeo';
 
 function Cobrar(AClient: TClient; const TiempoUso: Cardinal;
-  var ClientAction: Integer): Boolean;
+  var ClientAction, FactId: Integer): Boolean;
 function GetTarifasConfigFile(Lab: TLab): string;
 function CalculateActiveLabDefaultCobro(const Time: Cardinal): Double;
 procedure PrintFact(const FactId: Integer);
@@ -400,9 +400,7 @@ begin
 end;
 
 function Cobrar(AClient: TClient; const TiempoUso: Cardinal;
-  var ClientAction: Integer): Boolean;
-var
-  FactId: Integer;
+  var ClientAction, FactId: Integer): Boolean;
 begin
   CobrarForm := TCobrarForm.Create(Application);
   try

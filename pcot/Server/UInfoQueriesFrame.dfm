@@ -234,6 +234,7 @@ object InfoQueryFrame: TInfoQueryFrame
           item
             Expanded = False
             FieldName = 'Fecha1'
+            Title.Caption = 'Fecha'
             Width = 77
             Visible = True
           end
@@ -336,7 +337,7 @@ object InfoQueryFrame: TInfoQueryFrame
       Top = 0
       Width = 96
       Height = 22
-      Date = 38481.782418067130000000
+      Date = 38481.623774050920000000
       OnDateChange = UpdateDataSetFiltered
     end
     object FilterToLbl: TLabel
@@ -352,7 +353,7 @@ object InfoQueryFrame: TInfoQueryFrame
       Top = 0
       Width = 96
       Height = 22
-      Date = 38481.782418252320000000
+      Date = 38481.623774050920000000
       OnDateChange = UpdateDataSetFiltered
     end
     object ToolButton3: TToolButton
@@ -466,6 +467,7 @@ object InfoQueryFrame: TInfoQueryFrame
   end
   object qryTimeCancel: TZReadOnlyQuery
     Connection = Modulo.DBConnection
+    AfterOpen = qryTimeCancelAfterOpen
     SQL.Strings = (
       'SELECT * FROM TimeCanceled')
     Params = <>

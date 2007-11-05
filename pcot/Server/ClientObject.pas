@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.47 2007/11/02 00:50:47 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.48 2007/11/03 15:39:08 ranametal Exp $ }
 
 interface
 
@@ -116,6 +116,17 @@ type
       const ACommand, AHost: string; APort: Integer);
   end;
 
+  TUndoInfo = record
+    Valid: Boolean;
+    Time: Cardinal;
+    FreeTime: Boolean;
+    AllowedTime: Cardinal;
+    AllowedTimeClient: Cardinal;
+    StartTime: TDateTime;
+    //Paused: Boolean;
+    FactId: Integer;
+    CancelId: Integer;
+  end;                 
 
    { Represanta un cliente de la red. Contiene metodos para controlar y obtener
     información sobre el cliente }
@@ -157,6 +168,7 @@ type
     FCommandThreadData: Pointer;
     FCommandThreadDataStr: string;
     FSilentCommandError: Boolean;
+    FUndoInfo: TUndoInfo;
     // Para actualizar el estado del icono del cliente si un comando tarda
     // mucho en responder
     FCommandTimeoutTimer: TTimer;
@@ -208,6 +220,8 @@ type
     property IsCommunicating: Boolean read GetIsCommunicating;
     property IsCommandTimeOut: Boolean read GetIsCommandTimeOut;
     property SilentCommandError: Boolean read FSilentCommandError write FSilentCommandError;
+    property UndoInfo: TUndoInfo read FUndoInfo;
+
     // Datos extra que pueden ser usados por un commando cuando se ejecuta
     // en modo multy-thread
     property CommandThreadData: Pointer read FCommandThreadData write FCommandThreadData;
@@ -270,6 +284,10 @@ type
       AutoExec: Boolean; const FileData: string = '');
     procedure NotifyUpdateServers;
     procedure SetSuspendState(Himbernate: Boolean);
+    procedure FillUndoInfo;
+    function CanPerformUndo: Boolean;
+    procedure UndoLastStopTime;
+    procedure SetUndoCancelIdFactId(FactId, CancelId: Integer);
   end;
 
 const
@@ -1113,6 +1131,11 @@ procedure TClient.StartTimer(const ATime: Cardinal = 0; DontSendCommand: Boolean
  *  ser igual acero.
  *)
 begin
+  if GetStatusProp in csInUse then
+    FillUndoInfo
+  else
+    FUndoInfo.Valid := False;
+
   if not DontSendCommand then
     try CheckResponse(SendCommand(cmdStartTimer + IntToStr(ATime), FUseThreadCommand)); except end;
   FStartTickCount := IdGlobal.Ticks;
@@ -1139,6 +1162,8 @@ const
   ActionStrs: array[0..4] of string = (cmdStopTimerPowerOffMon, cmdStopTimerLockScr,
     cmdStopTimerRestart, cmdStopTimerSuspend, cmdStopTimerPowerOff);
 begin
+  if not ((FTime = 0) or (Integer(FTime) < 0) and (FStatus = csCountDown)) then
+    FillUndoInfo;
   FTimerPaused := False;
   if FDisableCommandsToClient then
     FStatus := csDisabled
@@ -1150,7 +1175,6 @@ begin
   if Assigned(FOnStopTimer) then
     FOnStopTimer(Self);
   SaveStatusFile(Self);
-  FTimerPaused := False;
 end;
 
 procedure TClient.SyncClientWithServer(OldStatus: TClientStatus);
@@ -1218,6 +1242,7 @@ begin
     if (FTime = 0) or (Integer(FTime) < 0) and (FStatus = csCountDown) then
     begin
       MustCobrar := True;
+      { TODO : revisar stack overflow }
       StopTimer;
       TimerStoped := True;
     end;
@@ -1416,6 +1441,67 @@ begin
   S := SendCommand(cmdLoggoutUserClient, FUseThreadCommand);
   CheckResponse(S);
   Result := S <> cmdNoResponce;
+end;
+
+function TClient.CanPerformUndo: Boolean;
+begin
+  Result := FUndoInfo.Valid;
+end;
+
+procedure TClient.UndoLastStopTime;
+
+  function GetAllowedTime: Cardinal;
+  begin
+    if FUndoInfo.AllowedTimeClient = 0 then
+      Result := FUndoInfo.AllowedTime
+    else
+      Result := FUndoInfo.AllowedTimeClient;
+  end;
+
+var
+  S: string;
+begin
+  if FUndoInfo.Valid then
+  begin
+    if FUndoInfo.FreeTime then
+      S := SendCommand(cmdContinueFreeTimer + IntToStr(FUndoInfo.Time), FUseThreadCommand)
+    else
+      S := SendCommand(cmdContinueCountDown + IntToStr(FUndoInfo.Time) + ';' +
+        IntToStr(GetAllowedTime), FUseThreadCommand);
+    CheckResponse(S, False);
+
+    FAllowedTime := FUndoInfo.AllowedTime;
+    FAllowedTimeClient := FUndoInfo.AllowedTimeClient;
+    StartTimer(FUndoInfo.Time, True, FUndoInfo.FreeTime);
+    if FUndoInfo.FreeTime then
+      UpdateStartTickCount(FUndoInfo.Time);
+    FStartTime := FUndoInfo.StartTime;
+    //FTimerPaused := FUndoInfo.Paused;
+    FUndoInfo.Valid := False;
+  end;
+end;
+
+procedure TClient.FillUndoInfo;
+begin
+  if not FUndoInfo.Valid then
+  begin
+    UpdateTimer(False);
+    FUndoInfo.Valid := True;
+    FUndoInfo.Time := FTime;
+    FUndoInfo.FreeTime := FFreeTime;
+    FUndoInfo.AllowedTime := FAllowedTime;
+    FUndoInfo.AllowedTimeClient := FAllowedTimeClient;
+    FUndoInfo.StartTime := FStartTime;
+    FUndoInfo.CancelId := 0;
+    FUndoInfo.FactId := 0;
+    //FUndoInfo.Paused := FTimerPaused;
+  end;
+end;
+
+procedure TClient.SetUndoCancelIdFactId(FactId, CancelId: Integer);
+begin
+  FUndoInfo.FactId := FactId;
+  FUndoInfo.CancelId := CancelId;
 end;
 
 initialization
