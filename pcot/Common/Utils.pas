@@ -30,7 +30,7 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.45 2007/10/24 01:55:27 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.46 2007/10/30 20:09:13 ranametal Exp $ }
 
 interface
 uses
@@ -43,6 +43,11 @@ uses
   IniFiles, Types;
 
 const
+  sComsysBuild = 'Comsys Build 2';
+  sConitecBuild = 'Conitec Build 1';
+  sServinetBuild = 'Servinet Build 1';
+  sSpecialBuild = {sComsysBuild} sServinetBuild {sConitecBuild};
+  
   sProdName = 'HM-PCOT';
   sVerMayor = '0';
   sVerMinor = '1';
@@ -53,7 +58,8 @@ const
   sVersion = sVerMayor + '.' + sVerMinor + '.' + sVerRevision;
   sVerPrerelease = '0';
   sCustomBuildID = 'OB';
-  sVersionStr = sProdName + ' v' + sVersion;
+  sVersionStr = sProdName + ' v' + sVersion
+    {$IF Declared(sSpecialBuild)}+ ' ' + sSpecialBuild{$IFEND};
   sAcercade = sVersionStr + ' ' +  sCopyRightStr +
     ' - Costa Rica' +  sLineBreak + 'E-Mail: ' + sContactEMail +
     sLineBreak + sLineBreak + 'Construido usando: ' + sLineBreak +
@@ -65,6 +71,8 @@ const
   sSetupACLParam = '-setupacls';
 
   DefaultWinSizePos: TRect = (Left: -1; Top: -1; Right: -1; Bottom: -1);
+
+  PauseWhileCobrandoDefault = False;
 
 var
   LangIni: TCustomIniFile = nil;

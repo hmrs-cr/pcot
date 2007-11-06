@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.104 2007/11/05 20:50:24 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.105 2007/11/06 02:23:15 ranametal Exp $ }
 
 interface
 
@@ -797,6 +797,11 @@ begin
 
     Caption := UIConfig.ReadString('Config', 'MainWindowCaption',
       Config.ReadString('GUI', 'DefaultMainWindowCaption', Caption));
+
+{$IF Declared(sSpecialBuild)}
+    Caption := Caption + ' - ' + sSpecialBuild;
+{$IFEND}
+
     Application.Title := Caption;
     Application.OnShowHint := AppShowHint;
 
@@ -1787,7 +1792,8 @@ begin
   CheckIfResponde;
 
   { TODO: arreglar esto}
-  PauseWhileCobrando := UIConfig.ReadBool('Config', 'PausarTiempoAlCobrar', True);
+  PauseWhileCobrando := UIConfig.ReadBool('Config', 'PausarTiempoAlCobrar',
+     PauseWhileCobrandoDefault);
 
 
   ElapsedTime := CurrentClient.ElapsedTime;
