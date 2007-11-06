@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.23 2007/10/30 20:09:13 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.24 2007/11/02 00:50:47 ranametal Exp $ }
 
 interface
 
@@ -166,16 +166,16 @@ end;
 
 procedure TAddClientThread.UpdateClientIcon;
 var
-  SavedStatus: Integer;
+  //SavedStatus: Integer;
   StatusResult: Boolean;
   Status: Integer;
   Paused: Boolean;
 begin
   StatusResult := FClient.GetStatusFromStr(FCommandResult, Status, Paused, False);
 
-  SavedStatus := ReadStatusFile(FClient);
+  //SavedStatus := ReadStatusFile(FClient);
   if (not StatusResult) or (FClient.DisableCommandsToClient) then
-    Status := SavedStatus;
+    Status := ReadStatusFile(FClient);
 
   if Status < 0 then
   begin
