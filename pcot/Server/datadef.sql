@@ -33,6 +33,7 @@ KEY VentasByFechaHora (Fecha DESC,Hora DESC),
 KEY VentasByFactId (FactId)
 );
 
+/* ALTER TABLE Impresiones ADD COLUMN Color ENUM('N','Y') NOT NULL DEFAULT 'Y' AFTER Documento */
 CREATE TABLE IF NOT EXISTS Impresiones(
 Id             INTEGER NOT NULL auto_increment,
 Maquina        VARCHAR(64) NOT NULL,
@@ -41,6 +42,7 @@ Fecha          DATE NOT NULL,
 Hora           TIME NOT NULL,
 Impresora      VARCHAR(64) NOT NULL,
 Documento      VARCHAR(64) NOT NULL,
+Color          ENUM('N','Y') NOT NULL DEFAULT 'Y',
 Copias         INTEGER NOT NULL DEFAULT 1,
 Paginas        INTEGER NOT NULL,
 Precio         FLOAT NOT NULL,
@@ -96,6 +98,7 @@ PrintId        INTEGER NOT NULL DEFAULT 0,
 Fecha          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 Impresora      VARCHAR(128) NOT NULL DEFAULT '',
 Documento      VARCHAR(128) NOT NULL DEFAULT '',
+Color          ENUM('N','Y') NOT NULL DEFAULT 'Y',
 Copias         INTEGER NOT NULL DEFAULT 1,
 Paginas        INTEGER NOT NULL DEFAULT 0,
 Precio         FLOAT NOT NULL DEFAULT 0,

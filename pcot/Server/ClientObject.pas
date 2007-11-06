@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.48 2007/11/03 15:39:08 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.49 2007/11/05 20:50:24 ranametal Exp $ }
 
 interface
 
@@ -60,6 +60,7 @@ type
     PrinterName: string;
     DocName: string;
     Copies: ShortInt;
+    Color: Boolean;
     PagesPrinted: Cardinal;
     TotalPages: Cardinal;
   end;

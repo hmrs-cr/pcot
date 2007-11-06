@@ -27,7 +27,7 @@ unit PrintMonitor;
  *  ocurre.
  *)
 
-{ $Id: PrintMonitor.pas,v 1.7 2007/09/28 19:38:03 ranametal Exp $ }
+{ $Id: PrintMonitor.pas,v 1.8 2007/09/29 01:47:01 ranametal Exp $ }
 
 interface
 uses
@@ -41,6 +41,7 @@ type
     UserName: string;
     Parametres: string;
     Document: string;
+    Color: Boolean;
     Copies: SHORT;
     PagesPrinted: DWORD;
     TotalPages: DWORD;
@@ -108,6 +109,8 @@ type
 const
   DMNUP_SYSTEM = 1;
   DMNUP_ONEUP  = 2;
+
+  DMCOLOR_COLOR = 2;
 
 function PrinterExists(const PrinterName: string): Boolean;
 implementation
@@ -238,7 +241,8 @@ var
             with PDeviceMode(PNotifyInfo.aData[C].NotifyData.Data.pbuf)^ do
             begin
               Job.Params.Copies := dmCopies;
-            end;  
+              Job.Params.Color := dmColor = DMCOLOR_COLOR;
+            end;
        end;
     end;
   end;

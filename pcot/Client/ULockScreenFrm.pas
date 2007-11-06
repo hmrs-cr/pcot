@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.34 2007/11/03 15:39:08 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.35 2007/11/05 20:50:24 ranametal Exp $ }
 interface
 
 uses
@@ -1868,6 +1868,7 @@ begin
     {4}ParamsStr.Add(IntToStr(Params.Copies));
     {5}ParamsStr.Add(IntToStr(Params.PagesPrinted));
     {6}ParamsStr.Add(IntToStr(Params.TotalPages));
+    {7}ParamsStr.Add(intToStr(Ord(Params.Color)));
     PostMessage(Handle, HM_SEND_PRINTNOTIFY, Integer(ParamsStr), 0);
   except
     ParamsStr.Free;

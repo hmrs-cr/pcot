@@ -337,7 +337,7 @@ object InfoQueryFrame: TInfoQueryFrame
       Top = 0
       Width = 96
       Height = 22
-      Date = 38481.623774050920000000
+      Date = 38481.619122164350000000
       OnDateChange = UpdateDataSetFiltered
     end
     object FilterToLbl: TLabel
@@ -353,7 +353,7 @@ object InfoQueryFrame: TInfoQueryFrame
       Top = 0
       Width = 96
       Height = 22
-      Date = 38481.623774050920000000
+      Date = 38481.619122337960000000
       OnDateChange = UpdateDataSetFiltered
     end
     object ToolButton3: TToolButton
@@ -380,7 +380,7 @@ object InfoQueryFrame: TInfoQueryFrame
         Style = csDropDownList
         ItemHeight = 13
         TabOrder = 0
-        OnClick = UpdateDataSetFiltered
+        OnChange = CajeroComboBoxChange
       end
       object FilterByCajeroChk: TCheckBox
         Left = 5

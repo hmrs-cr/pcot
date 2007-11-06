@@ -61,6 +61,7 @@ type
     procedure qryDetalleFacturaAfterOpen(DataSet: TDataSet);
     procedure PageControlChange(Sender: TObject);
     procedure qryTimeCancelAfterOpen(DataSet: TDataSet);
+    procedure CajeroComboBoxChange(Sender: TObject);
   private
     FGetFactTotalQuery: TZReadOnlyQuery;
     FMustUpdateQueries: Boolean;
@@ -351,6 +352,15 @@ begin
   RazonField := qryTimeCancel.FindField('Razon');
   if RazonField <> nil then
     RazonField.OnGetText := qryTimeCancelRazonDisplayText;
+end;
+
+procedure TInfoQueryFrame.CajeroComboBoxChange(Sender: TObject);
+begin
+  if FilterByCajeroChk.Checked then
+  begin
+    OpenQueries;
+    FMustUpdateQueries := True;
+  end;
 end;
 
 end.

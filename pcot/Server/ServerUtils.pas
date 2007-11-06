@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.14 2007/10/27 17:28:05 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.15 2007/10/31 00:42:01 ranametal Exp $ }
 
 interface
 
@@ -211,6 +211,7 @@ begin
            PrintNotifyParams.Copies := StrToIntDef(Strings[4], 1);
            PrintNotifyParams.PagesPrinted := StrToIntDef(Strings[5], 0);
            PrintNotifyParams.TotalPages := StrToIntDef(Strings[6], 0);
+           PrintNotifyParams.Color := Boolean(StrToIntDef(Strings[7], 1));
            Client.NotifyPrint(PrintNotifyParams);
          end;
       finally

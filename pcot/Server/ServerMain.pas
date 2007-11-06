@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.103 2007/11/03 15:39:08 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.104 2007/11/05 20:50:24 ranametal Exp $ }
 
 interface
 
@@ -300,6 +300,7 @@ type
     LoggoutCmd: TAction;
     Cerrarsesin1: TMenuItem;
     UndoCmd: TAction;
+    qryImpresionesColor: TBooleanField;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -412,6 +413,8 @@ type
     procedure LoggoutCmdExecute(Sender: TObject);
     procedure UndoCmdUpdate(Sender: TObject);
     procedure UndoCmdExecute(Sender: TObject);
+    procedure qryImpresionesColorGetText(Sender: TField; var Text: String;
+      DisplayText: Boolean);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -1357,6 +1360,8 @@ var
   TempSQL, PrinterStr, DocumentStr: string;
   PrintDate, PrintTime: TDateTime;
   ExecInsert: Boolean;
+const 
+  SQLBoolStrs: array[Boolean] of string = ('N', 'Y');
 begin
   if qryImpresiones.RecordCount = 0 then
     Exit;
@@ -1386,10 +1391,10 @@ begin
         if PrintDate = 0 then
           PrintDate := Date;
         
-        TempSQL := TempSQL + Format('(NULL, ''%s'', %d, ''%s'', ''%s'', ''%s'', ''%s'', %d, %d, ''%s''),',
+        TempSQL := TempSQL + Format('(NULL, ''%s'', %d, ''%s'', ''%s'', ''%s'', ''%s'', ''%s'', %d, %d, ''%s''),',
           [CurrentClient.HostName, FactId, Date2SQLDate(PrintDate),
             Time2SQLTime(PrintTime),
-            PrinterStr, DocumentStr,
+            PrinterStr, DocumentStr, SQLBoolStrs[qryImpresionesColor.Value],
             qryImpresionesCopias.Value,
             qryImpresionesPaginas.Value,
             MyFloat2Str(qryImpresionesPrecio.Value)]);
@@ -2549,6 +2554,7 @@ begin
     FieldByName('Paginas').AsInteger := Paginas;
     FieldByName('Precio').AsFloat := Config.ReadFloat('PrintPrices',
       AParams.PrinterName, 25);
+    FieldByName('Color').AsBoolean := AParams.Color;  
     Post;
   finally
     Free;
@@ -2603,6 +2609,7 @@ begin
   Result.PrinterName := Params.PrinterName;
   Result.DocName := Params.Document;
   Result.Copies := Params.Copies;
+  Result.Color := Params.Color;
   Result.PagesPrinted := Params.PagesPrinted;
   Result.TotalPages := Params.TotalPages;
 end;
@@ -3816,6 +3823,15 @@ begin
     end;
   end;
   CurrentClient.UndoLastStopTime;
+end;
+
+procedure TServerMainForm.qryImpresionesColorGetText(Sender: TField;
+  var Text: String; DisplayText: Boolean);
+begin
+  if Sender.AsBoolean then
+    Text := 'Si'
+  else
+    Text := 'No';
 end;
 
 initialization

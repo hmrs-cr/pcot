@@ -25,14 +25,14 @@ object ServerMainForm: TServerMainForm
     Left = 185
     Top = 0
     Width = 5
-    Height = 560
+    Height = 568
     AutoSnap = False
     ResizeStyle = rsUpdate
     OnMoved = Splitter1Moved
   end
   object StatusBar: TStatusBar
     Left = 0
-    Top = 560
+    Top = 568
     Width = 938
     Height = 19
     Panels = <
@@ -47,7 +47,7 @@ object ServerMainForm: TServerMainForm
     Left = 0
     Top = 0
     Width = 185
-    Height = 560
+    Height = 568
     Align = alLeft
     BevelInner = bvLowered
     BevelOuter = bvNone
@@ -58,7 +58,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 1
       Width = 183
-      Height = 558
+      Height = 566
       Align = alClient
       HotTrack = True
       PopupMenu = TabControlPopupMenu
@@ -70,7 +70,7 @@ object ServerMainForm: TServerMainForm
     Left = 190
     Top = 0
     Width = 748
-    Height = 560
+    Height = 568
     Align = alClient
     BevelOuter = bvLowered
     Caption = 'Para comezar: clic en un icono de la izquierda'
@@ -112,7 +112,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 49
       Width = 746
-      Height = 510
+      Height = 518
       ActivePage = ControlTabSheet
       Align = alClient
       Font.Charset = DEFAULT_CHARSET
@@ -132,7 +132,7 @@ object ServerMainForm: TServerMainForm
         ImageIndex = 6
         object Splitter2: TSplitter
           Left = 0
-          Top = 212
+          Top = 220
           Width = 738
           Height = 3
           Cursor = crVSplit
@@ -144,7 +144,7 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 50
           Width = 738
-          Height = 162
+          Height = 170
           Align = alClient
           BevelOuter = bvLowered
           Caption = '00:55:22'
@@ -159,7 +159,7 @@ object ServerMainForm: TServerMainForm
           OnResize = TimePanelResize
           object StartTimeLbl: TLabel
             Left = 1
-            Top = 117
+            Top = 125
             Width = 736
             Height = 44
             Align = alBottom
@@ -299,7 +299,7 @@ object ServerMainForm: TServerMainForm
         end
         object Panel1: TPanel
           Left = 0
-          Top = 215
+          Top = 223
           Width = 738
           Height = 263
           Align = alBottom
@@ -590,6 +590,11 @@ object ServerMainForm: TServerMainForm
                     FieldName = 'Documento'
                     ReadOnly = True
                     Width = 146
+                    Visible = True
+                  end
+                  item
+                    Expanded = False
+                    FieldName = 'Color'
                     Visible = True
                   end
                   item
@@ -6276,6 +6281,11 @@ object ServerMainForm: TServerMainForm
       FieldName = 'Total'
       currency = True
       Calculated = True
+    end
+    object qryImpresionesColor: TBooleanField
+      FieldName = 'Color'
+      ReadOnly = True
+      OnGetText = qryImpresionesColorGetText
     end
   end
 end
