@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.49 2007/11/05 20:50:24 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.50 2007/11/06 02:23:15 ranametal Exp $ }
 
 interface
 
@@ -289,6 +289,7 @@ type
     function CanPerformUndo: Boolean;
     procedure UndoLastStopTime;
     procedure SetUndoCancelIdFactId(FactId, CancelId: Integer);
+    procedure WaitForThread;
   end;
 
 const
@@ -616,7 +617,7 @@ begin
   try
     //Sleep(5000); { <-- test purposes }
     if (FClient = nil) or (FClient.FUseThreadCommand) then
-      Sleep(1000);
+      Sleep(1500);
     FCommandResult := InternalSendCommand(FCommand);
   except
     on E: Exception do
@@ -939,14 +940,21 @@ begin
         S := GetCommandParams(cmdClientGetStatusResponseRemainderTime, StatusStr);
       Secs := StrToInt64(ExtractStr(S, ';'));
       FAllowedTimeClient := StrToInt64(ExtractStr(S, ';'));
-      if AutoStartTimer then
+      if (FAllowedTime > 0) and (Secs > 0) then
       begin
-        StartTimer(Secs, True, False);
-        if Paused then
-          PauseClient(False);
+        if AutoStartTimer then
+        begin
+          StartTimer(Secs, True, False);
+          if Paused then
+            PauseClient(False);
+        end;
+        Status := 0 - Secs;
+        FStatus := csCountDown;
+      end else
+      begin
+        Status := 0;
+        FStatus := csVacant;
       end;
-      Status := 0 - Secs;
-      FStatus := csCountDown;
     end else
     if IsCommand(StatusStr, cmdClientGetStatusResponseFreeTime) or
       IsCommand(StatusStr, cmdClientGetStatusResponsePausedFreeTime) then
@@ -1503,6 +1511,12 @@ procedure TClient.SetUndoCancelIdFactId(FactId, CancelId: Integer);
 begin
   FUndoInfo.FactId := FactId;
   FUndoInfo.CancelId := CancelId;
+end;
+
+procedure TClient.WaitForThread;
+begin
+  while FThread <> nil do
+    Application.ProcessMessages;
 end;
 
 initialization

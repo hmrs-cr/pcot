@@ -30,7 +30,7 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.46 2007/10/30 20:09:13 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.47 2007/11/06 18:35:15 ranametal Exp $ }
 
 interface
 uses
@@ -46,12 +46,12 @@ const
   sComsysBuild = 'Comsys Build 2';
   sConitecBuild = 'Conitec Build 1';
   sServinetBuild = 'Servinet Build 1';
-  sSpecialBuild = {sComsysBuild} sServinetBuild {sConitecBuild};
+  sSpecialBuild = {sComsysBuild} {sServinetBuild} sConitecBuild;
   
   sProdName = 'HM-PCOT';
   sVerMayor = '0';
   sVerMinor = '1';
-  sVerRevision = '46';
+  sVerRevision = '47';
   sContactEMail = 'hmrod.riguez+pcot@gmail.com';
   sContactURL = 'mailto:' + sContactEMail;
   sCopyRightStr = '(c) 2004-2007 HM Software';
@@ -72,7 +72,8 @@ const
 
   DefaultWinSizePos: TRect = (Left: -1; Top: -1; Right: -1; Bottom: -1);
 
-  PauseWhileCobrandoDefault = False;
+  PauseWhileCobrandoDefault = True;
+  //PauseWhileCobrandoDefault = False;
 
 var
   LangIni: TCustomIniFile = nil;

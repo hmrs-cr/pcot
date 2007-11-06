@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.105 2007/11/06 02:23:15 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.106 2007/11/06 18:35:15 ranametal Exp $ }
 
 interface
 
@@ -830,6 +830,11 @@ begin
 
   CommunicatingPanel.Font := Font;
   AddRemoveNotifyIcon(True);
+
+{$IF (sSpecialBuild = sConitecBuild)}
+  Panel7.Visible := False;
+  Administrar1.Visible := False;
+{$IFEND}
 end;
 
 procedure TServerMainForm.FormDestroy(Sender: TObject);
@@ -1791,10 +1796,8 @@ begin
 
   CheckIfResponde;
 
-  { TODO: arreglar esto}
   PauseWhileCobrando := UIConfig.ReadBool('Config', 'PausarTiempoAlCobrar',
      PauseWhileCobrandoDefault);
-
 
   ElapsedTime := CurrentClient.ElapsedTime;
 
@@ -1806,9 +1809,12 @@ begin
 
   if Cobrar(CurrentClient, ElapsedTime, FLastClientAction, Id) then
   begin
-   CurrentClient.StopTimer(FLastClientAction);
-   CurrentClient.SetUndoCancelIdFactId(Id, 0);
-   CurrentClient.NotifyUpdateServers;
+    // Espera a que el comando pause termine de ejecutarse
+    if PauseWhileCobrando then
+      CurrentClient.WaitForThread;
+    CurrentClient.StopTimer(FLastClientAction);
+    CurrentClient.SetUndoCancelIdFactId(Id, 0);
+    CurrentClient.NotifyUpdateServers;
   end else
   if PauseWhileCobrando then
     CurrentClient.ReanudeClient;           
@@ -3829,6 +3835,7 @@ begin
     end;
   end;
   CurrentClient.UndoLastStopTime;
+  CurrentClient.NotifyUpdateServers;
 end;
 
 procedure TServerMainForm.qryImpresionesColorGetText(Sender: TField;

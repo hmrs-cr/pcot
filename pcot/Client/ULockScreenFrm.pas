@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.35 2007/11/05 20:50:24 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.36 2007/11/06 02:23:15 ranametal Exp $ }
 interface
 
 uses
@@ -113,6 +113,8 @@ type
     procedure ConfigureVNCCmdUpdate(Sender: TObject);
     procedure ConfigureCmdUpdate(Sender: TObject);
   private
+    FGetingStatusFromServer: Boolean;
+    FCancelGetStatusFromServer: Boolean;
     FScreenSaverActive: BOOL;
     FScreenFreezed: Boolean;
     FScreenLocked: Boolean;
@@ -1057,42 +1059,47 @@ begin
   Result := '';
   case Command of
     hmcShowTimer:
-      ShowHideTimer(CommandData = stcTrue);
+      if not FGetingStatusFromServer then
+        ShowHideTimer(CommandData = stcTrue);
     hmcReloadBackground:
       ReloadBackground;
     hmcStartTimer:
-      case CommandData of
-        stcStopTimer:
-          begin
-            TimerFrm.StopTimer;
-            if CommandStr = cmdStopTimerPowerOffMon then
-              ExecCtrlCommand(hmcMonitorPower, MONITOR_OFF)
-            else if CommandStr = cmdStopTimerLockScr then
-              { nada }
-            else
-              TPowerEventThread.Create(Self, CommandStr);
-          end;
-        stcNormalStartTimer:
-          begin
-            Secs := StrToInt64(ExtractStr(FCtrlCmdStr, ';'));
-            DateTime := StrToFloatDef(FCtrlCmdStr, 0);
-            TimerFrm.StartTimer(Secs, 0, DateTime);
-          end;
-        stcContinueFreeTimer:
-          begin
-            Secs := StrToInt64(ExtractStr(FCtrlCmdStr, ';'));
-            DateTime := StrToFloatDef(FCtrlCmdStr, 0);
-            TimerFrm.ContinueFreeTimer(Secs, DateTime);
-          end;
-        stcContinueCountDown:
-          begin
-            Secs := StrToInt64(ExtractStr(FCtrlCmdStr, ';'));
-            At := StrToInt64(ExtractStr(FCtrlCmdStr, ';'));
-            TimerFrm.StartTimer(Secs, At);
-          end;
+      begin
+        FCancelGetStatusFromServer := True;
+        case CommandData of
+          stcStopTimer:
+            begin
+              TimerFrm.StopTimer;
+              if CommandStr = cmdStopTimerPowerOffMon then
+                ExecCtrlCommand(hmcMonitorPower, MONITOR_OFF)
+              else if CommandStr = cmdStopTimerLockScr then
+                { nada }
+              else
+                TPowerEventThread.Create(Self, CommandStr);
+            end;
+          stcNormalStartTimer:
+            begin
+              Secs := StrToInt64(ExtractStr(FCtrlCmdStr, ';'));
+              DateTime := StrToFloatDef(FCtrlCmdStr, 0);
+              TimerFrm.StartTimer(Secs, 0, DateTime);
+            end;
+          stcContinueFreeTimer:
+            begin
+              Secs := StrToInt64(ExtractStr(FCtrlCmdStr, ';'));
+              DateTime := StrToFloatDef(FCtrlCmdStr, 0);
+              TimerFrm.ContinueFreeTimer(Secs, DateTime);
+            end;
+          stcContinueCountDown:
+            begin
+              Secs := StrToInt64(ExtractStr(FCtrlCmdStr, ';'));
+              At := StrToInt64(ExtractStr(FCtrlCmdStr, ';'));
+              TimerFrm.StartTimer(Secs, At);
+            end;
+        end;
       end;
     hmcFreezyScreen:
-      FreezyUnFreezyScreeen(CommandData = stcTrue);
+      if not FGetingStatusFromServer then
+        FreezyUnFreezyScreeen(CommandData = stcTrue);
     hmcShowMessage:
       begin
         FCtrlCmdStr := Trim(FCtrlCmdStr);
@@ -1106,23 +1113,27 @@ begin
       end;
     hmcClientGetStatus:
       begin
-        if ScreenLocked and (not ScreenFreezed) and (not TimerFrm.TimerPaused) then
+        if FGetingStatusFromServer then
           Result := cmdClientGetStatusResponseVacant + IntToStr(TimerFrm.AllowedTime)
         else begin
-          if TimerFrm.FreeTime then
-          begin
-            if TimerFrm.TimerPaused then
-              Result := cmdClientGetStatusResponsePausedFreeTime + IntToStr(TimerFrm.SecondCount)
-            else
-              Result := cmdClientGetStatusResponseFreeTime + IntToStr(TimerFrm.SecondCount);
-          end else
-          begin
-            if TimerFrm.TimerPaused then
-              Result := cmdClientGetStatusResponsePausedRemainderTime +
-                IntToStr(TimerFrm.SecondCount) + ';' + IntToStr(TimerFrm.AllowedTime)
-            else
-              Result := cmdClientGetStatusResponseRemainderTime +
-                IntToStr(TimerFrm.SecondCount) + ';' + IntToStr(TimerFrm.AllowedTime);
+          if ScreenLocked and (not ScreenFreezed) and (not TimerFrm.TimerPaused) then
+            Result := cmdClientGetStatusResponseVacant + IntToStr(TimerFrm.AllowedTime)
+          else begin
+            if TimerFrm.FreeTime then
+            begin
+              if TimerFrm.TimerPaused then
+                Result := cmdClientGetStatusResponsePausedFreeTime + IntToStr(TimerFrm.SecondCount)
+              else
+                Result := cmdClientGetStatusResponseFreeTime + IntToStr(TimerFrm.SecondCount);
+            end else
+            begin
+              if TimerFrm.TimerPaused then
+                Result := cmdClientGetStatusResponsePausedRemainderTime +
+                  IntToStr(TimerFrm.SecondCount) + ';' + IntToStr(TimerFrm.AllowedTime)
+              else
+                Result := cmdClientGetStatusResponseRemainderTime +
+                  IntToStr(TimerFrm.SecondCount) + ';' + IntToStr(TimerFrm.AllowedTime);
+            end;
           end;
         end;
       end;
@@ -1143,6 +1154,7 @@ begin
         if FAllowEndSession then
         begin
           Result := cmdOk;
+          FCancelGetStatusFromServer := True;
           Application.Terminate;
         end else
           Result := cmdError;
@@ -1193,6 +1205,7 @@ begin
         end;
       end;
     hmcPauseClient:
+      if not FGetingStatusFromServer then
       begin
         TimerFrm.PauseTimer;
         if Boolean(CommandData) then
@@ -1265,6 +1278,7 @@ begin
           Result := cmdError;
       end;
     hmcLockScreen:
+      if not FGetingStatusFromServer then
       begin
         if CommandData = stcTrue then
           LockScreen
@@ -1310,6 +1324,8 @@ begin
    Result := '';
    try
      Result := InternalExecCommand('', 0);
+     if Result = '' then
+        Result := cmdError;
    except
     if Result = '' then
       Result := cmdError;
@@ -1319,10 +1335,15 @@ begin
    begin
      for C := 0 to GetServerConfigListCount - 1 do
      begin
+       Application.ProcessMessages;
        Result := '';
        try
          with GetServerConfig(C) do
+         begin
            Result := InternalExecCommand(FHost, FPort);
+           if Result = '' then
+             Result := cmdError;
+         end;
        except
          if Result = '' then
            Result := cmdError;
@@ -1413,85 +1434,97 @@ var
   IsPaused, ForceLockScreen, MustLockScreen: Boolean;
   TimeOutCount: Integer;
 begin
-  MustLockScreen := True;
-  ForceLockScreen := False;
+  FGetingStatusFromServer := True;
+  try
+    MustLockScreen := True;
+    ForceLockScreen := False;
+    FCancelGetStatusFromServer := False;
 
-  TimeOutCount := Config.ReadInteger('Misc', 'GetStatusRetryTimeOut', 3);
-  Result := '';
-  repeat
-    try
-      Result := ExecRexecCommand(cmdClientGetStatus + GStack.HostName);
-    except
-      on E: Exception do
-      begin
+    TimeOutCount := Config.ReadInteger('Misc', 'GetStatusRetryTimeOut', 3);
+    Result := '';
+    repeat
+      Application.ProcessMessages;    
+      if FCancelGetStatusFromServer then
+        Exit;
+
+      try
+        Result := ExecRexecCommand(cmdClientGetStatus + GStack.HostName);
         if Result = '' then
           Result := cmdError;
-        if not (E is EIdSilentException) then
-          HandleException(Self, E, True);
+      except
+        on E: Exception do
+        begin
+          if Result = '' then
+            Result := cmdError;
+          if not (E is EIdSilentException) then
+            HandleException(Self, E, True);
+        end;
       end;
-    end;
-    { Por un motivo que desconozco en algunas ocasiones la comunicación con el
-      servidor falla al iniciar el sistema operativo, para solucionar esto se
-      hacen varios intentos para comunicarse con el servidor. }
-    if Result = cmdError then
-    begin
-      Dec(TimeOutCount);
-      Sleep(1000);
-    end;
-  until (Result <> cmdError) or (TimeOutCount = 0);
+      { Por un motivo que desconozco en algunas ocasiones la comunicación con el
+        servidor falla al iniciar el sistema operativo, para solucionar esto se
+        hacen varios intentos para comunicarse con el servidor. }
+      if Result = cmdError then
+      begin
+        Dec(TimeOutCount);
+        Sleep(1000);
+      end;
+    until (Result <> cmdError) or (TimeOutCount = 0);
 
-  if Result = cmdHelloErrorNoPC then
-    RaiseException('NoServerConfigured');
+    if Result = cmdHelloErrorNoPC then
+      RaiseException('NoServerConfigured');
 
-  if Result <> cmdError then
-  begin
-    IsPaused := IsCommand(Result, cmdClientGetStatusResponsePausedFreeTime) or
-      IsCommand(Result, cmdClientGetStatusResponsePausedRemainderTime);
-    if IsCommand(Result, cmdClientGetStatusResponseFreeTime) or
-      IsCommand(Result, cmdClientGetStatusResponsePausedFreeTime) then
+    if Result <> cmdError then
     begin
-      if IsPaused then
-        Secs := StrToInt64(GetCommandParams(cmdClientGetStatusResponsePausedFreeTime, Result))
-      else
-        Secs := StrToInt64(GetCommandParams(cmdClientGetStatusResponseFreeTime, Result));
-      TimerFrm.ContinueFreeTimer(Secs);
-      MustLockScreen := False;
-      if IsPaused then
-        TimerFrm.PauseTimer;
+      IsPaused := IsCommand(Result, cmdClientGetStatusResponsePausedFreeTime) or
+        IsCommand(Result, cmdClientGetStatusResponsePausedRemainderTime);
+      if IsCommand(Result, cmdClientGetStatusResponseFreeTime) or
+        IsCommand(Result, cmdClientGetStatusResponsePausedFreeTime) then
+      begin
+        if IsPaused then
+          Secs := StrToInt64(GetCommandParams(cmdClientGetStatusResponsePausedFreeTime, Result))
+        else
+          Secs := StrToInt64(GetCommandParams(cmdClientGetStatusResponseFreeTime, Result));
+        TimerFrm.ContinueFreeTimer(Secs);
+        MustLockScreen := False;
+        if IsPaused then
+          TimerFrm.PauseTimer;
+      end else
+      if IsCommand(Result, cmdClientGetStatusResponseRemainderTime) or
+        IsCommand(Result, cmdClientGetStatusResponsePausedRemainderTime) then
+      begin
+        if IsPaused then
+          S := GetCommandParams(cmdClientGetStatusResponsePausedRemainderTime, Result)
+        else
+          S := GetCommandParams(cmdClientGetStatusResponseRemainderTime, Result);
+        Secs := StrToInt64Def(ExtractStr(S, ';'), 0);
+        At := StrToInt64Def(ExtractStr(S, ';'), 0);
+        TimerFrm.StartTimer(Secs, At);
+        MustLockScreen := False;
+        if IsPaused then
+          TimerFrm.PauseTimer;
+       end else
+        ForceLockScreen := True;
     end else
-    if IsCommand(Result, cmdClientGetStatusResponseRemainderTime) or
-      IsCommand(Result, cmdClientGetStatusResponsePausedRemainderTime) then
+      if TimerFrm.CheckStatus then
+        MustLockScreen := False;
+
+    if IsShiftPressed then
     begin
-      if IsPaused then
-        S := GetCommandParams(cmdClientGetStatusResponsePausedRemainderTime, Result)
+      MustLockScreen := False;
+      ForceLockScreen := False;
+    end;
+
+    if ForceLockScreen then
+      LockScreen
+    else if MustLockScreen and Config.ReadBool('Misc', 'StartBloqued', True) then
+    begin
+      if FindCmdLineSwitch('nl') then
+        TimerFrm.StartTimer(0)
       else
-        S := GetCommandParams(cmdClientGetStatusResponseRemainderTime, Result);
-      Secs := StrToInt64Def(ExtractStr(S, ';'), 0);
-      At := StrToInt64Def(ExtractStr(S, ';'), 0);
-      TimerFrm.StartTimer(Secs, At);
-      MustLockScreen := False;
-      if IsPaused then
-        TimerFrm.PauseTimer;
-     end else
-      ForceLockScreen := True;
-  end else
-    if TimerFrm.CheckStatus then
-      MustLockScreen := False;
-
-  if IsShiftPressed then
-  begin
-    MustLockScreen := False;
-    ForceLockScreen := False;
-  end;
-
-  if ForceLockScreen then
-    LockScreen
-  else if MustLockScreen and Config.ReadBool('Misc', 'StartBloqued', True) then
-  begin
-    if FindCmdLineSwitch('nl') then
-      TimerFrm.StartTimer(0)
-    else
-      LockScreen;
+        LockScreen;
+    end;
+  finally
+    FGetingStatusFromServer := False;
   end;
 end;
 
