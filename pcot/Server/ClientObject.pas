@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.50 2007/11/06 02:23:15 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.51 2007/11/06 23:21:50 ranametal Exp $ }
 
 interface
 
@@ -52,6 +52,8 @@ const
   caCount = 5;
 
 type
+  TUseCommandThread = (ctDefault, ctDontUse, ctUse);
+
   TClientStatus = (csUnknow, csCommunicating, csDisabled, csFreeTime,
     csCountDown, csVacant);
 
@@ -115,6 +117,20 @@ type
   public
     constructor Create(AClient: TClient;
       const ACommand, AHost: string; APort: Integer);
+  end;
+
+  TClientArray = array of TClient;
+  TSendMultyClientFile = class(THMPCOTThread)
+  private
+    FFileName: string;
+    FSaveLocation: string;
+    FAutoExec: Boolean;
+    FClients: TClientArray;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(Clients: TClientArray; const FileName: string;
+      SaveLocation: string; AutExec: Boolean);
   end;
 
   TUndoInfo = record
@@ -282,7 +298,8 @@ type
     procedure SetVNCOptions(OptionNames: string;
       OptionValues: array of Integer);
     procedure SendFile(const FileName, SaveLocation: string;
-      AutoExec: Boolean; const FileData: string = '');
+      AutoExec: Boolean; const FileData: string = '';
+        AUseCommandThread: TUseCommandThread = ctDefault);
     procedure NotifyUpdateServers;
     procedure SetSuspendState(Himbernate: Boolean);
     procedure FillUndoInfo;
@@ -647,6 +664,42 @@ begin
     end;
   finally
     FreeAndNil(FRexecClient);
+  end;
+end;
+
+{ TSendMultyClientFile }
+
+constructor TSendMultyClientFile.Create(Clients: TClientArray;
+  const FileName: string; SaveLocation: string; AutExec: Boolean);
+begin
+  FFileName := FileName;
+  FSaveLocation := SaveLocation;
+  FAutoExec := AutExec;
+  FClients := Clients;
+  inherited Create(False);
+end;
+
+procedure TSendMultyClientFile.Execute;
+var
+  FileData: string;
+  Client: TClient;
+  C: Integer;
+begin
+  FileData := GetFileContends64(FFileName);
+  for C := 0 to Length(FClients) - 1 do
+  begin
+    Client := FClients[C];
+    Client.Thread := Self;
+    Client.CreateCommandTimeoutTimer;
+    Client.DoOnCommandThreadStart;
+    try
+      Client.SendFile(FFileName, FSaveLocation, FAutoExec, FileData,
+        ctDontUse);
+    finally
+      FreeAndnil(Client.FCommandTimeoutTimer);
+      Client.DoOnCommandThreadFinish;
+      Client.Thread := nil;
+    end;
   end;
 end;
 
@@ -1417,16 +1470,25 @@ begin
 end;
 
 procedure TClient.SendFile(const FileName, SaveLocation: string;
-  AutoExec: Boolean; const FileData: string = '');
+  AutoExec: Boolean; const FileData: string = '';
+        AUseCommandThread: TUseCommandThread = ctDefault);
+var
+  UseCommdnThread: Boolean;
 begin
+ UseCommdnThread := False;
+ case AUseCommandThread of
+   ctDefault: UseCommdnThread := FUseThreadCommand;
+   ctUse: UseCommdnThread := True;
+ end;
+
   if FileData = '' then
     CheckResponse(SendCommand(cmdSendFile + SaveLocation + '\' +
       ExtractFileName(FileName) + '|' + IntToStr(Ord(AutoExec)) + '|' +
-        GetFileContends64(FileName), FUseThreadCommand))
+        GetFileContends64(FileName), UseCommdnThread))
   else
     CheckResponse(SendCommand(cmdSendFile + SaveLocation + '\' +
       ExtractFileName(FileName) + '|' + IntToStr(Ord(AutoExec)) + '|' +
-        FileData, FUseThreadCommand))
+        FileData, UseCommdnThread))
 end;
 
 procedure TClient.NotifyUpdateServers;

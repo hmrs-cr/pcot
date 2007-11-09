@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.107 2007/11/06 23:21:50 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.108 2007/11/09 16:08:58 ranametal Exp $ }
 
 interface
 
@@ -2906,7 +2906,7 @@ begin
       VNCDlgCaption := CurrentClient.HostName;
       ReadVNCOptions(CurrentClient.HostName, Options);
     end else
-      VNCDlgCaption := LangStrFormat('Estaciones', [SelCount], '%d estaciones');
+      VNCDlgCaption := NStations(SelCount);
 
     if GetVNCOptionsDialog(LangStrFormat('ConnectToVNCCaption', [VNCDlgCaption],
         'Conectar a escritorio remoto en %s'), Options) then
@@ -3517,15 +3517,37 @@ begin
 end;}
 
 procedure TServerMainForm.SendFileCmdExecute(Sender: TObject);
+var
+  SelCount: Integer;
+  Clients: TClientArray;
+  C: Integer;
 begin
   CheckUserPerm(CurrentUser.CanSendFiles);
   with TSendFileFrm.Create(Self) do
   try
-    Caption := Format(Caption, [CurrentClient.HostName]);
+    SelCount := ActiveLab.ListView.SelCount;
+    if SelCount = 1 then
+      Caption := Format(Caption, [CurrentClient.HostName])
+    else
+      Caption := Format(Caption, [NStations(SelCount)]);
+
+
     if ShowModal = mrOk then
     begin
-      CurrentClient.SendFile(FileNameCombo.Text, GetSaveLocation,
-        ExecFileChk.Checked);
+      if SelCount = 1 then
+        CurrentClient.SendFile(FileNameCombo.Text, GetSaveLocation,
+          ExecFileChk.Checked)
+      else begin
+        Clients := nil;
+        for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+          if ActiveLab.ListView.Items[C].Selected then
+          begin
+            SetLength(Clients, Length(Clients) + 1);
+            Clients[Length(Clients) - 1] := ActiveLab.ListView.Items[C].Data;
+          end;
+
+        TSendMultyClientFile.Create(Clients, FileNameCombo.Text, GetSaveLocation, ExecFileChk.Checked);
+      end;
     end;
   finally
     Free;
