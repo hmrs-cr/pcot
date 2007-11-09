@@ -108,7 +108,7 @@ end;
 procedure TLogginForm.FormActivate(Sender: TObject);
 begin
   if FDondShow then
-    Hide;
+    Hide; 
 end;
 
 end.

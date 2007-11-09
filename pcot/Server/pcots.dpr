@@ -27,7 +27,7 @@ program pcots;
  ********************************************************************************
  *)
 
-{ $Id: pcots.dpr,v 1.16 2007/10/26 00:24:57 ranametal Exp $ }
+{ $Id: pcots.dpr,v 1.17 2007/10/29 21:49:47 ranametal Exp $ }
 
 {$I config.inc}
 
@@ -77,6 +77,18 @@ begin
   Application.Initialize;
   Application.CreateForm(TServerMainForm, ServerMainForm);
   Application.CreateForm(TModulo, Modulo);
+
+  try
+    // Inicializa el usuario por defecto
+    ServerMainForm.InitDefaultUser;
+    // Activa el servidor
+    ServerMainForm.ActivateRexecServer;
+    // Inicia el monitor de impresiones
+    ServerMainForm.StartMonitoringPrinters;
+  except
+    Application.HandleException(Application);
+  end;
+
   if not ServerMainForm.InitUser then
   begin
     // Si no se pudo inisializar un usuario pues se

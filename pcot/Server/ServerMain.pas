@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.106 2007/11/06 18:35:15 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.107 2007/11/06 23:21:50 ranametal Exp $ }
 
 interface
 
@@ -439,7 +439,6 @@ type
     procedure ShowCommunicatingPanel(Client: TClient);
     procedure HideCommunicatingPanel;
     procedure AddProductoTolist(const Cod: string);
-    procedure ActivateRexecServer;
     procedure ReactivateRexecServer;
     procedure RexecServerCommand(AThread: TIdContext;
       AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
@@ -511,6 +510,8 @@ type
     function InitUser: Boolean;
     procedure CheckUserPerm(Perm: Boolean);
     procedure ReloadUserData;
+    procedure ActivateRexecServer;
+    procedure InitDefaultUser;
   end;
 
 var
@@ -713,14 +714,17 @@ var
   S: string;
   C: Integer;
 begin
-  // TODO : Arreglar: Application.ShowMainForm := not FindCmdLineSwitch('smtt');
   try
     Config := TIniFile.Create(GetConfigFileName);
+
+    if not Config.ReadBool('Config', 'EnableUsersSystem', False) then
+      Application.ShowMainForm := not FindCmdLineSwitch('smtt');
+
     UIConfig := TIniFile.Create(GetUIConfigFileName);
     ReadReportOptions;
     Tiempodecadamaquina.Checked := UIConfig.ReadBool('Config', 'ShowTimeLabel', True);
 
-    ActivateRexecServer;
+    //ActivateRexecServer;
     {LangFileName := GetLangPath + UIConfig.ReadString('Config', 'Language',
       Config.ReadString('GUI', 'DefaultLang', 'Español')) + '.lng'; }
 
@@ -823,7 +827,7 @@ begin
     TotalLbl.Left := TotalCapLbl.Left + 52;
   end;
 
-  StartMonitoringPrinters;
+  ///StartMonitoringPrinters;
 
   VentasDBGrid.LoadOptions;
   PrintsDBGrid.LoadOptions;
@@ -3559,28 +3563,35 @@ end;
 function TServerMainForm.InitUser: Boolean;
 var
   UserName, Pass: string;
+  DontShowLoginDialog: Boolean;
+  User: TUser;
 begin
   if not Config.ReadBool('Config', 'EnableUsersSystem', False) then
   begin
     Result := True;
-    CurrentUser := TUser.Create(RootUserId);
+    if CurrentUser = nil then
+      CurrentUser := TUser.Create(RootUserId);
     Exit;
   end;
 
   Result := False;
   try
     UserName := UIConfig.ReadString('Status', 'LastUserLogged', sRootUserName);
+    DontShowLoginDialog := FindCmdLineSwitch('smtt');
     repeat
       try
-        Result := LogginDialog(UserName, Pass, True,
-          FindCmdLineSwitch('smtt'));
+        Result := LogginDialog(UserName, Pass, True, DontShowLoginDialog);
+        DontShowLoginDialog := False;
         if Result then
         begin
-          CurrentUser := GetUser(UserName, Pass);
-          if CurrentUser = nil then
+          User := GetUser(UserName, Pass);
+          if User = nil then
             ErrorDlg('Nombre de usuario o contraseña incorrectos')
-          else
+          else begin
+            CurrentUser.Free;
+            CurrentUser := User;
             UIConfig.WriteString('Status', 'LastUserLogged', CurrentUser.UserName);
+          end;
         end else
           Exit;
       except
@@ -3845,6 +3856,14 @@ begin
     Text := 'Si'
   else
     Text := 'No';
+end;
+
+procedure TServerMainForm.InitDefaultUser;
+begin
+  // En todo momento debe haber un usuario activo, si no se a "logeado" nadie
+  // todas las acciones son tomadas como si fuera "Admin" el usuario activo
+  if CurrentUser = nil then
+    CurrentUser := TUser.Create(RootUserId);
 end;
 
 initialization

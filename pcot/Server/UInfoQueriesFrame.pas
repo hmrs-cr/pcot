@@ -98,7 +98,7 @@ const
     'UNION ALL' + sLineBreak +
     'SELECT' + sLineBreak +
     '  FactId, (Copias * Paginas) AS Cantidad,' + sLineBreak +
-    '  (CONCAT(''Impreciones '', Impresora)) AS Descripcion,' + sLineBreak +
+    '  (CONCAT(''Impresiones '', Impresora)) AS Descripcion,' + sLineBreak +
     '  Precio, ((Copias * Paginas) * Precio) AS Total' + sLineBreak +
     'FROM impresiones WHERE FactId = :Id AND ((Copias * Paginas) * Precio) > 0' + sLineBreak +
     'UNION ALL' + sLineBreak +
