@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.15 2007/10/31 00:42:01 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.16 2007/11/06 02:23:15 ranametal Exp $ }
 
 interface
 
@@ -112,6 +112,7 @@ var
   PrintNotifyParams: TClientNotifyPrintParams;
   Status: Integer;
   Paused: Boolean;
+  Params: string;
 begin
   CS.Enter;
   try
@@ -233,6 +234,16 @@ begin
     begin
       ServerMainForm.ReloadUserData;
       SendResults(cmdOk);
+    end else
+    if IsCommand(cmdChat) then
+    begin
+      Params := GetCommandParams(cmdChat);
+      Params := ExtractStr(Params, '|');
+      Client := FindHostName(Params);
+      if Client <> nil then
+        ServerMainForm.ChatFromClient(Client, GetCommandParams(cmdChat))
+      else
+        { TODO: }
     end else
       SendError(cmdNoValidCommand);
   finally

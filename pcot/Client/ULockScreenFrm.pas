@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.36 2007/11/06 02:23:15 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.37 2007/11/06 23:21:50 ranametal Exp $ }
 interface
 
 uses
@@ -36,7 +36,7 @@ uses
   Dialogs, ExtCtrls, StdCtrls, IdTCPConnection, IdTCPClient, IdRemoteCMDClient,
   IdRexec, IdBaseComponent, IdComponent, IdTCPServer, IdRemoteCMDServer,
   IdRexecServer, IdContext, IniFiles, ActnList, Menus, ShellAPI, SyncObjs,
-  WinSpool, PrintMonitor;
+  WinSpool, PrintMonitor, InternalChat;
 
 const
   WM_ICONTRAY = WM_USER + 1;
@@ -70,7 +70,7 @@ type
      hmcRestartComputer, hmcPowerOffClient, hmcChangeClientBackGround,
      hmcGetOSInfo, hmcGetVersion, hmcSetWallDesktopWallpaper, hmcPauseClient,
      hmcGetMACAddress, hmcMonitorPower, hmcSetVNCOption, hmcSendFile,
-     hmcSetSuspendState, hmcCloseSession, hmcLockScreen);
+     hmcSetSuspendState, hmcCloseSession, hmcLockScreen, hmcChat);
 
   TLockScreenFrm = class(TForm)
     HostNameLabel: TLabel;
@@ -176,6 +176,9 @@ type
     function GetServerConfigListCount: Integer;
     function AddServerConfig(const AHost: string; APort: Integer): TServerConfig;
     procedure RemoveServerConfig(ServerConfig: TServerConfig);
+    procedure SendChat(Sender: TInternalChatForm;
+     var MsgSender: string; const Msg: string);
+    function GetChatForm: TInternalChatForm;
   protected
     procedure CreateParams(var Params: TCreateParams); override;
   public
@@ -214,6 +217,8 @@ type
 
     // Envia al servidor el comando especificado y retorna la respuesta del
     // servidor
+    function InternalExecCommand(const Host: string; Port: Integer;
+      const Command: string): string;
     function ExecRexecCommand(const Command: string): string;
 
     procedure CheckAdminPassword;
@@ -1011,6 +1016,24 @@ type
   end;
 
 
+function TLockScreenFrm.GetChatForm: TInternalChatForm;
+begin
+  if InternalChatForm = nil then
+  begin
+    InternalChatForm := TInternalChatForm.Create(Self);
+    InternalChatForm.AddClientBtn.Enabled := False;
+    InternalChatForm.DelClientBtn.Enabled := False;
+    InternalChatForm.OnSendChat := SendChat;
+  end;
+  Result := InternalChatForm;
+end;
+
+procedure TLockScreenFrm.SendChat(Sender: TInternalChatForm;
+  var MsgSender: string; const Msg: string);
+begin
+  { TODO: Implement }
+end;
+
 { TPowerEventThread }
 
 constructor TPowerEventThread.Create(Form: TLockScreenFrm;
@@ -1285,31 +1308,42 @@ begin
         else
           UnLockScreen;
       end;
+    hmcChat:
+      begin
+        with GetChatForm do
+        begin
+          TmpStr := CommandStr;
+          AddChatLine(ExtractStr(TmpStr, '|'), TmpStr);
+          Show;
+          BringToFront;
+        end;
+        Result := cmdOk;
+      end;
   end;
 end;
 
-function TLockScreenFrm.ExecRexecCommand(const Command: string): string;
-
-  function InternalExecCommand(const Host: string; Port: Integer): string;
+function TLockScreenFrm.InternalExecCommand(const Host: string; Port: Integer;
+  const Command: string): string;
+begin
+  if FRexec = nil then
   begin
-    if FRexec = nil then
-    begin
-      FRexec := TIdRexec.Create(Self);
-      if Host = '' then
-        FRexec.Host := FConfig.ReadString('Server', 'Host', '192.168.0.1')
-      else
-        FRexec.Host := Host;
-      if Port = 0 then
-        FRexec.Port := FConfig.ReadInteger('Server', 'Port', 5121)
-      else
-        FRexec.Port := Port;
-      FRexec.Username := cmdRexecClientUserName;
-      FRexec.Password := cmdRexecClientPassword;
-    end;
-    Result := Trim(FRexec.Execute(Command));
-    FreeAndNil(FRexec);
+    FRexec := TIdRexec.Create(Self);
+    if Host = '' then
+      FRexec.Host := FConfig.ReadString('Server', 'Host', '192.168.0.1')
+    else
+      FRexec.Host := Host;
+    if Port = 0 then
+      FRexec.Port := FConfig.ReadInteger('Server', 'Port', 5121)
+    else
+      FRexec.Port := Port;
+    FRexec.Username := cmdRexecClientUserName;
+    FRexec.Password := cmdRexecClientPassword;
   end;
+  Result := Trim(FRexec.Execute(Command));
+  FreeAndNil(FRexec);
+end;
 
+function TLockScreenFrm.ExecRexecCommand(const Command: string): string;
 var
   C: Integer;
 begin
@@ -1323,7 +1357,7 @@ begin
 
    Result := '';
    try
-     Result := InternalExecCommand('', 0);
+     Result := InternalExecCommand('', 0, Command);
      if Result = '' then
         Result := cmdError;
    except
@@ -1340,7 +1374,7 @@ begin
        try
          with GetServerConfig(C) do
          begin
-           Result := InternalExecCommand(FHost, FPort);
+           Result := InternalExecCommand(FHost, FPort, Command);
            if Result = '' then
              Result := cmdError;
          end;
@@ -1680,6 +1714,11 @@ begin
   if IsCommand(cmdLoggoutUserClient) then
   begin
     Result := ExecCtrlCommand(hmcCloseSession);
+  end else
+  if IsCommand(cmdChat) then
+  begin
+    PostCtrlCommand(hmcChat, 0, GetCommandParams(cmdChat));
+    Result := cmdOk;
   end;
 end;
 

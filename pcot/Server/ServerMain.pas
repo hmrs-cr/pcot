@@ -45,7 +45,7 @@ uses
   IdComponent, IdTCPServer, IdRemoteCMDServer,  IdRexecServer, IdContext,
   IdTCPClient, SyncObjs, IdAntiFreezeBase, IdAntiFreeze, ClientObject, Types,
   ZAbstractRODataset, ZDataset, WinSpool, PrintMonitor, ShellAPI,
-  ZAbstractDataset, Users, UInfoQueriesFrame;
+  ZAbstractDataset, Users, UInfoQueriesFrame, InternalChat;
 
 const
   WM_ICONTRAY = WM_USER + 4;
@@ -301,6 +301,8 @@ type
     Cerrarsesin1: TMenuItem;
     UndoCmd: TAction;
     qryImpresionesColor: TBooleanField;
+    StartChatCmd: TAction;
+    Iniciarchat1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -415,6 +417,7 @@ type
     procedure UndoCmdExecute(Sender: TObject);
     procedure qryImpresionesColorGetText(Sender: TField; var Text: String;
       DisplayText: Boolean);
+    procedure StartChatCmdExecute(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -512,6 +515,7 @@ type
     procedure ReloadUserData;
     procedure ActivateRexecServer;
     procedure InitDefaultUser;
+    procedure ChatFromClient(Client: TClient; ChatStr: string);
   end;
 
 var
@@ -537,7 +541,7 @@ uses
   OnlineUpdate, Labs, Math, DateUtils, UModulo, UReporteMaquina, Reportes,
   USelectDateRange, URepOptions, ExceptionHandler, URemoteDesktopFFrm,
   UProdInventFrm, USendFileFrm, ULogginFrm, UAdminUsers,
-  UChangePasswordFrm;
+  UChangePasswordFrm, UServChatFrm;
 
 
 {$R *.dfm}
@@ -3597,6 +3601,7 @@ begin
   end;
 
   Result := False;
+  User := nil;
   try
     UserName := UIConfig.ReadString('Status', 'LastUserLogged', sRootUserName);
     DontShowLoginDialog := FindCmdLineSwitch('smtt');
@@ -3619,7 +3624,7 @@ begin
       except
         Application.HandleException(Self);
       end;
-    until (CurrentUser <> nil) or Application.Terminated;
+    until (User <> nil) or Application.Terminated;
   except
     Application.HandleException(Self);
   end;
@@ -3886,6 +3891,37 @@ begin
   // todas las acciones son tomadas como si fuera "Admin" el usuario activo
   if CurrentUser = nil then
     CurrentUser := TUser.Create(RootUserId);
+end;
+
+procedure TServerMainForm.StartChatCmdExecute(Sender: TObject);
+var
+  ChatForm: TServChatForm;
+begin
+  ChatForm := FindClientChatForm(CurrentClient);
+  if ChatForm = nil then
+  begin
+    ChatForm := TServChatForm.Create(Self);
+    ChatForm.AddClient(CurrentClient);
+ end;
+  ChatForm.Show;
+  ChatForm.BringToFront;
+end;
+
+
+procedure TServerMainForm.ChatFromClient(Client: TClient;
+  ChatStr: string);
+var
+  ChatForm: TServChatForm;
+begin
+  ChatForm := FindClientChatForm(Client);
+  if ChatForm = nil then
+  begin
+    ChatForm := TServChatForm.Create(Self);
+    ChatForm.AddClient(Client);
+  end;
+  ChatForm.AddChatLine(ExtractStr(ChatStr, '|'), ChatStr);
+  ChatForm.Show;
+  ChatForm.BringToFront;
 end;
 
 initialization

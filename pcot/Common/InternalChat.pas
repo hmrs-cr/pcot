@@ -1,0 +1,186 @@
+unit InternalChat;
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
+  Dialogs, StdCtrls, ComCtrls, ExtCtrls, Menus;
+
+type
+  TInternalChatForm = class;
+
+  TInternalChatSendChatEvent = procedure (Sender: TInternalChatForm;
+     var MsgSender: string; const Msg: string) of object;
+     
+  TInternalChatForm = class(TForm)
+    ChatTextEdt: TRichEdit;
+    Panel1: TPanel;
+    AddClientBtn: TButton;
+    DelClientBtn: TButton;
+    CloseBtn: TButton;
+    Panel2: TPanel;
+    Label1: TLabel;
+    MessageEdt: TEdit;
+    EnviarBtn: TButton;
+    ClearChatBtn: TButton;
+    SaveChatBtn: TButton;
+    SaveDialog: TSaveDialog;
+    PopupMenu1: TPopupMenu;
+    Copiar1: TMenuItem;
+    procedure CloseBtnClick(Sender: TObject);
+    procedure EnviarBtnClick(Sender: TObject);
+    procedure AddClientBtnClick(Sender: TObject);
+    procedure DelClientBtnClick(Sender: TObject);
+    procedure FormCreate(Sender: TObject);
+    procedure ClearChatBtnClick(Sender: TObject);
+    procedure SaveChatBtnClick(Sender: TObject);
+    procedure Copiar1Click(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
+  private
+    FOnSendChat: TInternalChatSendChatEvent;
+    FOnAddClient: TNotifyEvent;
+    FOnDelClient: TNotifyEvent;
+    FMustClearChat: Boolean;
+    FData: Pointer;
+    FObjectData: TObject;
+  protected
+    procedure DoOnAddClient; virtual;
+    procedure DoOnDelClient; virtual;
+    procedure DoSendChat(var MsgSender: string; const Msg: string); virtual;
+  public
+    property OnSendChat: TInternalChatSendChatEvent read FOnSendChat write FOnSendChat;
+    property OnAddClient: TNotifyEvent read FOnAddClient write FOnAddClient;
+    property OnDelClient: TNotifyEvent read FOnDelClient write FOnDelClient;
+    property Data: Pointer read FData write FData;
+    property ObjectData: TObject read FObjectData write FObjectData;
+    procedure AddChatLine(const Sender, Msg: string;
+        SenderColor: TColor = clMaroon; MsgColor: TColor = clBlack);
+  end;
+
+var
+  InternalChatForm: TInternalChatForm;
+  ChatFormList: TList = nil;
+
+
+implementation
+
+
+{$R *.dfm}
+
+procedure TInternalChatForm.AddChatLine(const Sender, Msg: string;
+  SenderColor: TColor = clMaroon; MsgColor: TColor = clBlack);
+begin
+  if FMustClearChat then
+  begin
+    ChatTextEdt.SelectAll;
+    FMustClearChat := False;
+  end else
+    ChatTextEdt.SelStart := Length(ChatTextEdt.Text);
+
+  with ChatTextEdt.DefAttributes do
+  begin
+    Color := SenderColor;
+    Style := [fsBold];
+  end;
+  with ChatTextEdt.SelAttributes do
+  begin
+    Color := SenderColor;
+    Style := [fsBold];
+  end;
+  ChatTextEdt.SelText := Sender + ': ';
+
+  with ChatTextEdt.DefAttributes do
+  begin
+    Color := MsgColor;
+    Style := [];
+  end;
+  with ChatTextEdt.SelAttributes do
+  begin
+    Color := MsgColor;
+    Style := [];
+  end;
+  ChatTextEdt.SelText := Msg + sLineBreak;
+  ChatTextEdt.SelStart := Length(ChatTextEdt.Text);
+end;
+
+procedure TInternalChatForm.CloseBtnClick(Sender: TObject);
+begin
+  Close;
+end;
+
+procedure TInternalChatForm.EnviarBtnClick(Sender: TObject);
+var
+  SenderMsg, Msg: string;
+begin
+  Msg := Trim(MessageEdt.Text);
+  MessageEdt.Clear;
+  MessageEdt.SetFocus;
+  if Msg <> '' then
+  begin
+    SenderMsg := 'Local';
+    DoSendChat(SenderMsg, Msg);
+    AddChatLine(SenderMsg, Msg);
+  end;
+end;
+
+procedure TInternalChatForm.AddClientBtnClick(Sender: TObject);
+begin
+  DoOnAddClient;
+end;
+
+procedure TInternalChatForm.DelClientBtnClick(Sender: TObject);
+begin
+  DoOnDelClient;
+end;
+
+procedure TInternalChatForm.FormCreate(Sender: TObject);
+begin
+  FMustClearChat := True;
+  if ChatFormList = nil then
+    ChatFormList := TList.Create;
+  ChatFormList.Add(Self);
+end;
+
+procedure TInternalChatForm.ClearChatBtnClick(Sender: TObject);
+begin
+  ChatTextEdt.Clear;
+end;
+
+procedure TInternalChatForm.SaveChatBtnClick(Sender: TObject);
+begin
+  if SaveDialog.Execute then
+    ChatTextEdt.Lines.SaveToFile(SaveDialog.FileName);
+end;
+
+procedure TInternalChatForm.Copiar1Click(Sender: TObject);
+begin
+  ChatTextEdt.CopyToClipboard;
+end;
+
+procedure TInternalChatForm.FormDestroy(Sender: TObject);
+begin
+  ChatFormList.Remove(Self);
+  if ChatFormList.Count = 0 then
+    FreeAndNil(ChatFormList);
+end;
+
+procedure TInternalChatForm.DoOnAddClient;
+begin
+  if Assigned(FOnAddClient) then
+    FOnAddClient(Self);
+end;
+
+procedure TInternalChatForm.DoOnDelClient;
+begin
+  if Assigned(FOnDelClient) then
+    FOnDelClient(Self);
+end;
+
+procedure TInternalChatForm.DoSendChat(var MsgSender: string;
+  const Msg: string);
+begin
+  if Assigned(fOnSendChat) then
+    FOnSendChat(Self, MsgSender, Msg);
+end;
+
+end.

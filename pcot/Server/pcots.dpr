@@ -27,7 +27,7 @@ program pcots;
  ********************************************************************************
  *)
 
-{ $Id: pcots.dpr,v 1.17 2007/10/29 21:49:47 ranametal Exp $ }
+{ $Id: pcots.dpr,v 1.18 2007/11/09 16:08:58 ranametal Exp $ }
 
 {$I config.inc}
 
@@ -66,7 +66,9 @@ uses
   UAdminUsers in 'UAdminUsers.pas' {AdminUserFrm},
   UChangePasswordFrm in 'UChangePasswordFrm.pas' {ChangePasWordFrm},
   UNewUserFtm in 'UNewUserFtm.pas' {NewUserFrm},
-  UInfoQueriesFrame in 'UInfoQueriesFrame.pas' {InfoQueryFrame: TFrame};
+  UInfoQueriesFrame in 'UInfoQueriesFrame.pas' {InfoQueryFrame: TFrame},
+  InternalChat in '..\Common\InternalChat.pas' {InternalChatForm},
+  UServChatFrm in 'UServChatFrm.pas' {ServChatForm};
 
 {$R *.res}
 
@@ -77,7 +79,6 @@ begin
   Application.Initialize;
   Application.CreateForm(TServerMainForm, ServerMainForm);
   Application.CreateForm(TModulo, Modulo);
-
   try
     // Inicializa el usuario por defecto
     ServerMainForm.InitDefaultUser;

@@ -307,6 +307,7 @@ type
     procedure UndoLastStopTime;
     procedure SetUndoCancelIdFactId(FactId, CancelId: Integer);
     procedure WaitForThread;
+    procedure SendChatMessage(const Msg: string);
   end;
 
 const
@@ -1579,6 +1580,12 @@ procedure TClient.WaitForThread;
 begin
   while FThread <> nil do
     Application.ProcessMessages;
+end;
+
+procedure TClient.SendChatMessage(const Msg: string);
+begin
+  CheckResponse(SendCommand(cmdChat + GStack.HostName + '|' + Msg,
+    FUseThreadCommand));
 end;
 
 initialization

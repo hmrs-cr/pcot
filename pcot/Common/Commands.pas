@@ -29,7 +29,7 @@ unit Commands;
  *  Definición de los comandos admitidos por el Cliente y el Servidor
  *)
  
-{ $Id: Commands.pas,v 1.18 2007/10/31 00:42:01 ranametal Exp $ }
+{ $Id: Commands.pas,v 1.19 2007/10/31 20:10:16 ranametal Exp $ }
 
 interface
 
@@ -239,6 +239,9 @@ const
   cmdSetSuspendState = 'SETSUSPENDSTATE: ';
     cmdSerSuspenStateHimbernate = '1';
     cmdSerSuspenStateSuspend = '0';
+
+  // CHAT: Hostname|Chat Message
+  cmdChat = 'CHAT: ';
 
 implementation
 
