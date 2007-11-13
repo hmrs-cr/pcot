@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.108 2007/11/09 16:08:58 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.110 2007/11/12 20:45:10 ranametal Exp $ }
 
 interface
 
@@ -52,6 +52,7 @@ const
   HM_SHOW_COBRAR_FORM = WM_USER + 1;
   HM_SHOW_WINDOW = WM_USER + 2;
   HM_HALT_APP = WM_USER + 3;
+  HM_CHAT_NOTIFY = WM_USER + 6;
 
   sMainClassName = 'HMPCOT-Server-ddf4d4b17879d3d18c0275fcfe4d494a';
 
@@ -435,6 +436,7 @@ type
     procedure HMShowWindow(var Msg: TMessage); message HM_SHOW_WINDOW;
     procedure HMHaltApp(var Msg: TMessage); message HM_HALT_APP;
     procedure WMQueryEndSession(var Msg: TWMQueryEndSession); message WM_QUERYENDSESSION;
+    procedure HMChatNotify(var Msg: TMessage); message HM_CHAT_NOTIFY;
     procedure CheckIfYaCobrada(aClient: TClient = nil);
     procedure CheckIfResponde(aClient: TClient = nil);
     procedure PrintNotifyLocal(Sender: TOBject; const Params: TPrintNotifyParams);
@@ -516,6 +518,7 @@ type
     procedure ActivateRexecServer;
     procedure InitDefaultUser;
     procedure ChatFromClient(Client: TClient; ChatStr: string);
+    procedure PostChatFromClient(Client: TClient; ChatStr: string);
   end;
 
 var
@@ -3919,9 +3922,30 @@ begin
     ChatForm := TServChatForm.Create(Self);
     ChatForm.AddClient(Client);
   end;
-  ChatForm.AddChatLine(ExtractStr(ChatStr, '|'), ChatStr);
+  ChatForm.AddChatLine(ExtractStr(ChatStr, '|'), ChatStr, clNavy);
+  if IsIconic(ChatForm.Handle) then
+    DefWindowProc(ChatForm.Handle, WM_SYSCOMMAND, SC_RESTORE, 0);
   ChatForm.Show;
   ChatForm.BringToFront;
+  ForceForegroundWindow(Application.Handle);
+end;
+
+procedure TServerMainForm.HMChatNotify(var Msg: TMessage);
+var
+  P: PChar;
+begin
+  try
+    P := PChar(Msg.LParam); 
+    ChatFromClient(TClient(Msg.WParam), P);
+  finally
+    FreeMem(P, Length(P));
+  end;
+end;
+
+procedure TServerMainForm.PostChatFromClient(Client: TClient;
+  ChatStr: string);
+begin
+  { TODO: Implementar }
 end;
 
 initialization

@@ -47,6 +47,7 @@ type
     procedure DoOnAddClient; virtual;
     procedure DoOnDelClient; virtual;
     procedure DoSendChat(var MsgSender: string; const Msg: string); virtual;
+    procedure CreateParams(var Params: TCreateParams); override;
   public
     property OnSendChat: TInternalChatSendChatEvent read FOnSendChat write FOnSendChat;
     property OnAddClient: TNotifyEvent read FOnAddClient write FOnAddClient;
@@ -55,7 +56,11 @@ type
     property ObjectData: TObject read FObjectData write FObjectData;
     procedure AddChatLine(const Sender, Msg: string;
         SenderColor: TColor = clMaroon; MsgColor: TColor = clBlack);
+    procedure ShowChat;
   end;
+
+
+//clNavy
 
 var
   InternalChatForm: TInternalChatForm;
@@ -63,7 +68,8 @@ var
 
 
 implementation
-
+uses
+  Utils;
 
 {$R *.dfm}
 
@@ -181,6 +187,21 @@ procedure TInternalChatForm.DoSendChat(var MsgSender: string;
 begin
   if Assigned(fOnSendChat) then
     FOnSendChat(Self, MsgSender, Msg);
+end;
+
+procedure TInternalChatForm.CreateParams(var Params: TCreateParams);
+begin
+  inherited CreateParams(Params);
+  Params.ExStyle := Params.ExStyle or WS_EX_APPWINDOW;
+end;
+
+procedure TInternalChatForm.ShowChat;
+begin
+  if IsIconic(Handle) then
+    DefWindowProc(Handle, WM_SYSCOMMAND, SC_RESTORE, 0);
+  Show;
+  BringToFront;
+  ForceForegroundWindow(Application.Handle);
 end;
 
 end.

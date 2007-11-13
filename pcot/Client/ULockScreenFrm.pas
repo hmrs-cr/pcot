@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.37 2007/11/06 23:21:50 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.38 2007/11/12 20:45:07 ranametal Exp $ }
 interface
 
 uses
@@ -97,6 +97,7 @@ type
     ExitItem: TMenuItem;
     Configurarescritorioremoto1: TMenuItem;
     ConfigureVNCCmd: TAction;
+    Chatconadministrador1: TMenuItem;
     procedure RelockTimerTimer(Sender: TObject);
     procedure FormMouseDown(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
@@ -112,6 +113,7 @@ type
     procedure ConfigureVNCCmdExecute(Sender: TObject);
     procedure ConfigureVNCCmdUpdate(Sender: TObject);
     procedure ConfigureCmdUpdate(Sender: TObject);
+    procedure Chatconadministrador1Click(Sender: TObject);
   private
     FGetingStatusFromServer: Boolean;
     FCancelGetStatusFromServer: Boolean;
@@ -176,9 +178,7 @@ type
     function GetServerConfigListCount: Integer;
     function AddServerConfig(const AHost: string; APort: Integer): TServerConfig;
     procedure RemoveServerConfig(ServerConfig: TServerConfig);
-    procedure SendChat(Sender: TInternalChatForm;
-     var MsgSender: string; const Msg: string);
-    function GetChatForm: TInternalChatForm;
+    function GetChatForm(const HostName: string): TInternalChatForm;
   protected
     procedure CreateParams(var Params: TCreateParams); override;
   public
@@ -266,7 +266,7 @@ implementation
 uses
   Utils, VisualUtils, IdStack, UTimer, Commands, PNGImage, Jpeg, IdCoderMIME,
   IdStreamVCL, IdSocketHandle, SysInfoUtils, ExceptionHandler, UConfigForm,
-  PermUtils, IdException, Math, Registry, ShlObj, SHFolder;
+  PermUtils, IdException, Math, Registry, ShlObj, SHFolder, UClientChatFrm;
 
 {$R *.dfm}
 
@@ -1016,22 +1016,35 @@ type
   end;
 
 
-function TLockScreenFrm.GetChatForm: TInternalChatForm;
-begin
-  if InternalChatForm = nil then
-  begin
-    InternalChatForm := TInternalChatForm.Create(Self);
-    InternalChatForm.AddClientBtn.Enabled := False;
-    InternalChatForm.DelClientBtn.Enabled := False;
-    InternalChatForm.OnSendChat := SendChat;
-  end;
-  Result := InternalChatForm;
-end;
+function TLockScreenFrm.GetChatForm(const HostName: string): TInternalChatForm;
 
-procedure TLockScreenFrm.SendChat(Sender: TInternalChatForm;
-  var MsgSender: string; const Msg: string);
+  function FindServConfig(const HostName: string): TServerConfig;
+  var
+    C: Integer;
+  begin
+     for C := 0 to GetServerConfigListCount - 1 do
+    begin
+      Result := GetServerConfig(C);
+      if SameText(Result.FHost, HostName) then
+        Exit;
+    end;
+    Result := nil;
+  end;
+
+var
+  ServConfig: TServerConfig;
 begin
-  { TODO: Implement }
+  Result := FindChatForm(HostName);
+  if Result = nil then
+  begin
+    ServConfig := FindServConfig(HostName);
+    if ServConfig <> nil then
+      Result := CreateChatForm(ServConfig.FHost, ServConfig.FPort)
+    else
+      Result := CreateChatForm(FConfig.ReadString('Server', 'Host', '192.168.0.1'),
+        FConfig.ReadInteger('Server', 'Port', 5121));
+  end;
+
 end;
 
 { TPowerEventThread }
@@ -1310,12 +1323,12 @@ begin
       end;
     hmcChat:
       begin
-        with GetChatForm do
+        S := CommandStr;
+        TmpStr := ExtractStr(S, '|');
+        with GetChatForm(TmpStr) do
         begin
-          TmpStr := CommandStr;
-          AddChatLine(ExtractStr(TmpStr, '|'), TmpStr);
-          Show;
-          BringToFront;
+          AddChatLine(TmpStr, S, clNavy);
+          ShowChat;
         end;
         Result := cmdOk;
       end;
@@ -2061,6 +2074,17 @@ begin
   Result := nil;
   if FServerConfigList <> nil then
     Result := FServerConfigList[Index];
+end;
+
+procedure TLockScreenFrm.Chatconadministrador1Click(Sender: TObject);
+begin
+  if GetServerConfigListCount = 0 then
+    with GetChatForm(FConfig.ReadString('Server', 'Host', '192.168.0.1')) do
+      ShowChat
+  else begin
+    { TODO : Implementar un dialogo que muestra los administradores que existen
+             y permita escoger uno para "chatiar"}
+  end;
 end;
 
 initialization

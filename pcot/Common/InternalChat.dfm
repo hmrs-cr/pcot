@@ -1,9 +1,10 @@
 object InternalChatForm: TInternalChatForm
   Left = 225
   Top = 140
-  Width = 580
+  Width = 582
   Height = 270
-  Caption = 'Chat Interno'
+  ActiveControl = MessageEdt
+  Caption = '%s - Chat Interno'
   Color = clBtnFace
   Constraints.MinHeight = 270
   Constraints.MinWidth = 300
@@ -13,6 +14,7 @@ object InternalChatForm: TInternalChatForm
   Font.Name = 'MS Sans Serif'
   Font.Style = []
   OldCreateOrder = False
+  Position = poDefaultPosOnly
   OnCreate = FormCreate
   OnDestroy = FormDestroy
   PixelsPerInch = 96
@@ -20,7 +22,7 @@ object InternalChatForm: TInternalChatForm
   object ChatTextEdt: TRichEdit
     Left = 0
     Top = 0
-    Width = 459
+    Width = 461
     Height = 202
     Align = alClient
     Font.Charset = ANSI_CHARSET
@@ -37,7 +39,7 @@ object InternalChatForm: TInternalChatForm
     TabOrder = 0
   end
   object Panel1: TPanel
-    Left = 459
+    Left = 461
     Top = 0
     Width = 113
     Height = 202
@@ -72,7 +74,7 @@ object InternalChatForm: TInternalChatForm
     end
     object CloseBtn: TButton
       Left = 8
-      Top = 176
+      Top = 174
       Width = 97
       Height = 25
       Anchors = [akLeft, akBottom]
@@ -103,14 +105,15 @@ object InternalChatForm: TInternalChatForm
   object Panel2: TPanel
     Left = 0
     Top = 202
-    Width = 572
+    Width = 574
     Height = 41
     Align = alBottom
     BevelOuter = bvNone
     FullRepaint = False
+    ParentColor = True
     TabOrder = 2
     DesignSize = (
-      572
+      574
       41)
     object Label1: TLabel
       Left = 8
@@ -123,13 +126,13 @@ object InternalChatForm: TInternalChatForm
     object MessageEdt: TEdit
       Left = 55
       Top = 12
-      Width = 347
+      Width = 349
       Height = 21
       Anchors = [akLeft, akTop, akRight]
       TabOrder = 0
     end
     object EnviarBtn: TButton
-      Left = 405
+      Left = 407
       Top = 12
       Width = 57
       Height = 21

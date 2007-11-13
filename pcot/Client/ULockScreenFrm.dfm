@@ -134,6 +134,10 @@ object LockScreenFrm: TLockScreenFrm
     object N2: TMenuItem
       Action = HideTimerCmd
     end
+    object Chatconadministrador1: TMenuItem
+      Caption = 'Chat con administrador...'
+      OnClick = Chatconadministrador1Click
+    end
     object N5: TMenuItem
       Caption = '-'
     end

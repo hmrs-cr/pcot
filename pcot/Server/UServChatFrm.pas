@@ -10,6 +10,7 @@ type
   TServChatForm = class(TInternalChatForm)
   private
     FClientList: TList;
+    FCaptionInitialized: Boolean;
     function GetClientCount: Integer;
     function GetClients(I: Integer): TClient;
   protected
@@ -65,6 +66,11 @@ begin
   if FClientList = nil then
     FClientList := TList.Create;
   FClientList.Add(Client);
+  if not FCaptionInitialized then
+  begin
+    Caption := Format(Caption, [Client.HostName]);
+    FCaptionInitialized := True;
+  end;
 end;
 
 constructor TServChatForm.Create(AOwner: TComponent);
