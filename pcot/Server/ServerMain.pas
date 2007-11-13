@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.110 2007/11/12 20:45:10 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.111 2007/11/13 01:00:48 ranametal Exp $ }
 
 interface
 
@@ -304,6 +304,10 @@ type
     qryImpresionesColor: TBooleanField;
     StartChatCmd: TAction;
     Iniciarchat1: TMenuItem;
+    Chatinterno1: TMenuItem;
+    Iniciarchatconotroadministrador1: TMenuItem;
+    N21: TMenuItem;
+    Ventanasdechat1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -419,6 +423,8 @@ type
     procedure qryImpresionesColorGetText(Sender: TField; var Text: String;
       DisplayText: Boolean);
     procedure StartChatCmdExecute(Sender: TObject);
+    procedure Iniciarchatconotroadministrador1Click(Sender: TObject);
+    procedure Chatinterno1Click(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -518,7 +524,7 @@ type
     procedure ActivateRexecServer;
     procedure InitDefaultUser;
     procedure ChatFromClient(Client: TClient; ChatStr: string);
-    procedure PostChatFromClient(Client: TClient; ChatStr: string);
+    procedure PostChatFromClient(Client: TClient; const ChatStr: string);
   end;
 
 var
@@ -544,7 +550,7 @@ uses
   OnlineUpdate, Labs, Math, DateUtils, UModulo, UReporteMaquina, Reportes,
   USelectDateRange, URepOptions, ExceptionHandler, URemoteDesktopFFrm,
   UProdInventFrm, USendFileFrm, ULogginFrm, UAdminUsers,
-  UChangePasswordFrm, UServChatFrm;
+  UChangePasswordFrm, UServChatFrm, USelectListFrm;
 
 
 {$R *.dfm}
@@ -3934,18 +3940,49 @@ procedure TServerMainForm.HMChatNotify(var Msg: TMessage);
 var
   P: PChar;
 begin
+  P := nil;
   try
-    P := PChar(Msg.LParam); 
+    P := PChar(Msg.LParam);
     ChatFromClient(TClient(Msg.WParam), P);
   finally
-    FreeMem(P, Length(P));
+    if  P <> nil then
+      FreeMem(P, Length(P));
   end;
 end;
 
 procedure TServerMainForm.PostChatFromClient(Client: TClient;
-  ChatStr: string);
+  const ChatStr: string);
+var
+  P: PChar;
 begin
-  { TODO: Implementar }
+  GetMem(P, Length(ChatStr) + 1);
+  StrPCopy(P, ChatStr);
+  PostMessage(Handle, HM_CHAT_NOTIFY, Integer(Client), Integer(P));
+end;
+
+procedure TServerMainForm.Iniciarchatconotroadministrador1Click(
+  Sender: TObject);
+var
+  AdminSelection: string;
+
+  function CheckNotAutoChat: Boolean;
+  begin
+    Result := not SameText(AdminSelection, GStack.HostName);
+    if not Result then
+      ErrorDlg('No se puede iniciar una sesión de chat con uno mismo');
+  end;
+  
+begin
+  AdminSelection := '';
+  if SelectFromList('Seleccione el administrador', 'Seleccione el ' +
+    'administrador con el cual desea iniciar sesión de chat:', GetRegisteredServers,
+      AdminSelection) and (AdminSelection <> '') and CheckNotAutoChat then
+        ShowMessage('TODO : Implementar');
+end;
+
+procedure TServerMainForm.Chatinterno1Click(Sender: TObject);
+begin
+  Ventanasdechat1.Enabled := Ventanasdechat1.Count > 0;
 end;
 
 initialization

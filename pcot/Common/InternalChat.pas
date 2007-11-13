@@ -107,6 +107,8 @@ begin
   end;
   ChatTextEdt.SelText := Msg + sLineBreak;
   ChatTextEdt.SelStart := Length(ChatTextEdt.Text);
+  ChatTextEdt.CaretPos := Point(0, ChatTextEdt.Lines.Count);
+  SendMessage(ChatTextEdt.Handle, EM_LINESCROLL, 0, 1);
 end;
 
 procedure TInternalChatForm.CloseBtnClick(Sender: TObject);

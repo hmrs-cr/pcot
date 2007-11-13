@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.17 2007/11/12 20:45:10 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.18 2007/11/13 01:00:48 ranametal Exp $ }
 
 interface
 
@@ -238,10 +238,9 @@ begin
     if IsCommand(cmdChat) then
     begin
       Params := GetCommandParams(cmdChat);
-      Params := ExtractStr(Params, '|');
-      Client := FindHostName(Params);
+      Client := FindHostName(GetFirstStr(Params, '|'));
       if Client <> nil then
-        ServerMainForm.PostChatFromClient(Client, GetCommandParams(cmdChat))
+        ServerMainForm.PostChatFromClient(Client, Params)
       else
         { TODO: }
     end else

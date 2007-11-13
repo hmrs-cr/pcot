@@ -1059,6 +1059,20 @@ object ServerMainForm: TServerMainForm
         OnClick = ShowOptionsMenuItemClick
       end
     end
+    object Chatinterno1: TMenuItem
+      Caption = 'Chat interno'
+      OnClick = Chatinterno1Click
+      object Iniciarchatconotroadministrador1: TMenuItem
+        Caption = 'Iniciar chat con otro administrador...'
+        OnClick = Iniciarchatconotroadministrador1Click
+      end
+      object N21: TMenuItem
+        Caption = '-'
+      end
+      object Ventanasdechat1: TMenuItem
+        Caption = 'Ventanas de chat'
+      end
+    end
     object Reportes1: TMenuItem
       Caption = 'Reportes'
       SubMenuImages = ImageList1

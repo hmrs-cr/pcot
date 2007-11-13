@@ -4,20 +4,24 @@ interface
 
 uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
-  Dialogs, InternalChat, ClientObject;
+  Dialogs, InternalChat, ClientObject, Menus;
 
 type
   TServChatForm = class(TInternalChatForm)
   private
     FClientList: TList;
     FCaptionInitialized: Boolean;
+    FMenuItem: TMenuItem;
     function GetClientCount: Integer;
     function GetClients(I: Integer): TClient;
+    procedure MenuItemClick(Sender: TObject);
   protected
     procedure DoOnAddClient; override;
     procedure DoOnDelClient; override;
     procedure DoSendChat(var MsgSender: string;
       const Msg: string); override;
+    procedure DoHide; override;
+   procedure DoShow; override;
   public
     property ClientCount: Integer read GetClientCount;
     property Clients[I: Integer]: TClient read GetClients;
@@ -26,6 +30,8 @@ type
     function FindClient(Client: TClient): Integer;
     procedure AddClient(Client: TClient);
     procedure RemoveClient(Client: TClient);
+    procedure ShowMenuItem;
+    procedure HideMenuItem;
   end;
 
 var
@@ -34,7 +40,7 @@ var
 function FindClientChatForm(Client: TClient): TServChatForm;
 implementation
 uses
-  IdStack;
+  IdStack, ServerMain;
 
 function FindClientChatForm(Client: TClient): TServChatForm;
 var
@@ -84,6 +90,12 @@ begin
   inherited Destroy;
 end;
 
+procedure TServChatForm.DoHide;
+begin
+  inherited DoHide;
+  HideMenuItem;
+end;
+
 procedure TServChatForm.DoOnAddClient;
 begin
   inherited DoOnAddClient;
@@ -108,6 +120,12 @@ begin
       TClient(FClientList[C]).SendChatMessage(Msg);
 end;
 
+procedure TServChatForm.DoShow;
+begin
+  inherited DoShow;
+  ShowMenuItem;
+end;
+
 function TServChatForm.FindClient(Client: TClient): Integer;
 begin
   Result := -1;
@@ -129,6 +147,16 @@ begin
     Result := TClient(FClientList[I]);
 end;
 
+procedure TServChatForm.HideMenuItem;
+begin
+  FMenuItem.Visible := False;
+end;
+
+procedure TServChatForm.MenuItemClick(Sender: TObject);
+begin
+  ShowChat;
+end;
+
 procedure TServChatForm.RemoveClient(Client: TClient);
 begin
   if FClientList <> nil then
@@ -137,6 +165,18 @@ begin
     if FClientList.Count = 0 then
       FreeAndNil(FClientList);
   end;
+end;
+
+procedure TServChatForm.ShowMenuItem;
+begin
+  if FMenuItem = nil then
+  begin
+    FMenuItem := TMenuItem.Create(Self);
+    FMenuItem.OnClick := MenuItemClick;
+    ServerMainForm.Ventanasdechat1.Add(FMenuItem);
+  end;
+  FMenuItem.Caption := Caption;
+  FMenuItem.Visible := True;
 end;
 
 end.

@@ -40,7 +40,7 @@ uses
 function CreateChatForm(const HostName: string; Port: Integer): TClientChatFrm;
 begin
   Result := TClientChatFrm.Create(LockScreenFrm);
-  Result.Caption := Format(result.Caption, [HostName]);
+  Result.Caption := Format(Result.Caption, [HostName]);
   Result.FHostName := HostName;
   Result.FPort := Port;
 end;
@@ -72,6 +72,7 @@ begin
   FHostName := AHostName;
   FPort := APort;
   FChatMessage := AChatMessage;
+  FreeOnTerminate := True;
   inherited Create(False);
 end;
 

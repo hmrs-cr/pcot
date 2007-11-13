@@ -30,7 +30,7 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.49 2007/11/09 17:20:48 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.50 2007/11/13 01:00:47 ranametal Exp $ }
 
 interface
 uses
@@ -132,6 +132,7 @@ procedure ShowURL(const URL: string);
 procedure CreateEmptyFile(const FileName: string);
 function GetFileText(const FileName: string): string;
 function GetMacAddress(const AServerName : string) : string;
+function GetFirstStr(const S: string; Sep: Char): string;
 //procedure EjectCDTray(Close: Boolean = False);
 implementation
 
@@ -143,6 +144,17 @@ uses
 {$IFDEF MSWINDOWS}
   , Registry, ShellAPI//, MMSystem
 {$ENDIF};
+
+function GetFirstStr(const S: string; Sep: Char): string;
+var
+  I: Integer;
+begin
+  I := AnsiPos(Sep, S);
+  if I = 0 then
+    Result := S
+  else
+    Result := Copy(S, 1, I - 1);
+end;
 
 function GetMacAddress(const AServerName : string) : string;
 type            

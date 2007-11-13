@@ -23,7 +23,7 @@ object InternalChatForm: TInternalChatForm
     Left = 0
     Top = 0
     Width = 461
-    Height = 202
+    Height = 195
     Align = alClient
     Font.Charset = ANSI_CHARSET
     Font.Color = clWindowText
@@ -42,14 +42,14 @@ object InternalChatForm: TInternalChatForm
     Left = 461
     Top = 0
     Width = 113
-    Height = 202
+    Height = 195
     Align = alRight
     BevelOuter = bvNone
     FullRepaint = False
     TabOrder = 1
     DesignSize = (
       113
-      202)
+      195)
     object AddClientBtn: TButton
       Left = 8
       Top = 88
@@ -74,7 +74,7 @@ object InternalChatForm: TInternalChatForm
     end
     object CloseBtn: TButton
       Left = 8
-      Top = 174
+      Top = 169
       Width = 97
       Height = 25
       Anchors = [akLeft, akBottom]
@@ -104,7 +104,7 @@ object InternalChatForm: TInternalChatForm
   end
   object Panel2: TPanel
     Left = 0
-    Top = 202
+    Top = 195
     Width = 574
     Height = 41
     Align = alBottom
@@ -145,7 +145,7 @@ object InternalChatForm: TInternalChatForm
   end
   object SaveDialog: TSaveDialog
     DefaultExt = 'rtf'
-    Filter = 'Texto enriquecido|*.rtf|Todos los archivos|*.*'
+    Filter = 'Texto enriquecido (*.rtf)|*.rtf|Todos los archivos (*.*)|*.*'
     Options = [ofOverwritePrompt, ofHideReadOnly, ofEnableSizing]
     Left = 424
     Top = 8

@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.38 2007/11/12 20:45:07 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.39 2007/11/13 01:00:47 ranametal Exp $ }
 interface
 
 uses
@@ -266,7 +266,8 @@ implementation
 uses
   Utils, VisualUtils, IdStack, UTimer, Commands, PNGImage, Jpeg, IdCoderMIME,
   IdStreamVCL, IdSocketHandle, SysInfoUtils, ExceptionHandler, UConfigForm,
-  PermUtils, IdException, Math, Registry, ShlObj, SHFolder, UClientChatFrm;
+  PermUtils, IdException, Math, Registry, ShlObj, SHFolder, UClientChatFrm,
+  USelectListFrm;
 
 {$R *.dfm}
 
@@ -2077,13 +2078,32 @@ begin
 end;
 
 procedure TLockScreenFrm.Chatconadministrador1Click(Sender: TObject);
+var
+  AdminList: TStrings;
+  AdminSelection: string;
+  C: Integer;
 begin
   if GetServerConfigListCount = 0 then
     with GetChatForm(FConfig.ReadString('Server', 'Host', '192.168.0.1')) do
       ShowChat
   else begin
-    { TODO : Implementar un dialogo que muestra los administradores que existen
-             y permita escoger uno para "chatiar"}
+    AdminList := TStringList.Create;
+    try
+      AdminSelection := FConfig.ReadString('Server', 'Host', '192.168.0.1');
+      AdminList.Add(AdminSelection);
+      for C := 0 to GetServerConfigListCount - 1 do
+        AdminList.Add(GetServerConfig(C).FHost);
+
+      if SelectFromList('Seleccione el administrador', 'Seleccione el ' +
+        'administrador con el cual desea iniciar sesión de chat:', AdminList,
+          AdminSelection) then
+      begin
+         with GetChatForm(AdminSelection) do
+           ShowChat
+      end;
+    finally
+      AdminList.Free;
+    end;
   end;
 end;
 

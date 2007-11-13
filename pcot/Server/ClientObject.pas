@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.51 2007/11/06 23:21:50 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.53 2007/11/12 20:45:10 ranametal Exp $ }
 
 interface
 
@@ -126,6 +126,9 @@ type
     FSaveLocation: string;
     FAutoExec: Boolean;
     FClients: TClientArray;
+    FCurrClient: TClient;
+    procedure StartSendFile;
+    procedure EndSendFile;
   protected
     procedure Execute; override;
   public
@@ -680,28 +683,37 @@ begin
   inherited Create(False);
 end;
 
+procedure TSendMultyClientFile.EndSendFile;
+begin
+  FreeAndnil(FCurrClient.FCommandTimeoutTimer);
+  FCurrClient.DoOnCommandThreadFinish;
+  FCurrClient.Thread := nil;
+end;
+
 procedure TSendMultyClientFile.Execute;
 var
   FileData: string;
-  Client: TClient;
   C: Integer;
 begin
   FileData := GetFileContends64(FFileName);
   for C := 0 to Length(FClients) - 1 do
   begin
-    Client := FClients[C];
-    Client.Thread := Self;
-    Client.CreateCommandTimeoutTimer;
-    Client.DoOnCommandThreadStart;
+    FCurrClient := FClients[C];
+    Synchronize(StartSendFile);
     try
-      Client.SendFile(FFileName, FSaveLocation, FAutoExec, FileData,
+      FCurrClient.SendFile(FFileName, FSaveLocation, FAutoExec, FileData,
         ctDontUse);
     finally
-      FreeAndnil(Client.FCommandTimeoutTimer);
-      Client.DoOnCommandThreadFinish;
-      Client.Thread := nil;
+      Synchronize(EndSendFile);
     end;
   end;
+end;
+
+procedure TSendMultyClientFile.StartSendFile;
+begin
+  FCurrClient.Thread := Self;
+  FCurrClient.CreateCommandTimeoutTimer;
+  FCurrClient.DoOnCommandThreadStart;
 end;
 
 { TClient }

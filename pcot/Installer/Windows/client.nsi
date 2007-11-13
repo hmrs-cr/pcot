@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: client.nsi,v 1.12 2007/10/12 13:43:09 ranametal Exp $ }
+; { $Id: client.nsi,v 1.13 2007/10/18 01:22:46 ranametal Exp $ }
 
 !define HMPCOT_CLIENT
 !include "config.nsh"
@@ -290,7 +290,7 @@ Section "Escritorio remoto" VNC_FILES
   services::IsServiceInstalled "winvnc"
   Pop $R0
   StrCmp $R0 "Yes" +2
-  ExecWait '"$INSTDIR\WinVNC.exe" -install'
+  ExecWait '"$INSTDIR\WinVNC.exe" -reinstall'
   nsExec::ExecToStack "net start winvnc"
 SectionEnd
 
