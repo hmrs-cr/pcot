@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.111 2007/11/13 01:00:48 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.112 2007/11/13 20:54:32 ranametal Exp $ }
 
 interface
 
@@ -53,6 +53,7 @@ const
   HM_SHOW_WINDOW = WM_USER + 2;
   HM_HALT_APP = WM_USER + 3;
   HM_CHAT_NOTIFY = WM_USER + 6;
+  HM_CHAT_SERV_NOTIFY = WM_USER + 7;
 
   sMainClassName = 'HMPCOT-Server-ddf4d4b17879d3d18c0275fcfe4d494a';
 
@@ -308,6 +309,8 @@ type
     Iniciarchatconotroadministrador1: TMenuItem;
     N21: TMenuItem;
     Ventanasdechat1: TMenuItem;
+    N22: TMenuItem;
+    Suspender1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -443,6 +446,7 @@ type
     procedure HMHaltApp(var Msg: TMessage); message HM_HALT_APP;
     procedure WMQueryEndSession(var Msg: TWMQueryEndSession); message WM_QUERYENDSESSION;
     procedure HMChatNotify(var Msg: TMessage); message HM_CHAT_NOTIFY;
+    procedure HMChatServNotify(var Msg: TMessage); message HM_CHAT_SERV_NOTIFY;
     procedure CheckIfYaCobrada(aClient: TClient = nil);
     procedure CheckIfResponde(aClient: TClient = nil);
     procedure PrintNotifyLocal(Sender: TOBject; const Params: TPrintNotifyParams);
@@ -524,7 +528,10 @@ type
     procedure ActivateRexecServer;
     procedure InitDefaultUser;
     procedure ChatFromClient(Client: TClient; ChatStr: string);
+    procedure ChatFromServ(ChatStr: string);
     procedure PostChatFromClient(Client: TClient; const ChatStr: string);
+    procedure PostChatFromServ(const ChatStr: string);
+    function GetServHostPort(const HostName: string): Integer;
   end;
 
 var
@@ -847,11 +854,6 @@ begin
 
   CommunicatingPanel.Font := Font;
   AddRemoveNotifyIcon(True);
-
-{$IF (sSpecialBuild = sConitecBuild)}
-  Panel7.Visible := False;
-  Administrar1.Visible := False;
-{$IFEND}
 end;
 
 procedure TServerMainForm.FormDestroy(Sender: TObject);
@@ -3912,8 +3914,7 @@ begin
     ChatForm := TServChatForm.Create(Self);
     ChatForm.AddClient(CurrentClient);
  end;
-  ChatForm.Show;
-  ChatForm.BringToFront;
+  ChatForm.ShowChat;
 end;
 
 
@@ -3931,9 +3932,7 @@ begin
   ChatForm.AddChatLine(ExtractStr(ChatStr, '|'), ChatStr, clNavy);
   if IsIconic(ChatForm.Handle) then
     DefWindowProc(ChatForm.Handle, WM_SYSCOMMAND, SC_RESTORE, 0);
-  ChatForm.Show;
-  ChatForm.BringToFront;
-  ForceForegroundWindow(Application.Handle);
+  ChatForm.ShowChat;
 end;
 
 procedure TServerMainForm.HMChatNotify(var Msg: TMessage);
@@ -3946,7 +3945,7 @@ begin
     ChatFromClient(TClient(Msg.WParam), P);
   finally
     if  P <> nil then
-      FreeMem(P, Length(P));
+      FreeMem(P, Length(P) + 1);
   end;
 end;
 
@@ -3960,10 +3959,29 @@ begin
   PostMessage(Handle, HM_CHAT_NOTIFY, Integer(Client), Integer(P));
 end;
 
+function TServerMainForm.GetServHostPort(const HostName: string): Integer;
+var
+  C: Integer;
+  S: string;
+begin
+  S := '';
+  for C := 0 to FRegisteredServers.Count - 1 do
+  begin
+    S := GetFirstStr(FRegisteredServers[C], ':');
+    if SameText(S, HostName) then
+      Break;
+  end;
+  Result := StrToIntDef(Copy(FRegisteredServers[C],
+    AnsiPos(':', FRegisteredServers[C]) + 1, MAXINT), 5121);
+end;
+
 procedure TServerMainForm.Iniciarchatconotroadministrador1Click(
   Sender: TObject);
 var
-  AdminSelection: string;
+  AdminSelection, S: string;
+  ServList: TStringList;
+  C: Integer;
+  ChatForm: TServ2ServChatForm;
 
   function CheckNotAutoChat: Boolean;
   begin
@@ -3971,18 +3989,83 @@ var
     if not Result then
       ErrorDlg('No se puede iniciar una sesión de chat con uno mismo');
   end;
-  
+
 begin
   AdminSelection := '';
-  if SelectFromList('Seleccione el administrador', 'Seleccione el ' +
-    'administrador con el cual desea iniciar sesión de chat:', GetRegisteredServers,
-      AdminSelection) and (AdminSelection <> '') and CheckNotAutoChat then
-        ShowMessage('TODO : Implementar');
+  ServList := TStringList.Create;
+  try
+    GetRegisteredServers;
+    for C := 0 to FRegisteredServers.Count - 1 do
+    begin
+      S := GetFirstStr(FRegisteredServers[C], ':');
+      if not SameText(S, GStack.HostName) then
+        ServList.Add(S);
+    end;
+
+    if SelectFromList('Seleccione el administrador', 'Seleccione el ' +
+      'administrador con el cual desea iniciar sesión de chat:', ServList,
+        AdminSelection) and (AdminSelection <> '') and CheckNotAutoChat then
+    begin
+      ChatForm := FindServ2ServCharForm(AdminSelection);
+      if ChatForm = nil then
+      begin
+        ChatForm := TServ2ServChatForm.Create(Self);
+        ChatForm.HostName := AdminSelection;
+        ChatForm.Port := GetServHostPort(AdminSelection);
+        ChatForm.Initcaption;
+      end;
+      ChatForm.ShowChat;
+    end;
+  finally
+    ServList.Free;
+  end;
 end;
 
 procedure TServerMainForm.Chatinterno1Click(Sender: TObject);
 begin
   Ventanasdechat1.Enabled := Ventanasdechat1.Count > 0;
+end;
+
+procedure TServerMainForm.ChatFromServ(ChatStr: string);
+var
+  ChatForm: TServ2ServChatForm;
+  HostName: string;
+begin
+  HostName := ExtractStr(ChatStr, '|');
+  ChatForm := FindServ2ServCharForm(HostName);
+  if ChatForm = nil then
+  begin
+    ChatForm := TServ2ServChatForm.Create(Self);
+    ChatForm.HostName := HostName;
+    ChatForm.Port := GetServHostPort(HostName);
+  end;
+  ChatForm.AddChatLine(HostName, ChatStr, clNavy);
+  if IsIconic(ChatForm.Handle) then
+    DefWindowProc(ChatForm.Handle, WM_SYSCOMMAND, SC_RESTORE, 0);
+  ChatForm.ShowChat;
+end;
+
+procedure TServerMainForm.PostChatFromServ(const ChatStr: string);
+var
+  P: PChar;
+begin
+  GetMem(P, Length(ChatStr) + 1);
+  StrPCopy(P, ChatStr);
+  PostMessage(Handle, HM_CHAT_SERV_NOTIFY, Integer(P), 0);
+end;
+
+procedure TServerMainForm.HMChatServNotify(var Msg: TMessage);
+var
+  P: PChar;
+begin
+  P := nil;
+  try
+    P := PChar(Msg.WParam);
+    ChatFromServ(P);
+  finally
+    if  P <> nil then
+      FreeMem(P, Length(P) + 1);
+  end;
 end;
 
 initialization

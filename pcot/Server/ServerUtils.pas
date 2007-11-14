@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.18 2007/11/13 01:00:48 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.19 2007/11/13 20:54:32 ranametal Exp $ }
 
 interface
 
@@ -242,7 +242,7 @@ begin
       if Client <> nil then
         ServerMainForm.PostChatFromClient(Client, Params)
       else
-        { TODO: }
+        ServerMainForm.PostChatFromServ(Params);
     end else
       SendError(cmdNoValidCommand);
   finally

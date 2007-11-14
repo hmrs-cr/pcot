@@ -67,4 +67,5 @@ Section "Main" SEC01
   MessageBox MB_OK|MB_ICONSTOP "Actualización FALLIDA"
   Abort
   MessageBox MB_OK|MB_ICONINFORMATION "Actualización exitoza!"
+  Exec "$INSTDIR\pcotc.exe"
 SectionEnd

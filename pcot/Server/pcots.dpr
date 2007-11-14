@@ -27,7 +27,7 @@ program pcots;
  ********************************************************************************
  *)
 
-{ $Id: pcots.dpr,v 1.18 2007/11/09 16:08:58 ranametal Exp $ }
+{ $Id: pcots.dpr,v 1.19 2007/11/12 20:45:10 ranametal Exp $ }
 
 {$I config.inc}
 
@@ -84,6 +84,9 @@ begin
     ServerMainForm.InitDefaultUser;
     // Activa el servidor
     ServerMainForm.ActivateRexecServer;
+    // El servidor se debe registrar despues que el
+    // RexecServer haya sido activado
+    Modulo.RegisterUnRegisterServer(True);
     // Inicia el monitor de impresiones
     ServerMainForm.StartMonitoringPrinters;
   except

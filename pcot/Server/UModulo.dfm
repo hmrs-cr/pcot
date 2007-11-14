@@ -9,6 +9,8 @@ object Modulo: TModulo
   object DBConnection: TZConnection
     Protocol = 'mysqld-5'
     Database = 'pcot'
+    Properties.Strings = (
+      'timeout=-1')
     Left = 112
     Top = 16
   end

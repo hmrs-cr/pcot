@@ -289,7 +289,6 @@ begin
   if not DirectoryExists(DatabaseDirectoy) then
     ForceDirectories(DatabaseDirectoy);
   OpenSession;
-  RegisterUnRegisterServer(True);
 end;
 
 {procedure TModulo.OpenTiemposQuery(const Maquina: string;

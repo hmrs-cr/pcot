@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.39 2007/11/13 01:00:47 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.40 2007/11/13 20:54:32 ranametal Exp $ }
 interface
 
 uses
@@ -1289,6 +1289,7 @@ begin
         S := StringReplace(Copy(CommandStr, 1, I - 1), cmdSFSLMyDocs, GetRealShellFolder(False, sfDocs), []);
         S := StringReplace(S, cmdSFSLTemp, GetWorkPath + sFilesSendDir, []);
         S := StringReplace(S, cmdSFSLSharedDocs, GetRealShellFolder(True, sfDocs), []);
+        S := StringReplace(S, cmdSFSLDesktop, GetRealShellFolder(True, sfDesktop), []);
 
         Inc(P2);
         I := Pos('|', P2);
@@ -2108,9 +2109,13 @@ begin
 end;
 
 initialization
+  try
+    if DirectoryExists(GetWorkPath + sFilesSendDir) then
+      FileOperation(GetWorkPath + sFilesSendDir, '', FO_DELETE,
+        FOF_SILENT or FOF_NOCONFIRMATION or FOF_NOERRORUI);
+  except
+    { nada }
+  end;
 finalization
-  if DirectoryExists(GetWorkPath + sFilesSendDir) then
-    FileOperation(GetWorkPath + sFilesSendDir, '', FO_DELETE,
-      FOF_SILENT or FOF_NOCONFIRMATION or FOF_NOERRORUI);
 end.
 

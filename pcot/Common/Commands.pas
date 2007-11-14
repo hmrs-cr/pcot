@@ -29,7 +29,7 @@ unit Commands;
  *  Definición de los comandos admitidos por el Cliente y el Servidor
  *)
  
-{ $Id: Commands.pas,v 1.19 2007/10/31 20:10:16 ranametal Exp $ }
+{ $Id: Commands.pas,v 1.20 2007/11/12 20:45:09 ranametal Exp $ }
 
 interface
 
@@ -228,6 +228,7 @@ const
   cmdSendFile = 'SENDFILE:';
   // Sendfile Save Locations:
   cmdSFSLMyDocs = '{MYDOCS}';
+  cmdSFSLDesktop = '{DESK}';
   cmdSFSLTemp = '{TEMP}';
   cmdSFSLSharedDocs = '{SHAREDDOCS}';
 
