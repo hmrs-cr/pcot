@@ -244,22 +244,25 @@ begin
     DBConnection.Password :=  ReadIniString(sDBConfig, 'MySQLUserPass', '');
     DBConnection.Port :=  ReadIniInt(sDBConfig, 'MySQLPort',  DBConnection.Port);
     DBName := ReadIniString(sDBConfig, 'MySQLDBName', 'pcot');
-    // se intenta crea la base de datos si no existe
-    try
-      DBConnection.Database := 'mysql';
-      DBConnection.Connect;
-      with TZReadOnlyQuery.Create(Self) do
+    if FindCmdLineSwitch('CreateDB') then
+    begin
+      // se intenta crea la base de datos si no existe
       try
-        Connection := DBConnection;
-        SQL.Text := Format('CREATE DATABASE IF NOT EXISTS %s', [DBName]);
-        ExecSQL;
-      finally
-        Free;
+        DBConnection.Database := 'mysql';
+        DBConnection.Connect;
+        with TZReadOnlyQuery.Create(Self) do
+        try
+          Connection := DBConnection;
+          SQL.Text := Format('CREATE DATABASE IF NOT EXISTS %s', [DBName]);
+          ExecSQL;
+        finally
+          Free;
+        end;
+        DBConnection.Disconnect;
+      except
+        DBConnection.Disconnect;
+        { nada }
       end;
-      DBConnection.Disconnect;
-    except
-      DBConnection.Disconnect;
-      { nada }
     end;
     DBConnection.Database := DBName;
   end;

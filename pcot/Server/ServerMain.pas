@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.112 2007/11/13 20:54:32 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.113 2007/11/14 01:30:43 ranametal Exp $ }
 
 interface
 
@@ -45,7 +45,8 @@ uses
   IdComponent, IdTCPServer, IdRemoteCMDServer,  IdRexecServer, IdContext,
   IdTCPClient, SyncObjs, IdAntiFreezeBase, IdAntiFreeze, ClientObject, Types,
   ZAbstractRODataset, ZDataset, WinSpool, PrintMonitor, ShellAPI,
-  ZAbstractDataset, Users, UInfoQueriesFrame, InternalChat;
+  ZAbstractDataset, Users, UInfoQueriesFrame, InternalChat, TB97Ctls, TB97,
+  TB97Tlbr, TB97Tlwn;
 
 const
   WM_ICONTRAY = WM_USER + 4;
@@ -164,13 +165,6 @@ type
     TimePanel: TPanel;
     StartTimeLbl: TLabel;
     TimeLbl: TLabel;
-    ToolBar2: TToolBar;
-    ModTimeBtn: TToolButton;
-    SendMsgBtn: TToolButton;
-    StopBtn: TToolButton;
-    ToolButton5: TToolButton;
-    RestartBtn: TToolButton;
-    PowerOffBtn: TToolButton;
     Panel1: TPanel;
     Splitter3: TSplitter;
     VentasBtn: TLabel;
@@ -311,6 +305,32 @@ type
     Ventanasdechat1: TMenuItem;
     N22: TMenuItem;
     Suspender1: TMenuItem;
+    N23: TMenuItem;
+    Dock971: TDock97;
+    Toolbar971: TToolbar97;
+    ToolbarButton971: TToolbarButton97;
+    ToolbarButton972: TToolbarButton97;
+    PauseTBtn: TToolbarButton97;
+    Toolbar972: TToolbar97;
+    ToolbarButton973: TToolbarButton97;
+    ToolbarButton974: TToolbarButton97;
+    ToolbarButton975: TToolbarButton97;
+    ToolbarButton976: TToolbarButton97;
+    Dock972: TDock97;
+    Dock973: TDock97;
+    Dock974: TDock97;
+    Dock975: TDock97;
+    Dock976: TDock97;
+    Toolbar973: TToolbar97;
+    ToolbarButton977: TToolbarButton97;
+    ToolbarButton978: TToolbarButton97;
+    ToolbarButton979: TToolbarButton97;
+    ToolbarButton9712: TToolbarButton97;
+    ToolbarSep971: TToolbarSep97;
+    ToolbarSep972: TToolbarSep97;
+    ToolbarSep973: TToolbarSep97;
+    ToolbarButton9713: TToolbarButton97;
+    Barrasdeherramientas1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -428,6 +448,7 @@ type
     procedure StartChatCmdExecute(Sender: TObject);
     procedure Iniciarchatconotroadministrador1Click(Sender: TObject);
     procedure Chatinterno1Click(Sender: TObject);
+    procedure Barrasdeherramientas1Click(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -460,6 +481,7 @@ type
     //procedure RexecServerConnect(AContext: TIdContext);
     procedure AddRemoveNotifyIcon(const Add: Boolean);
     procedure WMIconTray(var Msg: TMessage); message WM_ICONTRAY;
+    procedure ShowToolBarMenuItemClick(Sender: TObject);
   protected
     procedure CreateParams(var Params: TCreateParams); override;
   public
@@ -733,7 +755,10 @@ procedure TServerMainForm.FormCreate(Sender: TObject);
 var
   S: string;
   C: Integer;
+  MenuItem: TMenuItem;
+  ToolBar: TToolbar97;
 begin
+  ButtonsStayDown := False;
   try
     Config := TIniFile.Create(GetConfigFileName);
 
@@ -854,6 +879,19 @@ begin
 
   CommunicatingPanel.Font := Font;
   AddRemoveNotifyIcon(True);
+  RegLoadToolbarPositions(Self, 'Software\HM Software\pcot\toolbars');
+
+  for C := 0 to ComponentCount - 1 do
+    if Components[C] is TToolbar97 then
+    begin
+      ToolBar := TToolbar97(Components[C]);
+      MenuItem := TMenuItem.Create(Self);
+      MenuItem.Caption := ToolBar.Caption;
+      MenuItem.OnClick := ShowToolBarMenuItemClick;
+      MenuItem.Tag := Integer(ToolBar);
+      Barrasdeherramientas1.Add(MenuItem);
+    end;
+  IconViewTabControl.Left := ClientWidth;  
 end;
 
 procedure TServerMainForm.FormDestroy(Sender: TObject);
@@ -861,6 +899,7 @@ var
   C: Integer;
   VNCviewerWinHandle: HWND;
 begin
+  RegSaveToolbarPositions(Self, 'Software\HM Software\pcot\toolbars');
   FreeAndNil(InfoQueryFrame);
   
   for C := 0 to ClientList.Count - 1 do
@@ -1299,6 +1338,7 @@ end;
 procedure TServerMainForm.ShowStatusBarMenuItemClick(Sender: TObject);
 begin
   StatusBar.Visible := ShowStatusBarMenuItem.Checked;
+  StatusBar.Top := ClientHeight;
 end;
 
 procedure TServerMainForm.HMShowCobrarForm(var Msg: TMessage);
@@ -2756,10 +2796,12 @@ begin
    begin
      PauseUnpauseClientCmd.Caption := LangStr('UnPauseClientCmd', 'Reaunadar');
      PauseUnpauseClientCmd.ImageIndex := 19;
+     PauseTBtn.ImageIndex := 3;
    end  else
    begin
      PauseUnpauseClientCmd.Caption := LangStr('UnPauseClientCmd', 'Pausar');
      PauseUnpauseClientCmd.ImageIndex := 20;
+     PauseTBtn.ImageIndex := 2;
    end;
 end;
 
@@ -3744,19 +3786,23 @@ var
 begin
   if ActiveLab.ListView.SelCount = 1 then
   begin
-    CurrentClient.SetSuspendState(Sender = HimbernateCmd);
-    Exit;
+    if QuestionDlg('¿Está seguro que desea ' + TAction(Sender).Caption +
+      ' a ' + CurrentClient.HostName + '?') = mrOk then
+      CurrentClient.SetSuspendState(Sender = HimbernateCmd);
+    Exit;  
   end;
 
-  for C := 0 to ActiveLab.ListView.Items.Count - 1 do
-    if ActiveLab.ListView.Items[C].Selected then
-    try
-      Client := TClient(ActiveLab.ListView.Items[C].Data);
-      if (Client.Status <> csUnknow)  then
-        Client.SetSuspendState(Sender = HimbernateCmd);
-    except
-      Application.HandleException(Self);
-    end;
+ if QuestionDlg('¿Está seguro que desea ' + TAction(Sender).Caption +
+      'a ' + NStations(ActiveLab.ListView.SelCount) + '?') = mrOk then
+    for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+      if ActiveLab.ListView.Items[C].Selected then
+      try
+        Client := TClient(ActiveLab.ListView.Items[C].Data);
+        if (Client.Status <> csUnknow)  then
+          Client.SetSuspendState(Sender = HimbernateCmd);
+      except
+        Application.HandleException(Self);
+      end;
 end;
 
 procedure TServerMainForm.LoggoutCmdExecute(Sender: TObject);
@@ -3981,13 +4027,27 @@ var
   AdminSelection, S: string;
   ServList: TStringList;
   C: Integer;
-  ChatForm: TServ2ServChatForm;
 
   function CheckNotAutoChat: Boolean;
   begin
     Result := not SameText(AdminSelection, GStack.HostName);
     if not Result then
       ErrorDlg('No se puede iniciar una sesión de chat con uno mismo');
+  end;
+
+  procedure StartChat;
+  var
+    ChatForm: TServ2ServChatForm;
+  begin
+    ChatForm := FindServ2ServCharForm(AdminSelection);
+    if ChatForm = nil then
+    begin
+      ChatForm := TServ2ServChatForm.Create(Self);
+      ChatForm.HostName := AdminSelection;
+      ChatForm.Port := GetServHostPort(AdminSelection);
+      ChatForm.Initcaption;
+    end;
+    ChatForm.ShowChat;
   end;
 
 begin
@@ -4002,19 +4062,24 @@ begin
         ServList.Add(S);
     end;
 
-    if SelectFromList('Seleccione el administrador', 'Seleccione el ' +
-      'administrador con el cual desea iniciar sesión de chat:', ServList,
-        AdminSelection) and (AdminSelection <> '') and CheckNotAutoChat then
+    if ServList.Count = 0 then
     begin
-      ChatForm := FindServ2ServCharForm(AdminSelection);
-      if ChatForm = nil then
+      ErrorDlg('No hay otros administradores registrados');
+      Exit;
+    end;
+
+    if ServList.Count = 1 then
+    begin
+      AdminSelection := ServList[0];
+      StartChat;
+    end else
+    begin
+      if SelectFromList('Seleccione el administrador', 'Seleccione el ' +
+        'administrador con el cual desea iniciar sesión de chat:', ServList,
+          AdminSelection) and (AdminSelection <> '') and CheckNotAutoChat then
       begin
-        ChatForm := TServ2ServChatForm.Create(Self);
-        ChatForm.HostName := AdminSelection;
-        ChatForm.Port := GetServHostPort(AdminSelection);
-        ChatForm.Initcaption;
+        StartChat;
       end;
-      ChatForm.ShowChat;
     end;
   finally
     ServList.Free;
@@ -4065,6 +4130,24 @@ begin
   finally
     if  P <> nil then
       FreeMem(P, Length(P) + 1);
+  end;
+end;
+
+procedure TServerMainForm.ShowToolBarMenuItemClick(Sender: TObject);
+begin
+  with TToolWindow97(TMenuItem(Sender).Tag) do
+    Visible := not Visible;
+end;
+
+procedure TServerMainForm.Barrasdeherramientas1Click(Sender: TObject);
+var
+  C: Integer;
+  MenuItem: TMenuItem;
+begin
+  for C := 0 to Barrasdeherramientas1.Count - 1 do
+  begin
+    MenuItem := Barrasdeherramientas1.Items[C];
+    MenuItem.Checked := TToolWindow97(MenuItem.Tag).Visible;
   end;
 end;
 

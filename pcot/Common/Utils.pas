@@ -30,7 +30,7 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.51 2007/11/13 20:54:32 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.52 2007/11/14 01:30:43 ranametal Exp $ }
 
 interface
 uses
@@ -46,7 +46,7 @@ const
   sComsysBuild = 'Comsys Build 2';
   sConitecBuild = 'Cntc Build 1';
   sServinetBuild = 'Servinet Build 1';
-  //sSpecialBuild = sComsysBuild {sServinetBuild} {sConitecBuild};
+  sSpecialBuild = {sComsysBuild} {sServinetBuild} sConitecBuild;
   
   sProdName = 'HM-PCOT';
   sVerMayor = '0';
