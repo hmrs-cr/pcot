@@ -1,6 +1,6 @@
 object ServerMainForm: TServerMainForm
-  Left = 76
-  Top = -12
+  Left = -35
+  Top = -2
   Width = 1032
   Height = 746
   Caption = 'HM PCOT Server'
