@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.113 2007/11/14 01:30:43 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.114 2007/11/15 02:23:04 ranametal Exp $ }
 
 interface
 
@@ -3344,7 +3344,8 @@ begin
   with TZReadOnlyQuery.Create(Self) do
   try
     Connection := Modulo.DBConnection;
-    SQL.Text := Format('SELECT * FROM Productos WHERE Id = ''%s''', [Cod]);
+    SQL.Text := Format('SELECT * FROM Productos WHERE Id = ''%s'' AND UserId = %d',
+      [Cod, CurrentUser.Id]);
     Open;
     if RecordCount = 0 then
     begin
@@ -3361,7 +3362,7 @@ begin
     Precio := FieldByName('Precio').AsFloat;
     Close;
     SQL.Text := Format('UPDATE Productos SET Existencia = Existencia - 1 ' +
-      'WHERE Id = ''%s''', [Cod]);
+      'WHERE Id = ''%s'' AND UserId = %d', [Cod,  CurrentUser.Id]);
     ExecSQL;
   finally
     Free;

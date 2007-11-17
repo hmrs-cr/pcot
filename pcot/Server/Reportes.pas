@@ -766,6 +766,25 @@ procedure TMonthlyReport.Generate(const Title: string);
       Result := 0;
   end;
 
+   function GetCantidadMaquinas(const Month, Year: Word): Integer;
+   var
+     Fecha1, Fecha2: TDateTime;
+   begin
+     Fecha1 := EncodeDate(Year, Month, 1);
+     Fecha2 := Trunc(EndOfTheMonth(Fecha1));
+     with TZReadOnlyQuery.Create(nil) do
+     try
+       Connection :=  Modulo.DBConnection;
+       SQL.Text := Format('Select Count(*) AS Total FROM (SELECT maquina FROM Tiempos WHERE ' +
+         'Fecha BETWEEN ''%s'' AND ''%s'' AND (TiempoUso > 0) GROUP BY maquina) AS T',
+           [Date2SQLDate(Fecha1), Date2SQLDate(Fecha2)]);
+       Open;
+       Result := FieldByName('Total').AsInteger;
+     finally
+       Free;
+     end;
+    end;
+
 
   function GetMonthName(const MonthNumber: Byte): string;
   begin
@@ -780,11 +799,13 @@ begin
   WriteHeader(Title);
 
   WriteToFile('<table class=summarytable><tr class=summaryrow>' +
-  '<th class=ByDatesReportH1>Mes</th><th class=ByDatesReportH2>Horas de uso</th>' +
-  '<th class=ByDatesReportH3>Total por horas</th>' +
-  '<th class=ByDatesReportH4>Art&iacute;culos vendidos</th>' +
-  '<th class=ByDatesReportH5>Total por ventas</th>' +
-  '<th class=ByDatesReportH6>Total</th></tr>');
+  '<th class=ByDatesReportH1>Mes</th>' +
+  '<th class=ByDatesReportH2>Cantidad maquinas</th>' +
+  '<th class=ByDatesReportH3>Horas de uso</th>' +
+  '<th class=ByDatesReportH4>Total por horas</th>' +
+  '<th class=ByDatesReportH5>Art&iacute;culos vendidos</th>' +
+  '<th class=ByDatesReportH6>Total por ventas</th>' +
+  '<th class=ByDatesReportH7>Total</th></tr>');
 
 
   FQuery.SQL.Text := Format('SELECT YEAR(Fecha) as Ano, MONTH(Fecha) as Mes, ' +
@@ -824,6 +845,8 @@ begin
       FQuery.FieldByName('Mes').AsString);  
     FTotalMontoHoras := FQuery.FieldByName('TotalMonto').AsFloat;
     FHorasTotal := FQuery.FieldByName('TotalHoras').AsInteger;
+    FCantidadMaquinas := GetCantidadMaquinas(FQuery.FieldByName('Mes').AsInteger,
+      FQuery.FieldByName('Ano').AsInteger);
 
     FTotalTotal := FMontoTotalVentas + FTotalMontoHoras;
 
@@ -832,13 +855,16 @@ begin
       MesStr := GetMonthName(FQuery.FieldByName('Mes').AsInteger) + ' ' +
         FQuery.FieldByName('Ano').AsString;
     
-      WriteToFile('<tr class=summaryrow><td class=ByDatesReportC1>%s</td>' +
-      '<td class=ByDatesReportC2>%s</td>' +
+      WriteToFile('<tr class=summaryrow>' +
+      '<td class=ByDatesReportC1>%s</td>' +
+      '<td class=ByDatesReportC2>%d</td>' +
       '<td class=ByDatesReportC3>%s</td>' +
-      '<td class=ByDatesReportC4>%d</td>' +
-      '<td class=ByDatesReportC5>%s</td>' +
-      '<td class=ByDatesReportC6>%s</td></tr>',
+      '<td class=ByDatesReportC4>%s</td>' +
+      '<td class=ByDatesReportC5>%d</td>' +
+      '<td class=ByDatesReportC6>%s</td>' +
+      '<td class=ByDatesReportC7>%s</td></tr>',
         [MesStr,
+         FCantidadMaquinas,
          SecToStr(FHorasTotal),
          FormatCurr(FTotalMontoHoras),
          FTotalArticulos,
@@ -897,19 +923,40 @@ procedure TYearlyReport.Generate(const Title: string);
       Result := 0;
   end;
 
+   function GetCantidadMaquinas(const Year: Word): Integer;
+   var
+     Fecha1, Fecha2: TDateTime;
+   begin
+     Fecha1 := EncodeDate(Year, 1, 1);
+     Fecha2 := Trunc(EndOfTheYear(Fecha1));
+     with TZReadOnlyQuery.Create(nil) do
+     try
+       Connection :=  Modulo.DBConnection;
+       SQL.Text := Format('Select Count(*) AS Total FROM (SELECT maquina FROM Tiempos WHERE ' +
+         'Fecha BETWEEN ''%s'' AND ''%s'' AND (TiempoUso > 0) GROUP BY maquina) AS T',
+           [Date2SQLDate(Fecha1), Date2SQLDate(Fecha2)]);
+       Open;
+       Result := FieldByName('Total').AsInteger;
+     finally
+       Free;
+     end;
+    end;
+
 
 var
   PorTiempoSeries, PorVentasSeries: TBarSeries;
 begin
   WriteHeader(Title);
 
-  WriteToFile('<table class=summarytable><tr class=summaryrow>' +
+  WriteToFile('<table class=summarytable>' +
+  '<tr class=summaryrow>' +
   '<th class=ByDatesReportH1>A&ntilde;o</th>' +
-  '<th class=ByDatesReportH2>Horas de uso</th>' +
-  '<th class=ByDatesReportH3>Total por horas</th>' +
-  '<th class=ByDatesReportH3>Art&iacute;culos vendidos</th>' +
-  '<th class=ByDatesReportH4>Total por ventas</th>' +
-  '<th class=ByDatesReportH5>Total</th></tr>');
+  '<th class=ByDatesReportH2>Cantidad maquinas</th>' +
+  '<th class=ByDatesReportH3>Horas de uso</th>' +
+  '<th class=ByDatesReportH4>Total por horas</th>' +
+  '<th class=ByDatesReportH5>Art&iacute;culos vendidos</th>' +
+  '<th class=ByDatesReportH6>Total por ventas</th>' +
+  '<th class=ByDatesReportH7>Total</th></tr>');
 
   FQuery.SQL.Text := Format('SELECT YEAR(Fecha) as Ano, ' +
     'SUM(TiempoUso) AS TotalHoras, ' +
@@ -945,6 +992,7 @@ begin
     FTotalArticulos := GetCantidadTotalArticulos(FQuery.FieldByName('Ano').AsString);
     FTotalMontoHoras := FQuery.FieldByName('TotalMonto').AsFloat;
     FHorasTotal := FQuery.FieldByName('TotalHoras').AsInteger;
+    FCantidadMaquinas := GetCantidadMaquinas(FQuery.FieldByName('Ano').AsInteger);
 
     FTotalTotal := FMontoTotalVentas + FTotalMontoHoras;
 
@@ -952,13 +1000,15 @@ begin
     begin
       WriteToFile('<tr class=summaryrow>' +
       '<td class=ByDatesReportC1>%s</td>' +
-      '<td class=ByDatesReportC2>%s</td>' +
+      '<td class=ByDatesReportC2>%d</td>' +
       '<td class=ByDatesReportC3>%s</td>' +
-      '<td class=ByDatesReportC4>%d</td>' +
-      '<td class=ByDatesReportC5>%s</td>' +
-      '<td class=ByDatesReportC6>%s</td></tr>',
+      '<td class=ByDatesReportC4>%s</td>' +
+      '<td class=ByDatesReportC5>%d</td>' +
+      '<td class=ByDatesReportC6>%s</td>' +
+      '<td class=ByDatesReportC7>%s</td></tr>',
 
         [FQuery.FieldByName('Ano').AsString,
+         FCantidadMaquinas,
          SecToStr(FHorasTotal),
          FormatCurr(FTotalMontoHoras),
          FTotalArticulos,
@@ -1011,6 +1061,21 @@ procedure THourlyReport.Generate(const Title: string);
      Result := Result + GetMontoTotalPrints(Hora);
   end;
 
+   function GetCantidadMaquinas(const Hora: Word): Integer;
+   begin
+     with TZReadOnlyQuery.Create(nil) do
+     try
+       Connection :=  Modulo.DBConnection;
+       SQL.Text := Format('Select Count(*) AS Total FROM (SELECT maquina FROM Tiempos WHERE ' +
+         'Fecha BETWEEN ''%s'' AND ''%s'' AND HOUR(Hora) = %d AND (TiempoUso > 0) GROUP BY maquina) AS T',
+           [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), Hora]);
+       Open;
+       Result := FieldByName('Total').AsInteger;
+     finally
+       Free;
+     end;
+    end;
+
   function GetCantidadTotalArticulos(const Hora: string): Cardinal;
   begin
     if FVentasQuery.Locate('Hora1', Hora,  []) then
@@ -1028,11 +1093,12 @@ begin
 
   WriteToFile('<table class=summarytable><tr class=summaryrow>' +
   '<th class=ByHourReportH1>Hora</th>' +
-  '<th class=ByHourReportH2>Horas de uso</th>' +
-  '<th class=ByHourReportH3>Total por horas</th>' +
-  '<th class=ByDatesReportH3>Art&iacute;culos vendidos</th>' +
-  '<th class=ByHourReportH4>Total por ventas</th>' +
-  '<th class=ByHourReportH5>Total</th></tr>');
+  '<th class=ByDatesReportH2>Cantidad maquinas</th>' +
+  '<th class=ByHourReportH3>Horas de uso</th>' +
+  '<th class=ByHourReportH4>Total por horas</th>' +
+  '<th class=ByDatesReportH5>Art&iacute;culos vendidos</th>' +
+  '<th class=ByHourReportH6>Total por ventas</th>' +
+  '<th class=ByHourReportH7>Total</th></tr>');
 
   FQuery.SQL.Text := Format('SELECT Hour(Hora) as Hora1, ' +
     'SUM(TiempoUso) AS TotalHoras, ' +
@@ -1068,6 +1134,7 @@ begin
   begin
     FMontoTotalVentas := GetMontoTotalVentas(IntToStr(HoraI));
     FTotalArticulos :=  GetCantidadTotalArticulos(IntToStr(HoraI));
+    FCantidadMaquinas := GetCantidadMaquinas(HoraI);
 
     if FQuery.Locate('Hora1', HoraI, []) then
     begin
@@ -1085,13 +1152,15 @@ begin
     begin
       WriteToFile('<tr class=summaryrow>' +
       '<td class=ByHourReportC1>%s</td>' +
-      '<td class=ByHourReportC2>%s</td>' +
-      '<td class=ByHourReportC3>%s</td>' +
-      '<td class=ByHourReportC4>%d</td>' +
+      '<td class=ByHourReportC2>%d</td>' +
+      '<td class=ByHourReportC4>%s</td>' +
       '<td class=ByHourReportC5>%s</td>' +
-      '<td class=ByHourReportC6>%s</td></tr>',
+      '<td class=ByHourReportC6>%d</td>' +
+      '<td class=ByHourReportC7>%s</td>' +
+      '<td class=ByHourReportC8>%s</td></tr>',
 
       [IntToStr(HoraI),
+       FCantidadMaquinas,
        SecToStr(FHorasTotal),
        FormatCurr(FTotalMontoHoras),
        FTotalArticulos, 

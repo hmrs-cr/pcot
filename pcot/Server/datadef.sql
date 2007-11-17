@@ -69,11 +69,12 @@ KEY FactsByFechaHora (Fecha DESC,Hora DESC)
 
 CREATE TABLE IF NOT EXISTS Productos(
 Id             VARCHAR(16) NOT NULL,
+UserId         INTEGER,
 Descripcion    VARCHAR(64) NOT NULL,
 Existencia     INTEGER NOT NULL DEFAULT 1,
 Precio         FLOAT NOT NULL,
 
-PRIMARY KEY (Id),
+PRIMARY KEY (Id,UserId),
 KEY ProdsByDesc (Descripcion)
 );
 
@@ -142,13 +143,15 @@ PRIMARY KEY (Id)
 /* Usuario root */
 INSERT INTO Users (Id, Name) VALUES(1, 'Admin');
 
-                         
+
+/*
 CREATE TABLE IF NOT EXISTS Tarifas(
 Id             INTEGER NOT NULL auto_increment,
 Name           VARCHAR(32) NOT NULL DEFAULT '',
 MontoXHora     FLOAT NOT NULL DEFAULT 0,
 Redondeo       VARCHAR(512),
 );
+*/
 
 
 

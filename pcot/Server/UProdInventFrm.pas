@@ -13,7 +13,7 @@ type
     DBGrid: THMDBGrid;
     StatusBar1: TStatusBar;
     DBNavigator: TDBNavigator;
-    tblProductos: TZTable;
+    tblProductos: TZQuery;
     tblProductosId: TStringField;
     tblProductosDescripcion: TStringField;
     tblProductosExistencia: TIntegerField;
@@ -32,6 +32,7 @@ type
     Label6: TLabel;
     FindDescEdt: TEdit;
     Button1: TButton;
+    tblProductosUserId: TIntegerField;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure Button1Click(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
@@ -51,8 +52,11 @@ type
     procedure tblProductosExistenciaValidate(Sender: TField);
     procedure tblProductosPrecioValidate(Sender: TField);
     procedure tblProductosBeforeEdit(DataSet: TDataSet);
+    procedure FormCreate(Sender: TObject);
+    procedure tblProductosNewRecord(DataSet: TDataSet);
   private
     FEditing: Boolean;
+    procedure OpenProductos(ReadOnly: Boolean);
   public
     { Public declarations }
   end;
@@ -75,8 +79,7 @@ begin
   try
     Width := 466;
     BorderStyle := bsDialog;
-    tblProductos.ReadOnly := True;
-    tblProductos.Open;
+    OpenProductos(True);
     if ShowModal = mrOk then
       Result := tblProductosId.Value
     else
@@ -92,7 +95,7 @@ begin
     ProdInventFrm := TProdInventFrm.Create(Application);
   try
     ProdInventFrm.FEditing := True;
-    ProdInventFrm.tblProductos.Open;
+    ProdInventFrm.OpenProductos(False);
     ShowWindow(ProdInventFrm.Handle, SW_RESTORE);
     ProdInventFrm.Show;
   except
@@ -237,6 +240,25 @@ begin
     tblProductosExistencia.ReadOnly := not CanSetExists;
     tblProductosPrecio.ReadOnly := not  CanSetPrecio;
   end;
+end;
+
+procedure TProdInventFrm.FormCreate(Sender: TObject);
+begin
+  Caption := Format(Caption, [ServerMainForm.CurrentUser.UserName]);
+end;
+
+procedure TProdInventFrm.tblProductosNewRecord(DataSet: TDataSet);
+begin
+  tblProductosUserId.Value := ServerMainForm.CurrentUser.Id;
+end;
+
+procedure TProdInventFrm.OpenProductos(ReadOnly: Boolean);
+begin
+  tblProductos.Close;
+  tblProductos.ReadOnly := ReadOnly;
+  tblProductos.SQL.Text := Format('SELECT * FROM Productos WHERE UserId = %d',
+    [ServerMainForm.CurrentUser.Id]);
+  tblProductos.Open;
 end;
 
 end.

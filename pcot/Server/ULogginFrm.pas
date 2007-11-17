@@ -27,7 +27,7 @@ type
   end;
 
 var
-  LogginForm: TLogginForm;
+  LogginForm: TLogginForm;                           
 
 function LogginDialog(var UserName, Password: string;
   HideOnClose: Boolean = False; DontShow: Boolean = False): Boolean;

@@ -3,7 +3,7 @@ object ProdInventFrm: TProdInventFrm
   Top = 42
   BorderIcons = [biSystemMenu, biMinimize]
   BorderStyle = bsSingle
-  Caption = 'Inventario de productos'
+  Caption = 'Inventario de productos para %s'
   ClientHeight = 623
   ClientWidth = 681
   Color = clBtnFace
@@ -16,6 +16,7 @@ object ProdInventFrm: TProdInventFrm
   OldCreateOrder = False
   Position = poScreenCenter
   OnClose = FormClose
+  OnCreate = FormCreate
   OnDestroy = FormDestroy
   OnKeyDown = FormKeyUp
   DesignSize = (
@@ -201,12 +202,13 @@ object ProdInventFrm: TProdInventFrm
     TabOrder = 8
     OnClick = Button1Click
   end
-  object tblProductos: TZTable
+  object tblProductos: TZQuery
     Connection = Modulo.DBConnection
     BeforeInsert = tblProductosBeforeInsert
     BeforeEdit = tblProductosBeforeEdit
     BeforeDelete = tblProductosBeforeDelete
-    TableName = 'Productos'
+    OnNewRecord = tblProductosNewRecord
+    Params = <>
     Left = 296
     Top = 80
     object tblProductosId: TStringField
@@ -214,6 +216,9 @@ object ProdInventFrm: TProdInventFrm
       FieldName = 'Id'
       OnValidate = tblProductosIdValidate
       Size = 16
+    end
+    object tblProductosUserId: TIntegerField
+      FieldName = 'UserId'
     end
     object tblProductosDescripcion: TStringField
       DisplayLabel = 'Descripci'#243'n'
