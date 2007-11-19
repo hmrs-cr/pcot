@@ -4,7 +4,7 @@ object CobrarForm: TCobrarForm
   ActiveControl = PagaConEdit
   BorderStyle = bsDialog
   Caption = 'Cobrar a %s'
-  ClientHeight = 503
+  ClientHeight = 544
   ClientWidth = 448
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -21,7 +21,7 @@ object CobrarForm: TCobrarForm
   OnKeyUp = FormKeyUp
   DesignSize = (
     448
-    503)
+    544)
   PixelsPerInch = 96
   TextHeight = 13
   object OkBtn: TButton
@@ -46,9 +46,9 @@ object CobrarForm: TCobrarForm
   end
   object CobrarGroupBox: TGroupBox
     Left = 6
-    Top = 4
+    Top = 8
     Width = 321
-    Height = 333
+    Height = 369
     Caption = 'Cobrar'
     TabOrder = 0
     object TaxPerHourLbl: TLabel
@@ -66,7 +66,7 @@ object CobrarForm: TCobrarForm
     end
     object PayWith: TLabel
       Left = 16
-      Top = 193
+      Top = 233
       Width = 63
       Height = 13
       Caption = 'Paga  con:'
@@ -80,7 +80,7 @@ object CobrarForm: TCobrarForm
     object CurrencyStrLbl2: TLabel
       Tag = -666
       Left = 160
-      Top = 193
+      Top = 233
       Width = 6
       Height = 13
       Caption = '*'
@@ -93,7 +93,7 @@ object CobrarForm: TCobrarForm
     end
     object ChangeLbl: TLabel
       Left = 16
-      Top = 292
+      Top = 332
       Width = 46
       Height = 13
       Caption = 'Cambio:'
@@ -107,7 +107,7 @@ object CobrarForm: TCobrarForm
     object CambioLbl: TLabel
       Tag = -666
       Left = 144
-      Top = 292
+      Top = 332
       Width = 9
       Height = 24
       Caption = '*'
@@ -120,7 +120,7 @@ object CobrarForm: TCobrarForm
     end
     object Label1: TLabel
       Left = 16
-      Top = 100
+      Top = 140
       Width = 124
       Height = 13
       Caption = 'Monto por uso de PC:'
@@ -134,7 +134,7 @@ object CobrarForm: TCobrarForm
     object CurrencyStrLbl3: TLabel
       Tag = -666
       Left = 160
-      Top = 100
+      Top = 140
       Width = 6
       Height = 13
       Caption = '*'
@@ -147,7 +147,7 @@ object CobrarForm: TCobrarForm
     end
     object Label3: TLabel
       Left = 16
-      Top = 161
+      Top = 201
       Width = 104
       Height = 13
       Caption = 'Monto por ventas:'
@@ -161,7 +161,7 @@ object CobrarForm: TCobrarForm
     object CurrencyStrLbl4: TLabel
       Tag = -666
       Left = 160
-      Top = 161
+      Top = 201
       Width = 6
       Height = 13
       Caption = '*'
@@ -174,7 +174,7 @@ object CobrarForm: TCobrarForm
     end
     object TotalToPayLbl: TLabel
       Left = 16
-      Top = 244
+      Top = 284
       Width = 81
       Height = 13
       Caption = 'Total a pagar:'
@@ -188,7 +188,7 @@ object CobrarForm: TCobrarForm
     object TotalPagarLbl: TLabel
       Tag = -666
       Left = 144
-      Top = 244
+      Top = 284
       Width = 14
       Height = 37
       Caption = '*'
@@ -202,7 +202,7 @@ object CobrarForm: TCobrarForm
     object TiempoUsoLbl: TLabel
       Tag = -666
       Left = 168
-      Top = 60
+      Top = 100
       Width = 9
       Height = 24
       Caption = '*'
@@ -215,7 +215,7 @@ object CobrarForm: TCobrarForm
     end
     object UsageLbl: TLabel
       Left = 16
-      Top = 60
+      Top = 100
       Width = 92
       Height = 13
       Caption = 'Tiempo de uso: '
@@ -228,7 +228,7 @@ object CobrarForm: TCobrarForm
     end
     object Bevel1: TBevel
       Left = 8
-      Top = 227
+      Top = 267
       Width = 305
       Height = 9
       Shape = bsTopLine
@@ -250,7 +250,7 @@ object CobrarForm: TCobrarForm
     end
     object Label2: TLabel
       Left = 16
-      Top = 129
+      Top = 169
       Width = 132
       Height = 13
       Caption = 'Monto por impresiones:'
@@ -264,7 +264,7 @@ object CobrarForm: TCobrarForm
     object CurrencyStrLbl5: TLabel
       Tag = -666
       Left = 160
-      Top = 129
+      Top = 169
       Width = 6
       Height = 13
       Caption = '*'
@@ -275,10 +275,31 @@ object CobrarForm: TCobrarForm
       Font.Style = [fsBold]
       ParentFont = False
     end
+    object Label4: TLabel
+      Left = 16
+      Top = 56
+      Width = 100
+      Height = 13
+      Caption = 'Moneda de pago:'
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWindowText
+      Font.Height = -11
+      Font.Name = 'MS Sans Serif'
+      Font.Style = [fsBold]
+      ParentFont = False
+    end
+    object Bevel2: TBevel
+      Left = 8
+      Top = 87
+      Width = 305
+      Height = 9
+      Shape = bsTopLine
+      Style = bsRaised
+    end
     object PagaConEdit: TEdit
       Tag = -666
       Left = 176
-      Top = 192
+      Top = 232
       Width = 129
       Height = 21
       Font.Charset = DEFAULT_CHARSET
@@ -294,7 +315,7 @@ object CobrarForm: TCobrarForm
     object MontoPCEdt: TEdit
       Tag = -666
       Left = 176
-      Top = 97
+      Top = 137
       Width = 129
       Height = 21
       Font.Charset = DEFAULT_CHARSET
@@ -310,7 +331,7 @@ object CobrarForm: TCobrarForm
     object MontoExtrasEdt: TEdit
       Tag = -666
       Left = 176
-      Top = 161
+      Top = 201
       Width = 129
       Height = 21
       Font.Charset = DEFAULT_CHARSET
@@ -337,7 +358,7 @@ object CobrarForm: TCobrarForm
     object MontoPrintsEdt: TEdit
       Tag = -666
       Left = 176
-      Top = 129
+      Top = 169
       Width = 129
       Height = 21
       Font.Charset = DEFAULT_CHARSET
@@ -351,10 +372,20 @@ object CobrarForm: TCobrarForm
       OnChange = CalcularCambio
       OnKeyPress = TotalPagarEditKeyPress
     end
+    object MonedaCombo: TComboBox
+      Left = 128
+      Top = 56
+      Width = 169
+      Height = 21
+      Style = csDropDownList
+      ItemHeight = 13
+      TabOrder = 5
+      OnChange = MonedaComboChange
+    end
   end
   object StopWithoutCash: TButton
     Left = 335
-    Top = 465
+    Top = 506
     Width = 105
     Height = 25
     Anchors = [akLeft, akBottom]
@@ -365,7 +396,7 @@ object CobrarForm: TCobrarForm
   end
   object ActionRadioGroup: TRadioGroup
     Left = 8
-    Top = 344
+    Top = 387
     Width = 321
     Height = 145
     Caption = 'Acci'#243'n a tomar'

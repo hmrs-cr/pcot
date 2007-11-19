@@ -1,6 +1,6 @@
 object EditTarifaForm: TEditTarifaForm
-  Left = 148
-  Top = 76
+  Left = 492
+  Top = 114
   BorderStyle = bsDialog
   Caption = 'Editar tarifa'
   ClientHeight = 323
@@ -71,11 +71,19 @@ object EditTarifaForm: TEditTarifaForm
     Height = 193
     Caption = 'Tarifa por rango de minutos'
     TabOrder = 4
-    object RedondeoListView: TListView
+    object Label3: TLabel
       Left = 8
       Top = 24
+      Width = 80
+      Height = 13
+      Caption = '&Tipo de moneda:'
+      FocusControl = TipoMonedaCombo
+    end
+    object RedondeoListView: TListView
+      Left = 8
+      Top = 48
       Width = 281
-      Height = 161
+      Height = 137
       Columns = <
         item
           Caption = 'Inicio'
@@ -98,7 +106,7 @@ object EditTarifaForm: TEditTarifaForm
     end
     object Button5: TButton
       Left = 296
-      Top = 88
+      Top = 112
       Width = 75
       Height = 25
       Caption = 'Eliminar'
@@ -107,7 +115,7 @@ object EditTarifaForm: TEditTarifaForm
     end
     object Button4: TButton
       Left = 296
-      Top = 56
+      Top = 80
       Width = 75
       Height = 25
       Caption = 'Editar'
@@ -116,12 +124,21 @@ object EditTarifaForm: TEditTarifaForm
     end
     object Button3: TButton
       Left = 296
-      Top = 24
+      Top = 48
       Width = 75
       Height = 25
       Caption = 'Agregar'
       TabOrder = 3
       OnClick = Button3Click
+    end
+    object TipoMonedaCombo: TComboBox
+      Left = 96
+      Top = 24
+      Width = 193
+      Height = 21
+      Style = csDropDownList
+      ItemHeight = 13
+      TabOrder = 4
     end
   end
 end

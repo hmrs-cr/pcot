@@ -144,14 +144,50 @@ PRIMARY KEY (Id)
 INSERT INTO Users (Id, Name) VALUES(1, 'Admin');
 
 
-/*
+
+CREATE TABLE IF NOT EXISTS Monedas(
+Id             INTEGER NOT NULL auto_increment,
+Nombre         VARCHAR(32) NOT NULL DEFAULT '',
+Simbolo        VARCHAR(8) NOT NULL DEFAULT '',
+
+PRIMARY KEY (Id)
+);
+
+CREATE TABLE IF NOT EXISTS PreciosTiempo(
+Id             INTEGER NOT NULL auto_increment,
+TarifaId       INTEGER NOT NULL,
+MonedaId       INTEGER NOT NULL,
+MontoXHora     FLOAT NOT NULL DEFAULT 0,
+Redondeo       VARCHAR(512),
+
+PRIMARY KEY (Id),
+KEY (TarifaId)
+);
+
 CREATE TABLE IF NOT EXISTS Tarifas(
 Id             INTEGER NOT NULL auto_increment,
 Name           VARCHAR(32) NOT NULL DEFAULT '',
 MontoXHora     FLOAT NOT NULL DEFAULT 0,
 Redondeo       VARCHAR(512),
+
+PRIMARY KEY (Id)
 );
-*/
+
+CREATE TABLE IF NOT EXISTS PreciosProductos(
+Id             INTEGER NOT NULL auto_increment,
+MonedaId       INTEGER NOT NULL,
+Precio         FLOAT NOT NULL DEFAULT 0,
+
+PRIMARY KEY (Id)
+);
+
+CREATE TABLE IF NOT EXISTS PreciosImpresiones(
+Id             INTEGER NOT NULL auto_increment,
+MonedaId       INTEGER NOT NULL,
+Precio         FLOAT NOT NULL DEFAULT 0,
+
+PRIMARY KEY (Id)
+);
 
 
 

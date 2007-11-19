@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.114 2007/11/15 02:23:04 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.115 2007/11/17 15:42:34 ranametal Exp $ }
 
 interface
 
@@ -44,8 +44,8 @@ uses
   HMDBGrid, ActnList, HMDatePicker, Clipbrd, DB, IniFiles, IdBaseComponent,
   IdComponent, IdTCPServer, IdRemoteCMDServer,  IdRexecServer, IdContext,
   IdTCPClient, SyncObjs, IdAntiFreezeBase, IdAntiFreeze, ClientObject, Types,
-  ZAbstractRODataset, ZDataset, WinSpool, PrintMonitor, ShellAPI,
-  ZAbstractDataset, Users, UInfoQueriesFrame, InternalChat, TB97Ctls, TB97,
+  ZAbstractRODataset, ZAbstractDataset, ZDataset, WinSpool, PrintMonitor, ShellAPI,
+  Users, UInfoQueriesFrame, InternalChat, TB97Ctls, TB97,
   TB97Tlbr, TB97Tlwn;
 
 const

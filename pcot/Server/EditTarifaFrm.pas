@@ -26,7 +26,7 @@ unit EditTarifaFrm;
  *
  ********************************************************************************
 
- $Id: EditTarifaFrm.pas,v 1.4 2007/09/06 02:26:42 ranametal Exp $
+ $Id: EditTarifaFrm.pas,v 1.5 2007/09/13 19:15:16 ranametal Exp $
  
 *)
 
@@ -59,6 +59,8 @@ type
     Button5: TButton;
     Button4: TButton;
     Button3: TButton;
+    Label3: TLabel;
+    TipoMonedaCombo: TComboBox;
     procedure TarifaEdtKeyPress(Sender: TObject; var Key: Char);
     procedure EditarRedondeo(Sender: TObject);
     procedure Button3Click(Sender: TObject);

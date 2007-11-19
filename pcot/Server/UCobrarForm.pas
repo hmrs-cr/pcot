@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.21 2007/10/31 00:56:03 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.22 2007/11/05 20:50:24 ranametal Exp $ }
 
 interface
 
@@ -73,6 +73,9 @@ type
     CurrencyStrLbl5: TLabel;
     MontoPrintsEdt: TEdit;
     ActionRadioGroup: TRadioGroup;
+    Label4: TLabel;
+    MonedaCombo: TComboBox;
+    Bevel2: TBevel;
     procedure FormCreate(Sender: TObject);
     procedure TotalPagarEditKeyPress(Sender: TObject; var Key: Char);
     procedure  CalcularCambio(Sender: TObject);
@@ -83,6 +86,7 @@ type
       Shift: TShiftState);
     procedure FormKeyUp(Sender: TObject; var Key: Word;
       Shift: TShiftState);
+    procedure MonedaComboChange(Sender: TObject);
   private
     FTiempoUso: Cardinal;
     FTarifa: Double;
@@ -96,6 +100,7 @@ type
     function GetTarifa: Double;
     procedure SumarCobros;
   end;
+
 
 var
   CobrarForm: TCobrarForm;
@@ -118,7 +123,7 @@ implementation
 
 uses
   Utils, VisualUtils, ServerMain, IniFiles, UModulo, ZAbstractRODataset,
-  Printers, ShellAPI, UConfigForm, UInfoQueriesFrame;
+  Printers, ShellAPI, UConfigForm, UInfoQueriesFrame, PreciosYTarifas;
 
 {$IFNDEF PCOT_USE_CLX}
 {$R *.dfm}
@@ -440,163 +445,15 @@ begin
   end;
 end;
 
-type
-  TTarifasObject = class(TObject)
-  private
-    FTarifaId: string;
-    Config: TIniFile;
-  public
-    constructor Create(const TarifaId: string);
-    destructor Destroy; override;
-    function CalcularCobro(const Segundos: Cardinal): Double;
-    function RoundToEndRange(const Time: Cardinal): Cardinal;
-  end;
-
-  TMinRangs = class(TObject)
-  private
-    _Start: Cardinal;
-    _End: Cardinal;
-    Monto: Double;
-  public
-    constructor Create(Str: string);
-    function IsInRange(Mins: Cardinal): Boolean;
-    function GetMonto: Double;
-  end;
-
-
-{ TTarifasObject }
-
-function TTarifasObject.CalcularCobro(const Segundos: Cardinal): Double;
-var
-  S: String;
-  MontoXHora: Double;
-
-  function CalcularSinRedondeo(const Mins: Cardinal): Double;
-  begin
-    Result := ((Mins / 60) * MontoXHora);
-  end;
-
-var
-  MinRangs: TMinRangs;
-  Horas: Cardinal;
-  Minutos: Cardinal;
-  MinsAH: Cardinal;
-  S2: String;
-begin
-  MontoXHora := Config.ReadFloat(FTarifaId, sMontoXHora, 300);
-  Horas := HorasEsactas(Segundos);
-  Minutos := Segundos div 60;
-  Result := MontoXHora * Horas;
-
-  S := Config.ReadString(FTarifaId, sRedondeo, '');
-  if S = '' then
-    Result := CalcularSinRedondeo(Minutos)
-  else begin
-    while S <> '' do
-    begin
-      S2 := ExtractStr(S, ';');
-      MinRangs := TMinRangs.Create(S2);
-      try
-        if MinRangs.IsInRange(Minutos) then
-        begin
-          Result := MinRangs.GetMonto;
-          Exit;
-        end;
-      finally
-        MinRangs.Free;
-      end;
-    end;
-  end;
-
-  MinsAH := SecToMinutos(Segundos);
-  // Se repite la misma pus....
-  S := Config.ReadString(FTarifaId, sRedondeo, '');
-  if S <> '' then
-  begin
-    while S <> '' do
-    begin
-      S2 := ExtractStr(S, ';');
-      MinRangs := TMinRangs.Create(S2);
-      try
-        if MinRangs.IsInRange(MinsAH) then
-        begin
-          Result := Result + MinRangs.GetMonto;
-          Exit;
-        end;
-      finally
-        MinRangs.Free;
-      end;
-    end;
-    Result := Result + CalcularSinRedondeo(MinsAH);
-  end else
-    Result := Result + CalcularSinRedondeo(MinsAH);
-end;
-
-constructor TTarifasObject.Create(const TarifaId: string);
-begin
-  Config := TIniFile.Create(GetTarifasConfigFile(ActiveLab));
-  FTarifaId := TarifaId;
-end;
-
-destructor TTarifasObject.Destroy;
-begin
-  Config.Free;
-  inherited Destroy;
-end;
-
-
-function TTarifasObject.RoundToEndRange(const Time: Cardinal): Cardinal;
-var
-  S, S2: string;
-  MinRangs: TMinRangs;
-begin
-  Result := Time;
-  S := Config.ReadString(FTarifaId, sRedondeo, '');
-  while S <> '' do
-  begin
-    S2 := ExtractStr(S, ';');
-    MinRangs := TMinRangs.Create(S2);
-    try
-      if MinRangs.IsInRange(Time div 60) then
-      begin
-        Result := MinRangs._End * 60;
-        Exit;
-      end;
-    finally
-      MinRangs.Free;
-    end;
-  end;
-end;
-
-{ TMinRangs }
-
-constructor TMinRangs.Create(Str: string);
-var
-  S, S1: string;
-begin
-   S := ExtractStr(Str, '-');
-   S1 := ExtractStr(Str, '=');
-  _Start := StrToIntDef(S, 0);
-  _End := StrToIntDef(S1, 0);
-  Monto := StrToFloatDef(Str, 0);
-end;
-
-function TMinRangs.GetMonto: Double;
-begin
-  Result := Monto;
-end;
-
-function TMinRangs.IsInRange(Mins: Cardinal): Boolean;
-begin
-  Result := (Mins <= _End) and (Mins >= _Start);
-end;
 
 function CalculateActiveLabDefaultCobro(const Time: Cardinal): Double;
-var
-  TarifaObj: TTarifasObject;
-  Sections: TStrings;
+{var
+  TarifaObj: TTarifaTiempo;
+  Sections: TStrings;}
 begin
-  TarifaObj := TTarifasObject.Create('');
+  Result := 0;
+  { TODO : Implementar }
+  {TarifaObj := TTarifaTiempo.Create('');
   try
     Sections := TStringList.Create;
     try
@@ -608,16 +465,17 @@ begin
     end;
   finally
     TarifaObj.Free;
-  end;
+  end;}
 end;
 
 procedure TCobrarForm.CalcularCobro;
 var
   Tarifa: Double;
-  TarifaObj: TTarifasObject;
+  TarifaObj: TTarifaTiempo;
 begin
-  TarifaObj := TTarifasObject(TarifasCombo.Items.Objects[TarifasCombo.ItemIndex]);
-  Tarifa := TarifaObj.CalcularCobro(FTiempoUso);
+  TarifaObj := TTarifaTiempo(TarifasCombo.Items.Objects[TarifasCombo.ItemIndex]);
+  Tarifa := TarifaObj.CalcularCobro(Integer(MonedaCombo.Items.Objects[MonedaCombo.ItemIndex]),
+     FTiempoUso);
   TiempoUsoLbl.Caption := SecToStr(RoundTimeUso);
   MontoPCEdt.Text := FloatToStr(Tarifa);
   MontoPrintsEdt.Text := FloatToStr(ServerMainForm.CalcularTotalImpresiones);
@@ -712,33 +570,16 @@ end;
 
 
 procedure TCobrarForm.ReadTarifas;
-var
-  Config: TCustomIniFile;
-  Sections: TStrings;
-  C: Integer;
 begin
-  Config := TIniFile.Create(GetTarifasConfigFile(ActiveLab));
-  TarifasCombo.Items.Clear;
-  Sections := TStringList.Create;
-  try
-    Config.ReadSections(Sections);
-    for C := 0 to Sections.Count - 1 do
-      TarifasCombo.Items.AddObject(Config.ReadString(Sections[C], sMontoXHora, '') +
-        ' - ' + Sections[C], TTarifasObject.Create(Sections[C]));
-    if TarifasCombo.Items.Count = 0 then
-       TarifasCombo.Items.AddObject('300 - tarifa predeterminada', TTarifasObject.Create('default'));
-  finally
-    Sections.Free;
-  end;
-  Config.Free;
+  TarifasCombo.Items := GetTarifasList;
+  MonedaCombo.Items := GetMonedasList;
+  MonedaCombo.ItemIndex := 0;
+  TarifasCombo.ItemIndex := 0;
 end;
 
 procedure TCobrarForm.DestroyTarifas;
-var
-  C: Integer;
 begin
-  for C := 0 to TarifasCombo.Items.Count - 1 do
-    TarifasCombo.Items.Objects[C].Free
+  { nada }
 end;
 
 procedure TCobrarForm.FormDestroy(Sender: TObject);
@@ -770,15 +611,20 @@ begin
 end;
 
 function TCobrarForm.RoundTimeUso: Cardinal;
-var
-  TarifaObj: TTarifasObject;
+{var
+  TarifaObj: TTarifaTiempo;}
 begin
   Result := FTiempoUso;
   if ServerMainForm.UIConfig.ReadBool('Config', 'RoundTime', False) then
   begin
-    TarifaObj := TTarifasObject(TarifasCombo.Items.Objects[TarifasCombo.ItemIndex]);
-    Result := TarifaObj.RoundToEndRange(FTiempoUso);
+    {TarifaObj := TTarifasObject(TarifasCombo.Items.Objects[TarifasCombo.ItemIndex]);
+    Result := TarifaObj.RoundToEndRange(FTiempoUso);}
   end;
+end;
+
+procedure TCobrarForm.MonedaComboChange(Sender: TObject);
+begin
+  CalcularCobro;
 end;
 
 end.

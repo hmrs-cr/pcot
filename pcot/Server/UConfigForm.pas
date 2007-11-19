@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.18 2007/10/24 01:55:27 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.19 2007/10/25 19:28:34 ranametal Exp $ }
 
 interface
 
@@ -165,6 +165,7 @@ type
     procedure Button4Click(Sender: TObject);
     procedure DataBaseTipeComboBoxChange(Sender: TObject);
     procedure OkBtnClick(Sender: TObject);
+    procedure TarifasMonedaComboChange(Sender: TObject);
   private
     TempClientList: TStrings;
     DefStartCounter, DefClientCount, DefClientPort: Integer;
@@ -357,10 +358,6 @@ begin
 end;
 
 procedure TConfigForm.ReadTarifas;
-var
-  KeyNames: TStrings;
-  C: Integer;
-  Config: TIniFile;
 begin
   KeyNames := TStringList.Create;
   Config := TIniFile.Create(GetTarifasConfigFile(ActiveLab));
@@ -814,6 +811,11 @@ procedure TConfigForm.OkBtnClick(Sender: TObject);
 begin
   ServerMainForm.CheckUserPerm(ServerMainForm.CurrentUser.CanEditProgramOptions);
   ModalResult := mrOk; 
+end;
+
+procedure TConfigForm.TarifasMonedaComboChange(Sender: TObject);
+begin
+///
 end;
 
 end.

@@ -1,6 +1,6 @@
 object ConfigForm: TConfigForm
-  Left = 76
-  Top = 88
+  Left = 373
+  Top = 75
   BorderStyle = bsDialog
   Caption = '+'
   ClientHeight = 447
@@ -83,7 +83,7 @@ object ConfigForm: TConfigForm
       Top = 1
       Width = 391
       Height = 376
-      ActivePage = ClientsConfigTabSheet
+      ActivePage = TaxesConfigTabSheet
       Align = alClient
       MultiLine = True
       Style = tsButtons
@@ -94,9 +94,9 @@ object ConfigForm: TConfigForm
         TabVisible = False
         object TarifasList: TListView
           Left = 8
-          Top = 8
+          Top = 16
           Width = 369
-          Height = 321
+          Height = 313
           Columns = <
             item
               Caption = 'Descripci'#243'n'
@@ -612,7 +612,7 @@ object ConfigForm: TConfigForm
           Font.Height = -11
           Font.Name = 'MS Sans Serif'
           Font.Style = []
-          ItemHeight = 0
+          ItemHeight = 13
           ParentFont = False
           TabOrder = 3
         end

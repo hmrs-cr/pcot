@@ -27,7 +27,7 @@ program pcots;
  ********************************************************************************
  *)
 
-{ $Id: pcots.dpr,v 1.19 2007/11/12 20:45:10 ranametal Exp $ }
+{ $Id: pcots.dpr,v 1.20 2007/11/14 01:30:43 ranametal Exp $ }
 
 {$I config.inc}
 
@@ -68,7 +68,8 @@ uses
   UNewUserFtm in 'UNewUserFtm.pas' {NewUserFrm},
   UInfoQueriesFrame in 'UInfoQueriesFrame.pas' {InfoQueryFrame: TFrame},
   InternalChat in '..\Common\InternalChat.pas' {InternalChatForm},
-  UServChatFrm in 'UServChatFrm.pas' {ServChatForm};
+  UServChatFrm in 'UServChatFrm.pas' {ServChatForm},
+  PreciosYTarifas in 'PreciosYTarifas.pas';
 
 {$R *.res}
 
