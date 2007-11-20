@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.22 2007/11/05 20:50:24 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.23 2007/11/19 19:25:13 ranametal Exp $ }
 
 interface
 
@@ -73,9 +73,6 @@ type
     CurrencyStrLbl5: TLabel;
     MontoPrintsEdt: TEdit;
     ActionRadioGroup: TRadioGroup;
-    Label4: TLabel;
-    MonedaCombo: TComboBox;
-    Bevel2: TBevel;
     procedure FormCreate(Sender: TObject);
     procedure TotalPagarEditKeyPress(Sender: TObject; var Key: Char);
     procedure  CalcularCambio(Sender: TObject);
@@ -474,8 +471,7 @@ var
   TarifaObj: TTarifaTiempo;
 begin
   TarifaObj := TTarifaTiempo(TarifasCombo.Items.Objects[TarifasCombo.ItemIndex]);
-  Tarifa := TarifaObj.CalcularCobro(Integer(MonedaCombo.Items.Objects[MonedaCombo.ItemIndex]),
-     FTiempoUso);
+  Tarifa := TarifaObj.CalcularCobro(FTiempoUso);
   TiempoUsoLbl.Caption := SecToStr(RoundTimeUso);
   MontoPCEdt.Text := FloatToStr(Tarifa);
   MontoPrintsEdt.Text := FloatToStr(ServerMainForm.CalcularTotalImpresiones);
@@ -489,6 +485,8 @@ begin
   CurrencyStrLbl3.Caption := CurrencyString;
   CurrencyStrLbl4.Caption := CurrencyString;
   CurrencyStrLbl5.Caption := CurrencyString;
+
+
   FTarifa := ServerMainForm.Config.ReadFloat('Tarifas', 'Hora', 300);
   StopWithoutCash.Visible := ServerMainForm.UIConfig.ReadBool('Config', 'BloquearSinCobrar', False);
   MontoHoraLbl.Caption := FormatCurr(FTarifa);
@@ -572,8 +570,6 @@ end;
 procedure TCobrarForm.ReadTarifas;
 begin
   TarifasCombo.Items := GetTarifasList;
-  MonedaCombo.Items := GetMonedasList;
-  MonedaCombo.ItemIndex := 0;
   TarifasCombo.ItemIndex := 0;
 end;
 

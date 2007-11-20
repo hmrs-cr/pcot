@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.19 2007/10/25 19:28:34 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.20 2007/11/19 19:25:13 ranametal Exp $ }
 
 interface
 
@@ -44,7 +44,7 @@ uses
 {$ELSE}
   Graphics, Controls, Forms, Dialogs, ComCtrls, ExtCtrls, StdCtrls,
 {$ENDIF}
-  Types, Buttons, Menus, CheckLst;
+  Types, Buttons, Menus, CheckLst, DB, ZAbstractRODataset, ZDataset;
                       
 type
   TConfigForm = class(TForm)
@@ -170,6 +170,7 @@ type
     TempClientList: TStrings;
     DefStartCounter, DefClientCount, DefClientPort: Integer;
     FactHeaderStr, FactFooterStr: string;
+    FDeletedTarifasId: array of Integer;
     procedure UpdateCtrlsEnabled;
     procedure SetActivePageIndex(const Index: Integer);
   public
@@ -198,7 +199,7 @@ function RestoreNewLines(const S: string): string;
 implementation
 uses
   Utils, VisualUtils, ServerMain, UCobrarForm, EditTarifaFrm, IniFiles, Labs,
-  Printers, ClientObject, Threads, UModulo;
+  Printers, ClientObject, Threads, UModulo, PreciosYTarifas;
 
 
 {$IFNDEF PCOT_USE_CLX}
@@ -317,36 +318,37 @@ end;
 
 procedure TConfigForm.Button1Click(Sender: TObject);
 var
-  Desc, Redondeo: string;
-  Tarifa: Double;
+  Tarifa: TTarifaTiempo;
 begin
-  Desc := '';
-  Redondeo := ''; { TODO: Agregar redondeo por defecto } 
-  Tarifa := 0;
-  if EditTarifa(Desc, Tarifa, Redondeo) then
+  Tarifa := TTarifaTiempo.Create(0, 0, '', 0, '');
+  if EditTarifa(Tarifa) then
+  begin
     with TarifasList.Items.Add do
     begin
-      Caption  := Desc;
-      SubItems.Add(FloatToStr(Tarifa));
-      SubItems.Add(Redondeo);
+      Data := Tarifa;
+      Caption := Tarifa.Nombre;
+      SubItems.Add(Tarifa.MonedaFullName);
+      SubItems.Add(FloatToStr(Tarifa.MontoXHora));
+      SubItems.Add(Tarifa.RedondeoStr);
     end;
+  end else
+    Tarifa.Free;
 end;
 
 procedure TConfigForm.Button2Click(Sender: TObject);
 var
-  Desc, Redondeo: string;
-  Tarifa: Double;
+  Tarifa: TTarifaTiempo;
 begin
-  if TarifasList.Selected = nil then
-    Exit;
-  Desc := TarifasList.Selected.Caption;
-  Tarifa := StrTofloatDef(TarifasList.Selected.SubItems[0], 0);
-  Redondeo := TarifasList.Selected.SubItems[1];
-  if EditTarifa(Desc, Tarifa, Redondeo) then
+  Tarifa := TarifasList.Selected.Data;
+  if EditTarifa(Tarifa) then
   begin
-    TarifasList.Selected.Caption  := Desc;
-    TarifasList.Selected.SubItems[0] := FloatToStr(Tarifa);
-    TarifasList.Selected.SubItems[1] := Redondeo;
+    with TarifasList.Selected do
+    begin
+      Caption := Tarifa.Nombre;
+      SubItems[0] := Format('%s (%s)', [Tarifa.NombreMoneda, Tarifa.SimboloMoneda]);
+      SubItems[1] := FloatToStr(Tarifa.MontoXHora);
+      SubItems[2] := Tarifa.RedondeoStr;
+    end;
   end;
 end;
 
@@ -354,53 +356,62 @@ procedure TConfigForm.Button3Click(Sender: TObject);
 begin
   if TarifasList.Selected = nil then
     Exit;
+  with TTarifaTiempo(TarifasList.Selected.Data) do
+  begin
+    SetLength(FDeletedTarifasId, Length(FDeletedTarifasId) + 1);
+    FDeletedTarifasId[Length(FDeletedTarifasId) - 1] := Id;
+    Free;
+  end;
   TarifasList.Selected.Delete;
 end;
 
 procedure TConfigForm.ReadTarifas;
+var
+  C: Integer;
+  Tarifas: TStrings;
+  Tarifa: TTarifaTiempo;
 begin
-  KeyNames := TStringList.Create;
-  Config := TIniFile.Create(GetTarifasConfigFile(ActiveLab));
-  try
-    TarifasList.Items.Clear;
-    Config.ReadSections(KeyNames);
-    for C := 0 to KeyNames.Count - 1 do
-       with TarifasList.Items.Add do
-       begin
-         Caption := KeyNames[C];
-         SubItems.Add(Config.ReadString(KeyNames[C], sMontoXHora, '0'));
-         SubItems.Add(Config.ReadString(KeyNames[C], sRedondeo, '')); { TODO: Agregar redondeo predeterminado }
-       end;
-    if TarifasList.Items.Count = 0 then
-       with TarifasList.Items.Add do
-       begin
-         Caption := 'Tarifa predeterminada';
-         SubItems.Add('300');
-         SubItems.Add(''); { TODO: Agregar redondeo predeterminado }
-       end;
-  finally
-    Config.Free;
-    KeyNames.Free;
+  Tarifas := GetTarifasList;
+  for C := 0 to Tarifas.Count - 1 do
+  begin
+    Tarifa := CloneTarifa(TTarifaTiempo(Tarifas.Objects[C]));
+    with TarifasList.Items.Add do
+    begin
+      Data := Tarifa;
+      Caption := Tarifa.Nombre;
+      SubItems.Add(Format('%s (%s)', [Tarifa.NombreMoneda, Tarifa.SimboloMoneda]));
+      SubItems.Add(FloatToStr(Tarifa.MontoXHora));
+      SubItems.Add(Tarifa.RedondeoStr);
+    end;
   end;
 end;
 
 procedure TConfigForm.SaveTarifas;
 var
   C: Integer;
-  Config: TIniFile;
+  Tarifa: TTarifaTiempo;
 begin
-  Config := TIniFile.Create(GetTarifasConfigFile(ActiveLab));
+  // Para que recargue la lista 
+  FreeAndNil(PreciosYTarifas.TarifasList);
+  
+  for C := 0 to TarifasList.Items.Count - 1 do
+  begin
+    Tarifa := TarifasList.Items[C].Data;
+    Tarifa.PostChanges;
+  end;
+
+  with TZReadOnlyQuery.Create(nil) do
   try
-    for C := 0 to TarifasList.Items.Count - 1 do
+    Connection := Modulo.DBConnection;
+    for C := 0 to Length(FDeletedTarifasId) - 1 do
     begin
-      Config.WriteString(TarifasList.Items[C].Caption, sMontoXHora,
-        TarifasList.Items[C].SubItems[0]);
-      Config.WriteString(TarifasList.Items[C].Caption, sRedondeo,
-        TarifasList.Items[C].SubItems[1]);
+      Close;
+      SQL.Text := Format('DELETE FROM Tarifas WHERE Id = %d', [FDeletedTarifasId[C]]);
+      ExecSQL;
     end;
   finally
-    Config.Free;
-  end;
+    Free;
+   end;
 end;
 
 procedure TConfigForm.TreeViewChanging(Sender: TObject; Node: TTreeNode;
@@ -583,10 +594,16 @@ end;
 procedure TConfigForm.FormDestroy(Sender: TObject);
 var
   C: Integer;
+  Tarifa: TTarifaTiempo;
 begin
   TempClientList.Free;
   for C := 0 to ClientsListBox.Items.Count - 1 do
     ClientsListBox.Items.Objects[C].Free;
+  for C := 0 to TarifasList.Items.Count - 1 do
+  begin
+    Tarifa := TarifasList.Items[C].Data;
+    Tarifa.Free;
+  end;
 end;
 
 procedure TConfigForm.Editar1Click(Sender: TObject);

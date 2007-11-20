@@ -26,7 +26,7 @@ unit EditTarifaFrm;
  *
  ********************************************************************************
 
- $Id: EditTarifaFrm.pas,v 1.5 2007/09/13 19:15:16 ranametal Exp $
+ $Id: EditTarifaFrm.pas,v 1.6 2007/11/19 19:25:13 ranametal Exp $
  
 *)
 
@@ -35,39 +35,34 @@ interface
 {$I config.inc}
 
 uses
-{$IFDEF MSWINDOWS}
-  Windows, Messages,
-{$ENDIF}  
-  SysUtils, Variants, Classes,
-{$IFDEF PCOT_USE_CLX}
-  QGraphics, QControls, QForms, QDialogs, QStdCtrls, StdCtrls, Controls,
-  ComCtrls;
-{$ELSE}
-  Graphics, Controls, Forms, Dialogs, StdCtrls, ComCtrls;
-{$ENDIF}
+  Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
+  Dialogs, StdCtrls, ComCtrls, PreciosYTarifas;
 
 type
   TEditTarifaForm = class(TForm)
     Label1: TLabel;
     DescripcionEdt: TEdit;
-    Label2: TLabel;
-    TarifaEdt: TEdit;
     Button1: TButton;
     Button2: TButton;
+    Label2: TLabel;
+    TarifaEdt: TEdit;
     GroupBox1: TGroupBox;
     RedondeoListView: TListView;
     Button5: TButton;
     Button4: TButton;
     Button3: TButton;
+    MonedasComboBox: TComboBox;
     Label3: TLabel;
-    TipoMonedaCombo: TComboBox;
     procedure TarifaEdtKeyPress(Sender: TObject; var Key: Char);
     procedure EditarRedondeo(Sender: TObject);
     procedure Button3Click(Sender: TObject);
     procedure Button5Click(Sender: TObject);
+    procedure FormCreate(Sender: TObject);
   private
     procedure InitRedondeo(S: string);
     procedure AssignRedondeo(var S: string);
+    function FindMonedaIndex(MonedaId: Integer): Integer;
+    function GetCurrendMonedaId: Integer;
   public
     { Public declarations }
   end;
@@ -75,8 +70,7 @@ type
 var
   EditTarifaForm: TEditTarifaForm;
 
-function EditTarifa(var Descripcion: string; var Tarifa: Double;
- var Redondeo: string): Boolean;
+function EditTarifa(Tarifa: TTarifaTiempo): Boolean; overload;
 implementation
 uses
   Utils, UEditRedondeo;
@@ -88,23 +82,24 @@ uses
 {$R *.xfm}
 {$ENDIF}
 
-
-function EditTarifa(var Descripcion: string; var Tarifa: Double;
- var Redondeo: string): Boolean;
+function EditTarifa(Tarifa: TTarifaTiempo): Boolean;
+var
+  S: String;
 begin
   with TEditTarifaForm.Create(Application) do
   try
-    DescripcionEdt.Text := Descripcion;
-    TarifaEdt.Text := FloatToStr(Tarifa);
-
-    InitRedondeo(Redondeo);
-    
+    DescripcionEdt.Text := Tarifa.Nombre;
+    MonedasComboBox.ItemIndex := FindMonedaIndex(Tarifa.MonedaId);
+    TarifaEdt.Text := FloatToStr(Tarifa.MontoXHora);
+    InitRedondeo(Tarifa.RedondeoStr);
     Result := ShowModal = mrOk;
     if Result then
     begin
-      Descripcion := DescripcionEdt.Text;
-      Tarifa := StrToFloatDef(TarifaEdt.Text, 0);
-      AssignRedondeo(Redondeo);
+      Tarifa.Nombre := DescripcionEdt.Text;
+      Tarifa.MonedaId := GetCurrendMonedaId;
+      Tarifa.MontoXHora := StrToFloatDef(TarifaEdt.Text, Tarifa.MontoXHora);
+      AssignRedondeo(S);
+      Tarifa.RedondeoStr := S;
     end;
   finally
     Free;
@@ -210,6 +205,31 @@ begin
   if RedondeoListView.Selected = nil then
     Exit;
   RedondeoListView.Selected.Delete;
+end;
+
+procedure TEditTarifaForm.FormCreate(Sender: TObject);
+begin
+  MonedasComboBox.Items := GetMonedasList;
+end;
+
+function TEditTarifaForm.FindMonedaIndex(MonedaId: Integer): Integer;
+var
+  C: Integer;
+begin
+  for C := 0 to MonedasComboBox.Items.Count - 1 do
+  begin
+    Result := Integer(MonedasComboBox.Items.Objects[C]);
+    if Result = MonedaId then
+      Exit;
+  end;
+  Result := -1;
+end;
+
+function TEditTarifaForm.GetCurrendMonedaId: Integer;
+begin
+  Result := 0;
+  if MonedasComboBox.ItemIndex >= 0 then
+    Result := Integer(MonedasComboBox.Items.Objects[MonedasComboBox.ItemIndex]);
 end;
 
 end.

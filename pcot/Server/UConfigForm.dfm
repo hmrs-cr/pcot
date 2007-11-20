@@ -103,9 +103,12 @@ object ConfigForm: TConfigForm
               Width = 100
             end
             item
+              Caption = 'Moneda'
+              Width = 75
+            end
+            item
               Caption = 'Tarifa'
-              Tag = 75
-              Width = 70
+              Width = 75
             end
             item
               Caption = 'Redondeo'

@@ -1,10 +1,10 @@
 object EditTarifaForm: TEditTarifaForm
-  Left = 492
-  Top = 114
+  Left = 207
+  Top = 207
   BorderStyle = bsDialog
   Caption = 'Editar tarifa'
-  ClientHeight = 323
-  ClientWidth = 390
+  ClientHeight = 333
+  ClientWidth = 403
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -13,77 +13,77 @@ object EditTarifaForm: TEditTarifaForm
   Font.Style = []
   OldCreateOrder = False
   Position = poScreenCenter
+  OnCreate = FormCreate
   PixelsPerInch = 96
   TextHeight = 13
   object Label1: TLabel
-    Left = 16
-    Top = 16
+    Left = 8
+    Top = 8
     Width = 59
     Height = 13
     Caption = 'Descripci'#243'n:'
   end
   object Label2: TLabel
-    Left = 16
-    Top = 48
+    Left = 8
+    Top = 72
     Width = 72
     Height = 13
     Caption = 'Tarifa por hora:'
   end
+  object Label3: TLabel
+    Left = 8
+    Top = 40
+    Width = 80
+    Height = 13
+    Caption = 'Tipo de moneda:'
+  end
   object DescripcionEdt: TEdit
-    Left = 112
-    Top = 16
+    Left = 96
+    Top = 8
     Width = 265
     Height = 21
     TabOrder = 0
   end
-  object TarifaEdt: TEdit
-    Left = 112
-    Top = 48
-    Width = 129
-    Height = 21
-    TabOrder = 1
-    OnKeyPress = TarifaEdtKeyPress
-  end
   object Button1: TButton
-    Left = 216
-    Top = 288
+    Left = 232
+    Top = 304
     Width = 75
     Height = 25
     Caption = 'Aceptar'
     Default = True
     ModalResult = 1
-    TabOrder = 2
+    TabOrder = 1
   end
   object Button2: TButton
-    Left = 304
-    Top = 288
+    Left = 320
+    Top = 304
     Width = 75
     Height = 25
     Cancel = True
     Caption = 'Cancelar'
     ModalResult = 2
+    TabOrder = 2
+  end
+  object TarifaEdt: TEdit
+    Left = 96
+    Top = 72
+    Width = 129
+    Height = 21
     TabOrder = 3
+    OnKeyPress = TarifaEdtKeyPress
   end
   object GroupBox1: TGroupBox
-    Left = 8
-    Top = 80
+    Left = 16
+    Top = 104
     Width = 377
     Height = 193
     Caption = 'Tarifa por rango de minutos'
     TabOrder = 4
-    object Label3: TLabel
-      Left = 8
-      Top = 24
-      Width = 80
-      Height = 13
-      Caption = '&Tipo de moneda:'
-      FocusControl = TipoMonedaCombo
-    end
     object RedondeoListView: TListView
       Left = 8
-      Top = 48
+      Top = 16
       Width = 281
-      Height = 137
+      Height = 169
       Columns = <
         item
           Caption = 'Inicio'
@@ -106,7 +106,7 @@ object EditTarifaForm: TEditTarifaForm
     end
     object Button5: TButton
       Left = 296
-      Top = 112
+      Top = 80
       Width = 75
       Height = 25
       Caption = 'Eliminar'
@@ -115,7 +115,7 @@ object EditTarifaForm: TEditTarifaForm
     end
     object Button4: TButton
       Left = 296
-      Top = 80
+      Top = 48
       Width = 75
       Height = 25
       Caption = 'Editar'
@@ -124,21 +124,21 @@ object EditTarifaForm: TEditTarifaForm
     end
     object Button3: TButton
       Left = 296
-      Top = 48
+      Top = 16
       Width = 75
       Height = 25
       Caption = 'Agregar'
       TabOrder = 3
       OnClick = Button3Click
     end
-    object TipoMonedaCombo: TComboBox
-      Left = 96
-      Top = 24
-      Width = 193
-      Height = 21
-      Style = csDropDownList
-      ItemHeight = 13
-      TabOrder = 4
-    end
+  end
+  object MonedasComboBox: TComboBox
+    Left = 96
+    Top = 40
+    Width = 161
+    Height = 21
+    Style = csDropDownList
+    ItemHeight = 13
+    TabOrder = 5
   end
 end
