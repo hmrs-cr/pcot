@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.20 2007/11/19 19:25:13 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.21 2007/11/20 22:24:49 ranametal Exp $ }
 
 interface
 
@@ -57,10 +57,6 @@ type
     PageControl1: TPageControl;
     ClientsConfigTabSheet: TTabSheet;
     TaxesConfigTabSheet: TTabSheet;
-    TarifasList: TListView;
-    Button1: TButton;
-    Button2: TButton;
-    Button3: TButton;
     PageControl2: TPageControl;
     TabSheet1: TTabSheet;
     TabSheet2: TTabSheet;
@@ -129,6 +125,17 @@ type
     Label12: TLabel;
     DataBaseTipeComboBox: TComboBox;
     DBTypeLabel: TLabel;
+    PageControl3: TPageControl;
+    TabSheet5: TTabSheet;
+    TabSheet6: TTabSheet;
+    TarifasList: TListView;
+    Button1: TButton;
+    Button2: TButton;
+    Button3: TButton;
+    MonedasList: TListView;
+    Button5: TButton;
+    Button6: TButton;
+    Button7: TButton;
     procedure PaintBoxPaint(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure TreeViewChange(Sender: TObject; Node: TTreeNode);
@@ -165,12 +172,14 @@ type
     procedure Button4Click(Sender: TObject);
     procedure DataBaseTipeComboBoxChange(Sender: TObject);
     procedure OkBtnClick(Sender: TObject);
-    procedure TarifasMonedaComboChange(Sender: TObject);
+    procedure Button5Click(Sender: TObject);
+    procedure Button6Click(Sender: TObject);
+    procedure Button7Click(Sender: TObject);
   private
     TempClientList: TStrings;
     DefStartCounter, DefClientCount, DefClientPort: Integer;
     FactHeaderStr, FactFooterStr: string;
-    FDeletedTarifasId: array of Integer;
+    FDeletedTarifasId, FDeletedMonedasId: array of Integer;
     procedure UpdateCtrlsEnabled;
     procedure SetActivePageIndex(const Index: Integer);
   public
@@ -199,7 +208,7 @@ function RestoreNewLines(const S: string): string;
 implementation
 uses
   Utils, VisualUtils, ServerMain, UCobrarForm, EditTarifaFrm, IniFiles, Labs,
-  Printers, ClientObject, Threads, UModulo, PreciosYTarifas;
+  Printers, ClientObject, Threads, UModulo, PreciosYTarifas, UEditMoneda;
 
 
 {$IFNDEF PCOT_USE_CLX}
@@ -339,6 +348,8 @@ procedure TConfigForm.Button2Click(Sender: TObject);
 var
   Tarifa: TTarifaTiempo;
 begin
+  if TarifasList.Selected = nil then
+    Exit;
   Tarifa := TarifasList.Selected.Data;
   if EditTarifa(Tarifa) then
   begin
@@ -370,6 +381,7 @@ var
   C: Integer;
   Tarifas: TStrings;
   Tarifa: TTarifaTiempo;
+  Moneda: TTipoMoneda;
 begin
   Tarifas := GetTarifasList;
   for C := 0 to Tarifas.Count - 1 do
@@ -384,20 +396,39 @@ begin
       SubItems.Add(Tarifa.RedondeoStr);
     end;
   end;
+  Tarifas := GetMonedasList;
+  for C := 0 to Tarifas.Count - 1 do
+  begin
+    Moneda := CloneMoneda(TTipoMoneda(Tarifas.Objects[C]));
+    with MonedasList.Items.Add do
+    begin
+      Data := Moneda;
+      Caption := Moneda.Nombre;
+      SubItems.Add(Moneda.Simbolo);
+    end;
+  end;
 end;
 
 procedure TConfigForm.SaveTarifas;
 var
   C: Integer;
   Tarifa: TTarifaTiempo;
+  Moneda: TTipoMoneda;
 begin
   // Para que recargue la lista 
-  FreeAndNil(PreciosYTarifas.TarifasList);
+  FreeObjectsAndList(PreciosYTarifas.TarifasList);
+  FreeObjectsAndList(PreciosYTarifas.MonedaList);
   
   for C := 0 to TarifasList.Items.Count - 1 do
   begin
     Tarifa := TarifasList.Items[C].Data;
     Tarifa.PostChanges;
+  end;
+
+  for C := 0 to MonedasList.Items.Count - 1 do
+  begin
+    Moneda := MonedasList.Items[C].Data;
+    Moneda.PostChanges;
   end;
 
   with TZReadOnlyQuery.Create(nil) do
@@ -407,6 +438,12 @@ begin
     begin
       Close;
       SQL.Text := Format('DELETE FROM Tarifas WHERE Id = %d', [FDeletedTarifasId[C]]);
+      ExecSQL;
+    end;
+    for C := 0 to Length(FDeletedMonedasId) - 1 do
+    begin
+      Close;
+      SQL.Text := Format('DELETE FROM Monedas WHERE Id = %d', [FDeletedMonedasId[C]]);
       ExecSQL;
     end;
   finally
@@ -595,6 +632,7 @@ procedure TConfigForm.FormDestroy(Sender: TObject);
 var
   C: Integer;
   Tarifa: TTarifaTiempo;
+  Moneda: TTipoMoneda;
 begin
   TempClientList.Free;
   for C := 0 to ClientsListBox.Items.Count - 1 do
@@ -603,6 +641,11 @@ begin
   begin
     Tarifa := TarifasList.Items[C].Data;
     Tarifa.Free;
+  end;
+  for C := 0 to MonedasList.Items.Count - 1 do
+  begin
+    Moneda := MonedasList.Items[C].Data;
+    Moneda.Free;
   end;
 end;
 
@@ -830,9 +873,58 @@ begin
   ModalResult := mrOk; 
 end;
 
-procedure TConfigForm.TarifasMonedaComboChange(Sender: TObject);
+procedure TConfigForm.Button5Click(Sender: TObject);
+var
+  Moneda: TTipoMoneda;
+  Nombre, Simbolo: string; 
 begin
-///
+  Nombre := '';
+  Simbolo := '';
+  if EditMoneda(Nombre, Simbolo) then
+  begin
+    Moneda := TTipoMoneda.Create(0, Nombre, Simbolo);
+    with MonedasList.Items.Add do
+    begin
+      Data := Moneda;
+      Caption := Moneda.Nombre;
+      SubItems.Add(Moneda.Simbolo);
+    end;
+  end;
+end;
+
+procedure TConfigForm.Button6Click(Sender: TObject);
+var
+ Moneda: TTipoMoneda;
+ Nombre, Simbolo: string;
+begin
+  if MonedasList.Selected = nil then
+    Exit;
+  Moneda := MonedasList.Selected.Data;
+  Nombre := Moneda.Nombre;
+  Simbolo := Moneda.Simbolo;
+  if EditMoneda(Nombre, Simbolo) then
+  begin
+    Moneda.Nombre := Nombre;
+    Moneda.Simbolo := Simbolo;
+    with MonedasList.Selected do
+    begin
+      Caption := Moneda.Nombre;
+      SubItems[0] := Moneda.Simbolo;
+    end;
+  end;
+end;
+
+procedure TConfigForm.Button7Click(Sender: TObject);
+begin
+  if MonedasList.Selected = nil then
+    Exit;
+  with TTipoMoneda(MonedasList.Selected.Data) do
+  begin
+    SetLength(FDeletedMonedasId, Length(FDeletedMonedasId) + 1);
+    FDeletedMonedasId[Length(FDeletedMonedasId) - 1] := Id;
+    Free;
+  end;
+  MonedasList.Selected.Delete;
 end;
 
 end.

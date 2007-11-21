@@ -92,61 +92,124 @@ object ConfigForm: TConfigForm
         Caption = 'Tarifas'
         ImageIndex = 1
         TabVisible = False
-        object TarifasList: TListView
-          Left = 8
-          Top = 16
-          Width = 369
-          Height = 313
-          Columns = <
-            item
-              Caption = 'Descripci'#243'n'
-              Width = 100
-            end
-            item
-              Caption = 'Moneda'
-              Width = 75
-            end
-            item
-              Caption = 'Tarifa'
-              Width = 75
-            end
-            item
-              Caption = 'Redondeo'
-              Width = 195
-            end>
-          ColumnClick = False
-          ReadOnly = True
-          RowSelect = True
+        object PageControl3: TPageControl
+          Left = 0
+          Top = 0
+          Width = 383
+          Height = 362
+          ActivePage = TabSheet5
           TabOrder = 0
-          ViewStyle = vsReport
-          OnDblClick = Button2Click
-        end
-        object Button1: TButton
-          Left = 144
-          Top = 336
-          Width = 75
-          Height = 25
-          Caption = 'Nueva'
-          TabOrder = 1
-          OnClick = Button1Click
-        end
-        object Button2: TButton
-          Left = 224
-          Top = 336
-          Width = 75
-          Height = 25
-          Caption = 'Editar'
-          TabOrder = 2
-          OnClick = Button2Click
-        end
-        object Button3: TButton
-          Left = 304
-          Top = 336
-          Width = 75
-          Height = 25
-          Caption = 'Eliminar'
-          TabOrder = 3
-          OnClick = Button3Click
+          object TabSheet6: TTabSheet
+            Caption = 'Tarifas'
+            ImageIndex = 1
+            object TarifasList: TListView
+              Left = 8
+              Top = 8
+              Width = 361
+              Height = 285
+              Columns = <
+                item
+                  Caption = 'Descripci'#243'n'
+                  Width = 100
+                end
+                item
+                  Caption = 'Moneda'
+                  Width = 75
+                end
+                item
+                  Caption = 'Tarifa'
+                  Width = 75
+                end
+                item
+                  Caption = 'Redondeo'
+                  Width = 105
+                end>
+              ColumnClick = False
+              ReadOnly = True
+              RowSelect = True
+              TabOrder = 0
+              ViewStyle = vsReport
+              OnDblClick = Button2Click
+            end
+            object Button1: TButton
+              Left = 136
+              Top = 300
+              Width = 75
+              Height = 25
+              Caption = 'Nueva'
+              TabOrder = 1
+              OnClick = Button1Click
+            end
+            object Button2: TButton
+              Left = 216
+              Top = 300
+              Width = 75
+              Height = 25
+              Caption = 'Editar'
+              TabOrder = 2
+              OnClick = Button2Click
+            end
+            object Button3: TButton
+              Left = 294
+              Top = 300
+              Width = 75
+              Height = 25
+              Caption = 'Eliminar'
+              TabOrder = 3
+              OnClick = Button3Click
+            end
+          end
+          object TabSheet5: TTabSheet
+            Caption = 'Tipos de moneda'
+            object MonedasList: TListView
+              Left = 8
+              Top = 8
+              Width = 361
+              Height = 285
+              Columns = <
+                item
+                  Caption = 'Nombre'
+                  Width = 200
+                end
+                item
+                  Caption = 'S'#237'mbolo'
+                  Width = 150
+                end>
+              ColumnClick = False
+              ReadOnly = True
+              RowSelect = True
+              TabOrder = 0
+              ViewStyle = vsReport
+              OnDblClick = Button6Click
+            end
+            object Button5: TButton
+              Left = 136
+              Top = 300
+              Width = 75
+              Height = 25
+              Caption = 'Nueva'
+              TabOrder = 1
+              OnClick = Button5Click
+            end
+            object Button6: TButton
+              Left = 216
+              Top = 300
+              Width = 75
+              Height = 25
+              Caption = 'Editar'
+              TabOrder = 2
+              OnClick = Button6Click
+            end
+            object Button7: TButton
+              Left = 294
+              Top = 300
+              Width = 75
+              Height = 25
+              Caption = 'Eliminar'
+              TabOrder = 3
+              OnClick = Button7Click
+            end
+          end
         end
       end
       object ClientsConfigTabSheet: TTabSheet

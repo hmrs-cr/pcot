@@ -26,7 +26,7 @@ unit EditTarifaFrm;
  *
  ********************************************************************************
 
- $Id: EditTarifaFrm.pas,v 1.6 2007/11/19 19:25:13 ranametal Exp $
+ $Id: EditTarifaFrm.pas,v 1.7 2007/11/20 22:24:49 ranametal Exp $
  
 *)
 
@@ -215,10 +215,12 @@ end;
 function TEditTarifaForm.FindMonedaIndex(MonedaId: Integer): Integer;
 var
   C: Integer;
+  Moneda: TTipoMoneda;
 begin
   for C := 0 to MonedasComboBox.Items.Count - 1 do
   begin
-    Result := Integer(MonedasComboBox.Items.Objects[C]);
+    Moneda := TTipoMoneda(MonedasComboBox.Items.Objects[C]);
+    Result := Moneda.Id;
     if Result = MonedaId then
       Exit;
   end;
@@ -229,7 +231,7 @@ function TEditTarifaForm.GetCurrendMonedaId: Integer;
 begin
   Result := 0;
   if MonedasComboBox.ItemIndex >= 0 then
-    Result := Integer(MonedasComboBox.Items.Objects[MonedasComboBox.ItemIndex]);
+    Result := TTipoMoneda(MonedasComboBox.Items.Objects[MonedasComboBox.ItemIndex]).Id;
 end;
 
 end.

@@ -5,6 +5,26 @@ uses
   SysUtils, Classes;
 
 type
+  TTipoMoneda = class(TObject)
+  private
+    FId: Integer;
+    FNombre: string;
+    FSimbolo: string;
+    function GetFullName: string;
+  public
+    constructor Create(AId: Integer; const ANombre, ASimbolo: string);
+    procedure PostChanges;
+    procedure Assign(Moneda: TTipoMoneda);
+
+    function CodeSimbol(const S: string): string;
+    function DecodeSimbol(S: string): string;
+
+    property Id: Integer read FId;
+    property Nombre: string read FNombre write FNombre;
+    property Simbolo: string read FSimbolo write FSimbolo;
+    property FullName: string read GetFullName;
+  end;
+
   TMinRangs = class(TObject)
   private
     _Start: Cardinal;
@@ -55,9 +75,29 @@ var
 function GetTarifasList(Reload: Boolean = False): TStrings;
 function GetMonedasList(Reload: Boolean = False): TStrings;
 function CloneTarifa(Tarifa: TTarifaTiempo): TTarifaTiempo;
+function CloneMoneda(Moneda: TTipoMoneda): TTipoMoneda;
+procedure FreeObjectsAndList(var List: TStrings);
 implementation
 uses
   ZAbstractRODataset, ZAbstractDataset, ZDataset, UModulo, Utils, DB;
+
+procedure FreeObjectsAndList(var List: TStrings);
+var
+  C: Integer;
+begin
+  if List <> nil then
+  begin
+    for C := 0 to List.Count - 1 do
+      List.Objects[C].Free;
+     FreeAndNil(List);
+  end;
+end;
+
+function CloneMoneda(Moneda: TTipoMoneda): TTipoMoneda;
+begin
+  Result := TTipoMoneda.Create(0, '', '');
+  Result.Assign(Moneda);
+end;
 
 function CloneTarifa(Tarifa: TTarifaTiempo): TTarifaTiempo;
 begin
@@ -104,14 +144,14 @@ begin
 end;
 
 function GetMonedasList(Reload: Boolean = False): TStrings;
+var
+  Moneda: TTipoMoneda;
 begin
   if Reload then
     FreeAndNil(MonedaList);
   if MonedaList = nil then
   begin
     MonedaList := TStringList.Create;
-    // Se agrega la moneda local (por defecto)
-    MonedaList.AddObject(Format('Local (%s)', [CurrencyString]), TObject(0));
     with TZReadOnlyQuery.Create(nil) do
     try
       Connection := Modulo.DBConnection;
@@ -120,12 +160,19 @@ begin
       First;
       while not Eof do
       begin
-        MonedaList.AddObject(Format('%d (%s)', [FieldByName('Nombre').AsString,
-          FieldByName('Simbolo').AsString]), TObject(FieldByName('Id').AsInteger));
+        Moneda := TTipoMoneda.Create(FieldByName('Id').AsInteger,
+          FieldByName('Nombre').AsString, FieldByName('Simbolo').AsString);
+        MonedaList.AddObject(Moneda.FullName, Moneda);
         Next;
       end;
     finally
       Free;
+    end;
+    if MonedaList.Count = 0 then
+    begin
+      // Se agrega la moneda local (por defecto)
+      Moneda := TTipoMoneda.Create(0, 'Moneda local', CurrencyString);
+      MonedaList.AddObject(Moneda.FullName, Moneda);
     end;
   end;
   Result := MonedaList;
@@ -305,8 +352,74 @@ begin
   end;
 end;
 
+{ TTipoMoneda }
+
+procedure TTipoMoneda.Assign(Moneda: TTipoMoneda);
+begin
+  FId := Moneda.FId;
+  FNombre := Moneda.FNombre;
+  FSimbolo := Moneda.FSimbolo;
+end;
+
+function TTipoMoneda.CodeSimbol(const S: string): string;
+var
+  C: Integer;
+begin
+  Result := '';
+  for C := 0 to Length(S) do
+   Result := Result + IntToStr(Ord(S[C])) + ':';
+end;
+
+constructor TTipoMoneda.Create(AId: Integer; const ANombre,
+  ASimbolo: string);
+const
+  sCod = 'COD:';
+begin
+  FId := AId;
+  FNombre := ANombre;
+  if Copy(ASimbolo, 1, Length(sCod)) = sCod then
+  else
+    FSimbolo := ASimbolo;
+end;
+
+function TTipoMoneda.GetFullName: string;
+begin
+  Result := Format('%s (%s)', [FNombre, FSimbolo]);
+end;
+
+procedure TTipoMoneda.PostChanges;
+begin
+  with TZQuery.Create(nil) do
+  try
+    Connection := Modulo.DBConnection;
+    SQL.Text := Format('SELECT * FROM Monedas WHERE Id = %d', [FId]);
+    Open;
+    if RecordCount > 0 then
+      Edit
+    else
+      Append;
+    FieldByName('Nombre').AsString := FNombre;
+    FieldByName('Simbolo').AsString := FSimbolo;
+    Post;
+  finally
+    Free;
+  end;
+end;
+
+function TTipoMoneda.DecodeSimbol(S: string): string;
+var
+  ChrStr: string;
+begin
+  Result := '';
+  while S <> '' do
+  begin
+    ChrStr := ExtractStr(S, ':');
+    Result := Result + Chr(Ord(StrToInt(ChrStr)));
+  end;
+end;
+
 initialization
 finalization
-  TarifasList.Free;
-  MonedaList.Free;
+  FreeObjectsAndList(TarifasList);
+  FreeObjectsAndList(MonedaList);
 end.
