@@ -214,14 +214,12 @@ end;
 
 function TEditTarifaForm.FindMonedaIndex(MonedaId: Integer): Integer;
 var
-  C: Integer;
   Moneda: TTipoMoneda;
 begin
-  for C := 0 to MonedasComboBox.Items.Count - 1 do
+  for Result := 0 to MonedasComboBox.Items.Count - 1 do
   begin
-    Moneda := TTipoMoneda(MonedasComboBox.Items.Objects[C]);
-    Result := Moneda.Id;
-    if Result = MonedaId then
+    Moneda := TTipoMoneda(MonedasComboBox.Items.Objects[Result]);
+    if Moneda.Id = MonedaId then
       Exit;
   end;
   Result := -1;

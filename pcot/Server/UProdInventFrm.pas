@@ -17,7 +17,6 @@ type
     tblProductosId: TStringField;
     tblProductosDescripcion: TStringField;
     tblProductosExistencia: TIntegerField;
-    tblProductosPrecio: TFloatField;
     dsProductos: TDataSource;
     Label1: TLabel;
     DBEdit1: TDBEdit;
@@ -25,14 +24,20 @@ type
     DBEdit2: TDBEdit;
     Label3: TLabel;
     DBEdit3: TDBEdit;
-    Label4: TLabel;
-    DBEdit4: TDBEdit;
     Label5: TLabel;
     FindCodEdt: TEdit;
     Label6: TLabel;
     FindDescEdt: TEdit;
     Button1: TButton;
     tblProductosUserId: TIntegerField;
+    PreciosDBGrid: THMDBGrid;
+    Label4: TLabel;
+    dsPrecios: TDataSource;
+    qryPrecios: TZQuery;
+    qryPreciosPrecio: TFloatField;
+    qryPreciosMonedaStr: TStringField;
+    qryPreciosMonedaId: TIntegerField;
+    qryPreciosProdId: TStringField;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure Button1Click(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
@@ -54,9 +59,15 @@ type
     procedure tblProductosBeforeEdit(DataSet: TDataSet);
     procedure FormCreate(Sender: TObject);
     procedure tblProductosNewRecord(DataSet: TDataSet);
+    procedure qryPreciosCalcFields(DataSet: TDataSet);
+    procedure qryPreciosPrecioGetText(Sender: TField; var Text: String;
+      DisplayText: Boolean);
+    procedure tblProductosAfterScroll(DataSet: TDataSet);
   private
     FEditing: Boolean;
     procedure OpenProductos(ReadOnly: Boolean);
+    procedure OpenPrecios(ReadOnly: Boolean);
+    procedure qryPreciosBeforeInsert(DataSet: TDataSet);    
   public
     { Public declarations }
   end;
@@ -69,7 +80,7 @@ function LookupProdCod: string;
 procedure ShowProdInventFrm;
 implementation
 
-uses UModulo, Users, ServerMain;
+uses UModulo, Users, ServerMain, PreciosYTarifas;
 
 {$R *.dfm}
 
@@ -199,7 +210,7 @@ begin
   tblProductosId.ReadOnly := False;
   tblProductosDescripcion.ReadOnly := False;
   tblProductosExistencia.ReadOnly := False;
-  tblProductosPrecio.ReadOnly := False;
+//  tblProductosPrecio.ReadOnly := False;
 end;
 
 procedure TProdInventFrm.tblProductosBeforeDelete(DataSet: TDataSet);
@@ -238,7 +249,7 @@ begin
     tblProductosId.ReadOnly := not CanSetStockId;
     tblProductosDescripcion.ReadOnly := not CanSetStockDesc;
     tblProductosExistencia.ReadOnly := not CanSetExists;
-    tblProductosPrecio.ReadOnly := not  CanSetPrecio;
+//    tblProductosPrecio.ReadOnly := not  CanSetPrecio;
   end;
 end;
 
@@ -259,6 +270,79 @@ begin
   tblProductos.SQL.Text := Format('SELECT * FROM Productos WHERE UserId = %d',
     [ServerMainForm.CurrentUser.Id]);
   tblProductos.Open;
+end;
+
+
+function GetMonedaById(Id: Integer): TTipoMoneda;
+var
+  C: Integer;
+  MonedasList: TStrings;
+begin
+  MonedasList := GetMonedasList;
+  for C := 0 to MonedasList.Count - 1 do
+  begin
+    Result := TTipoMoneda(MonedasList.Objects[C]);
+    if Id = Result.Id then
+      Exit;
+  end;
+  Result := nil;
+end;
+
+procedure TProdInventFrm.qryPreciosCalcFields(DataSet: TDataSet);
+var
+  Moneda: TTipoMoneda;
+begin
+  Moneda := GetMonedaById(qryPreciosMonedaId.Value);
+  qryPreciosMonedaStr.Value := Moneda.FullName;
+end;
+
+procedure TProdInventFrm.qryPreciosPrecioGetText(Sender: TField;
+  var Text: String; DisplayText: Boolean);
+var
+  Moneda: TTipoMoneda;
+begin
+  Moneda := GetMonedaById(qryPreciosMonedaId.Value);
+  if DisplayText then
+    Text := Moneda.FormatCurr(Sender.AsFloat)
+  else
+    Text := Sender.AsString;
+end;
+
+procedure TProdInventFrm.OpenPrecios(ReadOnly: Boolean);
+var
+  MonedasList: TStrings;
+  C: Integer;
+begin
+  qryPrecios.BeforeInsert := nil;
+  try
+    qryPrecios.Close;
+    qryPrecios.SQL.Text := Format('SELECT * FROM PreciosProductos WHERE ProdId = ''%s''',
+      [tblProductosId.Value]);
+    qryPrecios.Open;
+    MonedasList := GetMonedasList;
+    for C := 0 to MonedasList.Count - 1 do
+      if not qryPrecios.Locate('MonedaId', TTipoMoneda(MonedasList.Objects[C]).Id, []) then
+      begin
+        qryPrecios.Append;
+        qryPreciosMonedaId.Value := TTipoMoneda(MonedasList.Objects[C]).Id;
+        qryPreciosPrecio.Value := 0;
+        qryPreciosProdId.Value := tblProductosId.Value;
+        qryPrecios.Post;
+      end;
+    qryPrecios.First;
+  finally
+    qryPrecios.BeforeInsert := qryPreciosBeforeInsert;
+  end;
+end;
+
+procedure TProdInventFrm.qryPreciosBeforeInsert(DataSet: TDataSet);
+begin
+  Abort;
+end;
+
+procedure TProdInventFrm.tblProductosAfterScroll(DataSet: TDataSet);
+begin
+  OpenPrecios(tblProductos.ReadOnly);
 end;
 
 end.

@@ -18,6 +18,7 @@ type
 
     function CodeSimbol(const S: string): string;
     function DecodeSimbol(S: string): string;
+    function FormatCurr(const F: Double): string;
 
     property Id: Integer read FId;
     property Nombre: string read FNombre write FNombre;
@@ -415,6 +416,19 @@ begin
   begin
     ChrStr := ExtractStr(S, ':');
     Result := Result + Chr(Ord(StrToInt(ChrStr)));
+  end;
+end;
+
+function TTipoMoneda.FormatCurr(const F: Double): string;
+var
+  SaveCurrStr: string;
+begin
+  SaveCurrStr := CurrencyString;
+  try
+    CurrencyString := FSimbolo;
+    Result := Utils.FormatCurr(F);
+  finally
+    CurrencyString := SaveCurrStr;
   end;
 end;
 

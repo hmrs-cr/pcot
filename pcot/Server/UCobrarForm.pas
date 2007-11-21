@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.23 2007/11/19 19:25:13 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.24 2007/11/20 22:24:49 ranametal Exp $ }
 
 interface
 
@@ -92,6 +92,7 @@ type
     procedure ReadTarifas;
     procedure DestroyTarifas;
     function RoundTimeUso: Cardinal;
+    procedure UpdateCurrencyStrs;
   public
     procedure CalcularCobro;
     function GetTarifa: Double;
@@ -476,16 +477,13 @@ begin
   MontoPCEdt.Text := FloatToStr(Tarifa);
   MontoPrintsEdt.Text := FloatToStr(ServerMainForm.CalcularTotalImpresiones);
   MontoExtrasEdt.Text := IntToStr(Round(ServerMainForm.CalcularTotalVentas));
+  UpdateCurrencyStrs;
   SumarCobros;
 end;
 
 procedure TCobrarForm.FormCreate(Sender: TObject);
 begin
-  CurrencyStrLbl2.Caption := CurrencyString;
-  CurrencyStrLbl3.Caption := CurrencyString;
-  CurrencyStrLbl4.Caption := CurrencyString;
-  CurrencyStrLbl5.Caption := CurrencyString;
-
+// *******
 
   FTarifa := ServerMainForm.Config.ReadFloat('Tarifas', 'Hora', 300);
   StopWithoutCash.Visible := ServerMainForm.UIConfig.ReadBool('Config', 'BloquearSinCobrar', False);
@@ -533,7 +531,7 @@ begin
   if not CambioLbl.Visible then
     FPagaCon := 0;
   ChangeLbl.Visible := CambioLbl.Visible;
-  CambioLbl.Caption := FormatCurr(FCambio);
+  CambioLbl.Caption := TTarifaTiempo(TarifasCombo.Items.Objects[TarifasCombo.ItemIndex]).FormatCurr(FCambio);
 end;
 
 procedure TCobrarForm.OkBtnClick(Sender: TObject);
@@ -563,7 +561,7 @@ begin
   MontoExtra := StrToFloatDef(MontoExtrasEdt.Text, 0);
   MontoPrints := StrToFloatDef(MontoPrintsEdt.Text, 0);
   FTotalAPagar := MontoPC + MontoExtra + MontoPrints;
-  TotalPagarLbl.Caption := FormatCurr(FTotalAPagar);
+  TotalPagarLbl.Caption := TTarifaTiempo(TarifasCombo.Items.Objects[TarifasCombo.ItemIndex]).FormatCurr(FTotalAPagar);
 end;
 
 
@@ -621,6 +619,17 @@ end;
 procedure TCobrarForm.MonedaComboChange(Sender: TObject);
 begin
   CalcularCobro;
+end;
+
+procedure TCobrarForm.UpdateCurrencyStrs;
+var
+  CurrStr: string;
+begin
+  CurrStr := TTarifaTiempo(TarifasCombo.Items.Objects[TarifasCombo.ItemIndex]).SimboloMoneda;
+  CurrencyStrLbl2.Caption := CurrStr;
+  CurrencyStrLbl3.Caption := CurrStr;
+  CurrencyStrLbl4.Caption := CurrStr;
+  CurrencyStrLbl5.Caption := CurrStr;
 end;
 
 end.

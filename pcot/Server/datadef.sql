@@ -72,7 +72,6 @@ Id             VARCHAR(16) NOT NULL,
 UserId         INTEGER,
 Descripcion    VARCHAR(64) NOT NULL,
 Existencia     INTEGER NOT NULL DEFAULT 1,
-Precio         FLOAT NOT NULL,
 
 PRIMARY KEY (Id,UserId),
 KEY ProdsByDesc (Descripcion)
@@ -165,6 +164,7 @@ PRIMARY KEY (Id)
 
 CREATE TABLE IF NOT EXISTS PreciosProductos(
 Id             INTEGER NOT NULL auto_increment,
+ProdId         VARCHAR(16) NOT NULL,
 MonedaId       INTEGER NOT NULL,
 Precio         FLOAT NOT NULL DEFAULT 0,
 

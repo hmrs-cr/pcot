@@ -1,11 +1,11 @@
 object ProdInventFrm: TProdInventFrm
-  Left = 196
-  Top = 42
+  Left = 227
+  Top = 57
   BorderIcons = [biSystemMenu, biMinimize]
   BorderStyle = bsSingle
   Caption = 'Inventario de productos para %s'
   ClientHeight = 623
-  ClientWidth = 681
+  ClientWidth = 686
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -20,7 +20,7 @@ object ProdInventFrm: TProdInventFrm
   OnDestroy = FormDestroy
   OnKeyDown = FormKeyUp
   DesignSize = (
-    681
+    686
     623)
   PixelsPerInch = 96
   TextHeight = 13
@@ -48,14 +48,6 @@ object ProdInventFrm: TProdInventFrm
     Caption = '&Existencia'
     FocusControl = DBEdit3
   end
-  object Label4: TLabel
-    Left = 461
-    Top = 202
-    Width = 30
-    Height = 13
-    Caption = '&Precio'
-    FocusControl = DBEdit4
-  end
   object Label5: TLabel
     Left = 8
     Top = 6
@@ -73,6 +65,14 @@ object ProdInventFrm: TProdInventFrm
     Anchors = [akLeft, akBottom]
     Caption = 'B&uscar por descripci'#243'n:'
     FocusControl = FindDescEdt
+  end
+  object Label4: TLabel
+    Left = 461
+    Top = 200
+    Width = 35
+    Height = 13
+    Caption = '&Precios'
+    FocusControl = PreciosDBGrid
   end
   object DBNavigator: TDBNavigator
     Left = 461
@@ -110,29 +110,25 @@ object ProdInventFrm: TProdInventFrm
       item
         Expanded = False
         FieldName = 'Id'
+        Width = 108
         Visible = True
       end
       item
         Expanded = False
         FieldName = 'Descripcion'
-        Width = 182
+        Width = 233
         Visible = True
       end
       item
         Expanded = False
         FieldName = 'Existencia'
         Visible = True
-      end
-      item
-        Expanded = False
-        FieldName = 'Precio'
-        Visible = True
       end>
   end
   object StatusBar1: TStatusBar
     Left = 0
     Top = 604
-    Width = 681
+    Width = 686
     Height = 19
     Panels = <>
   end
@@ -163,15 +159,6 @@ object ProdInventFrm: TProdInventFrm
     DataSource = dsProductos
     TabOrder = 6
   end
-  object DBEdit4: TDBEdit
-    Left = 461
-    Top = 218
-    Width = 134
-    Height = 21
-    DataField = 'Precio'
-    DataSource = dsProductos
-    TabOrder = 7
-  end
   object FindCodEdt: TEdit
     Left = 8
     Top = 22
@@ -199,11 +186,40 @@ object ProdInventFrm: TProdInventFrm
     Height = 25
     Cancel = True
     Caption = 'Cerrar'
-    TabOrder = 8
+    TabOrder = 7
     OnClick = Button1Click
+  end
+  object PreciosDBGrid: THMDBGrid
+    Left = 461
+    Top = 216
+    Width = 214
+    Height = 145
+    DataSource = dsPrecios
+    Options = [dgEditing, dgTitles, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgConfirmDelete, dgCancelOnExit]
+    TabOrder = 9
+    TitleFont.Charset = DEFAULT_CHARSET
+    TitleFont.Color = clWindowText
+    TitleFont.Height = -11
+    TitleFont.Name = 'MS Sans Serif'
+    TitleFont.Style = []
+    Columns = <
+      item
+        Expanded = False
+        FieldName = 'MonedaStr'
+        Title.Caption = 'Moneda'
+        Width = 113
+        Visible = True
+      end
+      item
+        Expanded = False
+        FieldName = 'Precio'
+        Width = 71
+        Visible = True
+      end>
   end
   object tblProductos: TZQuery
     Connection = Modulo.DBConnection
+    AfterScroll = tblProductosAfterScroll
     BeforeInsert = tblProductosBeforeInsert
     BeforeEdit = tblProductosBeforeEdit
     BeforeDelete = tblProductosBeforeDelete
@@ -230,15 +246,39 @@ object ProdInventFrm: TProdInventFrm
       FieldName = 'Existencia'
       OnValidate = tblProductosExistenciaValidate
     end
-    object tblProductosPrecio: TFloatField
-      FieldName = 'Precio'
-      OnValidate = tblProductosPrecioValidate
-      currency = True
-    end
   end
   object dsProductos: TDataSource
     DataSet = tblProductos
     Left = 328
     Top = 88
+  end
+  object dsPrecios: TDataSource
+    DataSet = qryPrecios
+    Left = 320
+    Top = 136
+  end
+  object qryPrecios: TZQuery
+    Connection = Modulo.DBConnection
+    OnCalcFields = qryPreciosCalcFields
+    Params = <>
+    Left = 288
+    Top = 128
+    object qryPreciosMonedaId: TIntegerField
+      FieldName = 'MonedaId'
+    end
+    object qryPreciosMonedaStr: TStringField
+      FieldKind = fkCalculated
+      FieldName = 'MonedaStr'
+      Size = 128
+      Calculated = True
+    end
+    object qryPreciosPrecio: TFloatField
+      FieldName = 'Precio'
+      OnGetText = qryPreciosPrecioGetText
+    end
+    object qryPreciosProdId: TStringField
+      FieldName = 'ProdId'
+      Size = 16
+    end
   end
 end
