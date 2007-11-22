@@ -3,7 +3,7 @@ object EditTarifaForm: TEditTarifaForm
   Top = 207
   BorderStyle = bsDialog
   Caption = 'Editar tarifa'
-  ClientHeight = 333
+  ClientHeight = 366
   ClientWidth = 403
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -25,7 +25,7 @@ object EditTarifaForm: TEditTarifaForm
   end
   object Label2: TLabel
     Left = 8
-    Top = 72
+    Top = 104
     Width = 72
     Height = 13
     Caption = 'Tarifa por hora:'
@@ -37,16 +37,23 @@ object EditTarifaForm: TEditTarifaForm
     Height = 13
     Caption = 'Tipo de moneda:'
   end
+  object Label4: TLabel
+    Left = 8
+    Top = 72
+    Width = 154
+    Height = 13
+    Caption = 'Costo impreci'#243'n por p'#225'gina B/N:'
+  end
   object DescripcionEdt: TEdit
-    Left = 96
+    Left = 168
     Top = 8
-    Width = 265
+    Width = 225
     Height = 21
     TabOrder = 0
   end
   object Button1: TButton
     Left = 232
-    Top = 304
+    Top = 336
     Width = 75
     Height = 25
     Caption = 'Aceptar'
@@ -56,7 +63,7 @@ object EditTarifaForm: TEditTarifaForm
   end
   object Button2: TButton
     Left = 320
-    Top = 304
+    Top = 336
     Width = 75
     Height = 25
     Cancel = True
@@ -65,8 +72,8 @@ object EditTarifaForm: TEditTarifaForm
     TabOrder = 2
   end
   object TarifaEdt: TEdit
-    Left = 96
-    Top = 72
+    Left = 168
+    Top = 104
     Width = 129
     Height = 21
     TabOrder = 3
@@ -74,7 +81,7 @@ object EditTarifaForm: TEditTarifaForm
   end
   object GroupBox1: TGroupBox
     Left = 16
-    Top = 104
+    Top = 136
     Width = 377
     Height = 193
     Caption = 'Tarifa por rango de minutos'
@@ -133,12 +140,20 @@ object EditTarifaForm: TEditTarifaForm
     end
   end
   object MonedasComboBox: TComboBox
-    Left = 96
+    Left = 168
     Top = 40
     Width = 161
     Height = 21
     Style = csDropDownList
     ItemHeight = 13
     TabOrder = 5
+  end
+  object PrintEdt: TEdit
+    Left = 168
+    Top = 72
+    Width = 129
+    Height = 21
+    TabOrder = 6
+    OnKeyPress = TarifaEdtKeyPress
   end
 end

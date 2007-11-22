@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.115 2007/11/17 15:42:34 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.116 2007/11/19 19:25:13 ranametal Exp $ }
 
 interface
 
@@ -265,7 +265,6 @@ type
     qryVentasProdId: TStringField;
     qryVentasCantidad: TIntegerField;
     qryVentasDescripcion: TStringField;
-    qryVentasPrecio: TFloatField;
     qryVentasTotal: TFloatField;
     Label13: TLabel;
     ClientVerLbl: TLabel;
@@ -285,7 +284,6 @@ type
     qryImpresionesDocumento: TStringField;
     qryImpresionesCopias: TIntegerField;
     qryImpresionesPaginas: TIntegerField;
-    qryImpresionesPrecio: TFloatField;
     qryImpresionesTotalPaginas: TIntegerField;
     qryImpresionesTotal: TFloatField;
     Controldeenergia1: TMenuItem;
@@ -331,6 +329,11 @@ type
     ToolbarSep973: TToolbarSep97;
     ToolbarButton9713: TToolbarButton97;
     Barrasdeherramientas1: TMenuItem;
+    qryVentasPrecio: TFloatField;
+    qryVentasPrecios: TStringField;
+    TarifaComboBox: TComboBox;
+    qryImpresionesPrecioColor: TFloatField;
+    qryImpresionesPrecio: TFloatField;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -449,6 +452,10 @@ type
     procedure Iniciarchatconotroadministrador1Click(Sender: TObject);
     procedure Chatinterno1Click(Sender: TObject);
     procedure Barrasdeherramientas1Click(Sender: TObject);
+    procedure qryVentasFormatCurrField(Sender: TField; var Text: String;
+      DisplayText: Boolean);
+    procedure TarifaComboBoxChange(Sender: TObject);
+    procedure PrintsDBGridDblClick(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -515,7 +522,7 @@ type
     procedure ListViewClick(Sender: TObject);
     procedure UpdateIconImageIndex(Client: TClient);
     procedure AddTiemposEntry(const FactId: Integer; const TiempoUso: Cardinal;
-      const MontoCobrado: Double);
+      const MontoCobrado: Double; const TarifaName, TarifacurSymb: string);
     procedure RepaintClientIcon(Client: TClient; UpdateLeftPanel: Boolean = True);
     { Client eventes }
     procedure ClientStartTimer(Sender: TObject);
@@ -531,8 +538,10 @@ type
     procedure ClearPrintsDataSet;
     function CurrentNotesFileName: string;
     function GetNotesFileName(const HostName: string): string;
-    procedure AddVentasEntries(const FactId: Integer = 0);
-    procedure AddPrintEntries(const FactId: Integer = 0);
+    procedure AddVentasEntries(const FactId: Integer;
+      const TarifaName, TarifaCurSymb: string);
+    procedure AddPrintEntries(const FactId: Integer;
+      const TarifaName, TarifaCurSymb: string);
     procedure SaveAllClientsStatus;
     procedure ClientSysInfoLabelsSetUknow;
     procedure UpdateClientSysInfoLabels; overload;
@@ -554,6 +563,7 @@ type
     procedure PostChatFromClient(Client: TClient; const ChatStr: string);
     procedure PostChatFromServ(const ChatStr: string);
     function GetServHostPort(const HostName: string): Integer;
+    procedure LoadTarifasList; 
   end;
 
 var
@@ -579,7 +589,7 @@ uses
   OnlineUpdate, Labs, Math, DateUtils, UModulo, UReporteMaquina, Reportes,
   USelectDateRange, URepOptions, ExceptionHandler, URemoteDesktopFFrm,
   UProdInventFrm, USendFileFrm, ULogginFrm, UAdminUsers,
-  UChangePasswordFrm, UServChatFrm, USelectListFrm;
+  UChangePasswordFrm, UServChatFrm, USelectListFrm, PreciosYTarifas;
 
 
 {$R *.dfm}
@@ -891,7 +901,7 @@ begin
       MenuItem.Tag := Integer(ToolBar);
       Barrasdeherramientas1.Add(MenuItem);
     end;
-  IconViewTabControl.Left := ClientWidth;  
+  IconViewTabControl.Left := ClientWidth;
 end;
 
 procedure TServerMainForm.FormDestroy(Sender: TObject);
@@ -1375,14 +1385,15 @@ begin
 end;
 
 procedure TServerMainForm.AddTiemposEntry(const FactId: Integer; const TiempoUso: Cardinal;
-  const MontoCobrado: Double);
+  const MontoCobrado: Double; const TarifaName, TarifacurSymb: string);
 begin
-  Modulo.ExecSQLQuery(Format('INSERT INTO Tiempos VALUES(NULL, ''%s'', %d, ''%s'', ''%s'', %d, %s)',
-    [CurrentClient.HostName, FactId, Date2SQLDate(Date), Time2SQLTime(Time),
+  Modulo.ExecSQLQuery(Format('INSERT INTO Tiempos VALUES(NULL, ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', %d, %s)',
+    [CurrentClient.HostName, TarifaName, TarifacurSymb, FactId, Date2SQLDate(Date), Time2SQLTime(Time),
     TiempoUso, MyFloat2Str(MontoCobrado)]));
 end;
 
-procedure TServerMainForm.AddVentasEntries(const FactId: Integer = 0);
+procedure TServerMainForm.AddVentasEntries(const FactId: Integer;
+  const TarifaName, TarifaCurSymb: string);
 var
   TempSQL, DescripcionStr: string;
   ExecInsert: Boolean;
@@ -1403,8 +1414,8 @@ begin
         DescripcionStr := StringReplace(qryVentasDescripcion.Value, '''', '''''', [rfReplaceAll]);
         if DescripcionStr = '' then
           DescripcionStr := 'N/E';
-        TempSQL := TempSQL + Format('(NULL, ''%s'', %d, ''%s'', ''%s'', %d, ''%s'', %s),',
-          [CurrentClient.HostName, FactId, Date2SQLDate(Date), Time2SQLTime(Time),
+        TempSQL := TempSQL + Format('(NULL, ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', %d, ''%s'', %s),',
+          [CurrentClient.HostName, TarifaName, TarifaCurSymb, FactId, Date2SQLDate(Date), Time2SQLTime(Time),
           qryVentasCantidad.Value, DescripcionStr,
           MyFloat2Str(qryVentasPrecio.Value)]);
       end;
@@ -1424,12 +1435,13 @@ begin
   end;
 end;
 
-procedure TServerMainForm.AddPrintEntries(const FactId: Integer = 0);
+procedure TServerMainForm.AddPrintEntries(const FactId: Integer;
+  const TarifaName, TarifaCurSymb: string);
 var
   TempSQL, PrinterStr, DocumentStr: string;
   PrintDate, PrintTime: TDateTime;
   ExecInsert: Boolean;
-const 
+const
   SQLBoolStrs: array[Boolean] of string = ('N', 'Y');
 begin
   if qryImpresiones.RecordCount = 0 then
@@ -1460,8 +1472,8 @@ begin
         if PrintDate = 0 then
           PrintDate := Date;
         
-        TempSQL := TempSQL + Format('(NULL, ''%s'', %d, ''%s'', ''%s'', ''%s'', ''%s'', ''%s'', %d, %d, ''%s''),',
-          [CurrentClient.HostName, FactId, Date2SQLDate(PrintDate),
+        TempSQL := TempSQL + Format('(NULL, ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', ''%s'', ''%s'', ''%s'', %d, %d, ''%s''),',
+          [CurrentClient.HostName, TarifaName, TarifaCurSymb, FactId, Date2SQLDate(PrintDate),
             Time2SQLTime(PrintTime),
             PrinterStr, DocumentStr, SQLBoolStrs[qryImpresionesColor.Value],
             qryImpresionesCopias.Value,
@@ -1678,7 +1690,8 @@ begin
     Exit;
   end;
 
-  ShowConfigDialog;
+  if ShowConfigDialog then
+    LoadTarifasList;
 end;
 
 procedure TServerMainForm.CreateParams(var Params: TCreateParams);
@@ -1852,6 +1865,23 @@ begin
 
   if CurrentClient.Status in [csVacant, csUnknow] then
     Exit;
+
+  qryImpresiones.DisableControls;
+  try
+    qryImpresiones.First;
+    while not qryImpresiones.Eof do
+    begin
+      if qryImpresionesColor.Value and (qryImpresionesPrecioColor.Value = 0) then
+      begin
+        ErrorDlg('Falta establecer el precio de impreciones a color');
+        Exit;
+      end;
+      qryImpresiones.Next;
+    end;
+    qryImpresiones.First;
+  finally
+    qryImpresiones.EnableControls;
+  end;
 
   CheckIfResponde;
 
@@ -2623,9 +2653,8 @@ begin
     FieldByName('Documento').AsString := AParams.DocName;
     FieldByName('Copias').AsInteger := Copias;
     FieldByName('Paginas').AsInteger := Paginas;
-    FieldByName('Precio').AsFloat := Config.ReadFloat('PrintPrices',
-      AParams.PrinterName, 25);
-    FieldByName('Color').AsBoolean := AParams.Color;  
+    FieldByName('Color').AsBoolean := AParams.Color;
+    FieldByName('PrecioColor').AsFloat := 0;    
     Post;
   finally
     Free;
@@ -2702,19 +2731,21 @@ end;
 procedure TServerMainForm.UpdateTotalLabelValues;
 var
   Tiempo, Ventas, Impresiones: Double;
+  Tarifa: TTarifaTiempo;
 begin
-  Tiempo := CalculateActiveLabDefaultCobro(CurrentClient.ElapsedTime);
+  Tarifa := TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]);
+  Tiempo := Tarifa.CalcularCobro(CurrentClient.ElapsedTime);
   Ventas := CalcularTotalVentas;
   Impresiones := CalcularTotalImpresiones;
-  TiempoTotalLbl.Caption := FormatCurr(Tiempo);
-  TotalVentasLbl.Caption := FormatCurr(Ventas);
-  TotalPrintsLbl.Caption := FormatCurr(Impresiones);
-  TotalLbl.Caption := FormatCurr(Tiempo + Ventas + Impresiones);
+  TiempoTotalLbl.Caption := Tarifa.FormatCurr(Tiempo);
+  TotalVentasLbl.Caption := Tarifa.FormatCurr(Ventas);
+  TotalPrintsLbl.Caption := Tarifa.FormatCurr(Impresiones);
+  TotalLbl.Caption := Tarifa.FormatCurr(Tiempo + Ventas + Impresiones);
   TotalPaginasLbl.Caption := IntToStr(Trunc(Modulo.SumarCampo(qryImpresionesTotalPaginas)));
 end;
 
 function TServerMainForm.CalcularTotalImpresiones: Double;
-begin        
+begin
   if PrintMonitorDisabled then
     Result := 0
   else
@@ -3260,7 +3291,7 @@ begin
 
             OpenTmpQuery(qryVentas, sVentasTableName, Client.HostName);
             OpenTmpQuery(qryImpresiones, sPrintsTableName, Client.HostName);
-            TotalTiempo := CalculateActiveLabDefaultCobro(Client.ElapsedTime);
+            TotalTiempo := TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]).CalcularCobro(Client.ElapsedTime);
             TotalVentas := Modulo.SumarCampo(qryVentasTotal);
             TotalImpresiones := Modulo.SumarCampo(qryImpresionesTotal);
             ReportLines.Add(Format('  %-16s: %10s %10s %10s %4d %10s %10s',
@@ -3337,9 +3368,32 @@ begin
 end;
 
 procedure TServerMainForm.AddProductoTolist(const Cod: string);
+
+  function GedPreciosStr: string;
+  begin
+    Result := '';
+    with TZReadOnlyQuery.Create(nil) do
+    try
+      Connection := Modulo.DBConnection;
+      SQL.Text := Format('SELECT TarifaId, Precio FROM PreciosProductos WHERE ProdId =''%s''',
+        [Cod]);
+      Open;
+      First;
+      while not Eof do
+      begin
+        Result := Result + IntToStr(FieldByName('TarifaId').AsInteger) + '=' +
+          FloatToStr(FieldByName('Precio').AsFloat) + ';';
+        Next;
+      end;
+    finally
+      Free;
+    end;
+    if AnsiLastChar(Result) = ';' then
+      SetLength(Result, Length(Result) - 1);
+  end;
+  
 var
   Descripcion: string;
-  Precio: Double;
 begin
   with TZReadOnlyQuery.Create(Self) do
   try
@@ -3359,7 +3413,6 @@ begin
       Abort;
     end;
     Descripcion := FieldByName('Descripcion').AsString;
-    Precio := FieldByName('Precio').AsFloat;
     Close;
     SQL.Text := Format('UPDATE Productos SET Existencia = Existencia - 1 ' +
       'WHERE Id = ''%s'' AND UserId = %d', [Cod,  CurrentUser.Id]);
@@ -3377,7 +3430,7 @@ begin
   qryVentasMaquina.Value := CurrentClient.HostName;
   qryVentasCantidad.Value := qryVentasCantidad.Value + 1;
   qryVentasDescripcion.Value := Descripcion;
-  qryVentasPrecio.Value := Precio;
+  qryVentasPrecios.Value := GedPreciosStr;
 
   PostRec(qryVentas);
 end;
@@ -3544,8 +3597,29 @@ begin
 end;
 
 procedure TServerMainForm.qryVentasCalcFields(DataSet: TDataSet);
+
+  function GetPrecioByTarifa(TarifaId: Integer): Double;
+  var
+    PreciosStr, S1: string;
+    TempId: Integer;
+  begin
+    PreciosStr := qryVentasPrecios.Value;
+    Result := 0;
+    while PreciosStr <> '' do
+    begin
+      S1 := ExtractStr(PreciosStr, ';');
+      TempId := StrToInt(ExtractStr(S1, '='));
+      if TempId = TarifaId then
+      begin
+        Result := StrToFloat(S1);
+        Exit;
+      end;
+    end;
+  end;
+
 begin
-  qryVentasTotal.Value := qryVentasPRecio.Value * qryVentasCantidad.Value;
+  qryVentasPrecio.Value := GetPrecioByTarifa(TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]).Id);
+  qryVentasTotal.Value := qryVentasPrecio.Value * qryVentasCantidad.Value;
 end;
 
 procedure TServerMainForm.qryVentasNewRecord(DataSet: TDataSet);
@@ -3559,6 +3633,10 @@ end;
 
 procedure TServerMainForm.qryImpresionesCalcFields(DataSet: TDataSet);
 begin
+  if qryImpresionesColor.Value then
+    qryImpresionesPrecio.Value := qryImpresionesPrecioColor.Value
+  else
+    qryImpresionesPrecio.Value := TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]).MontoImprecion;
   qryImpresionesTotalPaginas.Value := qryImpresionesPaginas.Value * qryImpresionesCopias.Value;
   qryImpresionesTotal.Value :=  qryImpresionesTotalPaginas.Value * qryImpresionesPrecio.Value;
 end;
@@ -4150,6 +4228,45 @@ begin
     MenuItem := Barrasdeherramientas1.Items[C];
     MenuItem.Checked := TToolWindow97(MenuItem.Tag).Visible;
   end;
+end;
+
+procedure TServerMainForm.qryVentasFormatCurrField(Sender: TField;
+  var Text: String; DisplayText: Boolean);
+begin
+  if DisplayText then
+    Text := TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]).FormatCurr(Sender.AsFloat)
+  else
+    Text := Sender.AsString;
+end;
+
+procedure TServerMainForm.TarifaComboBoxChange(Sender: TObject);
+begin
+  UpdateTotalLabelValues;
+end;
+
+procedure TServerMainForm.PrintsDBGridDblClick(Sender: TObject);
+var
+  Precio: string;
+begin
+  if qryImpresionesColor.Value then
+  begin
+    Precio := FloatToStr(qryImpresionesPrecioColor.Value);
+    if InputQuery('Precio de página a color', 'Por facor escriba el precio de la página a color:',
+      Precio) then
+    begin
+      EditRec(qryImpresiones);
+      qryImpresionesPrecioColor.Value := StrToFloatDef(Precio, qryImpresionesPrecioColor.Value);
+      PostRec(qryImpresiones);
+    end;
+  end;
+end;
+
+procedure TServerMainForm.LoadTarifasList;
+begin
+  TarifaComboBox.Items.Clear;
+  TarifaComboBox.Items := GetTarifasList;
+  if TarifaComboBox.Items.Count > 0 then
+    TarifaComboBox.ItemIndex := 0;
 end;
 
 initialization

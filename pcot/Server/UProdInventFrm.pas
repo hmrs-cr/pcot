@@ -35,9 +35,9 @@ type
     dsPrecios: TDataSource;
     qryPrecios: TZQuery;
     qryPreciosPrecio: TFloatField;
-    qryPreciosMonedaStr: TStringField;
-    qryPreciosMonedaId: TIntegerField;
     qryPreciosProdId: TStringField;
+    qryPreciosTarifaId: TIntegerField;
+    qryPreciosTarifaStr: TStringField;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure Button1Click(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
@@ -272,45 +272,29 @@ begin
   tblProductos.Open;
 end;
 
-
-function GetMonedaById(Id: Integer): TTipoMoneda;
-var
-  C: Integer;
-  MonedasList: TStrings;
-begin
-  MonedasList := GetMonedasList;
-  for C := 0 to MonedasList.Count - 1 do
-  begin
-    Result := TTipoMoneda(MonedasList.Objects[C]);
-    if Id = Result.Id then
-      Exit;
-  end;
-  Result := nil;
-end;
-
 procedure TProdInventFrm.qryPreciosCalcFields(DataSet: TDataSet);
 var
-  Moneda: TTipoMoneda;
+  Tarifa: TTarifaTiempo;
 begin
-  Moneda := GetMonedaById(qryPreciosMonedaId.Value);
-  qryPreciosMonedaStr.Value := Moneda.FullName;
+  Tarifa := GetTarifaById(qryPreciosTarifaId.Value);
+  qryPreciosTarifaStr.Value := Format('%s - %s', [Tarifa.Nombre, Tarifa.MonedaFullName]);
 end;
 
 procedure TProdInventFrm.qryPreciosPrecioGetText(Sender: TField;
   var Text: String; DisplayText: Boolean);
 var
-  Moneda: TTipoMoneda;
+  Tarifa: TTarifaTiempo;
 begin
-  Moneda := GetMonedaById(qryPreciosMonedaId.Value);
+  Tarifa := GettarifaById(qryPreciosTarifaId.Value);
   if DisplayText then
-    Text := Moneda.FormatCurr(Sender.AsFloat)
+    Text := Tarifa.FormatCurr(Sender.AsFloat)
   else
     Text := Sender.AsString;
 end;
 
 procedure TProdInventFrm.OpenPrecios(ReadOnly: Boolean);
 var
-  MonedasList: TStrings;
+  TarifasList: TStrings;
   C: Integer;
 begin
   qryPrecios.BeforeInsert := nil;
@@ -319,12 +303,12 @@ begin
     qryPrecios.SQL.Text := Format('SELECT * FROM PreciosProductos WHERE ProdId = ''%s''',
       [tblProductosId.Value]);
     qryPrecios.Open;
-    MonedasList := GetMonedasList;
-    for C := 0 to MonedasList.Count - 1 do
-      if not qryPrecios.Locate('MonedaId', TTipoMoneda(MonedasList.Objects[C]).Id, []) then
+    TarifasList := GetTarifasList;
+    for C := 0 to TarifasList.Count - 1 do
+      if not qryPrecios.Locate('TarifaId', TTarifaTiempo(TarifasList.Objects[C]).Id, []) then
       begin
         qryPrecios.Append;
-        qryPreciosMonedaId.Value := TTipoMoneda(MonedasList.Objects[C]).Id;
+        qryPreciosTarifaId.Value := TTarifaTiempo(TarifasList.Objects[C]).Id;
         qryPreciosPrecio.Value := 0;
         qryPreciosProdId.Value := tblProductosId.Value;
         qryPrecios.Post;

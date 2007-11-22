@@ -1,13 +1,13 @@
 object InfoQueryFrame: TInfoQueryFrame
   Left = 0
   Top = 0
-  Width = 796
+  Width = 797
   Height = 429
   TabOrder = 0
   object Bevel1: TBevel
     Left = 0
     Top = 58
-    Width = 796
+    Width = 797
     Height = 3
     Align = alTop
     Shape = bsTopLine
@@ -15,7 +15,7 @@ object InfoQueryFrame: TInfoQueryFrame
   object PageControl: TPageControl
     Left = 0
     Top = 61
-    Width = 796
+    Width = 797
     Height = 368
     ActivePage = TabSheet1
     Align = alClient
@@ -34,7 +34,7 @@ object InfoQueryFrame: TInfoQueryFrame
       object DetailFactDBGrid: THMDBGrid
         Left = 332
         Top = 0
-        Width = 456
+        Width = 457
         Height = 309
         Align = alClient
         DataSource = dsDetalleFactura
@@ -141,14 +141,14 @@ object InfoQueryFrame: TInfoQueryFrame
       object Panel4: TPanel
         Left = 0
         Top = 309
-        Width = 788
+        Width = 789
         Height = 28
         Align = alBottom
         BevelOuter = bvNone
         Caption = ' '
         TabOrder = 2
         DesignSize = (
-          788
+          789
           28)
         object _UsageTimeLbl: TLabel
           Left = 4
@@ -164,7 +164,7 @@ object InfoQueryFrame: TInfoQueryFrame
           ParentFont = False
         end
         object _TotalMoneyLbl: TLabel
-          Left = 584
+          Left = 689
           Top = 8
           Width = 34
           Height = 13
@@ -191,7 +191,7 @@ object InfoQueryFrame: TInfoQueryFrame
           ParentFont = False
         end
         object TotalFactDetailLbl: TLabel
-          Left = 632
+          Left = 737
           Top = 8
           Width = 6
           Height = 13
@@ -276,7 +276,7 @@ object InfoQueryFrame: TInfoQueryFrame
   object ToolBar1: TToolBar
     Left = 0
     Top = 0
-    Width = 796
+    Width = 797
     Height = 58
     AutoSize = True
     BorderWidth = 1
@@ -337,7 +337,7 @@ object InfoQueryFrame: TInfoQueryFrame
       Top = 0
       Width = 96
       Height = 22
-      Date = 38481.619122164350000000
+      Date = 38481.850604976850000000
       OnDateChange = UpdateDataSetFiltered
     end
     object FilterToLbl: TLabel
@@ -353,7 +353,7 @@ object InfoQueryFrame: TInfoQueryFrame
       Top = 0
       Width = 96
       Height = 22
-      Date = 38481.619122337960000000
+      Date = 38481.850605162040000000
       OnDateChange = UpdateDataSetFiltered
     end
     object ToolButton3: TToolButton
@@ -431,8 +431,16 @@ object InfoQueryFrame: TInfoQueryFrame
     object qryFacturasTotal: TFloatField
       FieldKind = fkCalculated
       FieldName = 'Total'
-      currency = True
+      OnGetText = qryFacturasTotalGetText
       Calculated = True
+    end
+    object qryFacturasTarifaName: TStringField
+      FieldName = 'TarifaName'
+      Size = 32
+    end
+    object qryFacturasTarifaCurSymb: TStringField
+      FieldName = 'TarifaCurSymb'
+      Size = 8
     end
   end
   object qryDetalleFactura: TZReadOnlyQuery
@@ -453,10 +461,11 @@ object InfoQueryFrame: TInfoQueryFrame
     end
     object qryDetalleFacturaPrecio: TFloatField
       FieldName = 'Precio'
-      currency = True
+      OnGetText = qryFacturasTotalGetText
     end
     object qryDetalleFacturaTotal: TFloatField
       FieldName = 'Total'
+      OnGetText = qryFacturasTotalGetText
       currency = True
     end
   end

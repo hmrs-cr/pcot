@@ -97,7 +97,8 @@ procedure EditRec(const Ds: TDataSet);
 implementation
 
 uses
-  ServerMain, Utils, VisualUtils, UConfigForm, IdStack, ExceptionHandler;
+  ServerMain, Utils, VisualUtils, UConfigForm, IdStack, ExceptionHandler,
+  PreciosYTarifas;
 
 {$R *.dfm}
 
@@ -269,6 +270,14 @@ begin
 
   try
     DBConnection.Connect;
+    with TZReadOnlyQuery.Create(nil) do
+    try
+      Connection := DBConnection;
+      SQL.Text := 'SET NAMES ''latin2''';
+      ExecSQL; 
+    finally
+      Free;
+    end;
   except
     on E: Exception do
     begin
@@ -292,6 +301,7 @@ begin
   if not DirectoryExists(DatabaseDirectoy) then
     ForceDirectories(DatabaseDirectoy);
   OpenSession;
+  ServerMainForm.LoadTarifasList;
 end;
 
 {procedure TModulo.OpenTiemposQuery(const Maquina: string;
@@ -390,7 +400,7 @@ begin
     Connection := DBConnection;
     { TODO : Cuando el sistema multi-usuario este listo agregar el 
        Id del cajero (usuario) actual  }
-    SQL.Text :=  Format('INSERT INTO Facturas VALUES(NULL, %d, ''%s'', ''%s'', ''%s'', ''%s'')',
+    SQL.Text :=  Format('INSERT INTO Facturas VALUES(NULL, %d, ''%s'', ''%s'', ''%s'', ''%s'', ''%s'', ''%s'')',
       [ServerMainForm.CurrentUser.Id, Hostname, Date2SQLDate(Date),
         Time2SQLTime(Time), MyFloat2Str(Efectivo)]);
     ExecSQL;

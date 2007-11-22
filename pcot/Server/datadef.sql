@@ -2,9 +2,15 @@ BEGIN;
 
 CREATE DATABASE IF NOT EXISTS pcot;
 
+/*
+  ALTER TABLE Tiempos ADD COLUMN TarifaName VARCHAR(32) NOT NULL DEFAULT '' AFTER Maquina
+  ALTER TABLE Tiempos ADD COLUMN TarifaCurSymb VARCHAR(8) NOT NULL DEFAULT '' AFTER TarifaName
+*/
 CREATE TABLE IF NOT EXISTS Tiempos (
 Id             INTEGER NOT NULL auto_increment,
 Maquina        VARCHAR(64) NOT NULL,
+TarifaName     VARCHAR(32) NOT NULL DEFAULT '',
+TarifaCurSymb  VARCHAR(8) NOT NULL DEFAULT '',
 FactId         INTEGER NULL,
 Fecha          DATE NOT NULL,
 Hora           TIME NOT NULL,
@@ -17,9 +23,15 @@ KEY TiemposByFechaHora (Fecha DESC,Hora DESC),
 KEY TiemposByFactId (FactId)
 );
 
+/*
+  ALTER TABLE Ventas ADD COLUMN TarifaName VARCHAR(32) NOT NULL DEFAULT '' AFTER Maquina
+  ALTER TABLE Ventas ADD COLUMN TarifaCurSymb VARCHAR(8) NOT NULL DEFAULT '' AFTER TarifaName
+*/
 CREATE TABLE IF NOT EXISTS Ventas(
 Id             INTEGER NOT NULL auto_increment,
 Maquina        VARCHAR(64) NOT NULL,
+TarifaName     VARCHAR(32) NOT NULL DEFAULT '',
+TarifaCurSymb  VARCHAR(8) NOT NULL DEFAULT '',
 FactId         INTEGER NULL,
 Fecha          DATE NOT NULL,
 Hora           TIME NOT NULL,
@@ -33,10 +45,15 @@ KEY VentasByFechaHora (Fecha DESC,Hora DESC),
 KEY VentasByFactId (FactId)
 );
 
-/* ALTER TABLE Impresiones ADD COLUMN Color ENUM('N','Y') NOT NULL DEFAULT 'Y' AFTER Documento */
+/*
+  ALTER TABLE Impresiones ADD COLUMN TarifaName VARCHAR(32) NOT NULL DEFAULT '' AFTER Maquina
+  ALTER TABLE Impresiones ADD COLUMN TarifaCurSymb VARCHAR(8) NOT NULL DEFAULT '' AFTER TarifaName
+*/
 CREATE TABLE IF NOT EXISTS Impresiones(
 Id             INTEGER NOT NULL auto_increment,
 Maquina        VARCHAR(64) NOT NULL,
+TarifaName     VARCHAR(32) NOT NULL DEFAULT '',
+TarifaCurSymb  VARCHAR(8) NOT NULL DEFAULT '',
 FactId         INTEGER NULL,
 Fecha          DATE NOT NULL,
 Hora           TIME NOT NULL,
@@ -53,11 +70,17 @@ KEY PrintsByFechaHora (Fecha DESC,Hora DESC),
 KEY PrintsByFactId (FactId)
 );
 
-/* ALTER TABLE Facturas ADD COLUMN CurrencyStr INTEGER NULL AFTER CajeroId */
+
+/*
+  ALTER TABLE Facturas ADD COLUMN TarifaName VARCHAR(32) NOT NULL DEFAULT '' AFTER Maquina
+  ALTER TABLE Facturas ADD COLUMN TarifaCurSymb VARCHAR(8) NOT NULL DEFAULT '' AFTER TarifaName
+*/
 CREATE TABLE IF NOT EXISTS Facturas(
 Id             INTEGER NOT NULL auto_increment,
 CajeroId       INTEGER NOT NULL DEFAULT 1,
 Maquina        VARCHAR(64) NOT NULL,
+TarifaName     VARCHAR(32) NOT NULL DEFAULT '',
+TarifaCurSymb  VARCHAR(8) NOT NULL DEFAULT '',
 Fecha          DATE NOT NULL,
 Hora           TIME NOT NULL,
 Efectivo       FLOAT NOT NULL DEFAULT 0,
@@ -84,7 +107,7 @@ CajeroId       INTEGER NOT NULL DEFAULT 1,
 ProdId         VARCHAR(16) NOT NULL DEFAULT '',
 Cantidad       INTEGER NOT NULL DEFAULT 1,
 Descripcion    VARCHAR(64) NOT NULL,
-Precio         FLOAT NOT NULL,
+Precios        VARCHAR(256),
 
 PRIMARY KEY (Id),
 KEY VentasTmpByMaquina (Maquina)
@@ -101,7 +124,7 @@ Documento      VARCHAR(128) NOT NULL DEFAULT '',
 Color          ENUM('N','Y') NOT NULL DEFAULT 'Y',
 Copias         INTEGER NOT NULL DEFAULT 1,
 Paginas        INTEGER NOT NULL DEFAULT 0,
-Precio         FLOAT NOT NULL DEFAULT 0,
+PrecioColor    FLOAT NOT NULL DEFAULT 0,
 
 PRIMARY KEY (Id),
 KEY ImpresionesTmpByMaquina (Maquina)
@@ -157,6 +180,7 @@ Id             INTEGER NOT NULL auto_increment,
 MonedaId       INTEGER,    
 Name           VARCHAR(32) NOT NULL DEFAULT '',
 MontoXHora     FLOAT NOT NULL DEFAULT 0,
+MontoImprecion FLOAT NOT NULL DEFAULT 0,
 Redondeo       VARCHAR(512),
 
 PRIMARY KEY (Id)
@@ -165,7 +189,7 @@ PRIMARY KEY (Id)
 CREATE TABLE IF NOT EXISTS PreciosProductos(
 Id             INTEGER NOT NULL auto_increment,
 ProdId         VARCHAR(16) NOT NULL,
-MonedaId       INTEGER NOT NULL,
+TarifaId       INTEGER NOT NULL,
 Precio         FLOAT NOT NULL DEFAULT 0,
 
 PRIMARY KEY (Id)

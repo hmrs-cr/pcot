@@ -97,7 +97,7 @@ object ConfigForm: TConfigForm
           Top = 0
           Width = 383
           Height = 362
-          ActivePage = TabSheet5
+          ActivePage = TabSheet6
           TabOrder = 0
           object TabSheet6: TTabSheet
             Caption = 'Tarifas'

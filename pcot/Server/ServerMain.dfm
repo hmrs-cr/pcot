@@ -1,8 +1,8 @@
 object ServerMainForm: TServerMainForm
-  Left = -35
-  Top = -2
-  Width = 1032
-  Height = 746
+  Left = 22
+  Top = 13
+  Width = 855
+  Height = 724
   Caption = 'HM PCOT Server'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -25,15 +25,15 @@ object ServerMainForm: TServerMainForm
     Left = 185
     Top = 9
     Width = 5
-    Height = 655
+    Height = 641
     AutoSnap = False
     ResizeStyle = rsUpdate
     OnMoved = Splitter1Moved
   end
   object StatusBar: TStatusBar
     Left = 0
-    Top = 673
-    Width = 1024
+    Top = 659
+    Width = 847
     Height = 19
     Panels = <
       item
@@ -47,7 +47,7 @@ object ServerMainForm: TServerMainForm
     Left = 0
     Top = 9
     Width = 185
-    Height = 655
+    Height = 641
     Align = alLeft
     BevelInner = bvLowered
     BevelOuter = bvNone
@@ -58,7 +58,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 1
       Width = 183
-      Height = 653
+      Height = 639
       Align = alClient
       HotTrack = True
       PopupMenu = TabControlPopupMenu
@@ -69,8 +69,8 @@ object ServerMainForm: TServerMainForm
   object BasePanel: TPanel
     Left = 190
     Top = 9
-    Width = 834
-    Height = 655
+    Width = 657
+    Height = 641
     Align = alClient
     BevelOuter = bvLowered
     Caption = 'Para comezar: clic en un icono de la izquierda'
@@ -85,7 +85,7 @@ object ServerMainForm: TServerMainForm
     object ClientIdPanel: TPanel
       Left = 1
       Top = 1
-      Width = 832
+      Width = 655
       Height = 48
       Align = alTop
       BevelOuter = bvNone
@@ -102,7 +102,7 @@ object ServerMainForm: TServerMainForm
       object Bevel1: TBevel
         Left = 0
         Top = 43
-        Width = 832
+        Width = 655
         Height = 5
         Align = alBottom
         Shape = bsTopLine
@@ -111,8 +111,8 @@ object ServerMainForm: TServerMainForm
     object PageControl: TPageControl
       Left = 1
       Top = 49
-      Width = 832
-      Height = 605
+      Width = 655
+      Height = 591
       ActivePage = ControlTabSheet
       Align = alClient
       Font.Charset = DEFAULT_CHARSET
@@ -132,8 +132,8 @@ object ServerMainForm: TServerMainForm
         ImageIndex = 6
         object Splitter2: TSplitter
           Left = 0
-          Top = 307
-          Width = 824
+          Top = 293
+          Width = 647
           Height = 3
           Cursor = crVSplit
           Align = alBottom
@@ -143,8 +143,8 @@ object ServerMainForm: TServerMainForm
         object TimePanel: TPanel
           Left = 9
           Top = 113
-          Width = 806
-          Height = 185
+          Width = 629
+          Height = 171
           Align = alClient
           BevelOuter = bvLowered
           Caption = '00:55:22'
@@ -159,8 +159,8 @@ object ServerMainForm: TServerMainForm
           OnResize = TimePanelResize
           object StartTimeLbl: TLabel
             Left = 1
-            Top = 140
-            Width = 804
+            Top = 126
+            Width = 627
             Height = 44
             Align = alBottom
             Alignment = taCenter
@@ -177,7 +177,7 @@ object ServerMainForm: TServerMainForm
           object TimeLbl: TLabel
             Left = 1
             Top = 1
-            Width = 804
+            Width = 627
             Height = 32
             Align = alTop
             Alignment = taCenter
@@ -248,15 +248,15 @@ object ServerMainForm: TServerMainForm
         end
         object Panel1: TPanel
           Left = 0
-          Top = 310
-          Width = 824
+          Top = 296
+          Width = 647
           Height = 263
           Align = alBottom
           BevelOuter = bvLowered
           FullRepaint = False
           TabOrder = 1
           object Splitter3: TSplitter
-            Left = 701
+            Left = 524
             Top = 14
             Height = 224
             Align = alRight
@@ -268,7 +268,7 @@ object ServerMainForm: TServerMainForm
           object VentasBtn: TLabel
             Left = 1
             Top = 1
-            Width = 822
+            Width = 645
             Height = 13
             Align = alTop
             Caption = 'Ventas:'
@@ -295,7 +295,7 @@ object ServerMainForm: TServerMainForm
           object Panel3: TPanel
             Left = 1
             Top = 238
-            Width = 822
+            Width = 645
             Height = 24
             Align = alBottom
             BevelOuter = bvNone
@@ -406,7 +406,7 @@ object ServerMainForm: TServerMainForm
             end
           end
           object Memo1: TMemo
-            Left = 704
+            Left = 527
             Top = 14
             Width = 119
             Height = 224
@@ -424,7 +424,7 @@ object ServerMainForm: TServerMainForm
           object Panel6: TPanel
             Left = 1
             Top = 14
-            Width = 700
+            Width = 523
             Height = 224
             Align = alClient
             BevelOuter = bvNone
@@ -433,7 +433,7 @@ object ServerMainForm: TServerMainForm
             object Splitter4: TSplitter
               Left = 0
               Top = 101
-              Width = 700
+              Width = 523
               Height = 3
               Cursor = crVSplit
               Align = alBottom
@@ -444,7 +444,7 @@ object ServerMainForm: TServerMainForm
             object VentasDBGrid: THMDBGrid
               Left = 0
               Top = 33
-              Width = 700
+              Width = 523
               Height = 68
               Align = alClient
               DataSource = AdDataSourceTmp
@@ -485,7 +485,7 @@ object ServerMainForm: TServerMainForm
             object PrintsDBGridPanel: TPanel
               Left = 0
               Top = 104
-              Width = 700
+              Width = 523
               Height = 120
               Align = alBottom
               BevelOuter = bvNone
@@ -494,7 +494,7 @@ object ServerMainForm: TServerMainForm
               object Label11: TLabel
                 Left = 0
                 Top = 0
-                Width = 700
+                Width = 523
                 Height = 13
                 Align = alTop
                 Caption = 'Impresiones:'
@@ -508,7 +508,7 @@ object ServerMainForm: TServerMainForm
               object PrintsDBGrid: THMDBGrid
                 Left = 0
                 Top = 13
-                Width = 700
+                Width = 523
                 Height = 88
                 Align = alClient
                 DataSource = dsPrintsDataSet
@@ -518,6 +518,7 @@ object ServerMainForm: TServerMainForm
                 TitleFont.Height = -11
                 TitleFont.Name = 'MS Sans Serif'
                 TitleFont.Style = []
+                OnDblClick = PrintsDBGridDblClick
                 OnKeyDown = DBGridKeyDown
                 Columns = <
                   item
@@ -583,7 +584,7 @@ object ServerMainForm: TServerMainForm
               object Panel8: TPanel
                 Left = 0
                 Top = 101
-                Width = 700
+                Width = 523
                 Height = 19
                 Align = alBottom
                 BevelOuter = bvNone
@@ -622,7 +623,7 @@ object ServerMainForm: TServerMainForm
             object Panel7: TPanel
               Left = 0
               Top = 0
-              Width = 700
+              Width = 523
               Height = 33
               Align = alTop
               BevelOuter = bvNone
@@ -630,7 +631,7 @@ object ServerMainForm: TServerMainForm
               object Bevel3: TBevel
                 Left = 0
                 Top = 0
-                Width = 700
+                Width = 523
                 Height = 50
                 Align = alTop
                 Shape = bsTopLine
@@ -652,13 +653,23 @@ object ServerMainForm: TServerMainForm
                 TabOrder = 1
                 OnClick = ShowLookupCodFrmBtnClick
               end
+              object TarifaComboBox: TComboBox
+                Left = 256
+                Top = 8
+                Width = 145
+                Height = 21
+                Style = csDropDownList
+                ItemHeight = 13
+                TabOrder = 2
+                OnChange = TarifaComboBoxChange
+              end
             end
           end
         end
         object Dock971: TDock97
           Left = 0
           Top = 0
-          Width = 824
+          Width = 647
           Height = 113
           BoundLines = [blTop]
           object Toolbar971: TToolbar97
@@ -845,8 +856,8 @@ object ServerMainForm: TServerMainForm
         end
         object Dock973: TDock97
           Left = 0
-          Top = 298
-          Width = 824
+          Top = 284
+          Width = 647
           Height = 9
           BoundLines = [blBottom]
           Position = dpBottom
@@ -855,15 +866,15 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 113
           Width = 9
-          Height = 185
+          Height = 171
           BoundLines = [blLeft]
           Position = dpLeft
         end
         object Dock975: TDock97
-          Left = 815
+          Left = 638
           Top = 113
           Width = 9
-          Height = 185
+          Height = 171
           BoundLines = [blRight]
           Position = dpRight
         end
@@ -983,18 +994,18 @@ object ServerMainForm: TServerMainForm
         object Panel5: TPanel
           Left = 0
           Top = 0
-          Width = 824
+          Width = 647
           Height = 153
           Align = alTop
           BevelOuter = bvNone
           TabOrder = 0
           DesignSize = (
-            824
+            647
             153)
           object Bevel2: TBevel
             Left = 0
             Top = 0
-            Width = 824
+            Width = 647
             Height = 17
             Align = alTop
             Shape = bsTopLine
@@ -1120,7 +1131,7 @@ object ServerMainForm: TServerMainForm
             Caption = '*'
           end
           object Button1: TButton
-            Left = 732
+            Left = 555
             Top = 114
             Width = 78
             Height = 25
@@ -1136,14 +1147,14 @@ object ServerMainForm: TServerMainForm
   object Dock972: TDock97
     Left = 0
     Top = 0
-    Width = 1024
+    Width = 847
     Height = 9
     BoundLines = [blTop]
   end
   object Dock976: TDock97
     Left = 0
-    Top = 664
-    Width = 1024
+    Top = 650
+    Width = 847
     Height = 9
     BoundLines = [blBottom]
     Position = dpBottom
@@ -6907,15 +6918,21 @@ object ServerMainForm: TServerMainForm
       Size = 64
     end
     object qryVentasPrecio: TFloatField
+      FieldKind = fkCalculated
       FieldName = 'Precio'
-      currency = True
+      OnGetText = qryVentasFormatCurrField
+      Calculated = True
     end
     object qryVentasTotal: TFloatField
       FieldKind = fkCalculated
       FieldName = 'Total'
       ReadOnly = True
-      currency = True
+      OnGetText = qryVentasFormatCurrField
       Calculated = True
+    end
+    object qryVentasPrecios: TStringField
+      FieldName = 'Precios'
+      Size = 256
     end
   end
   object qryImpresiones: TZQuery
@@ -6957,10 +6974,6 @@ object ServerMainForm: TServerMainForm
     object qryImpresionesPaginas: TIntegerField
       FieldName = 'Paginas'
     end
-    object qryImpresionesPrecio: TFloatField
-      FieldName = 'Precio'
-      currency = True
-    end
     object qryImpresionesTotalPaginas: TIntegerField
       FieldKind = fkCalculated
       FieldName = 'TotalPaginas'
@@ -6976,6 +6989,15 @@ object ServerMainForm: TServerMainForm
       FieldName = 'Color'
       ReadOnly = True
       OnGetText = qryImpresionesColorGetText
+    end
+    object qryImpresionesPrecioColor: TFloatField
+      FieldName = 'PrecioColor'
+    end
+    object qryImpresionesPrecio: TFloatField
+      FieldKind = fkCalculated
+      FieldName = 'Precio'
+      OnGetText = qryVentasFormatCurrField
+      Calculated = True
     end
   end
 end

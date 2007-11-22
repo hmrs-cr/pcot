@@ -69,9 +69,9 @@ object ProdInventFrm: TProdInventFrm
   object Label4: TLabel
     Left = 461
     Top = 200
-    Width = 35
+    Width = 93
     Height = 13
-    Caption = '&Precios'
+    Caption = '&Precios seg'#250'n tarifa'
     FocusControl = PreciosDBGrid
   end
   object DBNavigator: TDBNavigator
@@ -205,8 +205,8 @@ object ProdInventFrm: TProdInventFrm
     Columns = <
       item
         Expanded = False
-        FieldName = 'MonedaStr'
-        Title.Caption = 'Moneda'
+        FieldName = 'TarifaStr'
+        Title.Caption = 'Tarifa'
         Width = 113
         Visible = True
       end
@@ -263,14 +263,8 @@ object ProdInventFrm: TProdInventFrm
     Params = <>
     Left = 288
     Top = 128
-    object qryPreciosMonedaId: TIntegerField
-      FieldName = 'MonedaId'
-    end
-    object qryPreciosMonedaStr: TStringField
-      FieldKind = fkCalculated
-      FieldName = 'MonedaStr'
-      Size = 128
-      Calculated = True
+    object qryPreciosTarifaId: TIntegerField
+      FieldName = 'TarifaId'
     end
     object qryPreciosPrecio: TFloatField
       FieldName = 'Precio'
@@ -279,6 +273,12 @@ object ProdInventFrm: TProdInventFrm
     object qryPreciosProdId: TStringField
       FieldName = 'ProdId'
       Size = 16
+    end
+    object qryPreciosTarifaStr: TStringField
+      FieldKind = fkCalculated
+      FieldName = 'TarifaStr'
+      Size = 128
+      Calculated = True
     end
   end
 end

@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.24 2007/11/20 22:24:49 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.25 2007/11/21 19:00:40 ranametal Exp $ }
 
 interface
 
@@ -110,8 +110,6 @@ const
 
 function Cobrar(AClient: TClient; const TiempoUso: Cardinal;
   var ClientAction, FactId: Integer): Boolean;
-function GetTarifasConfigFile(Lab: TLab): string;
-function CalculateActiveLabDefaultCobro(const Time: Cardinal): Double;
 procedure PrintFact(const FactId: Integer);
 procedure PrintStrings(Const Strings: TStrings; Const AFont: TFont = nil;
   const ToFileName: string = '');
@@ -296,12 +294,22 @@ procedure TPrintFact.Print;
    end;
 
 var
-  S: string;
+  MyCurStr: string;
+
+  function FormatCurr(const F: Double): string;
+  begin
+    Result := MyFormatCurr(F, MyCurStr);
+  end;
+
+var
+  S, TotalStr: string;
   FactTotal, Efectivo: Double;
   PIdx: Integer;
 begin
   FFactDataSet.Open;
   FDetailDataSet.Open;
+
+  MyCurStr := FFactDataSet.FieldByName('TarifaCurSymb').AsString;
 
   FFactLines.Add(UpperCase(CentrarStr(Application.MainForm.Caption)));
   FFactLines.Add(CentrarStr(DateToStr(FFactDataSet.FieldByName('Fecha').AsDateTime) +
@@ -328,12 +336,12 @@ begin
   begin
     if FDetailDataSet.FieldByName('Total').AsFloat > 0 then
     begin
-      TFloatField(FDetailDataSet.FieldByName('Total')).currency := True;
       S := StringOfChar(' ', FPaperWidth);
+      TotalStr := FormatCurr(FDetailDataSet.FieldByName('Total').AsFloat);
       WriteStrToStr(S, FDetailDataSet.FieldByName('Cantidad').DisplayText, 1, 4);
       WriteStrToStr(S, ' ' + FDetailDataSet.FieldByName('Descripcion').DisplayText, 6, FPaperWidth);
-      WriteStrToStr(S, ' ' + FDetailDataSet.FieldByName('Total').DisplayText, FPaperWidth -
-        Length(FDetailDataSet.FieldByName('Total').DisplayText), FPaperWidth);
+      WriteStrToStr(S, ' ' + TotalStr, FPaperWidth -
+        Length(TotalStr), FPaperWidth);
       FFactLines.Add(S);
       FDetailDataSet.Next;
     end;
@@ -394,23 +402,17 @@ end;
 
 { Utils }
 
-function GetTarifasConfigFile(Lab: TLab): string;
-begin
-  if Lab = nil then
-    Result := ExtractFilePath(GetConfigFileName) + 'tarifas.ini'
-  else
-    Result := ExtractFilePath(Lab.ConfigFile.FileName) + 'tarifas.ini';
-end;
-
 function Cobrar(AClient: TClient; const TiempoUso: Cardinal;
   var ClientAction, FactId: Integer): Boolean;
+var
+  TarifaObj: TTarifaTiempo;
 begin
   CobrarForm := TCobrarForm.Create(Application);
   try
     CobrarForm.Caption := Format(CobrarForm.Caption, [AClient.GetFullName]);
     CobrarForm.FTiempoUso := TiempoUso;
     CobrarForm.ReadTarifas;
-    CobrarForm.TarifasCombo.ItemIndex := ActiveLab.LastCoborIndex;
+    CobrarForm.TarifasCombo.ItemIndex := ServerMainForm.TarifaComboBox.ItemIndex;
     CobrarForm.CalcularCobro;
     CobrarForm.ActionRadioGroup.ItemIndex := ClientAction;
     if AClient.DisableCommandsToClient then
@@ -422,12 +424,14 @@ begin
     if Result then
     begin
       CobrarForm.CalcularCambio(nil);
-      FactId := Modulo.CreateNewFact(AClient.HostName, CobrarForm.FPagaCon);
-      ServerMainForm.AddTiemposEntry(FactId, TiempoUso, CobrarForm.GetTarifa);
+      TarifaObj := TTarifaTiempo(CobrarForm.TarifasCombo.Items.Objects[CobrarForm.TarifasCombo.ItemIndex]);
+      FactId := Modulo.CreateNewFact(AClient.HostName, CobrarForm.FPagaCon, TarifaObj.Nombre, TarifaObj.SimboloMoneda);
+      ServerMainForm.AddTiemposEntry(FactId, TiempoUso, CobrarForm.GetTarifa,
+        TarifaObj.Nombre, TarifaObj.SimboloMoneda);
       if CobrarForm.ModalResult = mrOk then
       begin
-        ServerMainForm.AddVentasEntries(FactId);
-        ServerMainForm.AddPrintEntries(FactId);
+        ServerMainForm.AddVentasEntries(FactId, TarifaObj.Nombre, TarifaObj.SimboloMoneda);
+        ServerMainForm.AddPrintEntries(FactId, TarifaObj.Nombre, TarifaObj.SimboloMoneda);
       end;
       ServerMainForm.ClearVentasDataSet;
       ServerMainForm.ClearPrintsDataSet;
@@ -443,29 +447,6 @@ begin
   end;
 end;
 
-
-function CalculateActiveLabDefaultCobro(const Time: Cardinal): Double;
-{var
-  TarifaObj: TTarifaTiempo;
-  Sections: TStrings;}
-begin
-  Result := 0;
-  { TODO : Implementar }
-  {TarifaObj := TTarifaTiempo.Create('');
-  try
-    Sections := TStringList.Create;
-    try
-      TarifaObj.Config.ReadSections(Sections);
-      TarifaObj.FTarifaId := Sections[ActiveLab.LastCoborIndex];
-      Result := TarifaObj.CalcularCobro(Time);
-    finally
-      Sections.Free;
-    end;
-  finally
-    TarifaObj.Free;
-  end;}
-end;
-
 procedure TCobrarForm.CalcularCobro;
 var
   Tarifa: Double;
@@ -476,15 +457,13 @@ begin
   TiempoUsoLbl.Caption := SecToStr(RoundTimeUso);
   MontoPCEdt.Text := FloatToStr(Tarifa);
   MontoPrintsEdt.Text := FloatToStr(ServerMainForm.CalcularTotalImpresiones);
-  MontoExtrasEdt.Text := IntToStr(Round(ServerMainForm.CalcularTotalVentas));
+  MontoExtrasEdt.Text := FloatToStr(ServerMainForm.CalcularTotalVentas);
   UpdateCurrencyStrs;
   SumarCobros;
 end;
 
 procedure TCobrarForm.FormCreate(Sender: TObject);
 begin
-// *******
-
   FTarifa := ServerMainForm.Config.ReadFloat('Tarifas', 'Hora', 300);
   StopWithoutCash.Visible := ServerMainForm.UIConfig.ReadBool('Config', 'BloquearSinCobrar', False);
   MontoHoraLbl.Caption := FormatCurr(FTarifa);
@@ -583,6 +562,8 @@ end;
 
 procedure TCobrarForm.TarifasComboChange(Sender: TObject);
 begin
+  ServerMainForm.TarifaComboBox.ItemIndex := TarifasCombo.ItemIndex;
+  ServerMainForm.TarifaComboBoxChange(ServerMainForm.TarifaComboBox);
   CalcularCobro;
   ActiveLab.LastCoborIndex := TarifasCombo.ItemIndex;
 end;

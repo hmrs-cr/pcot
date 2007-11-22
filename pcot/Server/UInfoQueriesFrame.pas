@@ -52,6 +52,8 @@ type
     Panel1: TPanel;
     CajeroComboBox: TComboBox;
     FilterByCajeroChk: TCheckBox;
+    qryFacturasTarifaName: TStringField;
+    qryFacturasTarifaCurSymb: TStringField;
     procedure PrintReportBtnClick(Sender: TObject);
     procedure UpdateDataSetFiltered(Sender: TObject);
     procedure qryFacturasAfterClose(DataSet: TDataSet);
@@ -62,6 +64,8 @@ type
     procedure PageControlChange(Sender: TObject);
     procedure qryTimeCancelAfterOpen(DataSet: TDataSet);
     procedure CajeroComboBoxChange(Sender: TObject);
+    procedure qryFacturasTotalGetText(Sender: TField; var Text: String;
+      DisplayText: Boolean);
   private
     FGetFactTotalQuery: TZReadOnlyQuery;
     FMustUpdateQueries: Boolean;
@@ -230,7 +234,7 @@ end;
 
 procedure TInfoQueryFrame.qryDetalleFacturaAfterOpen(DataSet: TDataSet);
 begin
-  TotalFactDetailLbl.Caption := FormatCurr(GetFactTotal(qryFacturasId.Value));
+  TotalFactDetailLbl.Caption := MyFormatCurr(GetFactTotal(qryFacturasId.Value), qryFacturasTarifaCurSymb.Value);
 end;
 
 procedure TInfoQueryFrame.OpenFacturasQuery(const Maquina: string;
@@ -361,6 +365,15 @@ begin
     OpenQueries;
     FMustUpdateQueries := True;
   end;
+end;
+
+procedure TInfoQueryFrame.qryFacturasTotalGetText(Sender: TField;
+  var Text: String; DisplayText: Boolean);
+begin
+  if DisplayText then
+    Text := MyFormatCurr(Sender.AsFloat, qryFacturasTarifaCurSymb.Value)
+  else
+    Text := Sender.AsString;
 end;
 
 end.

@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.21 2007/11/20 22:24:49 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.22 2007/11/21 18:57:22 ranametal Exp $ }
 
 interface
 
@@ -329,7 +329,7 @@ procedure TConfigForm.Button1Click(Sender: TObject);
 var
   Tarifa: TTarifaTiempo;
 begin
-  Tarifa := TTarifaTiempo.Create(0, 0, '', 0, '');
+  Tarifa := TTarifaTiempo.Create(0, 0, '', 0, 0, '');
   if EditTarifa(Tarifa) then
   begin
     with TarifasList.Items.Add do

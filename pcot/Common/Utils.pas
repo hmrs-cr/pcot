@@ -30,7 +30,7 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.52 2007/11/14 01:30:43 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.53 2007/11/15 02:23:04 ranametal Exp $ }
 
 interface
 uses
@@ -134,6 +134,7 @@ function GetFileText(const FileName: string): string;
 function GetMacAddress(const AServerName : string) : string;
 function GetFirstStr(const S: string; Sep: Char): string;
 //procedure EjectCDTray(Close: Boolean = False);
+function MyFormatCurr(const F: Double; const CurrSymb: string): string;
 implementation
 
 uses
@@ -144,6 +145,19 @@ uses
 {$IFDEF MSWINDOWS}
   , Registry, ShellAPI//, MMSystem
 {$ENDIF};
+
+function MyFormatCurr(const F: Double; const CurrSymb: string): string;
+var
+  SaveCurrStr: string;
+begin
+  SaveCurrStr := CurrencyString;
+  try
+    CurrencyString := CurrSymb;
+    Result := Utils.FormatCurr(F);
+  finally
+    CurrencyString := SaveCurrStr;
+  end;
+end;
 
 function GetFirstStr(const S: string; Sep: Char): string;
 var

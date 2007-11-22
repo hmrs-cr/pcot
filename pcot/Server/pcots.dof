@@ -100,7 +100,7 @@ Conditionals=
 DebugSourceDirs=C:\Documents and Settings\usuario\hm.sys.xp\proyectos\pcot2\Common\
 UsePackages=0
 [Parameters]
-RunParams=-multinst -nobind
+RunParams=
 HostApplication=
 Launcher=
 UseLauncher=0
