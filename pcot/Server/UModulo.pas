@@ -66,7 +66,7 @@ type
 
     function SumarCampo(Field: TNumericField): Double;
     function CreateNewFact(const Hostname: string;
-      const Efectivo: Double): Integer;
+      const Efectivo: Double;  const TarifaName, TarifaCurSymb: string): Integer;
     function IsMySQLEmbedded: Boolean;
     procedure GetRegisteredServers(Strings: TStrings);
     procedure RegisterUnRegisterServer(ARegister: Boolean);
@@ -274,7 +274,7 @@ begin
     try
       Connection := DBConnection;
       SQL.Text := 'SET NAMES ''latin2''';
-      ExecSQL; 
+      ExecSQL;
     finally
       Free;
     end;
@@ -301,7 +301,8 @@ begin
   if not DirectoryExists(DatabaseDirectoy) then
     ForceDirectories(DatabaseDirectoy);
   OpenSession;
-  ServerMainForm.LoadTarifasList;
+  if ServerMainForm <> nil then
+    ServerMainForm.LoadTarifasList;
 end;
 
 {procedure TModulo.OpenTiemposQuery(const Maquina: string;
@@ -393,15 +394,13 @@ end;
 
 
 function TModulo.CreateNewFact(const Hostname: string;
-  const Efectivo: Double): Integer;
+  const Efectivo: Double;  const TarifaName, TarifaCurSymb: string): Integer;
 begin
   with TZReadOnlyQuery.Create(nil) do
   try
     Connection := DBConnection;
-    { TODO : Cuando el sistema multi-usuario este listo agregar el 
-       Id del cajero (usuario) actual  }
-    SQL.Text :=  Format('INSERT INTO Facturas VALUES(NULL, %d, ''%s'', ''%s'', ''%s'', ''%s'', ''%s'', ''%s'')',
-      [ServerMainForm.CurrentUser.Id, Hostname, Date2SQLDate(Date),
+    SQL.Text :=  Format('INSERT INTO Facturas VALUES(NULL, %d, ''%s'', ''%s'', ''%s'', ''%s'',''%s'', ''%s'', ''%s'', ''%s'')',
+      [ServerMainForm.CurrentUser.Id, Hostname, TarifaName, TarifaCurSymb, Date2SQLDate(Date),
         Time2SQLTime(Time), MyFloat2Str(Efectivo)]);
     ExecSQL;
     Close;

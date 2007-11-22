@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.116 2007/11/19 19:25:13 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.117 2007/11/22 02:47:13 ranametal Exp $ }
 
 interface
 
@@ -2343,6 +2343,8 @@ begin
     try
       StartDate := aStartDate;
       EndDate := aEndDate;
+      TarifaName := SelectDateRangeLastSelectedTarifa.Nombre;
+      CurrencyStr := SelectDateRangeLastSelectedTarifa.SimboloMoneda;
 
       aTitle := Format('Reporte diario para las fechas del %s al %s',
         [DateToStr(StartDate), DateToStr(EndDate)]);
@@ -2367,6 +2369,8 @@ begin
     try
       StartDate := aStartDate;
       EndDate := aEndDate;
+      TarifaName := SelectDateRangeLastSelectedTarifa.Nombre;
+      CurrencyStr := SelectDateRangeLastSelectedTarifa.SimboloMoneda;
 
       aTitle := Format('Reporte mensual para los meses de %s a %s',
         [FormatDateTime('mmmm yyyy', StartDate), FormatDateTime('mmmm yyyy', EndDate)]);
@@ -2391,6 +2395,8 @@ begin
     try
       StartDate := aStartDate;
       EndDate := aEndDate;
+      TarifaName := SelectDateRangeLastSelectedTarifa.Nombre;
+      CurrencyStr := SelectDateRangeLastSelectedTarifa.SimboloMoneda;
 
       aTitle := Format('Reporte anual para los a&ntilde;os de %d a %d',
         [YearOf(StartDate), YearOf(EndDate)]);
@@ -2445,6 +2451,8 @@ begin
     try
       StartDate := aStartDate;
       EndDate := aEndDate;
+      TarifaName := SelectDateRangeLastSelectedTarifa.Nombre;
+      CurrencyStr := SelectDateRangeLastSelectedTarifa.SimboloMoneda;
 
       if SameDate(StartDate, EndDate) then
         aTitle := Format('Reporte por horas para el d&iacute;a %s ',

@@ -21,7 +21,7 @@ PRIMARY KEY (Id),
 KEY TiemposByMaquina (Maquina),
 KEY TiemposByFechaHora (Fecha DESC,Hora DESC),
 KEY TiemposByFactId (FactId)
-);
+) CHARACTER SET latin2;
 
 /*
   ALTER TABLE Ventas ADD COLUMN TarifaName VARCHAR(32) NOT NULL DEFAULT '' AFTER Maquina
@@ -43,7 +43,7 @@ PRIMARY KEY (Id),
 KEY VentasByMaquina (Maquina),
 KEY VentasByFechaHora (Fecha DESC,Hora DESC),
 KEY VentasByFactId (FactId)
-);
+) CHARACTER SET latin2;
 
 /*
   ALTER TABLE Impresiones ADD COLUMN TarifaName VARCHAR(32) NOT NULL DEFAULT '' AFTER Maquina
@@ -68,7 +68,7 @@ PRIMARY KEY (Id),
 KEY PrintsByMaquina (Maquina),
 KEY PrintsByFechaHora (Fecha DESC,Hora DESC),
 KEY PrintsByFactId (FactId)
-);
+) CHARACTER SET latin2;
 
 
 /*
@@ -88,7 +88,7 @@ Efectivo       FLOAT NOT NULL DEFAULT 0,
 PRIMARY KEY (Id),
 KEY FactsByMaquina (Maquina),
 KEY FactsByFechaHora (Fecha DESC,Hora DESC)
-);
+) CHARACTER SET latin2;
 
 CREATE TABLE IF NOT EXISTS Productos(
 Id             VARCHAR(16) NOT NULL,
@@ -98,7 +98,7 @@ Existencia     INTEGER NOT NULL DEFAULT 1,
 
 PRIMARY KEY (Id,UserId),
 KEY ProdsByDesc (Descripcion)
-);
+) CHARACTER SET latin2;
 
 CREATE TABLE IF NOT EXISTS VentasTmp(
 Id             INTEGER NOT NULL auto_increment,
@@ -111,7 +111,7 @@ Precios        VARCHAR(256),
 
 PRIMARY KEY (Id),
 KEY VentasTmpByMaquina (Maquina)
-);
+) CHARACTER SET latin2;
 
 CREATE TABLE IF NOT EXISTS ImpresionesTmp(
 Id             INTEGER NOT NULL auto_increment,
@@ -128,7 +128,7 @@ PrecioColor    FLOAT NOT NULL DEFAULT 0,
 
 PRIMARY KEY (Id),
 KEY ImpresionesTmpByMaquina (Maquina)
-);
+) CHARACTER SET latin2;
 
 CREATE TABLE IF NOT EXISTS TimeCanceled(
 Id             INTEGER NOT NULL auto_increment,
@@ -141,7 +141,7 @@ TiempoUso      INTEGER NOT NULL,
 PRIMARY KEY (Id),
 KEY TimeCanceledByCajeroId (CajeroId),
 KEY TimeCanceledByMaquina (Maquina)
-);
+) CHARACTER SET latin2;
 
 CREATE TABLE IF NOT EXISTS RegisteredServers(
 ServName         VARCHAR(64) NOT NULL,
@@ -150,7 +150,7 @@ Running          ENUM('N','Y') NOT NULL DEFAULT 'N',
 Fecha            TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
 PRIMARY KEY (ServName)
-);
+) CHARACTER SET latin2;
 
 CREATE TABLE IF NOT EXISTS Users(
 Id             INTEGER NOT NULL auto_increment,
@@ -161,7 +161,7 @@ LastLog        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 Perms          TEXT NOT NULL DEFAULT '',
 
 PRIMARY KEY (Id)
-);
+) CHARACTER SET latin2;
 /* Usuario root */
 INSERT INTO Users (Id, Name) VALUES(1, 'Admin');
 
@@ -173,7 +173,9 @@ Nombre         VARCHAR(32) NOT NULL DEFAULT '',
 Simbolo        VARCHAR(8) NOT NULL DEFAULT '',
 
 PRIMARY KEY (Id)
-);
+) CHARACTER SET latin2;
+INSERT INTO Monedas VALUES(1, 'Colón', '¢');
+INSERT INTO Monedas VALUES(2, 'Dolar', '$');
 
 CREATE TABLE IF NOT EXISTS Tarifas(
 Id             INTEGER NOT NULL auto_increment,
@@ -184,7 +186,9 @@ MontoImprecion FLOAT NOT NULL DEFAULT 0,
 Redondeo       VARCHAR(512),
 
 PRIMARY KEY (Id)
-);
+) CHARACTER SET latin2;
+INSERT INTO Tarifas VALUES (1, 1, 'Tarifa Colones', 400, 30, '1-16=100;17-31=200;32-46=300;47-62=400;63-78=500');
+INSERT INTO Tarifas VALUES (2, 2, 'Tarifa Dolares', 1, 0.1, '1-16=0.25;17-31=0.5;32-46=0.75;47-62=1;63-78=1.25');
 
 CREATE TABLE IF NOT EXISTS PreciosProductos(
 Id             INTEGER NOT NULL auto_increment,
@@ -193,16 +197,6 @@ TarifaId       INTEGER NOT NULL,
 Precio         FLOAT NOT NULL DEFAULT 0,
 
 PRIMARY KEY (Id)
-);
-
-CREATE TABLE IF NOT EXISTS PreciosImpresiones(
-Id             INTEGER NOT NULL auto_increment,
-MonedaId       INTEGER NOT NULL,
-Precio         FLOAT NOT NULL DEFAULT 0,
-
-PRIMARY KEY (Id)
-);
-
-
+) CHARACTER SET latin2;
 
 COMMIT;

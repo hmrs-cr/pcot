@@ -47,11 +47,15 @@ type
     FStyleProfile: string;
     FChart: TPCOTVertBarsChart;
     FIncludeChart: Boolean;
+    FTarifaName: string;
+    FCurrencyStr: string;
     procedure WriteToFile(const S: string); overload;
     procedure WriteToFile(const S: string; Params: array of const); overload;
     procedure WriteHeader(const Title: string);
     procedure WriteFooter;
     function GetChartFileName: string;
+    function FormatCurr(const F: Double): string;
+    function GetByTarifaWhereClause(IncludeAnd: Boolean = True): string; 
   public
     property FileName: string read FFileName;
     property StartDate: TDateTime read FStartDate write FStartDate;
@@ -60,6 +64,8 @@ type
     property EndTime: TDateTime read FEndTime write FEndTime;
     property StyleProfile: string read FStyleProfile write FStyleProfile;
     property IncludeChart: Boolean read FIncludeChart write FIncludeChart;
+    property TarifaName: string read FTarifaName write FTarifaName;
+    property CurrencyStr: string read FCurrencyStr write FCurrencyStr;
 
     constructor Create(const AFileName: string = ''); virtual;
     destructor Destroy; override;
@@ -148,9 +154,10 @@ begin
     FFileName := IncludeTrailingPathDelimiter(GetReportUniqueTempPath) + 'report.html'
   else
     FFileName := AFileName;
-  FStyleProfile := ReportOptions.Profile;  
+  FStyleProfile := ReportOptions.Profile;
   FStartTime := -1;
   FEndTime := -1;
+  FCurrencyStr := CurrencyString;
   FFileStream := TFileStream.Create(FFileName, fmCreate);
   FQuery := TZReadOnlyQuery.Create(nil);
   FQuery.Connection := Modulo.DBConnection;
@@ -208,6 +215,30 @@ end;
 function TPCOTReport.GetChartFileName: string;
 begin
   Result := ExtractFilePath(FFileName) + sChartFileName;
+end;
+
+function TPCOTReport.FormatCurr(const F: Double): string;
+var
+  SaveCurrStr: string;
+begin
+  SaveCurrStr := CurrencyString;
+  try
+    CurrencyString := CurrencyStr;
+    Result := Utils.FormatCurr(F);
+  finally
+    CurrencyString := SaveCurrStr;
+  end;
+end;
+
+function TPCOTReport.GetByTarifaWhereClause(IncludeAnd: Boolean = True): string;
+begin
+  Result := '';
+  if FTarifaName <> '' then
+  begin
+    if IncludeAnd then
+      Result := ' AND';
+    Result := Result + Format(' (TarifaName like ''%s'') ', [FTarifaName]);
+  end;
 end;
 
 { TPCOTByMachineReport }
@@ -280,7 +311,10 @@ begin
       FQuery.SQL.Text := Format('SELECT SUM(TiempoUso) AS TotalTiempo, SUM(MontoCobrado) ' +
         'AS TotalMonto FROM Tiempos WHERE ' +
         GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
-        ' AND (Maquina LIKE ''%s'')', [Client.HostName]);
+        ' AND (Maquina LIKE ''%s'') %s', [Client.HostName, GetByTarifaWhereClause]);
+
+
+
       FQuery.Open;
       TiempoUsoStr := SecToStr(FQuery.FieldByName('TotalTiempo').AsInteger);
       GlobTotalTiempo := GlobTotalTiempo + Cardinal(FQuery.FieldByName('TotalTiempo').AsInteger);
@@ -290,7 +324,7 @@ begin
 
       FQuery.SQL.Text := Format('SELECT SUM(Cantidad) AS TotalArt, SUM(Cantidad * Precio) AS Total FROM Ventas WHERE ' +
       GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
-      ' AND (Maquina LIKE ''%s'')',  [Client.HostName]);
+      ' AND (Maquina LIKE ''%s'') %s',  [Client.HostName, GetByTarifaWhereClause]);
       FQuery.Open;
       TotalRecaudadVentas := FQuery.FieldByName('Total').AsFloat;
       ArticulosVendidos := FQuery.FieldByName('TotalArt').AsInteger;
@@ -302,7 +336,7 @@ begin
       { TODO : Incluir reportes especificos de impresiones }
       FQuery.SQL.Text := Format('SELECT SUM((Copias * Paginas) * Precio) AS Total FROM Impresiones WHERE ' +
         GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
-        ' AND (Maquina LIKE ''%s'')',  [Client.HostName]);
+        ' AND (Maquina LIKE ''%s'') %s',  [Client.HostName, GetByTarifaWhereClause]);
       FQuery.Open;
       TotalRecaudadoImpresiones := FQuery.FieldByName('Total').AsFloat;
       FQuery.Close;
@@ -363,6 +397,7 @@ begin
     EndDate := Self.FEndDate;
     StartTime := Self.FStartTime;
     EndTime := Self.FEndTime;
+    TarifaName := Self.FTarifaName;
 
     if FSinglePage then
     begin
@@ -429,10 +464,11 @@ var
 begin
   Result := '';
   FQuery.Close;
-  FQuery.SQL.Text := Format('SELECT * FROM Tiempos WHERE (Maquina LIKE ''%s'') AND ' +
-    GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
-    ' ORDER By Fecha, HORA',
-      [FHostName, Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+  
+  FQuery.SQL.Text := Format('SELECT * FROM Tiempos WHERE (Maquina LIKE ''%s'') AND %s ' +
+    '%s ORDER By Fecha, HORA',
+    [FHostName, GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime),
+      GetByTarifaWhereClause]);
    FQuery.Open;
 
    if FQuery.RecordCount = 0 then
@@ -473,9 +509,9 @@ begin
   FQuery.Close;
 
   FQuery.SQL.Text := Format('SELECT * FROM Ventas WHERE (Maquina LIKE ''%s'') AND ' +
-     GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
-     ' ORDER By Fecha, HORA',
-      [FHostName, Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+     '%s %s ORDER By Fecha, HORA',
+      [FHostName, GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime),
+        GetByTarifaWhereClause]);
   FQuery.Open;
 
   MontoCobradoTotalVentas := 0;
@@ -507,9 +543,9 @@ begin
     { TODO : Las impresiones deben salir en orden de fecha conparado con ventas }
     FQuery.Close;
     FQuery.SQL.Text := Format('SELECT * FROM Impresiones WHERE (Maquina LIKE ''%s'') AND ' +
-      GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
-      ' ORDER By Fecha, HORA',
-        [FHostName, Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+      '%s %s ORDER By Fecha, HORA',
+        [FHostName, GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime),
+          GetByTarifaWhereClause]);
      FQuery.Open;
 
     FQuery.First;
@@ -637,7 +673,8 @@ procedure TDailyReport.Generate(const Title: string);
      try
        Connection :=  Modulo.DBConnection;
        SQL.Text := Format('Select Count(*) AS Total FROM (SELECT maquina FROM Tiempos WHERE ' +
-         'Fecha = ''%s'' and (TiempoUso > 0) GROUP BY maquina) AS T', [Date2SQLDate(Fecha)]);
+         'Fecha = ''%s'' and (TiempoUso > 0) %s GROUP BY maquina) AS T',
+            [Date2SQLDate(Fecha), GetByTarifaWhereClause]);
        Open;
        Result := FieldByName('Total').AsInteger;
      finally
@@ -661,17 +698,17 @@ begin
 
   FQuery.SQL.Text := Format('SELECT Fecha, SUM(TiempoUso) AS TotalHoras, ' +
     'SUM(MontoCobrado) AS TotalMonto FROM Tiempos WHERE Fecha ' +
-    'BETWEEN ''%s'' AND ''%s'' GROUP BY Fecha ORDER BY Fecha',
-      [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+    'BETWEEN ''%s'' AND ''%s'' %s GROUP BY Fecha ORDER BY Fecha',
+      [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
 
   FVentasQuery.SQL.Text := Format('SELECT Fecha, SUM(Cantidad * Precio) AS TotalVentas, ' +
     'SUM(Cantidad) AS Cantidad FROM Ventas WHERE Fecha ' +
-    'BETWEEN ''%s'' AND ''%s'' GROUP BY Fecha ORDER BY Fecha',
-      [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+    'BETWEEN ''%s'' AND ''%s'' %s GROUP BY Fecha ORDER BY Fecha',
+      [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
 
   FPrintsQuery.SQL.Text := Format('SELECT Fecha, SUM((Copias * Paginas) * Precio) AS TotalPrints ' +
-    'FROM Impresiones WHERE Fecha BETWEEN ''%s'' AND ''%s'' GROUP BY Fecha ORDER BY Fecha',
-    [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+    'FROM Impresiones WHERE Fecha BETWEEN ''%s'' AND ''%s'' %s GROUP BY Fecha ORDER BY Fecha',
+    [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
 
   FQuery.Open;
   FVentasQuery.Open;
@@ -776,8 +813,8 @@ procedure TMonthlyReport.Generate(const Title: string);
      try
        Connection :=  Modulo.DBConnection;
        SQL.Text := Format('Select Count(*) AS Total FROM (SELECT maquina FROM Tiempos WHERE ' +
-         'Fecha BETWEEN ''%s'' AND ''%s'' AND (TiempoUso > 0) GROUP BY maquina) AS T',
-           [Date2SQLDate(Fecha1), Date2SQLDate(Fecha2)]);
+         'Fecha BETWEEN ''%s'' AND ''%s'' AND (TiempoUso > 0) %s GROUP BY maquina) AS T',
+           [Date2SQLDate(Fecha1), Date2SQLDate(Fecha2), GetByTarifaWhereClause]);
        Open;
        Result := FieldByName('Total').AsInteger;
      finally
@@ -811,19 +848,19 @@ begin
   FQuery.SQL.Text := Format('SELECT YEAR(Fecha) as Ano, MONTH(Fecha) as Mes, ' +
     'SUM(TiempoUso) AS TotalHoras, ' +
     'SUM(MontoCobrado) AS TotalMonto FROM Tiempos WHERE Fecha ' +
-    'BETWEEN ''%s'' AND ''%s'' GROUP BY Ano, Mes ORDER BY Ano, Mes',
-      [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+    'BETWEEN ''%s'' AND ''%s'' %s GROUP BY Ano, Mes ORDER BY Ano, Mes',
+      [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
 
   FVentasQuery.SQL.Text := Format('SELECT YEAR(Fecha) as Ano, MONTH(Fecha) as Mes, ' +
     ' SUM(Cantidad * Precio) AS TotalVentas, SUM(Cantidad) AS Cantidad  ' +
     ' FROM Ventas WHERE Fecha ' +
-    'BETWEEN ''%s'' AND ''%s'' GROUP BY Ano, Mes ORDER BY Ano, Mes',
-      [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+    'BETWEEN ''%s'' AND ''%s'' %s GROUP BY Ano, Mes ORDER BY Ano, Mes',
+      [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
 
   FPrintsQuery.SQL.Text := Format('SELECT YEAR(Fecha) AS Ano, MONTH(Fecha) AS Mes, ' +
   ' SUM((Copias * Paginas) * Precio) AS TotalPrints ' +
-    'FROM Impresiones WHERE Fecha BETWEEN ''%s'' AND ''%s'' GROUP BY Ano, Mes ORDER BY Ano, Mes',
-    [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+    'FROM Impresiones WHERE Fecha BETWEEN ''%s'' AND ''%s'' %s GROUP BY Ano, Mes ORDER BY Ano, Mes',
+    [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
 
 
   FQuery.Open;
@@ -933,8 +970,8 @@ procedure TYearlyReport.Generate(const Title: string);
      try
        Connection :=  Modulo.DBConnection;
        SQL.Text := Format('Select Count(*) AS Total FROM (SELECT maquina FROM Tiempos WHERE ' +
-         'Fecha BETWEEN ''%s'' AND ''%s'' AND (TiempoUso > 0) GROUP BY maquina) AS T',
-           [Date2SQLDate(Fecha1), Date2SQLDate(Fecha2)]);
+         'Fecha BETWEEN ''%s'' AND ''%s'' AND (TiempoUso > 0) %s GROUP BY maquina) AS T',
+           [Date2SQLDate(Fecha1), Date2SQLDate(Fecha2), GetByTarifaWhereClause]);
        Open;
        Result := FieldByName('Total').AsInteger;
      finally
@@ -961,19 +998,19 @@ begin
   FQuery.SQL.Text := Format('SELECT YEAR(Fecha) as Ano, ' +
     'SUM(TiempoUso) AS TotalHoras, ' +
     'SUM(MontoCobrado) AS TotalMonto FROM Tiempos WHERE Fecha ' +
-    'BETWEEN ''%s'' AND ''%s'' GROUP BY Ano ORDER BY Ano',
-      [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+    'BETWEEN ''%s'' AND ''%s'' %s GROUP BY Ano ORDER BY Ano',
+      [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
 
   FVentasQuery.SQL.Text := Format('SELECT YEAR(Fecha) as Ano,  ' +
     ' SUM(Cantidad * Precio) AS TotalVentas, SUM(Cantidad) AS Cantidad ' +
     ' FROM Ventas WHERE Fecha ' +
-    'BETWEEN ''%s'' AND ''%s'' GROUP BY Ano ORDER BY Ano',
-      [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+    'BETWEEN ''%s'' AND ''%s'' %s GROUP BY Ano ORDER BY Ano',
+      [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
 
   FPrintsQuery.SQL.Text := Format('SELECT YEAR(Fecha) AS Ano, ' +
   ' SUM((Copias * Paginas) * Precio) AS TotalPrints ' +
-    'FROM Impresiones WHERE Fecha BETWEEN ''%s'' AND ''%s'' GROUP BY Ano ORDER BY Ano',
-    [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+    'FROM Impresiones WHERE Fecha BETWEEN ''%s'' AND ''%s'' %s GROUP BY Ano ORDER BY Ano',
+    [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
 
 
   FQuery.Open;
@@ -1067,8 +1104,8 @@ procedure THourlyReport.Generate(const Title: string);
      try
        Connection :=  Modulo.DBConnection;
        SQL.Text := Format('Select Count(*) AS Total FROM (SELECT maquina FROM Tiempos WHERE ' +
-         'Fecha BETWEEN ''%s'' AND ''%s'' AND HOUR(Hora) = %d AND (TiempoUso > 0) GROUP BY maquina) AS T',
-           [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), Hora]);
+         'Fecha BETWEEN ''%s'' AND ''%s'' AND HOUR(Hora) = %d AND (TiempoUso > 0) %s GROUP BY maquina) AS T',
+           [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), Hora, GetByTarifaWhereClause]);
        Open;
        Result := FieldByName('Total').AsInteger;
      finally
@@ -1103,18 +1140,18 @@ begin
   FQuery.SQL.Text := Format('SELECT Hour(Hora) as Hora1, ' +
     'SUM(TiempoUso) AS TotalHoras, ' +
     'SUM(MontoCobrado) AS TotalMonto FROM Tiempos ' +
-    ' WHERE  Fecha BETWEEN ''%s'' AND ''%s'' ' +
-    ' GROUP BY Hora1 ORDER BY Hora1', [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+    ' WHERE  Fecha BETWEEN ''%s'' AND ''%s'' %s' +
+    ' GROUP BY Hora1 ORDER BY Hora1', [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
 
   FVentasQuery.SQL.Text := Format('SELECT Hour(Hora) as Hora1, ' +
     ' SUM(Cantidad * Precio) AS TotalVentas, SUM(Cantidad) AS Cantidad FROM Ventas ' +
-    ' WHERE  Fecha BETWEEN ''%s'' AND ''%s'' ' +
-    ' GROUP BY Hora1 ORDER BY Hora1', [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+    ' WHERE  Fecha BETWEEN ''%s'' AND ''%s'' %s' +
+    ' GROUP BY Hora1 ORDER BY Hora1', [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
 
   FPrintsQuery.SQL.Text := Format('SELECT Hour(Hora) AS Hora1, ' +
   ' SUM((Copias * Paginas) * Precio) AS TotalPrints ' +
-    'FROM Impresiones WHERE Fecha BETWEEN ''%s'' AND ''%s'' GROUP BY Hora1 ORDER BY Hora1',
-    [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+    'FROM Impresiones WHERE Fecha BETWEEN ''%s'' AND ''%s'' %s GROUP BY Hora1 ORDER BY Hora1',
+    [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
 
   FQuery.Open;
   FVentasQuery.Open;
