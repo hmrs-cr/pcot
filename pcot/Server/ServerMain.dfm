@@ -6982,7 +6982,7 @@ object ServerMainForm: TServerMainForm
     object qryImpresionesTotal: TFloatField
       FieldKind = fkCalculated
       FieldName = 'Total'
-      currency = True
+      OnGetText = qryVentasFormatCurrField
       Calculated = True
     end
     object qryImpresionesColor: TBooleanField
