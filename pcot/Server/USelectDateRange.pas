@@ -61,9 +61,6 @@ type
     Ano22ComboBox: TComboBox;
     RepProfileCombo: TComboBox;
     Label5: TLabel;
-    TarifaComboBox: TComboBox;
-    Label6: TLabel;
-    Bevel1: TBevel;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
   private
@@ -74,7 +71,6 @@ type
 var
   SelectDateRangeFrm: TSelectDateRangeFrm;
   SelectDateRangeLastSelectedProfile: string;
-  SelectDateRangeLastSelectedTarifa: TTarifaTiempo;
 
 function SeletDateRange(const SelectType: TSelectType; var
   StartDate, EndDate: TDateTime): Boolean;
@@ -142,7 +138,6 @@ begin
           end;
       end;
       SelectDateRangeLastSelectedProfile := RepProfileCombo.Items[RepProfileCombo.ItemIndex];;
-      SelectDateRangeLastSelectedTarifa := TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]);
     end;
   finally
     Free;
@@ -196,8 +191,6 @@ var
 procedure TSelectDateRangeFrm.FormCreate(Sender: TObject);
 begin
   RepProfileCombo.ItemIndex := ReadProfileNames(RepProfileCombo.Items);
-  TarifaComboBox.Items := GetTarifasList;
-  TarifaComboBox.ItemIndex := 0;
 end;
 
 procedure TSelectDateRangeFrm.FormDestroy(Sender: TObject);

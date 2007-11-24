@@ -3,7 +3,7 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
   Top = 224
   BorderStyle = bsDialog
   Caption = 'Imprimir reporte por m'#225'quina'
-  ClientHeight = 339
+  ClientHeight = 268
   ClientWidth = 315
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -19,7 +19,7 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
   TextHeight = 13
   object Label4: TLabel
     Left = 8
-    Top = 312
+    Top = 240
     Width = 68
     Height = 13
     Caption = 'Perfil de estilo:'
@@ -28,7 +28,7 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
     Left = 8
     Top = 8
     Width = 217
-    Height = 201
+    Height = 145
     Caption = 'Seleccione las fechas para el reporte'
     TabOrder = 0
     object ReportDate1Lbl: TLabel
@@ -45,35 +45,19 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
       Height = 13
       Caption = 'hasta la fecha:'
     end
-    object Label1: TLabel
-      Left = 8
-      Top = 152
-      Width = 30
-      Height = 13
-      Caption = 'Tarifa:'
-    end
     object DatePicker1: THMDatePicker
       Left = 24
       Top = 48
       Width = 153
       Height = 21
-      Date = 38483.675700231480000000
+      Date = 38483.534774467590000000
     end
     object DatePicker2: THMDatePicker
       Left = 24
       Top = 112
       Width = 153
       Height = 21
-      Date = 38483.675700231480000000
-    end
-    object TarifaComboBox: TComboBox
-      Left = 24
-      Top = 168
-      Width = 153
-      Height = 21
-      Style = csDropDownList
-      ItemHeight = 13
-      TabOrder = 2
+      Date = 38483.534774467590000000
     end
   end
   object OkBtn: TButton
@@ -98,7 +82,7 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
   end
   object DetailsChk: TCheckBox
     Left = 8
-    Top = 232
+    Top = 160
     Width = 209
     Height = 17
     Caption = 'Incluir detalles'
@@ -107,7 +91,7 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
   end
   object MultyPageChk: TCheckBox
     Left = 8
-    Top = 256
+    Top = 184
     Width = 217
     Height = 17
     Caption = 'Generar m'#250'ltiples p'#225'ginas'
@@ -117,7 +101,7 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
   end
   object TableChk: TCheckBox
     Left = 8
-    Top = 280
+    Top = 208
     Width = 217
     Height = 17
     Caption = 'Incluir tabla de resumen'
@@ -126,7 +110,7 @@ object ReporteMaquinaFrm: TReporteMaquinaFrm
   end
   object RepProfileCombo: TComboBox
     Left = 112
-    Top = 312
+    Top = 240
     Width = 113
     Height = 21
     Style = csDropDownList

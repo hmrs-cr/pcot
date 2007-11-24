@@ -164,7 +164,7 @@ object InfoQueryFrame: TInfoQueryFrame
           ParentFont = False
         end
         object _TotalMoneyLbl: TLabel
-          Left = 689
+          Left = 673
           Top = 8
           Width = 34
           Height = 13
@@ -191,7 +191,7 @@ object InfoQueryFrame: TInfoQueryFrame
           ParentFont = False
         end
         object TotalFactDetailLbl: TLabel
-          Left = 737
+          Left = 721
           Top = 8
           Width = 6
           Height = 13
@@ -337,7 +337,7 @@ object InfoQueryFrame: TInfoQueryFrame
       Top = 0
       Width = 96
       Height = 22
-      Date = 38481.850604976850000000
+      Date = 38481.570105960650000000
       OnDateChange = UpdateDataSetFiltered
     end
     object FilterToLbl: TLabel
@@ -353,7 +353,7 @@ object InfoQueryFrame: TInfoQueryFrame
       Top = 0
       Width = 96
       Height = 22
-      Date = 38481.850605162040000000
+      Date = 38481.570105960650000000
       OnDateChange = UpdateDataSetFiltered
     end
     object ToolButton3: TToolButton
@@ -392,6 +392,43 @@ object InfoQueryFrame: TInfoQueryFrame
         State = cbChecked
         TabOrder = 1
         OnClick = UpdateDataSetFiltered
+      end
+    end
+    object ToolButton4: TToolButton
+      Left = 236
+      Top = 30
+      Width = 8
+      Caption = 'ToolButton4'
+      ImageIndex = 4
+      Style = tbsSeparator
+    end
+    object Panel3: TPanel
+      Left = 244
+      Top = 30
+      Width = 253
+      Height = 22
+      BevelOuter = bvNone
+      TabOrder = 5
+      object FylterByTarifaChk: TCheckBox
+        Left = 8
+        Top = 0
+        Width = 97
+        Height = 17
+        Caption = 'Filtrar por tarifa:'
+        Checked = True
+        State = cbChecked
+        TabOrder = 0
+        OnClick = UpdateDataSetFiltered
+      end
+      object TarifaComboBox: TComboBox
+        Left = 104
+        Top = 0
+        Width = 145
+        Height = 21
+        Style = csDropDownList
+        ItemHeight = 13
+        TabOrder = 1
+        OnChange = TarifaComboBoxChange
       end
     end
   end

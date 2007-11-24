@@ -244,6 +244,7 @@ begin
     DBConnection.User :=  ReadIniString(sDBConfig, 'MySQLUserName', 'root');
     DBConnection.Password :=  ReadIniString(sDBConfig, 'MySQLUserPass', '');
     DBConnection.Port :=  ReadIniInt(sDBConfig, 'MySQLPort',  DBConnection.Port);
+    DBConnection.Properties.Values['timeout'] := '666';
     DBName := ReadIniString(sDBConfig, 'MySQLDBName', 'pcot');
     if FindCmdLineSwitch('CreateDB') then
     begin
@@ -274,6 +275,9 @@ begin
     try
       Connection := DBConnection;
       SQL.Text := 'SET NAMES ''latin2''';
+      ExecSQL;
+      Close;
+      SQL.Text := 'USE pcot';
       ExecSQL;
     finally
       Free;
@@ -399,7 +403,7 @@ begin
   with TZReadOnlyQuery.Create(nil) do
   try
     Connection := DBConnection;
-    SQL.Text :=  Format('INSERT INTO Facturas VALUES(NULL, %d, ''%s'', ''%s'', ''%s'', ''%s'',''%s'', ''%s'', ''%s'', ''%s'')',
+    SQL.Text :=  Format('INSERT INTO Facturas VALUES(NULL, %d, ''%s'', ''%s'', ''%s'', ''%s'', ''%s'', ''%s'')',
       [ServerMainForm.CurrentUser.Id, Hostname, TarifaName, TarifaCurSymb, Date2SQLDate(Date),
         Time2SQLTime(Time), MyFloat2Str(Efectivo)]);
     ExecSQL;

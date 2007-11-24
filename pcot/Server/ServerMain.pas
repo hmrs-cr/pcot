@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.117 2007/11/22 02:47:13 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.119 2007/11/22 18:50:20 ranametal Exp $ }
 
 interface
 
@@ -2343,8 +2343,8 @@ begin
     try
       StartDate := aStartDate;
       EndDate := aEndDate;
-      TarifaName := SelectDateRangeLastSelectedTarifa.Nombre;
-      CurrencyStr := SelectDateRangeLastSelectedTarifa.SimboloMoneda;
+      {TarifaName := SelectDateRangeLastSelectedTarifa.Nombre;
+      CurrencyStr := SelectDateRangeLastSelectedTarifa.SimboloMoneda;}
 
       aTitle := Format('Reporte diario para las fechas del %s al %s',
         [DateToStr(StartDate), DateToStr(EndDate)]);
@@ -2369,8 +2369,8 @@ begin
     try
       StartDate := aStartDate;
       EndDate := aEndDate;
-      TarifaName := SelectDateRangeLastSelectedTarifa.Nombre;
-      CurrencyStr := SelectDateRangeLastSelectedTarifa.SimboloMoneda;
+      {TarifaName := SelectDateRangeLastSelectedTarifa.Nombre;
+      CurrencyStr := SelectDateRangeLastSelectedTarifa.SimboloMoneda;}
 
       aTitle := Format('Reporte mensual para los meses de %s a %s',
         [FormatDateTime('mmmm yyyy', StartDate), FormatDateTime('mmmm yyyy', EndDate)]);
@@ -2395,8 +2395,8 @@ begin
     try
       StartDate := aStartDate;
       EndDate := aEndDate;
-      TarifaName := SelectDateRangeLastSelectedTarifa.Nombre;
-      CurrencyStr := SelectDateRangeLastSelectedTarifa.SimboloMoneda;
+      {TarifaName := SelectDateRangeLastSelectedTarifa.Nombre;
+      CurrencyStr := SelectDateRangeLastSelectedTarifa.SimboloMoneda;}
 
       aTitle := Format('Reporte anual para los a&ntilde;os de %d a %d',
         [YearOf(StartDate), YearOf(EndDate)]);
@@ -2451,8 +2451,8 @@ begin
     try
       StartDate := aStartDate;
       EndDate := aEndDate;
-      TarifaName := SelectDateRangeLastSelectedTarifa.Nombre;
-      CurrencyStr := SelectDateRangeLastSelectedTarifa.SimboloMoneda;
+      {TarifaName := SelectDateRangeLastSelectedTarifa.Nombre;
+      CurrencyStr := SelectDateRangeLastSelectedTarifa.SimboloMoneda;}
 
       if SameDate(StartDate, EndDate) then
         aTitle := Format('Reporte por horas para el d&iacute;a %s ',
@@ -4259,7 +4259,7 @@ begin
   if qryImpresionesColor.Value then
   begin
     Precio := FloatToStr(qryImpresionesPrecioColor.Value);
-    if InputQuery('Precio de página a color', 'Por facor escriba el precio de la página a color:',
+    if InputQuery('Precio de página a color', 'Por favor escriba el precio de la página a color:',
       Precio) then
     begin
       EditRec(qryImpresiones);

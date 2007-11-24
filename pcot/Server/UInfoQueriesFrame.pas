@@ -54,6 +54,10 @@ type
     FilterByCajeroChk: TCheckBox;
     qryFacturasTarifaName: TStringField;
     qryFacturasTarifaCurSymb: TStringField;
+    Panel3: TPanel;
+    FylterByTarifaChk: TCheckBox;
+    TarifaComboBox: TComboBox;
+    ToolButton4: TToolButton;
     procedure PrintReportBtnClick(Sender: TObject);
     procedure UpdateDataSetFiltered(Sender: TObject);
     procedure qryFacturasAfterClose(DataSet: TDataSet);
@@ -66,16 +70,17 @@ type
     procedure CajeroComboBoxChange(Sender: TObject);
     procedure qryFacturasTotalGetText(Sender: TField; var Text: String;
       DisplayText: Boolean);
+    procedure TarifaComboBoxChange(Sender: TObject);
   private
     FGetFactTotalQuery: TZReadOnlyQuery;
     FMustUpdateQueries: Boolean;
     procedure qryTimeCancelRazonDisplayText(Sender: TField;
       var Text: String; DisplayText: Boolean);
   public
-    procedure OpenFacturasQuery(const Maquina: string;
+    procedure OpenFacturasQuery(const Maquina, Tarifa: string;
       Uid: Integer; const StartDate: TDateTime = -1; const EndDate: TDateTime = -1); overload;
 
-   procedure OpenTimeCancelQuery(const Maquina: string;
+   procedure OpenTimeCancelQuery(const Maquina, Tarifa: string;
      UId: Integer; const StartDate, EndDate: TDateTime); overload;
 
    procedure OpenQueries;
@@ -111,7 +116,7 @@ const
 implementation
 
 uses
-  ServerMain, UModulo, UCobrarForm, Utils, PrintDBGrid;
+  ServerMain, UModulo, UCobrarForm, Utils, PrintDBGrid, PreciosYTarifas;
 
 {$R *.dfm}
 
@@ -125,6 +130,8 @@ begin
   DatePicker1.Date := Date;
   DatePicker2.Date := Date;
   FMustUpdateQueries := True;
+  TarifaComboBox.Items := GetTarifasList;
+  TarifaComboBox.ItemIndex := 0;
 
   with TZReadOnlyQuery.Create(Self) do
   try
@@ -187,7 +194,16 @@ end;
 
 procedure TInfoQueryFrame.UpdateTotalLabels;
 begin
- TotalFactLbl.Caption := FormatCurr(Modulo.SumarCampo(qryFacturasTotal));
+  if FylterByTarifaChk.Checked then
+  begin
+     TotalFactLbl.Caption := FormatCurr(Modulo.SumarCampo(qryFacturasTotal));
+     TotalFactLbl.Visible := True;
+     _UsageTimeLbl.Visible := True;
+  end else
+  begin
+     TotalFactLbl.Visible := False;
+     _UsageTimeLbl.Visible := False;
+  end;
 end;
 
 procedure TInfoQueryFrame.qryFacturasAfterClose(DataSet: TDataSet);
@@ -237,7 +253,7 @@ begin
   TotalFactDetailLbl.Caption := MyFormatCurr(GetFactTotal(qryFacturasId.Value), qryFacturasTarifaCurSymb.Value);
 end;
 
-procedure TInfoQueryFrame.OpenFacturasQuery(const Maquina: string;
+procedure TInfoQueryFrame.OpenFacturasQuery(const Maquina, Tarifa: string;
   UId: Integer; const StartDate, EndDate: TDateTime);
 var
   TempSQL: string;
@@ -257,6 +273,9 @@ begin
     TempSQL := Format('%s AND (Facturas.Fecha BETWEEN ''%s'' AND ''%s'') ',
       [TempSQL, Date2SQLDate(StartDate), Date2SQLDate(EndDate)]);
 
+  if Tarifa <> '' then
+    TempSQL := Format('%s AND TarifaName like ''%s'' ', [TempSQL, Tarifa]);
+
   TempSQL := TempSQL + ' ORDER By Facturas.Fecha DESC, Facturas.Hora DESC';
 
   qryFacturas.SQL.Text := TempSQL;
@@ -269,7 +288,7 @@ begin
   qryTimeCancel.Close;
 end;
 
-procedure TInfoQueryFrame.OpenTimeCancelQuery(const Maquina: string;
+procedure TInfoQueryFrame.OpenTimeCancelQuery(const Maquina, Tarifa: string;
   UId: Integer; const StartDate, EndDate: TDateTime);
 var
   TempSQL: string;
@@ -292,6 +311,10 @@ begin
     TempSQL := Format('%s AND (TimeCanceled.Fecha BETWEEN ''%s 00:00:00'' AND ''%s 23:59:59'') ',
       [TempSQL, Date2SQLDate(StartDate), Date2SQLDate(EndDate)]);
 
+  if Tarifa <> '' then
+    TempSQL := Format('%s AND TarifaName like ''%s'' ', [TempSQL, Tarifa]);
+      
+
   TempSQL := TempSQL + ' ORDER By TimeCanceled.Fecha DESC';
 
   qryTimeCancel.SQL.Text := TempSQL;
@@ -301,14 +324,18 @@ end;
 procedure TInfoQueryFrame.OpenQueries;
 var
   StartD, EndD: TDateTime;
-  Host: string;
+  Host, Tarifa: string;
   User: Integer;
 begin
   Host := '';
+  Tarifa := '';
   User := 0;
   StartD := -1;
   EndD := -1;
-  
+
+  if FylterByTarifaChk.Checked then
+    Tarifa := TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]).Nombre;
+
   if FilterByHostInfoChk.Checked then
     Host := ServerMainForm.CurrentClient.HostName;
 
@@ -325,8 +352,8 @@ begin
   Screen.Cursor := crHourGlass;
   try
     case PageControl.ActivePageIndex of
-      0: OpenFacturasQuery(Host, User, StartD, EndD);
-      1: OpenTimeCancelQuery(Host, User, StartD, EndD);
+      0: OpenFacturasQuery(Host, Tarifa, User, StartD, EndD);
+      1: OpenTimeCancelQuery(Host, Tarifa, User, StartD, EndD);
     end;
   finally
     Screen.Cursor := crDefault;
@@ -374,6 +401,15 @@ begin
     Text := MyFormatCurr(Sender.AsFloat, qryFacturasTarifaCurSymb.Value)
   else
     Text := Sender.AsString;
+end;
+
+procedure TInfoQueryFrame.TarifaComboBoxChange(Sender: TObject);
+begin
+  if FylterByTarifaChk.Checked then
+  begin
+    OpenQueries;
+    FMustUpdateQueries := True;
+  end;
 end;
 
 end.

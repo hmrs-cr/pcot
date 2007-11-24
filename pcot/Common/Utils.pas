@@ -30,7 +30,7 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.53 2007/11/15 02:23:04 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.54 2007/11/22 02:47:12 ranametal Exp $ }
 
 interface
 uses
@@ -44,14 +44,14 @@ uses
 
 const
   sComsysBuild = 'Comsys Build 2';
-  sConitecBuild = 'Cntc Build 1';
+  sConitecBuild = 'Cntc Build 3';
   sServinetBuild = 'Servinet Build 1';
   sSpecialBuild = {sComsysBuild} {sServinetBuild} sConitecBuild;
   
   sProdName = 'HM-PCOT';
   sVerMayor = '0';
   sVerMinor = '1';
-  sVerRevision = '48';
+  sVerRevision = '49';
   sContactEMail = 'hmrod.riguez+pcot@gmail.com';
   sContactURL = 'mailto:' + sContactEMail;
   sCopyRightStr = '(c) 2004-2007 HM Software';

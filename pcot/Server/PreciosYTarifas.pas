@@ -253,7 +253,6 @@ end;
 function TTarifaTiempo.CalcularCobro(const Segundos: Cardinal): Double;
 var
   S: String;
-  MontoXHora: Double;
 
   function CalcularSinRedondeo(const Mins: Cardinal): Double;
   begin
@@ -468,6 +467,7 @@ begin
 end;
 
 initialization
+  DecimalSeparator := '.';
 finalization
   FreeObjectsAndList(TarifasList);
   FreeObjectsAndList(MonedaList);

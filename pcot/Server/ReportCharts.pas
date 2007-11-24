@@ -31,14 +31,15 @@ unit ReportCharts;
  *)
 interface
 uses
-  SysUtils, Classes, Graphics, TeeProcs, TeEngine, Chart, Series, Jpeg;
+  SysUtils, Classes, Graphics, TeeProcs, TeEngine, Chart, Series, Jpeg,
+  PreciosYTarifas;
 
 type
    TPCOTReportChart = class(TObject)
    protected
      FChart: TChart;
    public
-     constructor Create;
+     constructor Create(Moneda: TTipoMoneda);
      destructor Destroy; override;
      procedure SaveToStream(Stream: TStream);
      procedure SaveToFile(const FileName: string);
@@ -52,7 +53,7 @@ type
      FSeriesList: TList;
    public
      function AddVertBarSeries(const ALabel: string): TBarSeries;
-     constructor Create;
+     constructor Create(Moneda: TTipoMoneda = nil);
      destructor Destroy; override;
 
      property BarSeries[Index: Integer]: TBarSeries read GetBarSeries; default;
@@ -73,7 +74,7 @@ begin
   inherited Destroy;
 end;
 
-constructor TPCOTReportChart.Create;
+constructor TPCOTReportChart.Create(Moneda: TTipoMoneda);
 begin
   FChart := TChart.Create(nil);
   FChart.Width := 800;
@@ -88,7 +89,10 @@ begin
   FChart.LeftWall.Brush.Style := bsClear;
   FChart.BackColor := clWhite;
   FChart.View3D := False;
-  FChart.LeftAxis.AxisValuesFormat := CurrencyString + '##.###.###,##';
+  if Moneda <> nil then
+    FChart.LeftAxis.AxisValuesFormat := Moneda.Simbolo + '##.###.###,##'
+  else
+    FChart.LeftAxis.AxisValuesFormat := CurrencyString + '##.###.###,##'
 end;
 
 procedure TPCOTReportChart.SaveToStream(Stream: TStream);
@@ -140,9 +144,9 @@ begin
   FSeriesList.Add(Result);
 end;
 
-constructor TPCOTVertBarsChart.Create;
+constructor TPCOTVertBarsChart.Create(Moneda: TTipoMoneda = nil);
 begin
-  inherited Create;
+  inherited Create(Moneda);
   FSeriesList := TList.Create;
 end;
 

@@ -49,8 +49,6 @@ type
     TableChk: TCheckBox;
     RepProfileCombo: TComboBox;
     Label4: TLabel;
-    TarifaComboBox: TComboBox;
-    Label1: TLabel;
     procedure OkBtnClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
@@ -78,8 +76,8 @@ begin
   try
     StartDate := DatePicker1.Date;
     EndDate := DatePicker2.Date;
-    TarifaName := TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]).Nombre;
-    CurrencyStr := TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]).SimboloMoneda;
+    //TarifaName := TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]).Nombre;
+    //CurrencyStr := TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]).SimboloMoneda;
 
     if CompareDateTime(StartDate, EndDate) = GreaterThanValue then
       raise Exception.Create('La fecha de inicio es mayor a la fecha de fin');
@@ -136,9 +134,6 @@ begin
 
   DatePicker1.Date := gDate1;
   DatePicker2.Date := gDate2;
-
-  TarifaComboBox.Items := GetTarifasList;
-  TarifaComboBox.ItemIndex := 0;
 
   RepProfileCombo.ItemIndex := ReadProfileNames(RepProfileCombo.Items);
 end;

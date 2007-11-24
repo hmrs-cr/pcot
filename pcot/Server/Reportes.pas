@@ -1,3 +1,4 @@
+
 unit Reportes;
 (*******************************************************************************
  *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.
@@ -45,17 +46,26 @@ type
     FFileStream: TFileStream;
     FQuery: TZReadOnlyQuery;
     FStyleProfile: string;
-    FChart: TPCOTVertBarsChart;
     FIncludeChart: Boolean;
     FTarifaName: string;
     FCurrencyStr: string;
+
+    FTotalesTiempos: array of Double;
+    FTotalesTiemposGlobal: array of Double;
+    FTotalVentas: array of Double;
+    FTotalVentasGlobal: array of Double;
+    FTotalImpresiones: array of Double;
+    FTotalImpresionesGlobal: array of Double;
+    FCharts: array of TPCOTVertBarsChart;
+
     procedure WriteToFile(const S: string); overload;
     procedure WriteToFile(const S: string; Params: array of const); overload;
     procedure WriteHeader(const Title: string);
     procedure WriteFooter;
-    function GetChartFileName: string;
+    function GetChartFileName(const Name: string = ''): string;
     function FormatCurr(const F: Double): string;
-    function GetByTarifaWhereClause(IncludeAnd: Boolean = True): string; 
+    function GetByTarifaWhereClause(IncludeAnd: Boolean = True): string;
+    procedure InitArrays;
   public
     property FileName: string read FFileName;
     property StartDate: TDateTime read FStartDate write FStartDate;
@@ -101,8 +111,8 @@ type
 
   TReportByDates = class(TPCOTReport)
   protected
-    FTotalMontoHoras, FMontoTotalVentas, FMontoTotalVentasNeto,
-    FMontoTotalHorasNeto, FMontoTotalNeto, FTotalTotal: Double;
+    //FTotalMontoHoras, FMontoTotalVentas, FMontoTotalVentasNeto,
+    //FMontoTotalHorasNeto, FMontoTotalNeto, FTotalTotal: Double;
     FTotalArticulosNeto: Cardinal;
     FCantidadMaquinasNeto, FCantidadMaquinas: Integer;
     FHorasTotal: Cardinal;
@@ -112,6 +122,7 @@ type
     procedure WriteTableFooter;
     procedure ResetTotalsFields;
     procedure SumTotalsFields;
+    procedure Gencharts;
   public
     constructor Create(const AFileName: string = ''); override;
     destructor Destroy; override;
@@ -144,7 +155,7 @@ implementation
 uses
   Utils, UModulo, ShellAPI, ServerMain, PrintDBGrid, Labs, ComCtrls,
   ClientObject, DateUtils, Types, URepOptions, Series, TeEngine, Controls,
-  UWebBrowserFrm;
+  UWebBrowserFrm, PreciosYTarifas;
 
 { TPCOTReport }
 
@@ -161,12 +172,14 @@ begin
   FFileStream := TFileStream.Create(FFileName, fmCreate);
   FQuery := TZReadOnlyQuery.Create(nil);
   FQuery.Connection := Modulo.DBConnection;
-  FChart := TPCOTVertBarsChart.Create;
 end;
 
 destructor TPCOTReport.Destroy;
+var
+  C: Integer;
 begin
-  FChart.Free;
+  for C := 0 to Length(FCharts) - 1 do
+    FCharts[C].Free;
   FQuery.Free;
   FFileStream.Free;
   inherited Destroy;
@@ -212,9 +225,9 @@ begin
   FreeAndNil(FFileStream);
 end;
 
-function TPCOTReport.GetChartFileName: string;
+function TPCOTReport.GetChartFileName(const Name: string = ''): string;
 begin
-  Result := ExtractFilePath(FFileName) + sChartFileName;
+  Result := ExtractFilePath(FFileName) + Name + sChartFileName;
 end;
 
 function TPCOTReport.FormatCurr(const F: Double): string;
@@ -241,6 +254,30 @@ begin
   end;
 end;
 
+procedure TPCOTReport.InitArrays;
+var
+  I: Integer;
+begin
+    GetMonedasList;
+    SetLength(FTotalesTiempos, MonedaList.Count);
+    SetLength(FTotalesTiemposGlobal, MonedaList.Count);
+    SetLength(FTotalVentas, MonedaList.Count);
+    SetLength(FTotalVentasGlobal, MonedaList.Count);
+    SetLength(FTotalImpresiones, MonedaList.Count);
+    SetLength(FTotalImpresionesGlobal, MonedaList.Count);
+    SetLength(FCharts, MonedaList.Count);
+    for I := 0 to MonedaList.Count - 1 do
+    begin
+      FTotalesTiemposGlobal[I] := 0;
+      FTotalVentasglobal[I] := 0;
+      FTotalImpresionesGlobal[I] := 0;
+      FCharts[I] := TPCOTVertBarsChart.Create(TTipoMoneda(MonedaList.Objects[I]));
+      FCharts[I].AddVertBarSeries('Tiempo').SeriesColor := clRed;
+      FCharts[I].AddVertBarSeries('Ventas').SeriesColor := clBlue;;
+      FCharts[I].AddVertBarSeries('Impresiones').SeriesColor := clGreen;
+    end;
+end;
+
 { TPCOTByMachineReport }
 
 function GenWhereDateBetweenClause(const StartDate, StartTime,
@@ -256,15 +293,12 @@ end;
 
 procedure TPCOTByMachineReport.Generate(const Title: string);
 var
-  C: Integer;
+  C, I: Integer;
   Client: TClient;
 
   TiempoUsoStr: string;
-  TotalRecaudadoTiempo, TotalRecaudadVentas, TotalRecaudadoImpresiones,
-  TotalNeto: Double;    
 
   GlobTotalTiempo: Cardinal;
-  GlobTotalRecaudadoTiempo, GlobTotalRecaudadVentas, GlobTotalNeto: Double;
   ArticulosVendidos, GlobArticulosVendidosNeto: Integer;
 
   function GetHostNameStr(const Hostname: string): string;
@@ -282,51 +316,81 @@ var
   end;
 
 var
-  PorTiempoSeries, PorVentasSeries: TBarSeries;
+  TempStr, VentasStr, TiemposStr, ImpresionesStr, TotalesStr: string;
+  Moneda: TTipoMoneda;
 begin
   WriteHeader(Title);
 
   if (FPrintDetails and FSummaryTable) or (not FPrintDetails) or
     (not FSinglePage) then
   begin
+    InitArrays;
+
     WriteToFile('<table class=summarytable><tr class=summaryrow><th class=ByMachineReportH1>M&aacute;quina</th><th class=ByMachineReportH2>Tiempo de uso</th>' +
-      '<th class=ByMachineReportH3>Monto recaudado</th><th class=ByMachineReportH4>Art&iacute;culos vendidos</th><th class=ByMachineReportH5>Monto por ventas</th><th class=ByMachineReportH6>Total</th></tr>');
+      '<th class=ByMachineReportH3>Monto recaudado</th><th class=ByMachineReportH4>Art&iacute;culos vendidos</th><th class=ByMachineReportH5>Monto por ventas</th><th class=ByMachineReportH6>Impresiones</th><th class=ByMachineReportH7>Total</th></tr>');
 
     GlobTotalTiempo := 0;
-    GlobTotalRecaudadoTiempo := 0;
-    GlobTotalRecaudadVentas := 0;
-    GlobTotalNeto := 0;
     GlobArticulosVendidosNeto := 0;
-
-    PorTiempoSeries := FChart.AddVertBarSeries('Monto horas');
-    PorTiempoSeries.SeriesColor := clRed;
-    PorVentasSeries := FChart.AddVertBarSeries('Monto por ventas');
-    PorVentasSeries.SeriesColor := clBlue;
 
     for C := 0 to ClientList.Count - 1 do
     begin
       Client := ClientList[C];
 
-      FQuery.Close;
-      FQuery.SQL.Text := Format('SELECT SUM(TiempoUso) AS TotalTiempo, SUM(MontoCobrado) ' +
-        'AS TotalMonto FROM Tiempos WHERE ' +
-        GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
-        ' AND (Maquina LIKE ''%s'') %s', [Client.HostName, GetByTarifaWhereClause]);
+      TempStr := '';
+      for I := 0 to MonedaList.Count - 1 do
+      begin
+        Moneda := TTipoMoneda(MonedaList.Objects[I]);
+        TempStr := TempStr + Format('(SELECT SUM(MontoCobrado) FROM Tiempos ' +
+          'WHERE TarifaCurSymb like ''%s'' AND %s AND (Maquina LIKE ''%s'')) as ''%s'',',
+          [Moneda.Simbolo, GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime),
+            Client.HostName, Moneda.Nombre]);
+      end;
 
+      FQuery.Close;
+      FQuery.SQL.Text := Format('SELECT %s SUM(TiempoUso) AS TotalTiempo ' +
+        'FROM Tiempos WHERE ' +
+        GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
+        ' AND (Maquina LIKE ''%s'') %s', [TempStr, Client.HostName, GetByTarifaWhereClause]);
 
 
       FQuery.Open;
       TiempoUsoStr := SecToStr(FQuery.FieldByName('TotalTiempo').AsInteger);
       GlobTotalTiempo := GlobTotalTiempo + Cardinal(FQuery.FieldByName('TotalTiempo').AsInteger);
-      TotalRecaudadoTiempo := FQuery.FieldByName('TotalMonto').AsFloat;
-      GlobTotalRecaudadoTiempo := GlobTotalRecaudadoTiempo + TotalRecaudadoTiempo;
+
+      //TotalRecaudadoTiempo := FQuery.FieldByName('TotalMonto').AsFloat;
+      for I := 0 to MonedaList.Count - 1 do
+      begin
+        Moneda := TTipoMoneda(MonedaList.Objects[I]);
+        FTotalesTiempos[I] := FQuery.FieldByName(Moneda.Nombre).AsFloat;
+        FTotalesTiemposGlobal[I] := FTotalesTiemposGlobal[I] + FTotalesTiempos[I];
+      end;
+
+      //GlobTotalRecaudadoTiempo := GlobTotalRecaudadoTiempo + TotalRecaudadoTiempo;
+
       FQuery.Close;
 
-      FQuery.SQL.Text := Format('SELECT SUM(Cantidad) AS TotalArt, SUM(Cantidad * Precio) AS Total FROM Ventas WHERE ' +
+      TempStr := '';
+      for I := 0 to MonedaList.Count - 1 do
+      begin
+        Moneda := TTipoMoneda(MonedaList.Objects[I]);
+        TempStr := TempStr + Format('(SELECT SUM(Cantidad * Precio) FROM Ventas ' +
+          'WHERE TarifaCurSymb like ''%s'' AND %s AND (Maquina LIKE ''%s'')) as ''%s'',',
+          [Moneda.Simbolo, GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime),
+            Client.HostName, Moneda.Nombre]);
+      end;
+
+      FQuery.SQL.Text := Format('SELECT %s SUM(Cantidad) AS TotalArt FROM Ventas WHERE ' +
       GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
-      ' AND (Maquina LIKE ''%s'') %s',  [Client.HostName, GetByTarifaWhereClause]);
+      ' AND (Maquina LIKE ''%s'') %s',  [TempStr, Client.HostName, GetByTarifaWhereClause]);
       FQuery.Open;
-      TotalRecaudadVentas := FQuery.FieldByName('Total').AsFloat;
+      //TotalRecaudadVentas := FQuery.FieldByName('Total').AsFloat;
+      for I := 0 to MonedaList.Count - 1 do
+      begin
+        Moneda := TTipoMoneda(MonedaList.Objects[I]);
+        FTotalVentas[I] := FQuery.FieldByName(Moneda.Nombre).AsFloat;
+        FTotalVentasGlobal[I] := FTotalVentasGlobal[I] + FTotalVentas[I];
+      end;
+
       ArticulosVendidos := FQuery.FieldByName('TotalArt').AsInteger;
       FQuery.Close;
 
@@ -334,45 +398,108 @@ begin
       { TODO : Agregar opcion para incluir las impresiones en una columna diferente }
       { TODO : Incluir las impresiones para el resto de reportes }
       { TODO : Incluir reportes especificos de impresiones }
-      FQuery.SQL.Text := Format('SELECT SUM((Copias * Paginas) * Precio) AS Total FROM Impresiones WHERE ' +
+
+      TempStr := '';
+      for I := 0 to MonedaList.Count - 1 do
+      begin
+        Moneda := TTipoMoneda(MonedaList.Objects[I]);
+        TempStr := TempStr + Format('(SELECT SUM((Copias * Paginas) * Precio) FROM Impresiones ' +
+          'WHERE TarifaCurSymb like ''%s'' AND %s AND (Maquina LIKE ''%s'')) as ''%s'',',
+          [Moneda.Simbolo, GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime),
+            Client.HostName, Moneda.Nombre]);
+      end;
+      SetLength(TempStr, Length(TempStr) -1);
+
+      FQuery.SQL.Text := Format('SELECT %s FROM Impresiones WHERE ' +
         GenWhereDateBetweenClause(FStartDate, FStartTime, FEndDate, FEndTime) +
-        ' AND (Maquina LIKE ''%s'') %s',  [Client.HostName, GetByTarifaWhereClause]);
+        ' AND (Maquina LIKE ''%s'') %s',  [TempStr, Client.HostName, GetByTarifaWhereClause]);
       FQuery.Open;
-      TotalRecaudadoImpresiones := FQuery.FieldByName('Total').AsFloat;
+
+      for I := 0 to MonedaList.Count - 1 do
+      begin
+        Moneda := TTipoMoneda(MonedaList.Objects[I]);
+        FTotalImpresiones[I] := FQuery.FieldByName(Moneda.Nombre).AsFloat;
+        FTotalImpresionesGlobal[I] := FTotalImpresionesGlobal[I] + FTotalImpresiones[I];
+      end;
+
+      //TotalRecaudadoImpresiones := FQuery.FieldByName('Total').AsFloat;
       FQuery.Close;
-      {***}
-      TotalRecaudadVentas := TotalRecaudadVentas + TotalRecaudadoImpresiones;
 
 
-      GlobTotalRecaudadVentas := GlobTotalRecaudadVentas + TotalRecaudadVentas;
-      TotalNeto := TotalRecaudadVentas + TotalRecaudadoTiempo;
-      GlobTotalNeto := GlobTotalNeto + TotalNeto;
       GlobArticulosVendidosNeto := GlobArticulosVendidosNeto + ArticulosVendidos;
 
-      if TotalRecaudadoTiempo > 0 then
+      {if TotalRecaudadoTiempo > 0 then
       begin
         PorTiempoSeries.AddBar(TotalRecaudadoTiempo, Client.HostName, clTeeColor);
         PorVentasSeries.AddBar(TotalRecaudadVentas, Client.HostName, clTeeColor);
+      end; }
+
+      TiemposStr := '';
+      VentasStr := '';
+      TotalesStr := '';
+      ImpresionesStr := '';
+      for I := 0 to Length(FTotalesTiempos) - 1 do
+      begin
+        Moneda := TTipoMoneda(MonedaList.Objects[I]);
+        TiemposStr := TiemposStr + Moneda.FormatCurr(FTotalesTiempos[I]) + ' - ';
+        VentasStr := VentasStr + Moneda.FormatCurr(FTotalVentas[I]) + ' - ';
+        ImpresionesStr := ImpresionesStr + Moneda.FormatCurr(FTotalImpresiones[I]) + ' - ';
+        TotalesStr := TotalesStr + Moneda.FormatCurr(FTotalesTiempos[I] + FTotalVentas[I] + FTotalImpresiones[I]) + ' - ';
+
+        FCharts[I].BarSeries[0].AddBar(FTotalesTiempos[I], Client.HostName, clTeeColor);
+        FCharts[I].BarSeries[1].AddBar(FTotalVentas[I], Client.HostName, clTeeColor);
+        FCharts[I].BarSeries[2].AddBar(FTotalImpresiones[I], Client.HostName, clTeeColor);
       end;
+      SetLength(TiemposStr, Length(TiemposStr) - 2);
+      SetLength(VentasStr, Length(VentasStr) - 2);
+      SetLength(TotalesStr, Length(TotalesStr) - 2);
+      SetLength(ImpresionesStr, Length(ImpresionesStr) - 2);
 
-      WriteToFile('<tr class=summaryrow><tr><td class=ByMachineReportC1>%s</td>' +
-        '<td class=ByMachineReportC2>%s</td><td class=ByMachineReportC3>%s</td>' +
-        '<td class=ByMachineReportC4>%d</td><td class=ByMachineReportC5>%s</td>' +
-        '<td class=ByMachineReportC6>%s</td></tr>',
-       [GetHostNameStr(Client.HostName), TiempoUsoStr, FormatCurr(TotalRecaudadoTiempo),
-         ArticulosVendidos, FormatCurr(TotalRecaudadVentas), FormatCurr(TotalNeto)]);
-
+      WriteToFile('<tr class=summaryrow><tr>' +
+        '<td class=ByMachineReportC1>%s</td>' +
+        '<td class=ByMachineReportC2>%s</td>' +
+        '<td class=ByMachineReportC3>%s</td>' +
+        '<td class=ByMachineReportC4>%d</td>' +
+        '<td class=ByMachineReportC5>%s</td>' +
+        '<td class=ByMachineReportC6>%s</td>' +
+        '<td class=ByMachineReportC7>%s</td></tr>',
+       [GetHostNameStr(Client.HostName), TiempoUsoStr, TiemposStr,
+         ArticulosVendidos, VentasStr, ImpresionesStr, TotalesStr]);
     end;
+
+    TiemposStr := '';
+    VentasStr := '';
+    TotalesStr := '';
+    ImpresionesStr := '';
+    for I := 0 to Length(FTotalesTiempos) - 1 do
+    begin
+      Moneda := TTipoMoneda(MonedaList.Objects[I]);
+      TiemposStr := TiemposStr + Moneda.FormatCurr(FTotalesTiemposGlobal[I]) + ' - ';
+      VentasStr := VentasStr + Moneda.FormatCurr(FTotalVentasGlobal[I]) + ' - ';
+      ImpresionesStr := ImpresionesStr + Moneda.FormatCurr(FTotalImpresionesGlobal[I]) + ' - ';
+      TotalesStr := TotalesStr + Moneda.FormatCurr(FTotalVentasGlobal[I] + FTotalesTiemposGlobal[I] + FTotalImpresionesGlobal[I]) + ' - ';
+    end;
+    SetLength(TiemposStr, Length(TiemposStr) - 2);
+    SetLength(VentasStr, Length(VentasStr) - 2);
+    SetLength(ImpresionesStr, Length(ImpresionesStr) - 2);
+    SetLength(TotalesStr, Length(TotalesStr) - 2);
+
     WriteToFile('<tr class=summaryrow><th class=ByMachineReportF1>Total:</th>' +
       '<th class=ByMachineReportF2>%s</th><th class=ByMachineReportF3>%s</th>' +
       '<th class=ByMachineReportF4>%d</th><th class=ByMachineReportF5>%s</th>' +
-      '<th class=ByMachineReportF6>%s</th></tr>',
-      [SecToStr(GlobTotalTiempo), FormatCurr(GlobTotalRecaudadoTiempo),
-       GlobArticulosVendidosNeto, FormatCurr(GlobTotalRecaudadVentas), FormatCurr(GlobTotalNeto)]);
+      '<th class=ByMachineReportF6>%s</th><th class=ByMachineReportF7>%s</th></tr>',
+      [SecToStr(GlobTotalTiempo), TiemposStr,
+       GlobArticulosVendidosNeto, VentasStr, ImpresionesStr, TotalesStr]);
     WriteToFile('</table><br>');
 
-    FChart.SaveToFile(GetChartFileName);
-    WriteToFile('<br><div align=center><img src="%s"</div>', [sChartFileName]);
+    for I := 0 to MonedaList.Count - 1 do
+    begin
+      Moneda := TTipoMoneda(MonedaList.Objects[I]);
+      TempStr := GetChartFileName(Moneda.Nombre);
+      FCharts[I].SaveToFile(TempStr);
+      WriteToFile('<br><p><b>%s</b><div align=center><img src="%s"</div></p>',
+        [Moneda.Nombre, ExtractFileName(TempStr)]);
+    end;
   end;
 
   if FSinglePage and FPrintDetails then
@@ -460,7 +587,7 @@ function TPCOTByMachineReportDetail.GenerateBody(const Title: string = '';
 
 var
   MontoCobradoTotal, MontoCobradoTotalVentas: Double;
-  TiempoUsoTotal: Cardinal;
+//  TiempoUsoTotal: Cardinal;
 begin
   Result := '';
   FQuery.Close;
@@ -488,7 +615,6 @@ begin
     '<th class=ByMachineReportDetailH3>Tiempo de uso</th><th class=ByMachineReportDetailH4>Monto cobrado</th></tr>');
 
   MontoCobradoTotal := 0;
-  TiempoUsoTotal := 0;
   FQuery.First;
   while not FQuery.Eof do
   begin
@@ -496,13 +622,13 @@ begin
       [FQuery.FieldByName('Fecha').DisplayText,
       FQuery.FieldByName('Hora').DisplayText,
       SecToStr(FQuery.FieldByName('TiempoUso').AsInteger),
-      FormatCurr(FQuery.FieldByName('MontoCobrado').AsFloat)]);
-    TiempoUsoTotal := TiempoUsoTotal + Cardinal(FQuery.FieldByName('TiempoUso').AsInteger);
+      MyFormatCurr(FQuery.FieldByName('MontoCobrado').AsFloat, FQuery.FieldByName('TarifaCurSymb').AsString)]);
+//    TiempoUsoTotal := TiempoUsoTotal + Cardinal(FQuery.FieldByName('TiempoUso').AsInteger);
     MontoCobradoTotal := MontoCobradoTotal + FQuery.FieldByName('MontoCobrado').AsFloat;
     FQuery.Next;
   end;
-  WriteToFile('<tr class=detailyrow><th class=ByMachineReportDetailF1>&nbsp;</th><th class=ByMachineReportDetailF2>Total:</th><th class=ByMachineReportDetailF3>%s</th><th class=ByMachineReportDetailF4>%s</th></tr>',
-    [SecToStr(TiempoUsoTotal), FormatCurr(MontoCobradoTotal)]);
+  {WriteToFile('<tr class=detailyrow><th class=ByMachineReportDetailF1>&nbsp;</th><th class=ByMachineReportDetailF2>Total:</th><th class=ByMachineReportDetailF3>%s</th><th class=ByMachineReportDetailF4>%s</th></tr>',
+    [SecToStr(TiempoUsoTotal), FormatCurr(MontoCobradoTotal)]);}
   WriteToFile('</table>');
 
 
@@ -532,8 +658,8 @@ begin
         FQuery.FieldByName('Hora').DisplayText,
         FQuery.FieldByName('Cantidad').AsString,
         FQuery.FieldByName('Descripcion').AsString,
-        FormatCurr(FQuery.FieldByName('Precio').AsFloat),
-        FormatCurr(FQuery.FieldByName('Cantidad').AsInteger * FQuery.FieldByName('Precio').AsFloat)]);
+        MyFormatCurr(FQuery.FieldByName('Precio').AsFloat, FQuery.FieldByName('TarifaCurSymb').AsString),
+        MyFormatCurr(FQuery.FieldByName('Cantidad').AsInteger * FQuery.FieldByName('Precio').AsFloat, FQuery.FieldByName('TarifaCurSymb').AsString)]);
       MontoCobradoTotalVentas := MontoCobradoTotalVentas + FQuery.FieldByName('Cantidad').AsInteger * FQuery.FieldByName('Precio').AsFloat;
          FQuery.Next;
     end;
@@ -559,24 +685,24 @@ begin
         FQuery.FieldByName('Hora').DisplayText,
         FQuery.FieldByName('Paginas').AsString,
         FQuery.FieldByName('Impresora').AsString,
-        FormatCurr(FQuery.FieldByName('Precio').AsFloat),
-        FormatCurr((FQuery.FieldByName('Copias').AsInteger * FQuery.FieldByName('Paginas').AsInteger) * FQuery.FieldByName('Precio').AsFloat)]);
+        MyFormatCurr(FQuery.FieldByName('Precio').AsFloat, FQuery.FieldByName('TarifaCurSymb').AsString),
+        MyFormatCurr((FQuery.FieldByName('Copias').AsInteger * FQuery.FieldByName('Paginas').AsInteger) * FQuery.FieldByName('Precio').AsFloat, FQuery.FieldByName('TarifaCurSymb').AsString)]);
         MontoCobradoTotalVentas := MontoCobradoTotalVentas +
           (FQuery.FieldByName('Copias').AsInteger * FQuery.FieldByName('Paginas').AsInteger) * FQuery.FieldByName('Paginas').AsInteger * FQuery.FieldByName('Precio').AsFloat;
         FQuery.Next;
     end;
 
-    WriteToFile('<tr class=detailyrow><th class=ByMachineReportDetailF1>&nbsp;</th>' +
+    {WriteToFile('<tr class=detailyrow><th class=ByMachineReportDetailF1>&nbsp;</th>' +
     '<th class=ByMachineReportDetailF2>&nbsp;</th><th class=ByMachineReportDetailF3>&nbsp;</th>' +
     '<th class=ByMachineReportDetailF4>&nbsp;</th><th class=ByMachineReportDetailF5>Total:</th>' +
     '<th class=ByMachineReportDetailF6>%s</tr>',
-      [FormatCurr(MontoCobradoTotalVentas)]);
+      [FormatCurr(MontoCobradoTotalVentas)]);  }
     WriteToFile('</table>');
   end;
 
-  if (MontoCobradoTotalVentas > 0) and (MontoCobradoTotal > 0) then
+  {if (MontoCobradoTotalVentas > 0) and (MontoCobradoTotal > 0) then
   WriteToFile('<p class=aright><b>Total generado:</b> %s</p>',
-    [FormatCurr(MontoCobradoTotalVentas + MontoCobradoTotal)]);
+    [FormatCurr(MontoCobradoTotalVentas + MontoCobradoTotal)]);}
 end;
 
 { TReportByDates }
@@ -597,11 +723,16 @@ begin
   inherited Destroy;
 end;
 
+procedure TReportByDates.Gencharts;
+begin
+
+end;
+
 procedure TReportByDates.ResetTotalsFields;
 begin
-  FMontoTotalVentasNeto := 0;
-  FMontoTotalHorasNeto := 0;
-  FMontoTotalNeto := 0;
+  //FMontoTotalVentasNeto := 0;
+  //FMontoTotalHorasNeto := 0;
+  //FMontoTotalNeto := 0;
   FHorasTotalNeto := 0;
   FTotalArticulosNeto := 0;
   FCantidadMaquinasNeto := 0;
@@ -609,16 +740,37 @@ end;
 
 procedure TReportByDates.SumTotalsFields;
 begin
-    FMontoTotalHorasNeto := FMontoTotalHorasNeto + FTotalMontoHoras;
-    FMontoTotalVentasNeto := FMontoTotalVentasNeto + FMontoTotalVentas;
-    FMontoTotalNeto := FMontoTotalNeto + FTotalTotal;
+    //FMontoTotalHorasNeto := FMontoTotalHorasNeto + FTotalMontoHoras;
+    //FMontoTotalVentasNeto := FMontoTotalVentasNeto + FMontoTotalVentas;
+    //FMontoTotalNeto := FMontoTotalNeto + FTotalTotal;
     FHorasTotalNeto := FHorasTotalNeto + FHorasTotal;
     FTotalArticulosNeto := FTotalArticulosNeto + FTotalArticulos;
-    FCantidadMaquinasNeto := FCantidadMaquinasNeto + FCantidadMaquinas; 
+    FCantidadMaquinasNeto := FCantidadMaquinasNeto + FCantidadMaquinas;
 end;
 
 procedure TReportByDates.WriteTableFooter;
+var
+  TiemposStr, VentasStr, ImpresionesStr, TotalesStr: string;
+  I: Integer;
+  Moneda: TTipoMoneda;
 begin
+  TiemposStr := '';
+  VentasStr := '';
+  TotalesStr := '';
+  ImpresionesStr := '';
+  for I := 0 to Length(FTotalesTiempos) - 1 do
+  begin
+    Moneda := TTipoMoneda(MonedaList.Objects[I]);
+    TiemposStr := TiemposStr + Moneda.FormatCurr(FTotalesTiemposGlobal[I]) + ' - ';
+    VentasStr := VentasStr + Moneda.FormatCurr(FTotalVentasGlobal[I]) + ' - ';
+    ImpresionesStr := ImpresionesStr + Moneda.FormatCurr(FTotalImpresionesGlobal[I]) + ' - ';
+    TotalesStr := TotalesStr + Moneda.FormatCurr(FTotalVentasGlobal[I] + FTotalesTiemposGlobal[I] + FTotalImpresionesGlobal[I]) + ' - ';
+  end;
+  SetLength(TiemposStr, Length(TiemposStr) - 2);
+  SetLength(VentasStr, Length(VentasStr) - 2);
+  SetLength(ImpresionesStr, Length(ImpresionesStr) - 2);
+  SetLength(TotalesStr, Length(TotalesStr) - 2);
+
   WriteToFile('<tr class=summaryrow>' +
     '<th class=ByDatesReportF1>Total:</th>' +
     '<th class=ByDatesReportF2>%d</th>' +
@@ -626,13 +778,15 @@ begin
     '<th class=ByDatesReportF4>%s</th>' +
     '<th class=ByDatesReportF5>%d</th>' +
     '<th class=ByDatesReportF6>%s</th>' +
-    '<th class=ByDatesReportF7>%s</th></tr>',
+    '<th class=ByDatesReportF7>%s</th>' +
+    '<th class=ByDatesReportF8>%s</th></tr>',
      [FCantidadMaquinasNeto,
       SecToStr(FHorasTotalNeto),
-      FormatCurr(FMontoTotalHorasNeto),
+      TiemposStr,
       FTotalArticulosNeto,
-      FormatCurr(FMontoTotalVentasNeto),
-      FormatCurr(FMontoTotalNeto)]);
+      VentasStr,
+      ImpresionesStr,
+      TotalesStr]);
 end;
 
 { TDailyReport }
@@ -640,7 +794,7 @@ end;
 procedure TDailyReport.Generate(const Title: string);
 
 
-   function GetMontoTotalVentas(const Fecha: TDateTime): Double;
+   {function GetMontoTotalVentas(const Fecha: TDateTime): Double;
 
      // Ls impresiones se podrian incluir en una columna por aparte
      function GetMontoTotalPrints(const Fecha: TDateTime): Double;
@@ -657,7 +811,7 @@ procedure TDailyReport.Generate(const Title: string);
      else
        Result := 0;
      Result := Result + GetMontoTotalPrints(Fecha);
-   end;
+   end;}
 
    function GetCantidadTotalArticulos(const Fecha: TDateTime): Cardinal;
    begin
@@ -683,9 +837,14 @@ procedure TDailyReport.Generate(const Title: string);
     end;
 
 var
-  PorTiempoSeries, PorVentasSeries: TBarSeries;
+  C: Integer;
+  Moneda: TTipoMoneda;
+  qryTotalesTiempo, qryTotalesVentas, qryTotalesImpresiones: TZReadOnlyQuery;
+  TempStr, TiemposStr, VentasStr, ImpresionesStr, TotalesStr: string;
+  Fecha: TDateTime ;
 begin
   WriteHeader(Title);
+  InitArrays;
 
   WriteToFile('<table class=summarytable><tr class=summaryrow>' +
   '<th class=ByDatesReportH1>Fecha</th>' +
@@ -694,44 +853,113 @@ begin
   '<th class=ByDatesReportH4>Total por horas</th>' +
   '<th class=ByDatesReportH5>Art&iacute;culos vendidos</th>' +
   '<th class=ByDatesReportH6>Total por ventas</th>' +
-  '<th class=ByDatesReportH7>Total</th></tr>');
+  '<th class=ByDatesReportH7>Impresiones</th>' +
+  '<th class=ByDatesReportH8>Total</th></tr>');
 
-  FQuery.SQL.Text := Format('SELECT Fecha, SUM(TiempoUso) AS TotalHoras, ' +
-    'SUM(MontoCobrado) AS TotalMonto FROM Tiempos WHERE Fecha ' +
+  //SUM(MontoCobrado) AS TotalMonto
+  FQuery.SQL.Text := Format('SELECT Fecha, SUM(TiempoUso) AS TotalHoras ' +
+    ' FROM Tiempos WHERE Fecha ' +
     'BETWEEN ''%s'' AND ''%s'' %s GROUP BY Fecha ORDER BY Fecha',
       [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
 
-  FVentasQuery.SQL.Text := Format('SELECT Fecha, SUM(Cantidad * Precio) AS TotalVentas, ' +
+  // SUM(Cantidad * Precio) AS TotalVentas
+  FVentasQuery.SQL.Text := Format('SELECT Fecha, ' +
     'SUM(Cantidad) AS Cantidad FROM Ventas WHERE Fecha ' +
     'BETWEEN ''%s'' AND ''%s'' %s GROUP BY Fecha ORDER BY Fecha',
       [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
 
-  FPrintsQuery.SQL.Text := Format('SELECT Fecha, SUM((Copias * Paginas) * Precio) AS TotalPrints ' +
+  // SUM((Copias * Paginas) * Precio) AS TotalPrints
+  {FPrintsQuery.SQL.Text := Format('SELECT Fecha ' +
     'FROM Impresiones WHERE Fecha BETWEEN ''%s'' AND ''%s'' %s GROUP BY Fecha ORDER BY Fecha',
-    [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
+    [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);}
 
   FQuery.Open;
   FVentasQuery.Open;
-  FPrintsQuery.Open;
+ //FPrintsQuery.Open;
   ResetTotalsFields;
 
-  PorTiempoSeries := FChart.AddVertBarSeries('Monto horas');
+  {PorTiempoSeries := FChart.AddVertBarSeries('Monto horas');
   PorTiempoSeries.SeriesColor := clRed;
   PorVentasSeries := FChart.AddVertBarSeries('Monto por ventas');
-  PorVentasSeries.SeriesColor := clBlue;    
+  PorVentasSeries.SeriesColor := clBlue;}
 
-  while not FQuery.Eof do
-  begin
-    FMontoTotalVentas := GetMontoTotalVentas(FQuery.FieldByName('Fecha').AsDateTime);
-    FTotalArticulos := GetCantidadTotalArticulos(FQuery.FieldByName('Fecha').AsDateTime);
-    FTotalMontoHoras := FQuery.FieldByName('TotalMonto').AsFloat;
-    FHorasTotal := FQuery.FieldByName('TotalHoras').AsInteger;
-    FCantidadMaquinas := GetCantidadMaquinas(FQuery.FieldByName('Fecha').AsDateTime);
-
-    FTotalTotal :=  FMontoTotalVentas + FTotalMontoHoras;
-
-    if FTotalTotal > 0 then
+  qryTotalesTiempo := TZReadOnlyQuery.Create(nil);
+  qryTotalesTiempo.Connection := Modulo.DBConnection;
+  qryTotalesVentas := TZReadOnlyQuery.Create(nil);
+  qryTotalesVentas.Connection := Modulo.DBConnection;
+  qryTotalesImpresiones := TZReadOnlyQuery.Create(nil);
+  qryTotalesImpresiones.Connection := Modulo.DBConnection;
+  try
+    while not FQuery.Eof do
     begin
+      Fecha := FQuery.FieldByName('Fecha').AsDateTime;
+      qryTotalesTiempo.SQL.Text := Format('SELECT TarifaCurSymb, SUM(MontoCobrado) AS TotalMonto FROM Tiempos ' +
+          'WHERE Fecha = ''%s'' GROUP BY TarifaCurSymb',
+             [Date2SQLDate(Fecha)]);
+      qryTotalesTiempo.Open;
+
+      qryTotalesVentas.SQL.Text := Format('SELECT TarifaCurSymb, SUM(Cantidad * Precio) AS TotalVentas FROM Ventas ' +
+        'WHERE Fecha = ''%s'' GROUP BY TarifaCurSymb', [Date2SQLDate(Fecha)]);
+      qryTotalesVentas.Open;
+
+      qryTotalesImpresiones.SQL.Text := Format('SELECT TarifaCurSymb, SUM((Copias * Paginas) * Precio) AS TotalPrints FROM Impresiones ' +
+         'WHERE Fecha = ''%s'' GROUP BY TarifaCurSymb', [Date2SQLDate(Fecha)]);
+      qryTotalesImpresiones.Open;
+
+      for C := 0 to MonedaList.Count - 1 do
+      begin
+        Moneda := TTipoMoneda(MonedaList.Objects[C]);
+        if qryTotalesTiempo.Locate('TarifaCurSymb', Moneda.Simbolo, []) then
+        begin
+          FTotalesTiempos[C] := qryTotalesTiempo.FieldByName('TotalMonto').AsFloat;
+          FTotalesTiemposGlobal[C] := FTotalesTiemposGlobal[C] + FTotalesTiempos[C];
+        end;
+        if qryTotalesVentas.Locate('TarifaCurSymb', Moneda.Simbolo, []) then
+        begin
+          FTotalVentas[C] := qryTotalesVentas.FieldByName('TotalVentas').AsFloat;
+          FTotalVentasGlobal[C] := FTotalVentasGlobal[C] + FTotalVentas[C];
+        end;
+        if qryTotalesImpresiones.Locate('TarifaCurSymb', Moneda.Simbolo, []) then
+        begin
+          FTotalImpresiones[C] := qryTotalesImpresiones.FieldByName('TotalPrints').AsFloat;
+          FTotalImpresionesGlobal[C] := FTotalImpresionesGlobal[C] + FTotalImpresiones[C];
+        end;
+      end;
+
+      qryTotalesTiempo.Close;
+      qryTotalesVentas.Close;
+      qryTotalesImpresiones.Close;
+
+      //FMontoTotalVentas := GetMontoTotalVentas(FQuery.FieldByName('Fecha').AsDateTime);
+      FTotalArticulos := GetCantidadTotalArticulos(FQuery.FieldByName('Fecha').AsDateTime);
+      //FTotalMontoHoras := FQuery.FieldByName('TotalMonto').AsFloat;
+      FHorasTotal := FQuery.FieldByName('TotalHoras').AsInteger;
+      FCantidadMaquinas := GetCantidadMaquinas(FQuery.FieldByName('Fecha').AsDateTime);
+
+      //FTotalTotal :=  FMontoTotalVentas + FTotalMontoHoras;
+
+
+      TiemposStr := '';
+      VentasStr := '';
+      TotalesStr := '';
+      ImpresionesStr := '';
+      for C := 0 to Length(FTotalesTiempos) - 1 do
+      begin
+        Moneda := TTipoMoneda(MonedaList.Objects[C]);
+        TiemposStr := TiemposStr + Moneda.FormatCurr(FTotalesTiempos[C]) + ' - ';
+        VentasStr := VentasStr + Moneda.FormatCurr(FTotalVentas[C]) + ' - ';
+        ImpresionesStr := ImpresionesStr + Moneda.FormatCurr(FTotalImpresiones[C]) + ' - ';
+        TotalesStr := TotalesStr + Moneda.FormatCurr(FTotalesTiempos[C] + FTotalVentas[C] + FTotalImpresiones[C]) + ' - ';
+
+        FCharts[C].BarSeries[0].AddBar(FTotalesTiempos[C], DateToStr(Fecha), clTeeColor);
+        FCharts[C].BarSeries[1].AddBar(FTotalVentas[C], DateToStr(Fecha), clTeeColor);
+        FCharts[C].BarSeries[2].AddBar(FTotalImpresiones[C], DateToStr(Fecha), clTeeColor);
+      end;
+      SetLength(TiemposStr, Length(TiemposStr) - 2);
+      SetLength(VentasStr, Length(VentasStr) - 2);
+      SetLength(TotalesStr, Length(TotalesStr) - 2);
+      SetLength(ImpresionesStr, Length(ImpresionesStr) - 2);
+
       WriteToFile('<tr class=summaryrow>' +
         '<td class=ByDatesReportC1>%s</td>' +
         '<td class=ByDatesReportC2>%d</td>' +
@@ -739,35 +967,49 @@ begin
         '<td class=ByDatesReportC4>%s</td>' +
         '<td class=ByDatesReportC5>%d</td>' +
         '<td class=ByDatesReportC6>%s</td>' +
-        '<td class=ByDatesReportC7>%s</td></tr>',
+        '<td class=ByDatesReportC7>%s</td>' +
+        '<td class=ByDatesReportC8>%s</td></tr>',
 
         [FQuery.FieldByName('Fecha').DisplayText,
-         FCantidadMaquinas, 
+         FCantidadMaquinas,
          SecToStr(FHorasTotal),
-         FormatCurr(FTotalMontoHoras),
+         TiemposStr,
          FTotalArticulos,
-         FormatCurr(FMontoTotalVentas),
-         FormatCurr(FTotalTotal)]);
+         VentasStr,
+         ImpresionesStr,
+         TotalesStr]);
 
-      PorTiempoSeries.AddBar(FTotalMontoHoras,
+      {PorTiempoSeries.AddBar(FTotalMontoHoras,
         FQuery.FieldByName('Fecha').DisplayText, clTeeColor);
       PorVentasSeries.AddBar(FMontoTotalVentas,
-        FQuery.FieldByName('Fecha').DisplayText, clTeeColor);
-    end;
+        FQuery.FieldByName('Fecha').DisplayText, clTeeColor);}
 
-    SumTotalsFields;
-    
-    FQuery.Next;
+      SumTotalsFields;
+      FQuery.Next;
+    end;
+  finally
+    qryTotalesTiempo.Free;
+    qryTotalesVentas.Free;
+    qryTotalesImpresiones.Free;
   end;
+
   FQuery.Close;
   FVentasQuery.Close;
+  FPrintsQuery.Close;
 
   WriteTableFooter;
 
   WriteToFile('</table>');
 
-  FChart.SaveToFile(GetChartFileName);
-  WriteToFile('<br><div align=center><img src="%s"</div>', [sChartFileName]);
+
+  for C := 0 to MonedaList.Count - 1 do
+  begin
+    Moneda := TTipoMoneda(MonedaList.Objects[C]);
+    TempStr := GetChartFileName(Moneda.Nombre);
+    FCharts[C].SaveToFile(TempStr);
+    WriteToFile('<br><p><b>%s</b><div align=center><img src="%s"</div></p>',
+      [Moneda.Nombre, ExtractFileName(TempStr)]);
+  end;
 
   WriteFooter;
 end;
@@ -830,10 +1072,15 @@ procedure TMonthlyReport.Generate(const Title: string);
   end;
 
 var
-  PorTiempoSeries, PorVentasSeries: TBarSeries;
+  qryTotalesTiempo, qryTotalesVentas, qryTotalesImpresiones: TZReadOnlyQuery;
+  TempStr, TiemposStr, VentasStr, ImpresionesStr, TotalesStr: string;
+  C: Integer;
+  Moneda: TTipoMoneda;
+  Mes, Ano: Word;
   MesStr: string;
 begin
   WriteHeader(Title);
+  InitArrays;
 
   WriteToFile('<table class=summarytable><tr class=summaryrow>' +
   '<th class=ByDatesReportH1>Mes</th>' +
@@ -842,56 +1089,119 @@ begin
   '<th class=ByDatesReportH4>Total por horas</th>' +
   '<th class=ByDatesReportH5>Art&iacute;culos vendidos</th>' +
   '<th class=ByDatesReportH6>Total por ventas</th>' +
-  '<th class=ByDatesReportH7>Total</th></tr>');
+  '<th class=ByDatesReportH7>Impresiones</th>' +
+  '<th class=ByDatesReportH8>Total</th></tr>');
 
 
+  // SUM(MontoCobrado) AS TotalMonto
   FQuery.SQL.Text := Format('SELECT YEAR(Fecha) as Ano, MONTH(Fecha) as Mes, ' +
-    'SUM(TiempoUso) AS TotalHoras, ' +
-    'SUM(MontoCobrado) AS TotalMonto FROM Tiempos WHERE Fecha ' +
+    'SUM(TiempoUso) AS TotalHoras FROM Tiempos WHERE Fecha ' +
     'BETWEEN ''%s'' AND ''%s'' %s GROUP BY Ano, Mes ORDER BY Ano, Mes',
       [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
 
+  // SUM(Cantidad * Precio) AS TotalVentas
   FVentasQuery.SQL.Text := Format('SELECT YEAR(Fecha) as Ano, MONTH(Fecha) as Mes, ' +
-    ' SUM(Cantidad * Precio) AS TotalVentas, SUM(Cantidad) AS Cantidad  ' +
-    ' FROM Ventas WHERE Fecha ' +
+    ' SUM(Cantidad) AS Cantidad  FROM Ventas WHERE Fecha ' +
     'BETWEEN ''%s'' AND ''%s'' %s GROUP BY Ano, Mes ORDER BY Ano, Mes',
       [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
 
-  FPrintsQuery.SQL.Text := Format('SELECT YEAR(Fecha) AS Ano, MONTH(Fecha) AS Mes, ' +
-  ' SUM((Copias * Paginas) * Precio) AS TotalPrints ' +
+  // SUM((Copias * Paginas) * Precio) AS TotalPrints
+  {FPrintsQuery.SQL.Text := Format('SELECT YEAR(Fecha) AS Ano, MONTH(Fecha) AS Mes ' +
     'FROM Impresiones WHERE Fecha BETWEEN ''%s'' AND ''%s'' %s GROUP BY Ano, Mes ORDER BY Ano, Mes',
-    [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
+    [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);}
 
 
   FQuery.Open;
   FVentasQuery.Open;
-  FPrintsQuery.Open;
+  //FPrintsQuery.Open;
   ResetTotalsFields;
 
-  PorTiempoSeries := FChart.AddVertBarSeries('Monto horas');
-  PorTiempoSeries.SeriesColor := clRed;
-  PorVentasSeries := FChart.AddVertBarSeries('Monto por ventas');
-  PorVentasSeries.SeriesColor := clBlue;
 
-
-  while not FQuery.Eof do
-  begin
-    FMontoTotalVentas := GetMontoTotalVentas(FQuery.FieldByName('Ano').AsString,
-      FQuery.FieldByName('Mes').AsString);
-    FTotalArticulos := GetCantidadTotalArticulos(FQuery.FieldByName('Ano').AsString,
-      FQuery.FieldByName('Mes').AsString);  
-    FTotalMontoHoras := FQuery.FieldByName('TotalMonto').AsFloat;
-    FHorasTotal := FQuery.FieldByName('TotalHoras').AsInteger;
-    FCantidadMaquinas := GetCantidadMaquinas(FQuery.FieldByName('Mes').AsInteger,
-      FQuery.FieldByName('Ano').AsInteger);
-
-    FTotalTotal := FMontoTotalVentas + FTotalMontoHoras;
-
-    if FTotalTotal > 0 then
+  qryTotalesTiempo := TZReadOnlyQuery.Create(nil);
+  qryTotalesTiempo.Connection := Modulo.DBConnection;
+  qryTotalesVentas := TZReadOnlyQuery.Create(nil);
+  qryTotalesVentas.Connection := Modulo.DBConnection;
+  qryTotalesImpresiones := TZReadOnlyQuery.Create(nil);
+  qryTotalesImpresiones.Connection := Modulo.DBConnection;
+  try
+    while not FQuery.Eof do
     begin
+      Mes := FQuery.fieldByName('Mes').AsInteger;
+      Ano := FQuery.fieldByName('Ano').AsInteger;
+
+      qryTotalesTiempo.SQL.Text := Format('SELECT TarifaCurSymb, SUM(MontoCobrado) AS TotalMonto FROM Tiempos ' +
+          'WHERE MONTH(Fecha) = %d AND YEAR(Fecha) = %d AND Fecha BETWEEN ''%s'' AND ''%s'' GROUP BY TarifaCurSymb',
+             [Mes, Ano, Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+      qryTotalesTiempo.Open;
+
+      qryTotalesVentas.SQL.Text := Format('SELECT TarifaCurSymb, SUM(Cantidad * Precio) AS TotalVentas FROM Ventas ' +
+        'WHERE MONTH(Fecha) = %d AND YEAR(Fecha) = %d AND Fecha BETWEEN ''%s'' AND ''%s'' GROUP BY TarifaCurSymb', [Mes, Ano, Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+      qryTotalesVentas.Open;
+
+      qryTotalesImpresiones.SQL.Text := Format('SELECT TarifaCurSymb, SUM((Copias * Paginas) * Precio) AS TotalPrints FROM Impresiones ' +
+         'WHERE MONTH(Fecha) = %d AND YEAR(Fecha) = %d AND Fecha BETWEEN ''%s'' AND ''%s'' GROUP BY TarifaCurSymb', [Mes, Ano, Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+      qryTotalesImpresiones.Open;
+
+      for C := 0 to MonedaList.Count - 1 do
+      begin
+        Moneda := TTipoMoneda(MonedaList.Objects[C]);
+        if qryTotalesTiempo.Locate('TarifaCurSymb', Moneda.Simbolo, []) then
+        begin
+          FTotalesTiempos[C] := qryTotalesTiempo.FieldByName('TotalMonto').AsFloat;
+          FTotalesTiemposGlobal[C] := FTotalesTiemposGlobal[C] + FTotalesTiempos[C];
+        end;
+        if qryTotalesVentas.Locate('TarifaCurSymb', Moneda.Simbolo, []) then
+        begin
+          FTotalVentas[C] := qryTotalesVentas.FieldByName('TotalVentas').AsFloat;
+          FTotalVentasGlobal[C] := FTotalVentasGlobal[C] + FTotalVentas[C];
+        end;
+        if qryTotalesImpresiones.Locate('TarifaCurSymb', Moneda.Simbolo, []) then
+        begin
+          FTotalImpresiones[C] := qryTotalesImpresiones.FieldByName('TotalPrints').AsFloat;
+          FTotalImpresionesGlobal[C] := FTotalImpresionesGlobal[C] + FTotalImpresiones[C];
+        end;
+      end;
+
+      qryTotalesTiempo.Close;
+      qryTotalesVentas.Close;
+      qryTotalesImpresiones.Close;
+
+
+      {FMontoTotalVentas := GetMontoTotalVentas(FQuery.FieldByName('Ano').AsString,
+        FQuery.FieldByName('Mes').AsString);}
+      FTotalArticulos := GetCantidadTotalArticulos(FQuery.FieldByName('Ano').AsString,
+        FQuery.FieldByName('Mes').AsString);
+      //FTotalMontoHoras := FQuery.FieldByName('TotalMonto').AsFloat;
+      FHorasTotal := FQuery.FieldByName('TotalHoras').AsInteger;
+      FCantidadMaquinas := GetCantidadMaquinas(FQuery.FieldByName('Mes').AsInteger,
+        FQuery.FieldByName('Ano').AsInteger);
+
+      //FTotalTotal := FMontoTotalVentas + FTotalMontoHoras;
+
       MesStr := GetMonthName(FQuery.FieldByName('Mes').AsInteger) + ' ' +
         FQuery.FieldByName('Ano').AsString;
-    
+
+      TiemposStr := '';
+      VentasStr := '';
+      TotalesStr := '';
+      ImpresionesStr := '';
+      for C := 0 to Length(FTotalesTiempos) - 1 do
+      begin
+        Moneda := TTipoMoneda(MonedaList.Objects[C]);
+        TiemposStr := TiemposStr + Moneda.FormatCurr(FTotalesTiempos[C]) + ' - ';
+        VentasStr := VentasStr + Moneda.FormatCurr(FTotalVentas[C]) + ' - ';
+        ImpresionesStr := ImpresionesStr + Moneda.FormatCurr(FTotalImpresiones[C]) + ' - ';
+        TotalesStr := TotalesStr + Moneda.FormatCurr(FTotalesTiempos[C] + FTotalVentas[C] + FTotalImpresiones[C]) + ' - ';
+
+        FCharts[C].BarSeries[0].AddBar(FTotalesTiempos[C], MesStr, clTeeColor);
+        FCharts[C].BarSeries[1].AddBar(FTotalVentas[C], MesStr, clTeeColor);
+        FCharts[C].BarSeries[2].AddBar(FTotalImpresiones[C], MesStr, clTeeColor);
+      end;
+      SetLength(TiemposStr, Length(TiemposStr) - 2);
+      SetLength(VentasStr, Length(VentasStr) - 2);
+      SetLength(TotalesStr, Length(TotalesStr) - 2);
+      SetLength(ImpresionesStr, Length(ImpresionesStr) - 2);
+
       WriteToFile('<tr class=summaryrow>' +
       '<td class=ByDatesReportC1>%s</td>' +
       '<td class=ByDatesReportC2>%d</td>' +
@@ -899,32 +1209,44 @@ begin
       '<td class=ByDatesReportC4>%s</td>' +
       '<td class=ByDatesReportC5>%d</td>' +
       '<td class=ByDatesReportC6>%s</td>' +
-      '<td class=ByDatesReportC7>%s</td></tr>',
+      '<td class=ByDatesReportC7>%s</td>' +
+      '<td class=ByDatesReportC8>%s</td></tr>',
         [MesStr,
          FCantidadMaquinas,
          SecToStr(FHorasTotal),
-         FormatCurr(FTotalMontoHoras),
+         TiemposStr,
          FTotalArticulos,
-         FormatCurr(FMontoTotalVentas),
-         FormatCurr(FTotalTotal)]);
+         VentasStr,
+         ImpresionesStr,
+         TotalesStr]);
 
-      PorTiempoSeries.AddBar(FTotalMontoHoras, MesStr, clTeeColor);
-      PorVentasSeries.AddBar(FMontoTotalVentas, MesStr, clTeeColor);
+
+      SumTotalsFields;
+
+      FQuery.Next;
     end;
-       
-    SumTotalsFields;
-
-    FQuery.Next;
+  finally
+    qryTotalesTiempo.Free;
+    qryTotalesVentas.Free;
+    qryTotalesImpresiones.Free;
   end;
+
   FQuery.Close;
   FVentasQuery.Close;
+  FPrintsQuery.Close;
 
   WriteTableFooter;
 
   WriteToFile('</table>');
 
-  FChart.SaveToFile(GetChartFileName);
-  WriteToFile('<br><div align=center><img src="%s"</div>', [sChartFileName]);
+  for C := 0 to MonedaList.Count - 1 do
+  begin
+    Moneda := TTipoMoneda(MonedaList.Objects[C]);
+    TempStr := GetChartFileName(Moneda.Nombre);
+    FCharts[C].SaveToFile(TempStr);
+    WriteToFile('<br><p><b>%s</b><div align=center><img src="%s"</div></p>',
+      [Moneda.Nombre, ExtractFileName(TempStr)]);
+  end;
 
   WriteFooter;
 end;
@@ -933,7 +1255,7 @@ end;
 
 procedure TYearlyReport.Generate(const Title: string);
 
-  function GetMontoTotalVentas(const Ano: string): Double;
+  {function GetMontoTotalVentas(const Ano: string): Double;
 
      // Ls impresiones se podrian incluir en una columna por aparte
      function GetMontoTotalPrints(const Ano: string): Double;
@@ -950,7 +1272,7 @@ procedure TYearlyReport.Generate(const Title: string);
      else
        Result := 0;
      Result := Result + GetMontoTotalPrints(Ano);
-  end;
+  end;}
 
   function GetCantidadTotalArticulos(const Ano: string): Cardinal;
   begin
@@ -980,10 +1302,15 @@ procedure TYearlyReport.Generate(const Title: string);
     end;
 
 
-var
-  PorTiempoSeries, PorVentasSeries: TBarSeries;
+var    
+  qryTotalesTiempo, qryTotalesVentas, qryTotalesImpresiones: TZReadOnlyQuery;
+  TempStr, TiemposStr, VentasStr, ImpresionesStr, TotalesStr: string;
+  C: Integer;
+  Moneda: TTipoMoneda;
+  Ano: Word;
 begin
   WriteHeader(Title);
+  InitArrays;
 
   WriteToFile('<table class=summarytable>' +
   '<tr class=summaryrow>' +
@@ -993,48 +1320,107 @@ begin
   '<th class=ByDatesReportH4>Total por horas</th>' +
   '<th class=ByDatesReportH5>Art&iacute;culos vendidos</th>' +
   '<th class=ByDatesReportH6>Total por ventas</th>' +
-  '<th class=ByDatesReportH7>Total</th></tr>');
+  '<th class=ByDatesReportH7>Impresiones</th>' +
+  '<th class=ByDatesReportH8>Total</th></tr>');
 
   FQuery.SQL.Text := Format('SELECT YEAR(Fecha) as Ano, ' +
-    'SUM(TiempoUso) AS TotalHoras, ' +
-    'SUM(MontoCobrado) AS TotalMonto FROM Tiempos WHERE Fecha ' +
+    'SUM(TiempoUso) AS TotalHoras ' +
+    ' FROM Tiempos WHERE Fecha ' +
     'BETWEEN ''%s'' AND ''%s'' %s GROUP BY Ano ORDER BY Ano',
       [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
 
   FVentasQuery.SQL.Text := Format('SELECT YEAR(Fecha) as Ano,  ' +
-    ' SUM(Cantidad * Precio) AS TotalVentas, SUM(Cantidad) AS Cantidad ' +
-    ' FROM Ventas WHERE Fecha ' +
+    '  SUM(Cantidad) AS Cantidad FROM Ventas WHERE Fecha ' +
     'BETWEEN ''%s'' AND ''%s'' %s GROUP BY Ano ORDER BY Ano',
       [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
 
-  FPrintsQuery.SQL.Text := Format('SELECT YEAR(Fecha) AS Ano, ' +
-  ' SUM((Copias * Paginas) * Precio) AS TotalPrints ' +
+  {FPrintsQuery.SQL.Text := Format('SELECT YEAR(Fecha) AS Ano ' +
     'FROM Impresiones WHERE Fecha BETWEEN ''%s'' AND ''%s'' %s GROUP BY Ano ORDER BY Ano',
-    [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
+    [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);}
 
 
   FQuery.Open;
   FVentasQuery.Open;
-  FPrintsQuery.Open;
+  //FPrintsQuery.Open;
   ResetTotalsFields;
 
-  PorTiempoSeries := FChart.AddVertBarSeries('Monto horas');
-  PorTiempoSeries.SeriesColor := clRed;
-  PorVentasSeries := FChart.AddVertBarSeries('Monto por ventas');
-  PorVentasSeries.SeriesColor := clBlue;
-  
-  while not FQuery.Eof do
-  begin
-    FMontoTotalVentas := GetMontoTotalVentas(FQuery.FieldByName('Ano').AsString);
-    FTotalArticulos := GetCantidadTotalArticulos(FQuery.FieldByName('Ano').AsString);
-    FTotalMontoHoras := FQuery.FieldByName('TotalMonto').AsFloat;
-    FHorasTotal := FQuery.FieldByName('TotalHoras').AsInteger;
-    FCantidadMaquinas := GetCantidadMaquinas(FQuery.FieldByName('Ano').AsInteger);
 
-    FTotalTotal := FMontoTotalVentas + FTotalMontoHoras;
-
-    if FTotalTotal > 0 then
+  qryTotalesTiempo := TZReadOnlyQuery.Create(nil);
+  qryTotalesTiempo.Connection := Modulo.DBConnection;
+  qryTotalesVentas := TZReadOnlyQuery.Create(nil);
+  qryTotalesVentas.Connection := Modulo.DBConnection;
+  qryTotalesImpresiones := TZReadOnlyQuery.Create(nil);
+  qryTotalesImpresiones.Connection := Modulo.DBConnection;
+  try
+    while not FQuery.Eof do
     begin
+      Ano := FQuery.fieldByName('Ano').AsInteger;
+
+      qryTotalesTiempo.SQL.Text := Format('SELECT TarifaCurSymb, SUM(MontoCobrado) AS TotalMonto FROM Tiempos ' +
+          'WHERE YEAR(Fecha) = %d AND Fecha BETWEEN ''%s'' AND ''%s'' GROUP BY TarifaCurSymb',
+             [Ano, Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+      qryTotalesTiempo.Open;
+
+      qryTotalesVentas.SQL.Text := Format('SELECT TarifaCurSymb, SUM(Cantidad * Precio) AS TotalVentas FROM Ventas ' +
+        'WHERE YEAR(Fecha) = %d AND Fecha BETWEEN ''%s'' AND ''%s''  GROUP BY TarifaCurSymb', [Ano, Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+      qryTotalesVentas.Open;
+
+      qryTotalesImpresiones.SQL.Text := Format('SELECT TarifaCurSymb, SUM((Copias * Paginas) * Precio) AS TotalPrints FROM Impresiones ' +
+         'WHERE YEAR(Fecha) = %d AND Fecha BETWEEN ''%s'' AND ''%s''  GROUP BY TarifaCurSymb', [Ano, Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+      qryTotalesImpresiones.Open;
+
+      for C := 0 to MonedaList.Count - 1 do
+      begin
+        Moneda := TTipoMoneda(MonedaList.Objects[C]);
+        if qryTotalesTiempo.Locate('TarifaCurSymb', Moneda.Simbolo, []) then
+        begin
+          FTotalesTiempos[C] := qryTotalesTiempo.FieldByName('TotalMonto').AsFloat;
+          FTotalesTiemposGlobal[C] := FTotalesTiemposGlobal[C] + FTotalesTiempos[C];
+        end;
+        if qryTotalesVentas.Locate('TarifaCurSymb', Moneda.Simbolo, []) then
+        begin
+          FTotalVentas[C] := qryTotalesVentas.FieldByName('TotalVentas').AsFloat;
+          FTotalVentasGlobal[C] := FTotalVentasGlobal[C] + FTotalVentas[C];
+        end;
+        if qryTotalesImpresiones.Locate('TarifaCurSymb', Moneda.Simbolo, []) then
+        begin
+          FTotalImpresiones[C] := qryTotalesImpresiones.FieldByName('TotalPrints').AsFloat;
+          FTotalImpresionesGlobal[C] := FTotalImpresionesGlobal[C] + FTotalImpresiones[C];
+        end;
+      end;
+
+      qryTotalesTiempo.Close;
+      qryTotalesVentas.Close;
+      qryTotalesImpresiones.Close;              
+
+
+      //FMontoTotalVentas := GetMontoTotalVentas(FQuery.FieldByName('Ano').AsString);
+      FTotalArticulos := GetCantidadTotalArticulos(FQuery.FieldByName('Ano').AsString);
+      //FTotalMontoHoras := FQuery.FieldByName('TotalMonto').AsFloat;
+      FHorasTotal := FQuery.FieldByName('TotalHoras').AsInteger;
+      FCantidadMaquinas := GetCantidadMaquinas(FQuery.FieldByName('Ano').AsInteger);
+
+      TiemposStr := '';
+      VentasStr := '';
+      TotalesStr := '';
+      ImpresionesStr := '';
+      for C := 0 to Length(FTotalesTiempos) - 1 do
+      begin
+        Moneda := TTipoMoneda(MonedaList.Objects[C]);
+        TiemposStr := TiemposStr + Moneda.FormatCurr(FTotalesTiempos[C]) + ' - ';
+        VentasStr := VentasStr + Moneda.FormatCurr(FTotalVentas[C]) + ' - ';
+        ImpresionesStr := ImpresionesStr + Moneda.FormatCurr(FTotalImpresiones[C]) + ' - ';
+        TotalesStr := TotalesStr + Moneda.FormatCurr(FTotalesTiempos[C] + FTotalVentas[C] + FTotalImpresiones[C]) + ' - ';
+
+        FCharts[C].BarSeries[0].AddBar(FTotalesTiempos[C], IntToStr(Ano), clTeeColor);
+        FCharts[C].BarSeries[1].AddBar(FTotalVentas[C], IntToStr(Ano), clTeeColor);
+        FCharts[C].BarSeries[2].AddBar(FTotalImpresiones[C], IntToStr(Ano), clTeeColor);
+      end;
+      SetLength(TiemposStr, Length(TiemposStr) - 2);
+      SetLength(VentasStr, Length(VentasStr) - 2);
+      SetLength(TotalesStr, Length(TotalesStr) - 2);
+      SetLength(ImpresionesStr, Length(ImpresionesStr) - 2);
+
       WriteToFile('<tr class=summaryrow>' +
       '<td class=ByDatesReportC1>%s</td>' +
       '<td class=ByDatesReportC2>%d</td>' +
@@ -1042,35 +1428,45 @@ begin
       '<td class=ByDatesReportC4>%s</td>' +
       '<td class=ByDatesReportC5>%d</td>' +
       '<td class=ByDatesReportC6>%s</td>' +
-      '<td class=ByDatesReportC7>%s</td></tr>',
+      '<td class=ByDatesReportC7>%s</td>' +
+      '<td class=ByDatesReportC8>%s</td></tr>',
 
-        [FQuery.FieldByName('Ano').AsString,
+        [IntToStr(Ano),
          FCantidadMaquinas,
          SecToStr(FHorasTotal),
-         FormatCurr(FTotalMontoHoras),
+         TiemposStr,
          FTotalArticulos,
-         FormatCurr(FMontoTotalVentas),
-         FormatCurr(FTotalTotal)]);
+         VentasStr,
+         ImpresionesStr,
+         TotalesStr]);
 
-      PorTiempoSeries.AddBar(FTotalMontoHoras,
-        FQuery.FieldByName('Ano').DisplayText, clTeeColor);
-      PorVentasSeries.AddBar(FMontoTotalVentas,
-        FQuery.FieldByName('Ano').DisplayText, clTeeColor);
+      SumTotalsFields;
+
+      FQuery.Next;
     end;
-
-    SumTotalsFields;
-
-    FQuery.Next;
+  finally
+    qryTotalesTiempo.Free;
+    qryTotalesVentas.Free;
+    qryTotalesImpresiones.Free;
   end;
+
   FQuery.Close;
   FVentasQuery.Close;
+  FPrintsQuery.Close;
 
   WriteTableFooter;
 
   WriteToFile('</table>');
 
-  FChart.SaveToFile(GetChartFileName);
-  WriteToFile('<br><div align=center><img src="%s"</div>', [sChartFileName]);
+  for C := 0 to MonedaList.Count - 1 do
+  begin
+    Moneda := TTipoMoneda(MonedaList.Objects[C]);
+    TempStr := GetChartFileName(Moneda.Nombre);
+    FCharts[C].SaveToFile(TempStr);
+    WriteToFile('<br><p><b>%s</b><div align=center><img src="%s"</div></p>',
+      [Moneda.Nombre, ExtractFileName(TempStr)]);
+  end;
+
 
   WriteFooter;
 end;
@@ -1079,7 +1475,7 @@ end;
 
 procedure THourlyReport.Generate(const Title: string);
 
-  function GetMontoTotalVentas(const Hora: string): Double;
+  {function GetMontoTotalVentas(const Hora: string): Double;
 
      // Ls impresiones se podrian incluir en una columna por aparte
      function GetMontoTotalPrints(const Hora: string): Double;
@@ -1096,7 +1492,7 @@ procedure THourlyReport.Generate(const Title: string);
      else
        Result := 0;
      Result := Result + GetMontoTotalPrints(Hora);
-  end;
+  end;   }
 
    function GetCantidadMaquinas(const Hora: Word): Integer;
    begin
@@ -1120,13 +1516,17 @@ procedure THourlyReport.Generate(const Title: string);
     else
       Result := 0;
   end;
-  
+
 
 var
-  PorTiempoSeries, PorVentasSeries: TBarSeries;
+  qryTotalesTiempo, qryTotalesVentas, qryTotalesImpresiones: TZReadOnlyQuery;
+  TempStr, TiemposStr, VentasStr, ImpresionesStr, TotalesStr: string;
+  C: Integer;
+  Moneda: TTipoMoneda;
   HoraI: Integer;
 begin
   WriteHeader(Title);
+  InitArrays;
 
   WriteToFile('<table class=summarytable><tr class=summaryrow>' +
   '<th class=ByHourReportH1>Hora</th>' +
@@ -1138,89 +1538,150 @@ begin
   '<th class=ByHourReportH7>Total</th></tr>');
 
   FQuery.SQL.Text := Format('SELECT Hour(Hora) as Hora1, ' +
-    'SUM(TiempoUso) AS TotalHoras, ' +
-    'SUM(MontoCobrado) AS TotalMonto FROM Tiempos ' +
+    'SUM(TiempoUso) AS TotalHoras FROM Tiempos ' +
     ' WHERE  Fecha BETWEEN ''%s'' AND ''%s'' %s' +
     ' GROUP BY Hora1 ORDER BY Hora1', [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
 
   FVentasQuery.SQL.Text := Format('SELECT Hour(Hora) as Hora1, ' +
-    ' SUM(Cantidad * Precio) AS TotalVentas, SUM(Cantidad) AS Cantidad FROM Ventas ' +
+    ' SUM(Cantidad) AS Cantidad FROM Ventas ' +
     ' WHERE  Fecha BETWEEN ''%s'' AND ''%s'' %s' +
     ' GROUP BY Hora1 ORDER BY Hora1', [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
 
-  FPrintsQuery.SQL.Text := Format('SELECT Hour(Hora) AS Hora1, ' +
+  {FPrintsQuery.SQL.Text := Format('SELECT Hour(Hora) AS Hora1, ' +
   ' SUM((Copias * Paginas) * Precio) AS TotalPrints ' +
     'FROM Impresiones WHERE Fecha BETWEEN ''%s'' AND ''%s'' %s GROUP BY Hora1 ORDER BY Hora1',
-    [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
+    [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);}
 
   FQuery.Open;
   FVentasQuery.Open;
-  FPrintsQuery.Open;
+  //FPrintsQuery.Open;
   ResetTotalsFields;
 
-  PorTiempoSeries := FChart.AddVertBarSeries('Monto horas');
-  PorTiempoSeries.SeriesColor := clRed;
-  PorVentasSeries := FChart.AddVertBarSeries('Monto por ventas');
-  PorVentasSeries.SeriesColor := clBlue;
 
-
-  // Esto es un "quick hack" para resolver un pequeño problema que se presenta
-  // con las horas.
-  // Poco elegante pero funciona.
-  for HoraI := 0 to 23 do
-  begin
-    FMontoTotalVentas := GetMontoTotalVentas(IntToStr(HoraI));
-    FTotalArticulos :=  GetCantidadTotalArticulos(IntToStr(HoraI));
-    FCantidadMaquinas := GetCantidadMaquinas(HoraI);
-
-    if FQuery.Locate('Hora1', HoraI, []) then
+  qryTotalesTiempo := TZReadOnlyQuery.Create(nil);
+  qryTotalesTiempo.Connection := Modulo.DBConnection;
+  qryTotalesVentas := TZReadOnlyQuery.Create(nil);
+  qryTotalesVentas.Connection := Modulo.DBConnection;
+  qryTotalesImpresiones := TZReadOnlyQuery.Create(nil);
+  qryTotalesImpresiones.Connection := Modulo.DBConnection;
+  try
+    // Esto es un "quick hack" para resolver un pequeño problema que se presenta
+    // con las horas.
+    // Poco elegante pero funciona.
+    //for HoraI := 0 to 23 do
+    while not FQuery.Eof do
     begin
-      FTotalMontoHoras := FQuery.FieldByName('TotalMonto').AsFloat;
-      FHorasTotal := FQuery.FieldByName('TotalHoras').AsInteger;
-    end else
-    begin
-      FTotalMontoHoras := 0;
-      FHorasTotal := 0;
+      //FMontoTotalVentas := GetMontoTotalVentas(IntToStr(HoraI));
+      HoraI := FQuery.FieldByName('Hora1').AsInteger;
+
+      FTotalArticulos :=  GetCantidadTotalArticulos(IntToStr(HoraI));
+      FCantidadMaquinas := GetCantidadMaquinas(HoraI);
+
+      //if FQuery.Locate('Hora1', HoraI, []) then
+      begin
+
+      qryTotalesTiempo.SQL.Text := Format('SELECT TarifaCurSymb, SUM(MontoCobrado) AS TotalMonto FROM Tiempos ' +
+          'WHERE Hour(Hora) = %d AND Fecha BETWEEN ''%s'' AND ''%s'' GROUP BY TarifaCurSymb',
+             [HoraI, Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+      qryTotalesTiempo.Open;
+
+      qryTotalesVentas.SQL.Text := Format('SELECT TarifaCurSymb, SUM(Cantidad * Precio) AS TotalVentas FROM Ventas ' +
+        'WHERE Hour(Hora) = %d AND Fecha BETWEEN ''%s'' AND ''%s'' GROUP BY TarifaCurSymb', [HoraI, Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+      qryTotalesVentas.Open;
+
+      qryTotalesImpresiones.SQL.Text := Format('SELECT TarifaCurSymb, SUM((Copias * Paginas) * Precio) AS TotalPrints FROM Impresiones ' +
+         'WHERE Hour(Hora) = %d AND Fecha BETWEEN ''%s'' AND ''%s'' GROUP BY TarifaCurSymb', [HoraI, Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
+      qryTotalesImpresiones.Open;
+
+      for C := 0 to MonedaList.Count - 1 do
+      begin
+        Moneda := TTipoMoneda(MonedaList.Objects[C]);
+        if qryTotalesTiempo.Locate('TarifaCurSymb', Moneda.Simbolo, []) then
+        begin
+          FTotalesTiempos[C] := qryTotalesTiempo.FieldByName('TotalMonto').AsFloat;
+          FTotalesTiemposGlobal[C] := FTotalesTiemposGlobal[C] + FTotalesTiempos[C];
+        end;
+        if qryTotalesVentas.Locate('TarifaCurSymb', Moneda.Simbolo, []) then
+        begin
+          FTotalVentas[C] := qryTotalesVentas.FieldByName('TotalVentas').AsFloat;
+          FTotalVentasGlobal[C] := FTotalVentasGlobal[C] + FTotalVentas[C];
+        end;
+        if qryTotalesImpresiones.Locate('TarifaCurSymb', Moneda.Simbolo, []) then
+        begin
+          FTotalImpresiones[C] := qryTotalesImpresiones.FieldByName('TotalPrints').AsFloat;
+          FTotalImpresionesGlobal[C] := FTotalImpresionesGlobal[C] + FTotalImpresiones[C];
+        end;
+      end;
+
+      qryTotalesTiempo.Close;
+      qryTotalesVentas.Close;
+      qryTotalesImpresiones.Close;
+
+
+        FHorasTotal := FQuery.fieldByName('TotalHoras').AsInteger;
+        TiemposStr := '';
+        VentasStr := '';
+        TotalesStr := '';
+        ImpresionesStr := '';
+        for C := 0 to Length(FTotalesTiempos) - 1 do
+        begin
+          Moneda := TTipoMoneda(MonedaList.Objects[C]);
+          TiemposStr := TiemposStr + Moneda.FormatCurr(FTotalesTiempos[C]) + ' - ';
+          VentasStr := VentasStr + Moneda.FormatCurr(FTotalVentas[C]) + ' - ';
+          ImpresionesStr := ImpresionesStr + Moneda.FormatCurr(FTotalImpresiones[C]) + ' - ';
+          TotalesStr := TotalesStr + Moneda.FormatCurr(FTotalesTiempos[C] + FTotalVentas[C] + FTotalImpresiones[C]) + ' - ';
+
+          FCharts[C].BarSeries[0].AddBar(FTotalesTiempos[C], IntToStr(HoraI), clTeeColor);
+          FCharts[C].BarSeries[1].AddBar(FTotalVentas[C], IntToStr(HoraI), clTeeColor);
+          FCharts[C].BarSeries[2].AddBar(FTotalImpresiones[C], IntToStr(HoraI), clTeeColor);
+        end;
+        SetLength(TiemposStr, Length(TiemposStr) - 2);
+        SetLength(VentasStr, Length(VentasStr) - 2);
+        SetLength(TotalesStr, Length(TotalesStr) - 2);
+        SetLength(ImpresionesStr, Length(ImpresionesStr) - 2);
+
+        WriteToFile('<tr class=summaryrow>' +
+        '<td class=ByHourReportC1>%s</td>' +
+        '<td class=ByHourReportC2>%d</td>' +
+        '<td class=ByHourReportC4>%s</td>' +
+        '<td class=ByHourReportC5>%s</td>' +
+        '<td class=ByHourReportC6>%d</td>' +
+        '<td class=ByHourReportC7>%s</td>' +
+        '<td class=ByHourReportC8>%s</td></tr>',
+
+        [IntToStr(HoraI),
+         FCantidadMaquinas,
+         SecToStr(FHorasTotal),
+         TiemposStr,
+         FTotalArticulos,
+         VentasStr,
+         TotalesStr]);
+      end;
+
+      SumTotalsFields;
+      FQuery.Next;
     end;
-
-    FTotalTotal := FMontoTotalVentas + FTotalMontoHoras;
-
-    if FTotalTotal > 0 then
-    begin
-      WriteToFile('<tr class=summaryrow>' +
-      '<td class=ByHourReportC1>%s</td>' +
-      '<td class=ByHourReportC2>%d</td>' +
-      '<td class=ByHourReportC4>%s</td>' +
-      '<td class=ByHourReportC5>%s</td>' +
-      '<td class=ByHourReportC6>%d</td>' +
-      '<td class=ByHourReportC7>%s</td>' +
-      '<td class=ByHourReportC8>%s</td></tr>',
-
-      [IntToStr(HoraI),
-       FCantidadMaquinas,
-       SecToStr(FHorasTotal),
-       FormatCurr(FTotalMontoHoras),
-       FTotalArticulos, 
-       FormatCurr(FMontoTotalVentas),
-       FormatCurr(FTotalTotal)]);
-
-      PorTiempoSeries.AddBar(FTotalMontoHoras,
-        IntToStr(HoraI), clTeeColor);
-      PorVentasSeries.AddBar(FMontoTotalVentas,
-        IntToStr(HoraI), clTeeColor);
-    end;
-
-    SumTotalsFields;
+  finally
+    qryTotalesTiempo.Free;
+    qryTotalesVentas.Free;
+    qryTotalesImpresiones.Free;
   end;
   FQuery.Close;
   FVentasQuery.Close;
+  FPrintsQuery.Close;
 
   WriteTableFooter;
 
   WriteToFile('</table>');
 
-  FChart.SaveToFile(GetChartFileName);
-  WriteToFile('<br><div align=center><img src="%s"</div>', [sChartFileName]);
+  for C := 0 to MonedaList.Count - 1 do
+  begin
+    Moneda := TTipoMoneda(MonedaList.Objects[C]);
+    TempStr := GetChartFileName(Moneda.Nombre);
+    FCharts[C].SaveToFile(TempStr);
+    WriteToFile('<br><p><b>%s</b><div align=center><img src="%s"</div></p>',
+      [Moneda.Nombre, ExtractFileName(TempStr)]);
+  end;
 
   WriteFooter;
 end;
