@@ -199,4 +199,28 @@ Precio         FLOAT NOT NULL DEFAULT 0,
 PRIMARY KEY (Id)
 ) CHARACTER SET latin2;
 
+CREATE TABLE IF NOT EXISTS CajaMov(
+Id             INTEGER NOT NULL auto_increment,
+Fecha          DATE NOT NULL,
+Hora           TIME NOT NULL,
+UserId         INTEGER NOT NULL,
+Caja           VARCHAR(64) NOT NULL,
+TipoMov        ENUM ('Close', 'Open') NOT NULL DEFAULT 'Close',
+
+PRIMARY KEY (Id),
+KEY (Caja)
+) CHARACTER SET latin2;
+
+
+CREATE TABLE IF NOT EXISTS CajaMovMontos(
+Id             INTEGER NOT NULL auto_increment,
+CajaMovId      INTEGER NOT NULL,
+CurSymb        VARCHAR(8) NOT NULL DEFAULT '',
+Monto          FLOAT NOT NULL DEFAULT 0,
+
+PRIMARY KEY (Id),
+KEY (CajaMovId)
+) CHARACTER SET latin2;
+
+
 COMMIT;

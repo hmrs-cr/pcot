@@ -82,6 +82,19 @@ object ProdInventFrm: TProdInventFrm
     DataSource = dsProductos
     VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast, nbInsert, nbDelete, nbPost, nbCancel]
     Flat = True
+    Hints.Strings = (
+      'Primer producto'
+      'Producto anterior'
+      'Siguiente producto'
+      'Ultimo producto'
+      'Nuevo producto'
+      'Borrar producto'
+      'Edit record'
+      'Guardar cambios'
+      'Cancelar cambios'
+      'Refresh data')
+    ParentShowHint = False
+    ShowHint = True
     TabOrder = 3
   end
   object DBGrid: THMDBGrid

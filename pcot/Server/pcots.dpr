@@ -27,7 +27,7 @@ program pcots;
  ********************************************************************************
  *)
 
-{ $Id: pcots.dpr,v 1.21 2007/11/19 19:25:13 ranametal Exp $ }
+{ $Id: pcots.dpr,v 1.22 2007/11/21 18:57:22 ranametal Exp $ }
 
 {$I config.inc}
 
@@ -70,7 +70,10 @@ uses
   InternalChat in '..\Common\InternalChat.pas' {InternalChatForm},
   UServChatFrm in 'UServChatFrm.pas' {ServChatForm},
   PreciosYTarifas in 'PreciosYTarifas.pas',
-  UEditMoneda in 'UEditMoneda.pas' {EditMonedaFrm};
+  UEditMoneda in 'UEditMoneda.pas' {EditMonedaFrm},
+  Caja in 'Caja.pas',
+  UAbrirCajaFrm in 'UAbrirCajaFrm.pas' {AbrirCajaFrm},
+  UCerrarCajaFrm in 'UCerrarCajaFrm.pas' {CerrarCajaFrm};
 
 {$R *.res}
 

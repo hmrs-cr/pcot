@@ -30,16 +30,11 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.54 2007/11/22 02:47:12 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.55 2007/11/24 00:23:53 ranametal Exp $ }
 
 interface
 uses
-{$IFDEF MSWINDOWS}
   Windows, Messages, SysUtils, Classes,
-{$ENDIF}
-{$IFDEF LINUX}
-  SysUtils, Classes,
-{$ENDIF}
   IniFiles, Types;
 
 const

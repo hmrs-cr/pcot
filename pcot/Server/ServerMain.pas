@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.119 2007/11/22 18:50:20 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.120 2007/11/24 00:23:54 ranametal Exp $ }
 
 interface
 
@@ -46,7 +46,7 @@ uses
   IdTCPClient, SyncObjs, IdAntiFreezeBase, IdAntiFreeze, ClientObject, Types,
   ZAbstractRODataset, ZAbstractDataset, ZDataset, WinSpool, PrintMonitor, ShellAPI,
   Users, UInfoQueriesFrame, InternalChat, TB97Ctls, TB97,
-  TB97Tlbr, TB97Tlwn;
+  TB97Tlbr, TB97Tlwn, Caja;
 
 const
   WM_ICONTRAY = WM_USER + 4;
@@ -334,6 +334,13 @@ type
     TarifaComboBox: TComboBox;
     qryImpresionesPrecioColor: TFloatField;
     qryImpresionesPrecio: TFloatField;
+    Aciones1: TMenuItem;
+    N24: TMenuItem;
+    Caja1: TMenuItem;
+    Abrircaja1: TMenuItem;
+    Cerrarcaja1: TMenuItem;
+    N25: TMenuItem;
+    Consultar1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -456,6 +463,8 @@ type
       DisplayText: Boolean);
     procedure TarifaComboBoxChange(Sender: TObject);
     procedure PrintsDBGridDblClick(Sender: TObject);
+    procedure Abrircaja1Click(Sender: TObject);
+    procedure Cerrarcaja1Click(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -489,6 +498,7 @@ type
     procedure AddRemoveNotifyIcon(const Add: Boolean);
     procedure WMIconTray(var Msg: TMessage); message WM_ICONTRAY;
     procedure ShowToolBarMenuItemClick(Sender: TObject);
+    procedure InitAccionesMenu;
   protected
     procedure CreateParams(var Params: TCreateParams); override;
   public
@@ -500,6 +510,7 @@ type
     PrintMonitorDisabled: Boolean;
     PrintersMonitor: TPrintersMonitor;
     InfoQueryFrame: TInfoQueryFrame;
+    FCaja: TCaja;
 
     procedure UpdateItemIconCaption(Item: TListItem);
     procedure AppShowHint(var HintStr: string; var CanShow: Boolean; var HintInfo: THintInfo);
@@ -589,7 +600,8 @@ uses
   OnlineUpdate, Labs, Math, DateUtils, UModulo, UReporteMaquina, Reportes,
   USelectDateRange, URepOptions, ExceptionHandler, URemoteDesktopFFrm,
   UProdInventFrm, USendFileFrm, ULogginFrm, UAdminUsers,
-  UChangePasswordFrm, UServChatFrm, USelectListFrm, PreciosYTarifas;
+  UChangePasswordFrm, UServChatFrm, USelectListFrm, PreciosYTarifas,
+  UAbrirCajaFrm, UCerrarCajaFrm;
 
 
 {$R *.dfm}
@@ -902,6 +914,7 @@ begin
       Barrasdeherramientas1.Add(MenuItem);
     end;
   IconViewTabControl.Left := ClientWidth;
+  InitAccionesMenu;
 end;
 
 procedure TServerMainForm.FormDestroy(Sender: TObject);
@@ -947,6 +960,7 @@ begin
     TLab(LabList[0]).Free;
  AddRemoveNotifyIcon(False);
  FreeAndNil(CurrentUser);
+ FreeAndNil(FCaja);
 end;
 
 
@@ -1865,6 +1879,8 @@ begin
 
   if CurrentClient.Status in [csVacant, csUnknow] then
     Exit;
+
+  FCaja.AbortIfClose('La caja se encuentra cerrada. Antes de cobrar de de ser abierta');
 
   qryImpresiones.DisableControls;
   try
@@ -3757,6 +3773,8 @@ begin
           else begin
             CurrentUser.Free;
             CurrentUser := User;
+            FCaja.Free;
+            FCaja := TCaja.Create;
             UIConfig.WriteString('Status', 'LastUserLogged', CurrentUser.UserName);
           end;
         end else
@@ -4035,6 +4053,8 @@ begin
   // todas las acciones son tomadas como si fuera "Admin" el usuario activo
   if CurrentUser = nil then
     CurrentUser := TUser.Create(RootUserId);
+  if FCaja = nil then
+    FCaja := TCaja.Create;
 end;
 
 procedure TServerMainForm.StartChatCmdExecute(Sender: TObject);
@@ -4275,6 +4295,64 @@ begin
   TarifaComboBox.Items := GetTarifasList;
   if TarifaComboBox.Items.Count > 0 then
     TarifaComboBox.ItemIndex := 0;
+end;
+
+procedure TServerMainForm.InitAccionesMenu;
+
+  procedure AddItem(Item1, Item2: TMenuItem);
+  var
+    C: Integer;
+    TempItem: TMenuItem;
+  begin
+    for C := 0 to Item2.Count - 1 do
+    begin
+      if Item2[C].Tag <> -1 then
+      begin
+        TempItem := TMenuItem.Create(Self);
+        TempItem.Action := Item2[C].Action;
+        TempItem.Caption := Item2[C].Caption;
+        TempItem.OnClick := Item2[C].OnClick;
+        TempItem.ShortCut := Item2[C].ShortCut;
+        Item1.Add(TempItem);
+        AddItem(TempItem, Item2[C]);
+      end;
+    end;
+  end;
+
+begin
+  if Aciones1.Count = 0 then
+  begin
+    Aciones1.SubMenuImages := ListViewPopupMenu.Images;
+    AddItem(Aciones1,  ListViewPopupMenu.Items)
+  end;
+end;
+
+procedure TServerMainForm.Abrircaja1Click(Sender: TObject);
+var
+  Montos: TArrayOfTCajaReg;
+begin
+  FCaja.AbortIfOpen;
+  with TAbrirCajaFrm.Create(Self) do
+  try
+    if ShowModal = mrOk then
+    begin
+      Montos := GetMontos;
+      FCaja.Abrir(Montos);
+    end;
+  finally
+    Free;
+  end;
+end;
+
+procedure TServerMainForm.Cerrarcaja1Click(Sender: TObject);
+begin
+  FCaja.AbortIfClose;
+  with TCerrarCajaFrm.Create(Self) do
+  try
+    ShowModal;
+  finally
+    Free;
+  end;
 end;
 
 initialization

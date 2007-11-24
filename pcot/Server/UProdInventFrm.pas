@@ -180,10 +180,10 @@ begin
       end;
     VK_RETURN:
       begin
-        if FEditing then
+        {if FEditing then
           PostRec(tblProductos);
         Close;
-        ModalResult := mrOk;  
+        ModalResult := mrOk;}  
       end;  
   end;
 end;

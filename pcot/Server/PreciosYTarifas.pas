@@ -82,9 +82,28 @@ function CloneMoneda(Moneda: TTipoMoneda): TTipoMoneda;
 procedure FreeObjectsAndList(var List: TStrings);
 function GetMonedaById(Id: Integer): TTipoMoneda;
 function GetTarifaById(Id: Integer): TTarifaTiempo;
+function CurrSymbToCurrName(const Symb: string): string;
 implementation
 uses
   ZAbstractRODataset, ZAbstractDataset, ZDataset, UModulo, Utils, DB;
+
+function CurrSymbToCurrName(const Symb: string): string;
+var
+  C: Integer;
+  Moneda: TTipoMoneda;
+begin
+  GetMonedasList;
+  for C := 0 to MonedaList.Count - 1 do
+  begin
+    Moneda := TTipoMoneda(MonedaList.Objects[C]);
+    if SameText(Symb, Moneda.FSimbolo) then
+    begin
+      Result := Moneda.FNombre;
+      Exit;
+    end;
+  end;
+  Result := '';
+end;
 
 function GetMonedaById(Id: Integer): TTipoMoneda;
 var
