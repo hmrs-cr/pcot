@@ -235,6 +235,7 @@ object ProdInventFrm: TProdInventFrm
     AfterScroll = tblProductosAfterScroll
     BeforeInsert = tblProductosBeforeInsert
     BeforeEdit = tblProductosBeforeEdit
+    AfterPost = tblProductosAfterScroll
     BeforeDelete = tblProductosBeforeDelete
     OnNewRecord = tblProductosNewRecord
     Params = <>

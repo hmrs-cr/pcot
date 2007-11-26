@@ -4,7 +4,7 @@ interface
 
 uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
-  Dialogs, StdCtrls, Grids, DBGrids, HMDBGrid, DB, DBClient, Caja;
+  Dialogs, StdCtrls, Grids, DBGrids, HMDBGrid, DB, DBClient, Caja, midaslib;
 
 type
   TAbrirCajaFrm = class(TForm)
@@ -19,6 +19,7 @@ type
     ClientDataSetMonedanombre: TStringField;
     ClientDataSetMonedaSimb: TStringField;
     ClientDataSetMonto: TFloatField;
+    ImpRepChk: TCheckBox;
     procedure FormCreate(Sender: TObject);
     procedure ClientDataSetMontoGetText(Sender: TField; var Text: String;
       DisplayText: Boolean);
@@ -27,7 +28,9 @@ type
     procedure ClientDataSetAbort(DataSet: TDataSet);
   public
     function GetMontos: TArrayOfTCajaReg;
+    procedure PrintReport;
   end;
+
 
 var
   AbrirCajaFrm: TAbrirCajaFrm;
@@ -35,7 +38,8 @@ var
 implementation
 
 uses
-  ServerMain, Utils, PreciosYTarifas, VisualUtils, IdStack;
+  ServerMain, Utils, PreciosYTarifas, VisualUtils, IdStack, DateUtils,
+  Reportes;
 
 {$R *.dfm}
 
@@ -101,8 +105,9 @@ begin
     ClientDataSet.First;
     CanClose :=  QuestionDlg('La caja será abierta con los siguentes montos por el cajero %s: %s ¿Seguro que desea abrir la caja?',
       [ServerMainForm.CurrentUser.UserName, MontosCaja + sLineBreak]) = mrYes;
+    if CanClose then
     begin
-
+      { ??? }
     end;
   end;
 end;
@@ -125,6 +130,19 @@ begin
   finally
     ClientDataSet.EnableControls;
   end;
+end;
+
+procedure TAbrirCajaFrm.PrintReport;
+begin
+  with ServerMainForm.FCaja do
+    with TAbrirCajaReport.Create(UserName, CajaName, Fecha, Hora, Montos) do
+    try
+      Generate;
+      CloseFileStream;
+      Show;
+    finally
+      Free;
+    end;
 end;
 
 end.

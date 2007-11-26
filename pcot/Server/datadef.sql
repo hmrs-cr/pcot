@@ -5,10 +5,12 @@ CREATE DATABASE IF NOT EXISTS pcot;
 /*
   ALTER TABLE Tiempos ADD COLUMN TarifaName VARCHAR(32) NOT NULL DEFAULT '' AFTER Maquina
   ALTER TABLE Tiempos ADD COLUMN TarifaCurSymb VARCHAR(8) NOT NULL DEFAULT '' AFTER TarifaName
+  ALTER TABLE Tiempos ADD COLUMN Caja VARCHAR(64) NOT NULL After Maquina
 */
 CREATE TABLE IF NOT EXISTS Tiempos (
 Id             INTEGER NOT NULL auto_increment,
 Maquina        VARCHAR(64) NOT NULL,
+Caja           VARCHAR(64) NOT NULL,
 TarifaName     VARCHAR(32) NOT NULL DEFAULT '',
 TarifaCurSymb  VARCHAR(8) NOT NULL DEFAULT '',
 FactId         INTEGER NULL,
@@ -26,10 +28,12 @@ KEY TiemposByFactId (FactId)
 /*
   ALTER TABLE Ventas ADD COLUMN TarifaName VARCHAR(32) NOT NULL DEFAULT '' AFTER Maquina
   ALTER TABLE Ventas ADD COLUMN TarifaCurSymb VARCHAR(8) NOT NULL DEFAULT '' AFTER TarifaName
+  ALTER TABLE Ventas ADD COLUMN Caja VARCHAR(64) NOT NULL After Maquina
 */
 CREATE TABLE IF NOT EXISTS Ventas(
 Id             INTEGER NOT NULL auto_increment,
 Maquina        VARCHAR(64) NOT NULL,
+Caja           VARCHAR(64) NOT NULL,
 TarifaName     VARCHAR(32) NOT NULL DEFAULT '',
 TarifaCurSymb  VARCHAR(8) NOT NULL DEFAULT '',
 FactId         INTEGER NULL,
@@ -48,10 +52,12 @@ KEY VentasByFactId (FactId)
 /*
   ALTER TABLE Impresiones ADD COLUMN TarifaName VARCHAR(32) NOT NULL DEFAULT '' AFTER Maquina
   ALTER TABLE Impresiones ADD COLUMN TarifaCurSymb VARCHAR(8) NOT NULL DEFAULT '' AFTER TarifaName
+  ALTER TABLE Impresiones ADD COLUMN Caja VARCHAR(64) NOT NULL After Maquina  
 */
 CREATE TABLE IF NOT EXISTS Impresiones(
 Id             INTEGER NOT NULL auto_increment,
 Maquina        VARCHAR(64) NOT NULL,
+Caja           VARCHAR(64) NOT NULL,
 TarifaName     VARCHAR(32) NOT NULL DEFAULT '',
 TarifaCurSymb  VARCHAR(8) NOT NULL DEFAULT '',
 FactId         INTEGER NULL,
@@ -74,11 +80,13 @@ KEY PrintsByFactId (FactId)
 /*
   ALTER TABLE Facturas ADD COLUMN TarifaName VARCHAR(32) NOT NULL DEFAULT '' AFTER Maquina
   ALTER TABLE Facturas ADD COLUMN TarifaCurSymb VARCHAR(8) NOT NULL DEFAULT '' AFTER TarifaName
+  ALTER TABLE Facturas ADD COLUMN Caja VARCHAR(64) NOT NULL After Maquina  
 */
 CREATE TABLE IF NOT EXISTS Facturas(
 Id             INTEGER NOT NULL auto_increment,
 CajeroId       INTEGER NOT NULL DEFAULT 1,
 Maquina        VARCHAR(64) NOT NULL,
+Caja           VARCHAR(64) NOT NULL,
 TarifaName     VARCHAR(32) NOT NULL DEFAULT '',
 TarifaCurSymb  VARCHAR(8) NOT NULL DEFAULT '',
 Fecha          DATE NOT NULL,
@@ -220,6 +228,35 @@ Monto          FLOAT NOT NULL DEFAULT 0,
 
 PRIMARY KEY (Id),
 KEY (CajaMovId)
+) CHARACTER SET latin2;
+
+CREATE TABLE IF NOT EXISTS CajaCierreMontos(
+Id              INTEGER NOT NULL auto_increment,
+CajaCierreId    INTEGER NOT NULL,
+CurSymb         VARCHAR(8) NOT NULL DEFAULT '',
+MontoApertura   FLOAT NOT NULL DEFAULT 0,
+MontoEgresos    FLOAT NOT NULL DEFAULT 0,
+MontoRegistrado FLOAT NOT NULL DEFAULT 0,
+
+PRIMARY KEY (Id),
+KEY (CajaCierreId)
+) CHARACTER SET latin2;
+
+
+CREATE TABLE IF NOT EXISTS Egresos(
+Id              INTEGER NOT NULL auto_increment,
+Fecha           DATE NOT NULL,
+Hora            TIME NOT NULL,
+UserId          INTEGER NOT NULL,
+CurSymb         VARCHAR(8) NOT NULL DEFAULT '',
+Concepto        VARCHAR(64) NOT NULL,
+Caja            VARCHAR(64) NOT NULL,
+Monto           Float NOT NULL DEFAULT 0,
+
+PRIMARY KEY (Id),
+KEY (UserId),
+KEY (CurSymb),
+KEY (Caja)
 ) CHARACTER SET latin2;
 
 

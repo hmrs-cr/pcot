@@ -52,6 +52,9 @@ type
     CanTakeClientScreenshots: Boolean;
     CanSendFiles: Boolean;
     CanFreezyScreen: Boolean;
+    OpenCaja: Boolean;
+    CloseCaja: Boolean;
+    QueryCaja: Boolean;
 
     procedure ReadUserPerms(const AText: string);
     procedure WriteUserPerms(var AText: string);

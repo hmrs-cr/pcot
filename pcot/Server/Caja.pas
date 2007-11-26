@@ -2,7 +2,7 @@ unit Caja;
 
 interface
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, Reportes;
 
 type
   TCajaReg = record
@@ -21,7 +21,15 @@ type
     FUserName: string;
     FFecha: TDateTime;
     FHora: TDateTime;
+
+    // Montos solo validos si FStatus = csClosed
+    FMontossApertura: TArrayOfTCajaReg;
+    FMontosEgresos: TArrayOfTCajaReg;
+    FMontosRegistrado: TArrayOfTCajaReg;
+    // Montos validos siempre
     FMontos: TArrayOfTCajaReg;
+
+    FCajaName: string;
   public
     property Id: Integer read FId;
     property Status: TCajaStatus read FStatus;
@@ -29,19 +37,49 @@ type
     property Fecha: TDateTime read FFecha;
     property Hora: TDateTime read FHora;
     property Montos: TArrayOfTCajaReg read FMontos;
+    property CajaName: string read FCajaName;
 
     procedure Abrir(Montos: TArrayOfTCajaReg);
-    procedure Cerrar(Montos: TArrayOfTCajaReg);
+    procedure Cerrar(MontosApertura, MontosEgresos, MontosRegistrados,
+      MontosCierre: TArrayOfTCajaReg);
     procedure AbortIfOpen(S: string = '');
     procedure AbortIfClose(S: string = '');
     constructor Create;
   end;
 
- 
+   TCajaReport = class(TPCOTReport)
+   private
+     FUserName: string;
+     FCaja: string;
+     FFecha: TDateTime;
+     FHora: TDateTime;
+     FMontos: TArrayOfTCajaReg;
+   public
+     constructor Create(const AUserName, ACaja: string; const AFecha, AHora: TDateTime;
+       const AMontos: TArrayOfTCajaReg); reintroduce;
+   end;
+
+   TAbrirCajaReport = class(TCajaReport)
+   public
+     procedure Generate(const Title: string = ''); override;
+   end;
+
+   TCerrarCajaReport = class(TCajaReport)
+   private
+     FMontosApertura: TArrayOfTCajaReg;
+     FMontosEgresos: TArrayOfTCajaReg;
+     FMontosRegistrado: TArrayOfTCajaReg;
+     FMontosCierre: TArrayOfTCajaReg;
+   public
+     procedure Generate(const Title: string = ''); override;
+     constructor Create(const AUserName, ACaja: string; const AFecha, AHora: TDateTime;
+       const AMontosApertura, AMontosEgresos, AMontosRegistrado, AMontosCierre: TArrayOfTCajaReg); reintroduce;
+   end;
+
 implementation
 uses
   DB, ZAbstractRODataset, ZAbstractDataset, ZDataset, UModulo, IdStack,
-  ServerMain, VisualUtils;
+  ServerMain, VisualUtils, Utils, PreciosYTarifas;
 
 { TCaja }
 
@@ -86,6 +124,10 @@ begin
     FFecha := Date;
     FHora := Time;
     FStatus := csOpened;
+    FMontossApertura := nil;
+    FMontosEgresos := nil;
+    FMontosRegistrado := nil;
+
 
     SetLength(FMontos, Length(Montos));
     for C := 0 to Length(Montos) - 1 do
@@ -102,7 +144,8 @@ begin
   end;
 end;
 
-procedure TCaja.Cerrar(Montos: TArrayOfTCajaReg);
+procedure TCaja.Cerrar(MontosApertura, MontosEgresos, MontosRegistrados,
+      MontosCierre: TArrayOfTCajaReg);
 var
   C: Integer;
 begin
@@ -122,14 +165,27 @@ begin
     FHora := Time;
     FStatus := csClosed;
 
-    SetLength(FMontos, Length(Montos));
+    SetLength(FMontossApertura, Length(MontosApertura));
+    SetLength(FMontosEgresos, Length(MontosEgresos));
+    SetLength(FMontosRegistrado, Length(MontosRegistrados));
+    SetLength(FMontos, Length(MontosCierre));
+
     for C := 0 to Length(Montos) - 1 do
     begin
-      FMontos[C].CurrSymb := Montos[C].CurrSymb;
-      FMontos[C].Monto := Montos[C].Monto;
+      FMontossApertura[C] := MontosApertura[C];
+      FMontosEgresos[C] := MontosEgresos[C];
+      FMontosRegistrado[C] := MontosRegistrados[C];
+      FMontos[C] := MontosCierre[C];
+
       Close;
       SQL.Text := Format('INSERT INTO CajaMovMontos VALUES(NULL, %d, ''%s'', ''%s'')',
         [FId, Montos[C].CurrSymb, MyFloat2Str(Montos[C].Monto)]);
+      ExecSQL;  
+      Close;
+      SQL.Text := Format('INSERT INTO CajaCierreMontos VALUES(NULL, %d, ''%s'', ' +
+        '''%s'', ''%s'', ''%s'') ', [FId, Montos[C].CurrSymb,
+          MyFloat2Str(MontosApertura[C].Monto), MyFloat2Str(MontosEgresos[C].Monto),
+            MyFloat2Str(FMontosRegistrado[C].Monto)]);
       ExecSQL;
     end;
   finally
@@ -158,6 +214,7 @@ begin
   FUserName := ServerMainForm.CurrentUser.UserName;
   FFecha := Date;
   FHora := Time;
+  FCajaName := GStack.HostName;
 
   with TZReadOnlyQuery.Create(nil) do
   try
@@ -187,9 +244,102 @@ begin
       end;
       Next;
     end;
+    if FStatus = csClosed then
+    begin
+      { No se ocupa tener esto en memoria al menos por ahora }
+    end;
   finally
     Free;
   end;
+end;
+
+{ TCajaReport }
+
+
+constructor TCajaReport.Create(const AUserName, ACaja: string; const AFecha,
+  AHora: TDateTime; const AMontos: TArrayOfTCajaReg);
+begin
+   inherited Create('');
+   FUserName := AUserName;
+   FFecha := AFecha;
+   FHora := AHora;
+   FMontos := AMontos;
+   FCaja := ACaja;
+end;
+
+{ TAbrirCajaReport }
+
+procedure TAbrirCajaReport.Generate(const Title: string);
+var
+  C: Integer;
+begin
+  WriteHeader(Format('Apertura de caja para la fecha %s a las %s',
+    [DateToStr(FFecha), TimeToStr(FHora)]));
+
+  WriteToFile('<p><b>Fecha:</b> %s<br><b>Hora:</b> %s<br><b>Cajero:</b> %s<br><b>Caja:</b> %s',
+    [FormatDateTime(LongDateFormat, FFecha), TimeToStr(FHora), FUserName, FCaja]);
+
+  WriteToFile('<h3>Montos de apertura de caja:</h3>');
+
+  WriteToFile('<table>');
+
+  WriteToFile('<tr><th>Tipo moneda</th><th>Monto</th></tr>');
+  for C := 0 to Length(FMontos) - 1 do
+  begin
+    WriteToFile('<tr><td>%s</td><td>%s</td></tr>', [CurrSymbToCurrName(FMontos[C].CurrSymb),
+      MyFormatCurr(FMontos[C].Monto, FMontos[C].CurrSymb)]);
+  end;
+
+  WriteToFile('</table>');
+
+  WriteFooter;
+end;
+
+
+{ TCerrarCajaReport }
+
+constructor TCerrarCajaReport.Create(const AUserName, ACaja: string;
+  const AFecha, AHora: TDateTime; const AMontosApertura, AMontosEgresos,
+  AMontosRegistrado, AMontosCierre: TArrayOfTCajaReg);
+begin
+  inherited Create(AUserName, ACaja, AFecha, AHora, nil);
+  FMontosApertura := AMontosApertura;
+  FMontosEgresos := AMontosEgresos;
+  FMontosRegistrado := AMontosRegistrado;
+  FMontosCierre := AMontosCierre;
+end;
+
+procedure TCerrarCajaReport.Generate(const Title: string);
+var
+  C: Integer;
+  CurrSymb: string;
+begin
+  WriteHeader(Format('Cierre de caja para la fecha %s a las %s',
+    [DateToStr(FFecha), TimeToStr(FHora)]));
+
+  WriteToFile('<p><b>Fecha:</b> %s<br><b>Hora:</b> %s<br><b>Cajero:</b> %s<br><b>Caja:</b> %s',
+    [FormatDateTime(LongDateFormat, FFecha), TimeToStr(FHora), FUserName, FCaja]);
+
+  WriteToFile('<h3>Montos de cierre de caja:</h3>');
+
+  WriteToFile('<table>');
+
+  WriteToFile('<tr><th>Tipo moneda</th><th>Monto apertura</th><th>Monto egresos</th><th>Monto registrado</th><th>Monto cierre</th><th>Diferencia</th></tr>');
+  for C := 0 to Length(FMontosCierre) - 1 do
+  begin
+    CurrSymb := FMontosCierre[C].CurrSymb;
+    WriteToFile('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
+      [CurrSymbToCurrName(CurrSymb),
+      MyFormatCurr(FMontosApertura[C].Monto, CurrSymb),
+      MyFormatCurr(FMontosEgresos[C].Monto, CurrSymb),
+      MyFormatCurr(FMontosRegistrado[C].Monto, CurrSymb),
+      MyFormatCurr(FMontosCierre[C].Monto, CurrSymb),
+      MyFormatCurr(FMontosCierre[C].Monto - ((FMontosApertura[C].Monto - FMontosEgresos[C].Monto) + FMontosRegistrado[C].Monto), CurrSymb)]);
+  end;
+
+  WriteToFile('</table>');
+
+  WriteFooter;
 end;
 
 end.

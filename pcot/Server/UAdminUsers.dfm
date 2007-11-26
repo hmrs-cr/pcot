@@ -222,7 +222,7 @@ object AdminUserFrm: TAdminUserFrm
       Left = 384
       Top = 40
       Width = 201
-      Height = 97
+      Height = 113
       OnClickCheck = OtherPermsClickCheck
       Enabled = False
       ItemHeight = 13
@@ -231,7 +231,10 @@ object AdminUserFrm: TAdminUserFrm
         'Usar escritorio remoto'
         'Tomar instantanea de pantalla '
         'Enviar archivos a clientes'
-        'Congelar pantalla de cliente')
+        'Congelar pantalla de cliente'
+        'Abrir caja'
+        'Cerrar caja'
+        'Consultar infromaci'#243'n sobre aperturas y cierrers de caja')
       TabOrder = 1
     end
     object AdminSalesPerms: TCheckListBox
@@ -246,7 +249,7 @@ object AdminUserFrm: TAdminUserFrm
         'Elimnar ventas'
         'Modificar cantidad de art'#237'culos'
         'Modificar precio de art'#237'culos'
-        'Eliminar impreciones'
+        'Eliminar impresiones'
         'Modificar cantidad de copias de impresiones'
         'Modificar cantidad de paginas de impresion')
       TabOrder = 2
@@ -280,7 +283,7 @@ object AdminUserFrm: TAdminUserFrm
       Items.Strings = (
         'Imprimir reporte por m'#225'quina'
         'Imprimir reporte por horas'
-        'Impreimir reporte diario'
+        'Imprimir reporte diario'
         'Imprimir reporte por mes'
         'Imprimir reporte por a'#241'o'
         'Modificar opciones de reportes')

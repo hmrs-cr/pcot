@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.120 2007/11/24 00:23:54 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.121 2007/11/24 19:10:47 ranametal Exp $ }
 
 interface
 
@@ -341,6 +341,9 @@ type
     Cerrarcaja1: TMenuItem;
     N25: TMenuItem;
     Consultar1: TMenuItem;
+    Egresos1: TMenuItem;
+    Nuevoegreso1: TMenuItem;
+    Consultaregresos1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -465,6 +468,9 @@ type
     procedure PrintsDBGridDblClick(Sender: TObject);
     procedure Abrircaja1Click(Sender: TObject);
     procedure Cerrarcaja1Click(Sender: TObject);
+    procedure Consultar1Click(Sender: TObject);
+    procedure Nuevoegreso1Click(Sender: TObject);
+    procedure Consultaregresos1Click(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -601,7 +607,8 @@ uses
   USelectDateRange, URepOptions, ExceptionHandler, URemoteDesktopFFrm,
   UProdInventFrm, USendFileFrm, ULogginFrm, UAdminUsers,
   UChangePasswordFrm, UServChatFrm, USelectListFrm, PreciosYTarifas,
-  UAbrirCajaFrm, UCerrarCajaFrm;
+  UAbrirCajaFrm, UCerrarCajaFrm, UNuevoEgresoFrm, UConsultarCajaMov,
+  UConsultarEgresosFrm;
 
 
 {$R *.dfm}
@@ -1401,8 +1408,8 @@ end;
 procedure TServerMainForm.AddTiemposEntry(const FactId: Integer; const TiempoUso: Cardinal;
   const MontoCobrado: Double; const TarifaName, TarifacurSymb: string);
 begin
-  Modulo.ExecSQLQuery(Format('INSERT INTO Tiempos VALUES(NULL, ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', %d, %s)',
-    [CurrentClient.HostName, TarifaName, TarifacurSymb, FactId, Date2SQLDate(Date), Time2SQLTime(Time),
+  Modulo.ExecSQLQuery(Format('INSERT INTO Tiempos VALUES(NULL, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', %d, %s)',
+    [CurrentClient.HostName, FCaja.CajaName, TarifaName, TarifacurSymb, FactId, Date2SQLDate(Date), Time2SQLTime(Time),
     TiempoUso, MyFloat2Str(MontoCobrado)]));
 end;
 
@@ -1428,8 +1435,8 @@ begin
         DescripcionStr := StringReplace(qryVentasDescripcion.Value, '''', '''''', [rfReplaceAll]);
         if DescripcionStr = '' then
           DescripcionStr := 'N/E';
-        TempSQL := TempSQL + Format('(NULL, ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', %d, ''%s'', %s),',
-          [CurrentClient.HostName, TarifaName, TarifaCurSymb, FactId, Date2SQLDate(Date), Time2SQLTime(Time),
+        TempSQL := TempSQL + Format('(NULL, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', %d, ''%s'', %s),',
+          [CurrentClient.HostName, FCaja.CajaName, TarifaName, TarifaCurSymb, FactId, Date2SQLDate(Date), Time2SQLTime(Time),
           qryVentasCantidad.Value, DescripcionStr,
           MyFloat2Str(qryVentasPrecio.Value)]);
       end;
@@ -1486,8 +1493,8 @@ begin
         if PrintDate = 0 then
           PrintDate := Date;
         
-        TempSQL := TempSQL + Format('(NULL, ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', ''%s'', ''%s'', ''%s'', %d, %d, ''%s''),',
-          [CurrentClient.HostName, TarifaName, TarifaCurSymb, FactId, Date2SQLDate(PrintDate),
+        TempSQL := TempSQL + Format('(NULL, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', ''%s'', ''%s'', ''%s'', %d, %d, ''%s''),',
+          [CurrentClient.HostName, FCaja.CajaName, TarifaName, TarifaCurSymb, FactId, Date2SQLDate(PrintDate),
             Time2SQLTime(PrintTime),
             PrinterStr, DocumentStr, SQLBoolStrs[qryImpresionesColor.Value],
             qryImpresionesCopias.Value,
@@ -4328,16 +4335,16 @@ begin
 end;
 
 procedure TServerMainForm.Abrircaja1Click(Sender: TObject);
-var
-  Montos: TArrayOfTCajaReg;
 begin
+  CheckUserPerm(CurrentUser.OpenCaja);
   FCaja.AbortIfOpen;
   with TAbrirCajaFrm.Create(Self) do
   try
     if ShowModal = mrOk then
     begin
-      Montos := GetMontos;
-      FCaja.Abrir(Montos);
+      FCaja.Abrir(GetMontos);
+      if ImpRepChk.Checked then
+        PrintReport;
     end;
   finally
     Free;
@@ -4346,8 +4353,48 @@ end;
 
 procedure TServerMainForm.Cerrarcaja1Click(Sender: TObject);
 begin
+  CheckUserPerm(CurrentUser.CloseCaja);
   FCaja.AbortIfClose;
   with TCerrarCajaFrm.Create(Self) do
+  try
+    if ShowModal = mrOk then
+    begin
+      InitMontos;
+      FCaja.Cerrar(MontosApertura, MontosEgresos, MontosRegistrado, MontosCierre);
+      if ImpRepChk.Checked then
+        PrintReport;
+    end;
+  finally
+    Free;
+  end;
+end;
+
+procedure TServerMainForm.Consultar1Click(Sender: TObject);
+begin
+  CheckUserPerm(CurrentUser.QueryCaja);
+  with TConsultaCajaMovFrm.Create(nil) do
+  try
+    ShowModal;
+  finally
+    Free;
+  end;
+end;
+
+procedure TServerMainForm.Nuevoegreso1Click(Sender: TObject);
+var
+  Concepto, Moneda: string;
+  Monto: Double;
+begin
+  FCaja.AbortIfClose;
+  if NuevoEgreso(Concepto, Moneda, Monto) then
+  begin
+    Modulo.AddNuevoEgreso(Concepto, Moneda, Monto);
+  end;
+end;
+
+procedure TServerMainForm.Consultaregresos1Click(Sender: TObject);
+begin
+  with TConsultarEgresosFrm.Create(nil) do
   try
     ShowModal;
   finally

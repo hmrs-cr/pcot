@@ -1,9 +1,9 @@
 object AbrirCajaFrm: TAbrirCajaFrm
-  Left = 224
-  Top = 268
+  Left = 527
+  Top = 376
   BorderStyle = bsDialog
   Caption = 'Abrir caja %s  - %s'
-  ClientHeight = 169
+  ClientHeight = 193
   ClientWidth = 327
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -82,6 +82,16 @@ object AbrirCajaFrm: TAbrirCajaFrm
     Caption = 'Cancelar'
     ModalResult = 2
     TabOrder = 2
+  end
+  object ImpRepChk: TCheckBox
+    Left = 8
+    Top = 168
+    Width = 153
+    Height = 17
+    Caption = 'Imprimir reporte de apertura'
+    Checked = True
+    State = cbChecked
+    TabOrder = 3
   end
   object ClientDataSet: TClientDataSet
     Aggregates = <>

@@ -27,7 +27,7 @@ program pcots;
  ********************************************************************************
  *)
 
-{ $Id: pcots.dpr,v 1.22 2007/11/21 18:57:22 ranametal Exp $ }
+{ $Id: pcots.dpr,v 1.23 2007/11/24 19:10:47 ranametal Exp $ }
 
 {$I config.inc}
 
@@ -73,7 +73,10 @@ uses
   UEditMoneda in 'UEditMoneda.pas' {EditMonedaFrm},
   Caja in 'Caja.pas',
   UAbrirCajaFrm in 'UAbrirCajaFrm.pas' {AbrirCajaFrm},
-  UCerrarCajaFrm in 'UCerrarCajaFrm.pas' {CerrarCajaFrm};
+  UCerrarCajaFrm in 'UCerrarCajaFrm.pas' {CerrarCajaFrm},
+  UNuevoEgresoFrm in 'UNuevoEgresoFrm.pas' {NuevoEgresoFrm},
+  UConsultarCajaMov in 'UConsultarCajaMov.pas' {ConsultaCajaMovFrm},
+  UConsultarEgresosFrm in 'UConsultarEgresosFrm.pas' {ConsultarEgresosFrm};
 
 {$R *.res}
 

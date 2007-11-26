@@ -180,6 +180,9 @@ begin
   OtherPerms.Checked[2] := User.CanTakeClientScreenshots;
   OtherPerms.Checked[3] := User.CanSendFiles;
   OtherPerms.Checked[4] := User.CanFreezyScreen;
+  OtherPerms.Checked[5] := User.OpenCaja;
+  OtherPerms.Checked[6] := User.CloseCaja;
+  OtherPerms.Checked[7] := User.QueryCaja;
 end;
 
 procedure TAdminUserFrm.UserListBoxClick(Sender: TObject);
@@ -353,6 +356,9 @@ begin
     CanTakeClientScreenshots := OtherPerms.Checked[2];
     CanSendFiles := OtherPerms.Checked[3];
     CanFreezyScreen := OtherPerms.Checked[4];
+    OpenCaja := OtherPerms.Checked[5];
+    CloseCaja := OtherPerms.Checked[6];
+    QueryCaja := OtherPerms.Checked[7];
   end;
 end;
 

@@ -212,7 +212,7 @@ object InfoQueryFrame: TInfoQueryFrame
       object TimeCanceledGrid: THMDBGrid
         Left = 0
         Top = 0
-        Width = 788
+        Width = 789
         Height = 337
         Align = alClient
         DataSource = dsTimeCancel
@@ -337,7 +337,7 @@ object InfoQueryFrame: TInfoQueryFrame
       Top = 0
       Width = 96
       Height = 22
-      Date = 38481.570105960650000000
+      Date = 38481.787927326390000000
       OnDateChange = UpdateDataSetFiltered
     end
     object FilterToLbl: TLabel
@@ -353,7 +353,7 @@ object InfoQueryFrame: TInfoQueryFrame
       Top = 0
       Width = 96
       Height = 22
-      Date = 38481.570105960650000000
+      Date = 38481.787927511580000000
       OnDateChange = UpdateDataSetFiltered
     end
     object ToolButton3: TToolButton

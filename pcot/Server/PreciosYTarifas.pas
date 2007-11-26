@@ -102,7 +102,7 @@ begin
       Exit;
     end;
   end;
-  Result := '';
+  Result := Symb;
 end;
 
 function GetMonedaById(Id: Integer): TTipoMoneda;

@@ -80,7 +80,7 @@ type
     procedure OpenFacturasQuery(const Maquina, Tarifa: string;
       Uid: Integer; const StartDate: TDateTime = -1; const EndDate: TDateTime = -1); overload;
 
-   procedure OpenTimeCancelQuery(const Maquina, Tarifa: string;
+   procedure OpenTimeCancelQuery(const Maquina: string;
      UId: Integer; const StartDate, EndDate: TDateTime); overload;
 
    procedure OpenQueries;
@@ -288,7 +288,7 @@ begin
   qryTimeCancel.Close;
 end;
 
-procedure TInfoQueryFrame.OpenTimeCancelQuery(const Maquina, Tarifa: string;
+procedure TInfoQueryFrame.OpenTimeCancelQuery(const Maquina: string;
   UId: Integer; const StartDate, EndDate: TDateTime);
 var
   TempSQL: string;
@@ -310,10 +310,6 @@ begin
   if (StartDate > -1) and (EndDate > -1) then
     TempSQL := Format('%s AND (TimeCanceled.Fecha BETWEEN ''%s 00:00:00'' AND ''%s 23:59:59'') ',
       [TempSQL, Date2SQLDate(StartDate), Date2SQLDate(EndDate)]);
-
-  if Tarifa <> '' then
-    TempSQL := Format('%s AND TarifaName like ''%s'' ', [TempSQL, Tarifa]);
-      
 
   TempSQL := TempSQL + ' ORDER By TimeCanceled.Fecha DESC';
 
@@ -353,7 +349,7 @@ begin
   try
     case PageControl.ActivePageIndex of
       0: OpenFacturasQuery(Host, Tarifa, User, StartD, EndD);
-      1: OpenTimeCancelQuery(Host, Tarifa, User, StartD, EndD);
+      1: OpenTimeCancelQuery(Host, User, StartD, EndD);
     end;
   finally
     Screen.Cursor := crDefault;

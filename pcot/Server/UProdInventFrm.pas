@@ -326,7 +326,10 @@ end;
 
 procedure TProdInventFrm.tblProductosAfterScroll(DataSet: TDataSet);
 begin
-  OpenPrecios(tblProductos.ReadOnly);
+  if tblProductos.State <> dsInsert then
+    OpenPrecios(tblProductos.ReadOnly)
+  else
+    qryPrecios.Close;
 end;
 
 end.

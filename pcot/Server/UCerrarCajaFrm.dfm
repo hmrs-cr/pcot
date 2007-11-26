@@ -1,6 +1,6 @@
 object CerrarCajaFrm: TCerrarCajaFrm
-  Left = 134
-  Top = 139
+  Left = 433
+  Top = 372
   BorderStyle = bsDialog
   Caption = 'Cerrar caja %s - %s'
   ClientHeight = 193
@@ -13,6 +13,7 @@ object CerrarCajaFrm: TCerrarCajaFrm
   Font.Style = []
   OldCreateOrder = False
   Position = poScreenCenter
+  OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
   PixelsPerInch = 96
   TextHeight = 13
@@ -100,6 +101,16 @@ object CerrarCajaFrm: TCerrarCajaFrm
     Caption = 'Cancelar'
     ModalResult = 2
     TabOrder = 2
+  end
+  object ImpRepChk: TCheckBox
+    Left = 8
+    Top = 160
+    Width = 153
+    Height = 17
+    Caption = 'Imprimir reporte de cierre'
+    Checked = True
+    State = cbChecked
+    TabOrder = 3
   end
   object ClientDataSet: TClientDataSet
     Aggregates = <>

@@ -72,6 +72,7 @@ type
     procedure RegisterUnRegisterServer(ARegister: Boolean);
     function AddTimeCanceledEntrie(const HostName, Razon: string;
       const UId, Time: Cardinal): Integer;
+    procedure AddNuevoEgreso(Concepto, Moneda: string; const Monto: Double);
   end;
 
 var
@@ -403,8 +404,8 @@ begin
   with TZReadOnlyQuery.Create(nil) do
   try
     Connection := DBConnection;
-    SQL.Text :=  Format('INSERT INTO Facturas VALUES(NULL, %d, ''%s'', ''%s'', ''%s'', ''%s'', ''%s'', ''%s'')',
-      [ServerMainForm.CurrentUser.Id, Hostname, TarifaName, TarifaCurSymb, Date2SQLDate(Date),
+    SQL.Text :=  Format('INSERT INTO Facturas VALUES(NULL, %d, ''%s'', ''%s'', ''%s'', ''%s'', ''%s'', ''%s'', ''%s'')',
+      [ServerMainForm.CurrentUser.Id, Hostname, ServerMainForm.FCaja.CajaName, TarifaName, TarifaCurSymb, Date2SQLDate(Date),
         Time2SQLTime(Time), MyFloat2Str(Efectivo)]);
     ExecSQL;
     Close;
@@ -505,6 +506,24 @@ begin
       SQL.Text := 'SELECT LAST_INSERT_ID() as LastId';
       Open;
       Result := FieldByName('LastId').AsInteger;
+    finally
+      Free;
+    end;
+end;
+
+procedure TModulo.AddNuevoEgreso(Concepto, Moneda: string;
+  const Monto: Double);
+begin
+    with TZReadOnlyQuery.Create(nil) do
+    try
+      Concepto := StringReplace(Concepto, '''', '''''', [rfReplaceAll]);
+      Moneda := StringReplace(Moneda, '''', '''''', [rfReplaceAll]);
+      Connection := DBConnection;
+      SQL.Text := Format('INSERT INTO Egresos VALUES (NULL, ''%s'', ''%s'', %d, ' +
+        '''%s'', ''%s'', ''%s'', ''%s'')', [Date2SQLDate(Date), Time2SQLTime(Time),
+          ServerMainForm.CurrentUser.Id, Moneda, Concepto, ServerMainForm.FCaja.CajaName,
+            MyFloat2Str(Monto)]);
+      ExecSQL;
     finally
       Free;
     end;
