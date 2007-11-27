@@ -38,6 +38,9 @@ type
     qryPreciosProdId: TStringField;
     qryPreciosTarifaId: TIntegerField;
     qryPreciosTarifaStr: TStringField;
+    GroupBox1: TGroupBox;
+    UserComboBox: TComboBox;
+    qryPreciosUserId: TIntegerField;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure Button1Click(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
@@ -63,6 +66,10 @@ type
     procedure qryPreciosPrecioGetText(Sender: TField; var Text: String;
       DisplayText: Boolean);
     procedure tblProductosAfterScroll(DataSet: TDataSet);
+    procedure PreciosDBGridDrawColumnCell(Sender: TObject;
+      const Rect: TRect; DataCol: Integer; Column: TColumn;
+      State: TGridDrawState);
+    procedure UserComboBoxChange(Sender: TObject);
   private
     FEditing: Boolean;
     procedure OpenProductos(ReadOnly: Boolean);
@@ -89,7 +96,10 @@ begin
   with TProdInventFrm.Create(Application) do
   try
     Width := 466;
+    Height := 590;
+    GroupBox1.Visible := False;
     BorderStyle := bsDialog;
+    UserComboBox.Enabled := False;
     OpenProductos(True);
     if ShowModal = mrOk then
       Result := tblProductosId.Value
@@ -255,12 +265,17 @@ end;
 
 procedure TProdInventFrm.FormCreate(Sender: TObject);
 begin
-  Caption := Format(Caption, [ServerMainForm.CurrentUser.UserName]);
+//  Caption := Format(Caption, [ServerMainForm.CurrentUser.UserName]);
+  UserComboBox.Items := GetUserList;
+  UserComboBox.ItemIndex := UserComboBox.Items.IndexOf(ServerMainForm.CurrentUser.UserName);
+  if UserComboBox.ItemIndex < 0 then
+    UserComboBox.ItemIndex := 0;
+  UserComboBox.Enabled := ServerMainForm.CurrentUser.CanEditOthersStock;
 end;
 
 procedure TProdInventFrm.tblProductosNewRecord(DataSet: TDataSet);
 begin
-  tblProductosUserId.Value := ServerMainForm.CurrentUser.Id;
+  tblProductosUserId.Value := Integer(UserComboBox.Items.Objects[UserComboBox.ItemIndex]);
 end;
 
 procedure TProdInventFrm.OpenProductos(ReadOnly: Boolean);
@@ -268,7 +283,7 @@ begin
   tblProductos.Close;
   tblProductos.ReadOnly := ReadOnly;
   tblProductos.SQL.Text := Format('SELECT * FROM Productos WHERE UserId = %d',
-    [ServerMainForm.CurrentUser.Id]);
+    [Integer(UserComboBox.Items.Objects[UserComboBox.ItemIndex])]);
   tblProductos.Open;
 end;
 
@@ -300,20 +315,24 @@ begin
   qryPrecios.BeforeInsert := nil;
   try
     qryPrecios.Close;
-    qryPrecios.SQL.Text := Format('SELECT * FROM PreciosProductos WHERE ProdId = ''%s''',
-      [tblProductosId.Value]);
-    qryPrecios.Open;
-    TarifasList := GetTarifasList;
-    for C := 0 to TarifasList.Count - 1 do
-      if not qryPrecios.Locate('TarifaId', TTarifaTiempo(TarifasList.Objects[C]).Id, []) then
-      begin
-        qryPrecios.Append;
-        qryPreciosTarifaId.Value := TTarifaTiempo(TarifasList.Objects[C]).Id;
-        qryPreciosPrecio.Value := 0;
-        qryPreciosProdId.Value := tblProductosId.Value;
-        qryPrecios.Post;
-      end;
-    qryPrecios.First;
+    if not tblProductosId.IsNull then
+    begin
+      qryPrecios.SQL.Text := Format('SELECT * FROM PreciosProductos WHERE ProdId = ''%s'' AND ' +
+        'UserId = %d', [tblProductosId.Value, Integer(UserComboBox.Items.Objects[UserComboBox.ItemIndex])]);
+      qryPrecios.Open;
+      TarifasList := GetTarifasList;
+      for C := 0 to TarifasList.Count - 1 do
+        if not qryPrecios.Locate('TarifaId', TTarifaTiempo(TarifasList.Objects[C]).Id, []) then
+        begin
+          qryPrecios.Append;
+          qryPreciosTarifaId.Value := TTarifaTiempo(TarifasList.Objects[C]).Id;
+          qryPreciosPrecio.Value := 0;
+          qryPreciosProdId.Value := tblProductosId.Value;
+          qryPreciosUserId.Value := Integer(UserComboBox.Items.Objects[UserComboBox.ItemIndex]);
+          qryPrecios.Post;
+        end;
+      qryPrecios.First;  
+    end;
   finally
     qryPrecios.BeforeInsert := qryPreciosBeforeInsert;
   end;
@@ -330,6 +349,23 @@ begin
     OpenPrecios(tblProductos.ReadOnly)
   else
     qryPrecios.Close;
+end;
+
+procedure TProdInventFrm.PreciosDBGridDrawColumnCell(Sender: TObject;
+  const Rect: TRect; DataCol: Integer; Column: TColumn;
+  State: TGridDrawState);
+begin
+  if qryPreciosPrecio.Value <= 0 then
+  begin
+    PreciosDBGrid.Canvas.Font.Color := clRed;
+    PreciosDBGrid.DefaultDrawColumnCell(Rect, DataCol, Column, State);
+  end;
+end;
+
+procedure TProdInventFrm.UserComboBoxChange(Sender: TObject);
+begin
+  OpenProductos(tblProductos.ReadOnly);
+  tblProductosAfterScroll(tblProductos);
 end;
 
 end.

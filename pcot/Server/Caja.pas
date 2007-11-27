@@ -2,7 +2,7 @@ unit Caja;
 
 interface
 uses
-  SysUtils, Classes, Reportes;
+  SysUtils, Classes, Controls, Reportes;
 
 type
   TCajaReg = record
@@ -44,6 +44,7 @@ type
       MontosCierre: TArrayOfTCajaReg);
     procedure AbortIfOpen(S: string = '');
     procedure AbortIfClose(S: string = '');
+    procedure AbortIfCloseAndPromptToOpen;
     constructor Create;
   end;
 
@@ -79,7 +80,7 @@ type
 implementation
 uses
   DB, ZAbstractRODataset, ZAbstractDataset, ZDataset, UModulo, IdStack,
-  ServerMain, VisualUtils, Utils, PreciosYTarifas;
+  ServerMain, VisualUtils, Utils, PreciosYTarifas, Users;
 
 { TCaja }
 
@@ -90,6 +91,17 @@ begin
     if S = '' then
       S := Format('La caja se encuentra cerrada por %s', [FUserName]);
     ErrorDlg(S);
+    Abort;
+  end;
+end;
+
+procedure TCaja.AbortIfCloseAndPromptToOpen;
+begin
+  if FStatus = csClosed then
+  begin
+    if QuestionDlg('La caja se encuentra cerrada. Antes de cobrar de de ser ' +
+        'abierta. ¿Desea abrirla ahora?') = mrYes then
+           ServerMainForm.OpenCajaDialog;
     Abort;
   end;
 end;
@@ -194,20 +206,6 @@ begin
 end;
 
 constructor TCaja.Create;
-
-  function GetUserName(UId: Integer): string;
-  begin
-    with TZReadOnlyQuery.Create(nil) do
-    try
-      Connection := Modulo.DBConnection;
-      SQL.Text := Format('SELECT Name FROM Users WHERE Id = %d', [UId]);
-      Open;
-      Result := FieldByName('Name').AsString; 
-    finally
-      Free;
-    end;
-  end;
-
 begin
   FStatus := csClosed;
   FId := -1;

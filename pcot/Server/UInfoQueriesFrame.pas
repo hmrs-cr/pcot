@@ -116,7 +116,8 @@ const
 implementation
 
 uses
-  ServerMain, UModulo, UCobrarForm, Utils, PrintDBGrid, PreciosYTarifas;
+  ServerMain, UModulo, UCobrarForm, Utils, PrintDBGrid, PreciosYTarifas,
+  Users;
 
 {$R *.dfm}
 
@@ -133,21 +134,7 @@ begin
   TarifaComboBox.Items := GetTarifasList;
   TarifaComboBox.ItemIndex := 0;
 
-  with TZReadOnlyQuery.Create(Self) do
-  try
-    Connection := Modulo.DBConnection;
-    SQL.Text := 'SELECT Id, Name FROM Users ORDER BY Name';
-    Open;
-    First;
-    while not Eof do
-    begin
-      CajeroComboBox.Items.AddObject(FieldByName('Name').AsString,
-        TObject(FieldByName('Id').AsInteger));
-      Next;
-    end;
-  finally
-    Free;
-  end;
+  CajeroComboBox.Items := GetUserList;
   CajeroComboBox.ItemIndex := CajeroComboBox.Items.IndexOf(ServerMainForm.CurrentUser.UserName);
 end;
 

@@ -167,6 +167,7 @@ begin
   AdminStockPerms.Checked[4] := User.CanSetStockDesc;
   AdminStockPerms.Checked[5] := User.CanSetExists;
   AdminStockPerms.Checked[6] := User.CanSetPrecio{¿?};
+  AdminStockPerms.Checked[7] := User.CanEditOthersStock;
 
   AdminSalesPerms.Checked[0] := User.CanDeleteFromVentas{¿?};
   AdminSalesPerms.Checked[1] := User.CanSetVentasCantidad{¿?};
@@ -180,9 +181,10 @@ begin
   OtherPerms.Checked[2] := User.CanTakeClientScreenshots;
   OtherPerms.Checked[3] := User.CanSendFiles;
   OtherPerms.Checked[4] := User.CanFreezyScreen;
-  OtherPerms.Checked[5] := User.OpenCaja;
-  OtherPerms.Checked[6] := User.CloseCaja;
-  OtherPerms.Checked[7] := User.QueryCaja;
+  OtherPerms.Checked[5] := User.CanOpenCaja;
+  OtherPerms.Checked[6] := User.CanCloseCaja;
+  OtherPerms.Checked[7] := User.CanQueryCaja;
+  OtherPerms.Checked[8] := User.CanQueryEgresos;
 end;
 
 procedure TAdminUserFrm.UserListBoxClick(Sender: TObject);
@@ -291,6 +293,7 @@ begin
       end;
       for C := 0 to UserListBox.Items.Count - 1 do
         TUser(UserListBox.Items.Objects[C]).PostChanges;
+      FreeAndNil(Users.UserList);
     end;
     ServerMainForm.Config.WriteBool('Config', 'EnableUsersSystem',
       MultiUserAvalChk.Checked);
@@ -331,6 +334,7 @@ begin
     CanSetStockDesc := AdminStockPerms.Checked[4];
     CanSetExists := AdminStockPerms.Checked[5];
     CanSetPrecio{¿?} := AdminStockPerms.Checked[6];
+    CanEditOthersStock := AdminStockPerms.Checked[7];
   end;
 end;
 
@@ -356,9 +360,10 @@ begin
     CanTakeClientScreenshots := OtherPerms.Checked[2];
     CanSendFiles := OtherPerms.Checked[3];
     CanFreezyScreen := OtherPerms.Checked[4];
-    OpenCaja := OtherPerms.Checked[5];
-    CloseCaja := OtherPerms.Checked[6];
-    QueryCaja := OtherPerms.Checked[7];
+    CanOpenCaja := OtherPerms.Checked[5];
+    CanCloseCaja := OtherPerms.Checked[6];
+    CanQueryCaja := OtherPerms.Checked[7];
+    CanQueryEgresos  := OtherPerms.Checked[8];
   end;
 end;
 

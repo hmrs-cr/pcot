@@ -201,6 +201,7 @@ INSERT INTO Tarifas VALUES (2, 2, 'Tarifa Dolares', 1, 0.1, '1-16=0.25;17-31=0.5
 CREATE TABLE IF NOT EXISTS PreciosProductos(
 Id             INTEGER NOT NULL auto_increment,
 ProdId         VARCHAR(16) NOT NULL,
+UserId         INTEGER NOT NULL,
 TarifaId       INTEGER NOT NULL,
 Precio         FLOAT NOT NULL DEFAULT 0,
 

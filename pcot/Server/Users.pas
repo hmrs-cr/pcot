@@ -37,6 +37,7 @@ type
     CanSetStockDesc: Boolean;
     CanSetExists: Boolean;
     CanSetPrecio{¿?}: Boolean;
+    CanEditOthersStock: Boolean;
 
     // Permisos de ventas
     CanDeleteFromVentas{¿?}: Boolean;
@@ -52,11 +53,13 @@ type
     CanTakeClientScreenshots: Boolean;
     CanSendFiles: Boolean;
     CanFreezyScreen: Boolean;
-    OpenCaja: Boolean;
-    CloseCaja: Boolean;
-    QueryCaja: Boolean;
+    CanOpenCaja: Boolean;
+    CanCloseCaja: Boolean;
+    CanQueryCaja: Boolean;
+    CanQueryEgresos: Boolean;
 
     procedure ReadUserPerms(const AText: string);
+    procedure GrantAllPerms;
     procedure WriteUserPerms(var AText: string);
     procedure PostChanges;
     constructor Create(AId: Integer);
@@ -67,13 +70,55 @@ const
   sRootUserName = 'Admin';
   sDefaultRootPass = '';
   RootUserId = 1;
+var
+  UserList: TStrings;
 
 function GetUser(const AUSerName, APass: string): TUser;
+function GetUserList(Reload: Boolean = False): TStrings;
 function CreateNewUser(const AUserName, APass: string): TUser;
 procedure CheckOptionTrue(User: TUser; Option: Boolean);
+function GetUserName(UId: Integer): string;
 implementation
 uses
   UModulo, ZAbstractRODataset, ZDataset, Utils, VisualUtils;
+
+function GetUserName(UId: Integer): string;
+var
+  C: Integer;
+begin
+  GetUserList;
+  for C := 0 to UserList.Count - 1 do
+    if UId = Integer(UserList.Objects[C]) then
+    begin
+      Result := UserList[C];
+      Exit;
+    end;
+  Result := '';
+end;
+
+function GetUserList(Reload: Boolean = False): TStrings;
+begin
+  if Reload then
+    FreeAndnil(UserList);
+  if UserList = nil then
+  begin
+    UserList := TStringList.Create;
+    with TZReadOnlyQuery.Create(nil) do
+    try
+      Connection := Modulo.DBConnection;
+      SQL.Text := 'SELECT Id, Name FROM Users ORDER BY Name';
+      Open;
+      while not Eof do
+      begin
+        UserList.AddObject(FieldByName('Name').AsString, TObject(FieldByName('Id').AsInteger));
+        Next;
+      end;
+    finally
+      Free;
+    end;
+  end;
+  Result := UserList;
+end;
 
 procedure CheckOptionTrue(User: TUser; Option: Boolean);
 begin
@@ -131,6 +176,46 @@ begin
   LoadUserData;
 end;
 
+procedure TUser.GrantAllPerms;
+begin
+  CanCreateUsers := True;
+  CanDeleteUsers := True;
+  CanModifyUsers := True;
+
+  CanPrintByMachinesReport := True;
+  CanPrintByHourReport := True;
+  CanPrintByDayReport := True;
+  CanPrintByMonthReport := True;
+  CanPrintByYearReport := True;
+  CanEditReportOptions := True;
+
+  CanEditStock := True;
+  CanAddToStock := True;
+  CanDeleteFromStock := True;
+  CanSetStockId := True;
+  CanSetStockDesc := True;
+  CanSetExists := True;
+  CanSetPrecio{¿?} := True;
+  CanEditOthersStock := True;
+
+  CanDeleteFromVentas{¿?} := True;
+  CanSetVentasCantidad{¿?} := True;
+  CansetVentasPrecio{¿?} := True;
+  CanDeleteFromPrints := True;
+  CanSetPrintCopies := True;
+  CanSetPrintPages := True;
+
+  CanEditProgramOptions := True;
+  CanUseRemoteDesktop := True;
+  CanTakeClientScreenshots := True;
+  CanSendFiles := True;
+  CanFreezyScreen := True;
+  CanOpenCaja :=  True;
+  CanCloseCaja := True;
+  CanQueryCaja := True;
+  CanQueryEgresos := True;
+end;
+
 procedure TUser.LoadUserData;
 begin
   if Id >= RootUserId then
@@ -146,7 +231,7 @@ begin
         Password := FieldByName('Pass').AsString;
         RealName := FieldByName('CompleteName').AsString;
         if Id = RootUserId then
-          ReadUserPerms('')
+          GrantAllPerms
         else
           ReadUserPerms(FieldByName('Perms').AsString);
         Edit;
@@ -207,9 +292,9 @@ begin
       Strings.Free;
     end;
 
-    CanCreateUsers := ReadBool('UserPerms', 'CanCreateUsers', True);
-    CanDeleteUsers := ReadBool('UserPerms', 'CanDeleteUsers', True);
-    CanModifyUsers := ReadBool('UserPerms', 'CanModifyUsers', True);
+    CanCreateUsers := ReadBool('UserPerms', 'CanCreateUsers', False);
+    CanDeleteUsers := ReadBool('UserPerms', 'CanDeleteUsers', False);
+    CanModifyUsers := ReadBool('UserPerms', 'CanModifyUsers', False);
 
     CanPrintByMachinesReport := ReadBool('UserPerms', 'CanPrintByMachinesReport', True);
     CanPrintByHourReport := ReadBool('UserPerms', 'CanPrintByHourReport', True);
@@ -218,26 +303,31 @@ begin
     CanPrintByYearReport := ReadBool('UserPerms', 'CanPrintByYearReport', True);
     CanEditReportOptions := ReadBool('UserPerms', 'CanEditReportOptions', True);
 
-    CanEditStock := ReadBool('UserPerms', 'CanEditStock', True);
-    CanAddToStock := ReadBool('UserPerms', 'CanAddToStock', True);
-    CanDeleteFromStock := ReadBool('UserPerms', 'CanDeleteFromStock', True);
-    CanSetStockId := ReadBool('UserPerms', 'CanSetStockId', True);
-    CanSetStockDesc := ReadBool('UserPerms', 'CanSetStockDesc', True);
-    CanSetExists := ReadBool('UserPerms', 'CanSetExists', True);
-    CanSetPrecio{¿?} := ReadBool('UserPerms', 'CanSetPrecio', True);
+    CanEditStock := ReadBool('UserPerms', 'CanEditStock', False);
+    CanAddToStock := ReadBool('UserPerms', 'CanAddToStock', False);
+    CanDeleteFromStock := ReadBool('UserPerms', 'CanDeleteFromStock', False);
+    CanSetStockId := ReadBool('UserPerms', 'CanSetStockId', False);
+    CanSetStockDesc := ReadBool('UserPerms', 'CanSetStockDesc', False);
+    CanSetExists := ReadBool('UserPerms', 'CanSetExists', False);
+    CanSetPrecio{¿?} := ReadBool('UserPerms', 'CanSetPrecio', False);
+    CanEditOthersStock := ReadBool('UserPerms', 'CanEditOthersStock', False);
 
     CanDeleteFromVentas{¿?} := ReadBool('UserPerms', 'CanDeleteFromVentas', True);
-    CanSetVentasCantidad{¿?} := ReadBool('UserPerms', 'CanSetVentasCantidad', True);
-    CansetVentasPrecio{¿?} := ReadBool('UserPerms', 'CansetVentasPrecio', True);
+    CanSetVentasCantidad{¿?} := ReadBool('UserPerms', 'CanSetVentasCantidad', False);
+    CansetVentasPrecio{¿?} := ReadBool('UserPerms', 'CansetVentasPrecio', False);
     CanDeleteFromPrints := ReadBool('UserPerms', 'CanDeleteFromPrints', True);
-    CanSetPrintCopies := ReadBool('UserPerms', 'CanSetPrintCopies', True);
-    CanSetPrintPages := ReadBool('UserPerms', 'CanSetPrintPages', True);
+    CanSetPrintCopies := ReadBool('UserPerms', 'CanSetPrintCopies', False);
+    CanSetPrintPages := ReadBool('UserPerms', 'CanSetPrintPages', False);
 
-    CanEditProgramOptions := ReadBool('UserPerms', 'CanEditProgramOptions', True);
+    CanEditProgramOptions := ReadBool('UserPerms', 'CanEditProgramOptions', False);
     CanUseRemoteDesktop := ReadBool('UserPerms', 'CanUseRemoteDesktop', True);
     CanTakeClientScreenshots := ReadBool('UserPerms', 'CanTakeClientScreenshots', True);
     CanSendFiles := ReadBool('UserPerms', 'CanSendFiles', True);
     CanFreezyScreen := ReadBool('UserPerms', 'CanFreezyScreen', True);
+    CanOpenCaja :=  ReadBool('UserPerms', 'CanOpenCaja', True);;
+    CanCloseCaja := ReadBool('UserPerms', 'CanCloseCaja', True); ;
+    CanQueryCaja := ReadBool('UserPerms', 'CanQueryCaja', True);;
+    CanQueryEgresos := ReadBool('UserPerms', 'CanQueryEgresos', True);
   finally
     Free;
   end;
@@ -267,6 +357,7 @@ begin
     WriteBool('UserPerms', 'CanSetStockDesc', CanSetStockDesc);
     WriteBool('UserPerms', 'CanSetExists', CanSetExists);
     {¿?}WriteBool('UserPerms', 'CanSetPrecio', CanSetPrecio);
+    WriteBool('UserPerms', 'CanEditOthersStock', CanEditOthersStock);
 
     {¿?}WriteBool('UserPerms', 'CanDeleteFromVentas', CanDeleteFromVentas);
     {¿?}WriteBool('UserPerms', 'CanSetVentasCantidad', CanSetVentasCantidad);
@@ -280,6 +371,11 @@ begin
     WriteBool('UserPerms', 'CanTakeClientScreenshots', CanTakeClientScreenshots);
     WriteBool('UserPerms', 'CanSendFiles', CanSendFiles);
     WriteBool('UserPerms', 'CanFreezyScreen', CanFreezyScreen);
+
+    WriteBool('UserPerms', 'CanOpenCaja', CanOpenCaja);;
+    WriteBool('UserPerms', 'CanCloseCaja', CanCloseCaja); ;
+    WriteBool('UserPerms', 'CanQueryCaja', CanQueryCaja);;
+    WriteBool('UserPerms', 'CanQueryEgresos', CanQueryEgresos);
 
     Strings := TStringList.Create;
     try

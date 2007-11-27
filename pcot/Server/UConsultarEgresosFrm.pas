@@ -66,7 +66,7 @@ var
 implementation
 
 uses
-  UModulo, ServerMain, PreciosYTarifas, PrintDBGrid, Utils;
+  UModulo, ServerMain, PreciosYTarifas, PrintDBGrid, Utils, Users;
 
 {$R *.dfm}
 
@@ -75,16 +75,6 @@ begin
   with TZReadOnlyQuery.Create(Self) do
   try
     Connection := Modulo.DBConnection;
-    SQL.Text := 'SELECT Id, Name FROM Users ORDER BY Name';
-    Open;
-    First;
-    while not Eof do
-    begin
-      CajeroComboBox.Items.AddObject(FieldByName('Name').AsString,
-        TObject(FieldByName('Id').AsInteger));
-      Next;
-    end;
-    Close;
     SQL.Text := 'SELECT Caja FROM Egresos GROUP BY Caja ORDER BY Caja';
     Open;
     while not Eof do
@@ -95,6 +85,7 @@ begin
   finally
     Free;
   end;
+  CajeroComboBox.Items := GetUserList;
   DatePicker1.Date := Date;
   DatePicker2.Date := Date;
   if CajaComboBox.Items.Count = 0 then

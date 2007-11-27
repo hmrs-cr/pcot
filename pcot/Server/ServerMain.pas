@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.121 2007/11/24 19:10:47 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.122 2007/11/26 19:32:40 ranametal Exp $ }
 
 interface
 
@@ -272,7 +272,6 @@ type
     Enviararchivo1: TMenuItem;
     Administrar1: TMenuItem;
     Usuariosypermisos1: TMenuItem;
-    N17: TMenuItem;
     Cambiarcontraseades1: TMenuItem;
     Cambiardeusuario1: TMenuItem;
     qryImpresiones: TZQuery;
@@ -471,6 +470,8 @@ type
     procedure Consultar1Click(Sender: TObject);
     procedure Nuevoegreso1Click(Sender: TObject);
     procedure Consultaregresos1Click(Sender: TObject);
+    procedure qryVentasDescripcionGetText(Sender: TField; var Text: String;
+      DisplayText: Boolean);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -539,7 +540,8 @@ type
     procedure ListViewClick(Sender: TObject);
     procedure UpdateIconImageIndex(Client: TClient);
     procedure AddTiemposEntry(const FactId: Integer; const TiempoUso: Cardinal;
-      const MontoCobrado: Double; const TarifaName, TarifacurSymb: string);
+      const MontoCobrado: Double; const TarifaName, TarifacurSymb: string;
+        HostName: string = '';  Fecha: TDateTime = 0; Hora: TDateTime = 0);
     procedure RepaintClientIcon(Client: TClient; UpdateLeftPanel: Boolean = True);
     { Client eventes }
     procedure ClientStartTimer(Sender: TObject);
@@ -580,7 +582,9 @@ type
     procedure PostChatFromClient(Client: TClient; const ChatStr: string);
     procedure PostChatFromServ(const ChatStr: string);
     function GetServHostPort(const HostName: string): Integer;
-    procedure LoadTarifasList; 
+    procedure LoadTarifasList;
+    function OpenCajaDialog: Boolean;
+    procedure AddClientData2Client(Source, Dest: TClient);
   end;
 
 var
@@ -1254,7 +1258,7 @@ begin
     if Assigned(Item) and (Item <> ActiveLab.ListView.Selected) then
     begin
       Client := TClient(Item.Data);
-      Accept := Client.Status in [csVacant, csDisabled];
+      Accept := Client.Status in [csVacant, csDisabled] + csInUse;
     end;
   end;
 end;
@@ -1268,25 +1272,43 @@ begin
    end;
 end;
 
+const
+  sPCTimeSp = ':';
+  sPCTime = '{_PC-TIME_}';
+
+function GetAddTimeValues(S: string; var HostName: string;
+  var TiempoUso: Cardinal; var Fecha, Hora: TDateTime): Boolean;
+begin
+  Result := Copy(S, 1, Length(sPCTime)) = sPCTime;
+  if Result then
+  begin
+    ExtractStr(S, sPCTimeSp);
+    HostName := ExtractStr(S, sPCTimeSp);
+    TiempoUso := StrToInt(ExtractStr(S, sPCTimeSp));
+    Fecha := Trunc(StrToFloat(ExtractStr(S, sPCTimeSp)));
+    Hora :=  Frac(StrToFloat(ExtractStr(S, sPCTimeSp)));
+    { _PC-TIME_:HostName:TiempoUso:Fecha:Hora }
+  end;
+end;
+
+procedure TransalateDataSets(const TableName, Host1, Host2: string);
+begin
+  with TZReadOnlyQuery.Create(nil) do
+  try
+    Connection := Modulo.DBConnection;
+    SQL.Text := Format('UPDATE %s SET Maquina = ''%s'' WHERE Maquina like ''%s''',
+      [TableName, Host1, Host2]);
+    ExecSQL;
+  finally
+    Free;
+  end;
+end;
+
 procedure TServerMainForm.ListViewDragDrop(Sender, Source: TObject; X,
   Y: Integer);
 var
   Item: TListItem;
   Client1, Client2: TClient;
-
-  procedure TransalateDataSets(const TableName: string);
-  begin
-    with TZReadOnlyQuery.Create(Self) do
-    try
-      Connection := Modulo.DBConnection;
-      SQL.Text := Format('UPDATE %s SET Maquina = ''%s'' WHERE Maquina like ''%s''',
-        [TableName, Client1.HostName, Client2.HostName]);
-      ExecSQL;
-    finally
-      Free;
-    end;
-  end;
-
 begin
   if (Sender = ActiveLab.ListView) and (Source = ActiveLab.ListView) and (ActiveLab.ListView.SelCount = 1) then
   begin
@@ -1303,13 +1325,19 @@ begin
         CopyFile(GetNotesFileName(Client2.HostName), GetNotesFileName(Client1.HostName), False);
         DeleteFile(GetNotesFileName(Client2.HostName));
         try
-          TransalateDataSets(sVentasTableName);
-          TransalateDataSets(sPrintsTableName);
+          TransalateDataSets(sVentasTableName, Client1.HostName, Client2.HostName);
+          TransalateDataSets(sPrintsTableName, Client1.HostName, Client2.HostName);
         except
           Application.HandleException(Self);
         end;
         Client1.NotifyUpdateServers;
-        Client2.NotifyUpdateServers;                          
+        Client2.NotifyUpdateServers;
+      end else
+      if Client1.Status in csInUse then
+      begin
+        if QuestionDlg('¿Seguro que desea agregar la cuenta de la %s a la ' +
+          'cuenta de %s', [Client2.HostName, Client1.HostName]) = mrYes then
+          AddClientData2Client(Client2, Client1);
       end;
     end;
     ActiveLab.ListView.Selected := nil;
@@ -1406,10 +1434,17 @@ begin
 end;
 
 procedure TServerMainForm.AddTiemposEntry(const FactId: Integer; const TiempoUso: Cardinal;
-  const MontoCobrado: Double; const TarifaName, TarifacurSymb: string);
+  const MontoCobrado: Double; const TarifaName, TarifacurSymb: string;
+    HostName: string = ''; Fecha: TDateTime = 0; Hora: TDateTime = 0);
 begin
+  if Fecha = 0 then
+    Fecha := Date;
+  if Hora = 0 then
+    Hora := Time;
+  if HostName = '' then
+    HostName := CurrentClient.HostName;
   Modulo.ExecSQLQuery(Format('INSERT INTO Tiempos VALUES(NULL, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', %d, %s)',
-    [CurrentClient.HostName, FCaja.CajaName, TarifaName, TarifacurSymb, FactId, Date2SQLDate(Date), Time2SQLTime(Time),
+    [HostName, FCaja.CajaName, TarifaName, TarifacurSymb, FactId, Date2SQLDate(Fecha), Time2SQLTime(Hora),
     TiempoUso, MyFloat2Str(MontoCobrado)]));
 end;
 
@@ -1418,6 +1453,10 @@ procedure TServerMainForm.AddVentasEntries(const FactId: Integer;
 var
   TempSQL, DescripcionStr: string;
   ExecInsert: Boolean;
+
+  HostName: string;
+  Tiempo: Cardinal;
+  Fecha, Hora: TDateTime;
 begin
   if qryVentas.RecordCount = 0 then
     Exit;
@@ -1431,14 +1470,21 @@ begin
     begin
       if qryVentasTotal.Value > 0 then
       begin
-        ExecInsert := True;
-        DescripcionStr := StringReplace(qryVentasDescripcion.Value, '''', '''''', [rfReplaceAll]);
-        if DescripcionStr = '' then
-          DescripcionStr := 'N/E';
-        TempSQL := TempSQL + Format('(NULL, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', %d, ''%s'', %s),',
-          [CurrentClient.HostName, FCaja.CajaName, TarifaName, TarifaCurSymb, FactId, Date2SQLDate(Date), Time2SQLTime(Time),
-          qryVentasCantidad.Value, DescripcionStr,
-          MyFloat2Str(qryVentasPrecio.Value)]);
+        if GetAddTimeValues(qryVentasDescripcion.Value, HostName, Tiempo, Fecha, Hora) then
+        begin
+          AddTiemposEntry(FactId, Tiempo, qryVentasPrecio.Value, TarifaName,
+            TarifaCurSymb, HostName, Fecha, Hora);
+        end else
+        begin
+          ExecInsert := True;
+          DescripcionStr := StringReplace(qryVentasDescripcion.Value, '''', '''''', [rfReplaceAll]);
+          if DescripcionStr = '' then
+            DescripcionStr := 'N/E';
+          TempSQL := TempSQL + Format('(NULL, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', %d, ''%s'', %s),',
+            [CurrentClient.HostName, FCaja.CajaName, TarifaName, TarifaCurSymb, FactId, Date2SQLDate(Date), Time2SQLTime(Time),
+            qryVentasCantidad.Value, DescripcionStr,
+            MyFloat2Str(qryVentasPrecio.Value)]);
+        end;
       end;
       qryVentas.Next;
     end;
@@ -1887,7 +1933,7 @@ begin
   if CurrentClient.Status in [csVacant, csUnknow] then
     Exit;
 
-  FCaja.AbortIfClose('La caja se encuentra cerrada. Antes de cobrar de de ser abierta');
+  FCaja.AbortIfCloseAndPromptToOpen;
 
   qryImpresiones.DisableControls;
   try
@@ -3400,7 +3446,7 @@ end;
 
 procedure TServerMainForm.AddProductoTolist(const Cod: string);
 
-  function GedPreciosStr: string;
+  function GetPreciosStr: string;
   begin
     Result := '';
     with TZReadOnlyQuery.Create(nil) do
@@ -3461,7 +3507,7 @@ begin
   qryVentasMaquina.Value := CurrentClient.HostName;
   qryVentasCantidad.Value := qryVentasCantidad.Value + 1;
   qryVentasDescripcion.Value := Descripcion;
-  qryVentasPrecios.Value := GedPreciosStr;
+  qryVentasPrecios.Value := GetPreciosStr;
 
   PostRec(qryVentas);
 end;
@@ -4336,24 +4382,12 @@ end;
 
 procedure TServerMainForm.Abrircaja1Click(Sender: TObject);
 begin
-  CheckUserPerm(CurrentUser.OpenCaja);
-  FCaja.AbortIfOpen;
-  with TAbrirCajaFrm.Create(Self) do
-  try
-    if ShowModal = mrOk then
-    begin
-      FCaja.Abrir(GetMontos);
-      if ImpRepChk.Checked then
-        PrintReport;
-    end;
-  finally
-    Free;
-  end;
+  OpenCajaDialog;
 end;
 
 procedure TServerMainForm.Cerrarcaja1Click(Sender: TObject);
 begin
-  CheckUserPerm(CurrentUser.CloseCaja);
+  CheckUserPerm(CurrentUser.CanCloseCaja);
   FCaja.AbortIfClose;
   with TCerrarCajaFrm.Create(Self) do
   try
@@ -4371,7 +4405,7 @@ end;
 
 procedure TServerMainForm.Consultar1Click(Sender: TObject);
 begin
-  CheckUserPerm(CurrentUser.QueryCaja);
+  CheckUserPerm(CurrentUser.CanQueryCaja);
   with TConsultaCajaMovFrm.Create(nil) do
   try
     ShowModal;
@@ -4385,7 +4419,7 @@ var
   Concepto, Moneda: string;
   Monto: Double;
 begin
-  FCaja.AbortIfClose;
+  FCaja.AbortIfCloseAndPromptToOpen;
   if NuevoEgreso(Concepto, Moneda, Monto) then
   begin
     Modulo.AddNuevoEgreso(Concepto, Moneda, Monto);
@@ -4394,11 +4428,84 @@ end;
 
 procedure TServerMainForm.Consultaregresos1Click(Sender: TObject);
 begin
+  CheckUserPerm(CurrentUser.CanQueryEgresos);
   with TConsultarEgresosFrm.Create(nil) do
   try
     ShowModal;
   finally
     Free;
+  end;
+end;
+
+function TServerMainForm.OpenCajaDialog: Boolean;
+begin
+  CheckUserPerm(CurrentUser.CanOpenCaja);
+  FCaja.AbortIfOpen;
+  with TAbrirCajaFrm.Create(Self) do
+  try
+    Result := ShowModal = mrOk;
+    if Result then
+    begin
+      FCaja.Abrir(GetMontos);
+      if ImpRepChk.Checked then
+        PrintReport;
+    end;
+  finally
+    Free;
+  end;
+end;
+
+procedure TServerMainForm.AddClientData2Client(Source, Dest: TClient);
+var
+  TimeDescStr: string;
+
+  function GetPreciosStr: string;
+  var
+    C: Integer;
+    Tarifa: TTarifaTiempo;
+  begin
+    GetTarifasList;
+    Result := '';
+    for C := 0 to TarifasList.Count - 1 do
+    begin
+      Tarifa := TTarifaTiempo(TarifasList.Objects[C]);
+      Result := Result + IntToStr(Tarifa.Id) + '=' + FloatToStr(Tarifa.CalcularCobro(Source.ElapsedTime)) + ';';
+    end;
+    if AnsiLastChar(Result) = ';' then
+      SetLength(Result, Length(Result) - 1);    
+  end;
+
+var
+  SQL: string;
+begin
+  try
+    { _PC-TIME_:HostName:TiempoUso:Fecha:Hora }
+    TimeDescStr := sPCTime + sPCTimeSp +  Source.HostName + sPCTimeSp +
+      IntToStr(Source.ElapsedTime) + sPCTimeSp + FloatToStr(Date) + sPCTimeSp
+      + FloatToStr(Time);
+    SQL := Format('INSERT INTO VentasTmp VALUES(NULL, ''%s'', %d, '''', 1, ''%s'', ''%s'')',
+      [Dest.HostName, CurrentUser.Id, TimeDescStr, GetPreciosStr]);
+    Modulo.ExecSQLQuery(SQL);
+    TransalateDataSets(sVentasTableName, Dest.HostName, Source.HostName);
+    TransalateDataSets(sPrintsTableName, Dest.HostName, Source.HostName);
+  except
+    Application.HandleException(Self);
+  end;
+  Source.StopTimer;
+  Source.NotifyUpdateServers;
+end;
+
+procedure TServerMainForm.qryVentasDescripcionGetText(Sender: TField;
+  var Text: String; DisplayText: Boolean);
+var
+  HostName: string;
+  Tiempo: Cardinal;
+  Fecha, Hora: TDateTime;
+begin
+  Text := Sender.AsString;
+  if DisplayText and GetAddTimeValues(Text, HostName, Tiempo, Fecha, Hora) then
+  begin
+    Text := SecToStr(Tiempo, False) + ' tiempo de uso ' + HostName;
   end;
 end;
 

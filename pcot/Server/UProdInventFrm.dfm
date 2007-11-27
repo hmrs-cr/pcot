@@ -1,10 +1,10 @@
 object ProdInventFrm: TProdInventFrm
-  Left = 227
-  Top = 57
+  Left = 169
+  Top = 87
   BorderIcons = [biSystemMenu, biMinimize]
   BorderStyle = bsSingle
-  Caption = 'Inventario de productos para %s'
-  ClientHeight = 623
+  Caption = 'Inventario de productos por usuario'
+  ClientHeight = 563
   ClientWidth = 686
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -21,12 +21,12 @@ object ProdInventFrm: TProdInventFrm
   OnKeyDown = FormKeyUp
   DesignSize = (
     686
-    623)
+    563)
   PixelsPerInch = 96
   TextHeight = 13
   object Label1: TLabel
     Left = 461
-    Top = 58
+    Top = 50
     Width = 33
     Height = 13
     Caption = '&C'#243'digo'
@@ -34,7 +34,7 @@ object ProdInventFrm: TProdInventFrm
   end
   object Label2: TLabel
     Left = 461
-    Top = 106
+    Top = 98
     Width = 56
     Height = 13
     Caption = '&Descripci'#243'n'
@@ -42,7 +42,7 @@ object ProdInventFrm: TProdInventFrm
   end
   object Label3: TLabel
     Left = 461
-    Top = 154
+    Top = 146
     Width = 48
     Height = 13
     Caption = '&Existencia'
@@ -50,7 +50,7 @@ object ProdInventFrm: TProdInventFrm
   end
   object Label5: TLabel
     Left = 8
-    Top = 6
+    Top = 10
     Width = 89
     Height = 13
     Anchors = [akLeft, akBottom]
@@ -59,7 +59,7 @@ object ProdInventFrm: TProdInventFrm
   end
   object Label6: TLabel
     Left = 208
-    Top = 6
+    Top = 10
     Width = 111
     Height = 13
     Anchors = [akLeft, akBottom]
@@ -68,15 +68,33 @@ object ProdInventFrm: TProdInventFrm
   end
   object Label4: TLabel
     Left = 461
-    Top = 200
+    Top = 192
     Width = 93
     Height = 13
     Caption = '&Precios seg'#250'n tarifa'
     FocusControl = PreciosDBGrid
   end
+  object GroupBox1: TGroupBox
+    Left = 8
+    Top = 8
+    Width = 441
+    Height = 57
+    Caption = 'Edita inventario para el usuario'
+    TabOrder = 10
+    object UserComboBox: TComboBox
+      Left = 16
+      Top = 24
+      Width = 417
+      Height = 21
+      Style = csDropDownList
+      ItemHeight = 13
+      TabOrder = 0
+      OnChange = UserComboBoxChange
+    end
+  end
   object DBNavigator: TDBNavigator
     Left = 461
-    Top = 22
+    Top = 14
     Width = 200
     Height = 25
     DataSource = dsProductos
@@ -99,9 +117,9 @@ object ProdInventFrm: TProdInventFrm
   end
   object DBGrid: THMDBGrid
     Left = 8
-    Top = 50
+    Top = 52
     Width = 441
-    Height = 545
+    Height = 483
     Anchors = [akLeft, akBottom]
     DataSource = dsProductos
     Font.Charset = DEFAULT_CHARSET
@@ -140,14 +158,14 @@ object ProdInventFrm: TProdInventFrm
   end
   object StatusBar1: TStatusBar
     Left = 0
-    Top = 604
+    Top = 544
     Width = 686
     Height = 19
     Panels = <>
   end
   object DBEdit1: TDBEdit
     Left = 461
-    Top = 74
+    Top = 66
     Width = 212
     Height = 21
     DataField = 'Id'
@@ -156,7 +174,7 @@ object ProdInventFrm: TProdInventFrm
   end
   object DBEdit2: TDBEdit
     Left = 461
-    Top = 122
+    Top = 114
     Width = 214
     Height = 21
     DataField = 'Descripcion'
@@ -165,7 +183,7 @@ object ProdInventFrm: TProdInventFrm
   end
   object DBEdit3: TDBEdit
     Left = 461
-    Top = 170
+    Top = 162
     Width = 134
     Height = 21
     DataField = 'Existencia'
@@ -174,7 +192,7 @@ object ProdInventFrm: TProdInventFrm
   end
   object FindCodEdt: TEdit
     Left = 8
-    Top = 22
+    Top = 26
     Width = 161
     Height = 21
     Anchors = [akLeft, akBottom]
@@ -184,7 +202,7 @@ object ProdInventFrm: TProdInventFrm
   end
   object FindDescEdt: TEdit
     Left = 208
-    Top = 22
+    Top = 26
     Width = 241
     Height = 21
     Anchors = [akLeft, akBottom]
@@ -194,9 +212,10 @@ object ProdInventFrm: TProdInventFrm
   end
   object Button1: TButton
     Left = 464
-    Top = 568
+    Top = 511
     Width = 209
     Height = 25
+    Anchors = [akLeft, akBottom]
     Cancel = True
     Caption = 'Cerrar'
     TabOrder = 7
@@ -204,7 +223,7 @@ object ProdInventFrm: TProdInventFrm
   end
   object PreciosDBGrid: THMDBGrid
     Left = 461
-    Top = 216
+    Top = 208
     Width = 214
     Height = 145
     DataSource = dsPrecios
@@ -215,6 +234,7 @@ object ProdInventFrm: TProdInventFrm
     TitleFont.Height = -11
     TitleFont.Name = 'MS Sans Serif'
     TitleFont.Style = []
+    OnDrawColumnCell = PreciosDBGridDrawColumnCell
     Columns = <
       item
         Expanded = False
@@ -240,7 +260,7 @@ object ProdInventFrm: TProdInventFrm
     OnNewRecord = tblProductosNewRecord
     Params = <>
     Left = 296
-    Top = 80
+    Top = 120
     object tblProductosId: TStringField
       DisplayLabel = 'C'#243'digo'
       FieldName = 'Id'
@@ -264,7 +284,7 @@ object ProdInventFrm: TProdInventFrm
   object dsProductos: TDataSource
     DataSet = tblProductos
     Left = 328
-    Top = 88
+    Top = 128
   end
   object dsPrecios: TDataSource
     DataSet = qryPrecios
@@ -293,6 +313,9 @@ object ProdInventFrm: TProdInventFrm
       FieldName = 'TarifaStr'
       Size = 128
       Calculated = True
+    end
+    object qryPreciosUserId: TIntegerField
+      FieldName = 'UserId'
     end
   end
 end

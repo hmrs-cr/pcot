@@ -234,7 +234,8 @@ object AdminUserFrm: TAdminUserFrm
         'Congelar pantalla de cliente'
         'Abrir caja'
         'Cerrar caja'
-        'Consultar infromaci'#243'n sobre aperturas y cierrers de caja')
+        'Consultar infromaci'#243'n sobre aperturas y cierrers de caja'
+        'Consultar informaci'#243'n sobre egresos de caja')
       TabOrder = 1
     end
     object AdminSalesPerms: TCheckListBox
@@ -269,7 +270,8 @@ object AdminUserFrm: TAdminUserFrm
         'Modificar c'#243'digo de art'#237'culos'
         'Modificar descripci'#243'n de art'#237'culos'
         'Modificar existencias de art'#237'culos'
-        'Modificar precio de art'#237'culos')
+        'Modificar precio de art'#237'culos'
+        'Modifcar inventario de otros usuarios')
       TabOrder = 3
     end
     object PrintReportPerms: TCheckListBox

@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.22 2007/11/21 18:57:22 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.23 2007/11/22 02:47:13 ranametal Exp $ }
 
 interface
 
@@ -208,7 +208,8 @@ function RestoreNewLines(const S: string): string;
 implementation
 uses
   Utils, VisualUtils, ServerMain, UCobrarForm, EditTarifaFrm, IniFiles, Labs,
-  Printers, ClientObject, Threads, UModulo, PreciosYTarifas, UEditMoneda;
+  Printers, ClientObject, Threads, UModulo, PreciosYTarifas, UEditMoneda,
+  Users;
 
 
 {$IFNDEF PCOT_USE_CLX}
@@ -307,6 +308,9 @@ begin
   ServerMainForm.ImageList1.GetBitmap(Editar1.ImageIndex, EditBtn.Glyph);
   ServerMainForm.ImageList1.GetBitmap(Eliminar1.ImageIndex, DelBtn.Glyph);
   ServerMainForm.ImageList1.GetBitmap(8, SaveMACBtn.Glyph);
+
+  if ServerMainForm.CurrentUser.Id > RootUserId then
+    PassEdit.PasswordChar := '*';
 end;
 
 procedure TConfigForm.TreeViewChange(Sender: TObject; Node: TTreeNode);

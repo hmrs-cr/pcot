@@ -162,7 +162,7 @@ var
   Tarifa: TTarifaTiempo;
 begin
   if Reload then
-    FreeAndNil(TarifasList);
+    FreeObjectsAndList(TarifasList);
   if TarifasList = nil then
   begin
     TarifasList := TStringList.Create;
@@ -200,7 +200,7 @@ var
   Moneda: TTipoMoneda;
 begin
   if Reload then
-    FreeAndNil(MonedaList);
+    FreeObjectsAndList(MonedaList);
   if MonedaList = nil then
   begin
     MonedaList := TStringList.Create;

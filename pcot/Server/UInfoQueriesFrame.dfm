@@ -337,7 +337,7 @@ object InfoQueryFrame: TInfoQueryFrame
       Top = 0
       Width = 96
       Height = 22
-      Date = 38481.787927326390000000
+      Date = 38481.809883888890000000
       OnDateChange = UpdateDataSetFiltered
     end
     object FilterToLbl: TLabel
@@ -353,7 +353,7 @@ object InfoQueryFrame: TInfoQueryFrame
       Top = 0
       Width = 96
       Height = 22
-      Date = 38481.787927511580000000
+      Date = 38481.809884074070000000
       OnDateChange = UpdateDataSetFiltered
     end
     object ToolButton3: TToolButton
