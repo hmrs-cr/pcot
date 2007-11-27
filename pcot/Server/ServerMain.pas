@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.122 2007/11/26 19:32:40 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.123 2007/11/27 01:55:35 ranametal Exp $ }
 
 interface
 
@@ -242,10 +242,6 @@ type
     ToolButton3: TToolButton;
     ToolButton4: TToolButton;
     StatusReportCmd: TAction;
-    Panel7: TPanel;
-    Bevel3: TBevel;
-    ProdCodeEdt: TEdit;
-    ShowLookupCodFrmBtn: TButton;
     Inventario1: TMenuItem;
     ProdCodEdtSetFocusCmd: TAction;
     N16: TMenuItem;
@@ -330,7 +326,6 @@ type
     Barrasdeherramientas1: TMenuItem;
     qryVentasPrecio: TFloatField;
     qryVentasPrecios: TStringField;
-    TarifaComboBox: TComboBox;
     qryImpresionesPrecioColor: TFloatField;
     qryImpresionesPrecio: TFloatField;
     Aciones1: TMenuItem;
@@ -343,6 +338,14 @@ type
     Egresos1: TMenuItem;
     Nuevoegreso1: TMenuItem;
     Consultaregresos1: TMenuItem;
+    Dock977: TDock97;
+    Toolbar974: TToolbar97;
+    ToolbarSep974: TToolbarSep97;
+    ProdCodeEdt: TEdit;
+    ShowLookupCodFrmBtn: TButton;
+    Toolbar975: TToolbar97;
+    TarifaComboBox: TComboBox;
+    Dock978: TDock97;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -472,6 +475,10 @@ type
     procedure Consultaregresos1Click(Sender: TObject);
     procedure qryVentasDescripcionGetText(Sender: TField; var Text: String;
       DisplayText: Boolean);
+    procedure qryImpresionesCopiasChange(Sender: TField);
+    procedure qryVentasBeforePost(DataSet: TDataSet);
+    procedure VentasDBGridDblClick(Sender: TObject);
+    procedure qryImpresionesBeforePost(DataSet: TDataSet);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -1276,19 +1283,15 @@ const
   sPCTimeSp = ':';
   sPCTime = '{_PC-TIME_}';
 
-function GetAddTimeValues(S: string; var HostName: string;
-  var TiempoUso: Cardinal; var Fecha, Hora: TDateTime): Boolean;
+
+procedure GetAddTimeValues(S: string; var HostName: string;
+  var TiempoUso: Cardinal; var Fecha, Hora: TDateTime);
 begin
-  Result := Copy(S, 1, Length(sPCTime)) = sPCTime;
-  if Result then
-  begin
-    ExtractStr(S, sPCTimeSp);
-    HostName := ExtractStr(S, sPCTimeSp);
-    TiempoUso := StrToInt(ExtractStr(S, sPCTimeSp));
-    Fecha := Trunc(StrToFloat(ExtractStr(S, sPCTimeSp)));
-    Hora :=  Frac(StrToFloat(ExtractStr(S, sPCTimeSp)));
-    { _PC-TIME_:HostName:TiempoUso:Fecha:Hora }
-  end;
+  { HostName:TiempoUso:Fecha:Hora }
+  HostName := ExtractStr(S, sPCTimeSp);
+  TiempoUso := StrToInt(ExtractStr(S, sPCTimeSp));
+  Fecha := Trunc(StrToFloat(ExtractStr(S, sPCTimeSp)));
+  Hora :=  Frac(StrToFloat(ExtractStr(S, sPCTimeSp)));
 end;
 
 procedure TransalateDataSets(const TableName, Host1, Host2: string);
@@ -1470,8 +1473,9 @@ begin
     begin
       if qryVentasTotal.Value > 0 then
       begin
-        if GetAddTimeValues(qryVentasDescripcion.Value, HostName, Tiempo, Fecha, Hora) then
+        if qryVentasProdId.Value = sPCTime then
         begin
+          GetAddTimeValues(qryVentasDescripcion.Value, HostName, Tiempo, Fecha, Hora);
           AddTiemposEntry(FactId, Tiempo, qryVentasPrecio.Value, TarifaName,
             TarifaCurSymb, HostName, Fecha, Hora);
         end else
@@ -1930,7 +1934,8 @@ begin
     end;  
   end;
 
-  if CurrentClient.Status in [csVacant, csUnknow] then
+  Client := CurrentClient;
+  if Client.Status in [csVacant, csUnknow] then
     Exit;
 
   FCaja.AbortIfCloseAndPromptToOpen;
@@ -1957,25 +1962,25 @@ begin
   PauseWhileCobrando := UIConfig.ReadBool('Config', 'PausarTiempoAlCobrar',
      PauseWhileCobrandoDefault);
 
-  ElapsedTime := CurrentClient.ElapsedTime;
+  ElapsedTime := Client.ElapsedTime;
 
   if PauseWhileCobrando then
-    CurrentClient.PauseClient(True);
+    Client.PauseClient(True);
 
   if not Modulo.IsMySQLEmbedded then
     UpdateDataSets;
 
-  if Cobrar(CurrentClient, ElapsedTime, FLastClientAction, Id) then
+  if Cobrar(Client, ElapsedTime, FLastClientAction, Id) then
   begin
     // Espera a que el comando pause termine de ejecutarse
     if PauseWhileCobrando then
-      CurrentClient.WaitForThread;
-    CurrentClient.StopTimer(FLastClientAction);
-    CurrentClient.SetUndoCancelIdFactId(Id, 0);
-    CurrentClient.NotifyUpdateServers;
+      Client.WaitForThread;
+    Client.StopTimer(FLastClientAction);
+    Client.SetUndoCancelIdFactId(Id, 0);
+    Client.NotifyUpdateServers;
   end else
   if PauseWhileCobrando then
-    CurrentClient.ReanudeClient;           
+    Client.ReanudeClient;
 
   UpdateTotalLabelValues;
 end;
@@ -3694,8 +3699,14 @@ procedure TServerMainForm.qryVentasCalcFields(DataSet: TDataSet);
     end;
   end;
 
+var
+  Precio: Double;
 begin
-  qryVentasPrecio.Value := GetPrecioByTarifa(TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]).Id);
+  Precio := StrToFloatDef(qryVentasPrecios.Value, -1);
+  if Precio > 0 then
+    qryVentasPrecio.Value := Precio
+  else
+    qryVentasPrecio.Value := GetPrecioByTarifa(TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]).Id);
   qryVentasTotal.Value := qryVentasPrecio.Value * qryVentasCantidad.Value;
 end;
 
@@ -3705,7 +3716,6 @@ begin
   qryVentasCantidad.Value := 0;
   qryVentasPrecio.Value := 0;
   qryVentasDescripcion.Value := '';
-
 end;
 
 procedure TServerMainForm.qryImpresionesCalcFields(DataSet: TDataSet);
@@ -4108,6 +4118,8 @@ begin
     CurrentUser := TUser.Create(RootUserId);
   if FCaja = nil then
     FCaja := TCaja.Create;
+  Abrircaja1.Caption := Format(Abrircaja1.Caption, [FCaja.CajaName]);
+  Cerrarcaja1.Caption := Format(Cerrarcaja1.Caption, [FCaja.CajaName]);    
 end;
 
 procedure TServerMainForm.StartChatCmdExecute(Sender: TObject);
@@ -4480,11 +4492,10 @@ var
 begin
   try
     { _PC-TIME_:HostName:TiempoUso:Fecha:Hora }
-    TimeDescStr := sPCTime + sPCTimeSp +  Source.HostName + sPCTimeSp +
-      IntToStr(Source.ElapsedTime) + sPCTimeSp + FloatToStr(Date) + sPCTimeSp
-      + FloatToStr(Time);
-    SQL := Format('INSERT INTO VentasTmp VALUES(NULL, ''%s'', %d, '''', 1, ''%s'', ''%s'')',
-      [Dest.HostName, CurrentUser.Id, TimeDescStr, GetPreciosStr]);
+    TimeDescStr := Source.HostName + sPCTimeSp + IntToStr(Source.ElapsedTime) +
+      sPCTimeSp + FloatToStr(Date) + sPCTimeSp + FloatToStr(Time);
+    SQL := Format('INSERT INTO VentasTmp VALUES(NULL, ''%s'', %d, ''%s'', 1, ''%s'', ''%s'')',
+      [Dest.HostName, CurrentUser.Id, sPCTime, TimeDescStr, GetPreciosStr]);
     Modulo.ExecSQLQuery(SQL);
     TransalateDataSets(sVentasTableName, Dest.HostName, Source.HostName);
     TransalateDataSets(sPrintsTableName, Dest.HostName, Source.HostName);
@@ -4503,9 +4514,57 @@ var
   Fecha, Hora: TDateTime;
 begin
   Text := Sender.AsString;
-  if DisplayText and GetAddTimeValues(Text, HostName, Tiempo, Fecha, Hora) then
+  if qryVentasProdId.Value = sPCTime then
   begin
+    GetAddTimeValues(Text, HostName, Tiempo, Fecha, Hora);
     Text := SecToStr(Tiempo, False) + ' tiempo de uso ' + HostName;
+  end;
+end;
+
+procedure TServerMainForm.qryImpresionesCopiasChange(Sender: TField);
+begin
+  if Sender.AsInteger <= 0 then
+    Sender.AsInteger := 1;
+end;
+
+procedure TServerMainForm.qryVentasBeforePost(DataSet: TDataSet);
+begin
+ if (qryVentas.State = dsEdit) and (Trim(qryVentasProdId.Value) <> '') then
+ begin
+   qryVentas.Cancel;
+   Abort;
+ end;
+end;
+
+procedure TServerMainForm.VentasDBGridDblClick(Sender: TObject);
+var
+  ProdName, Precio: string;
+begin
+  if Trim(qryVentasProdId.Value) = '' then
+  begin
+    Precio := qryVentasPrecios.Value;
+    if Precio = '' then
+      Precio := '0';
+    ProdName := qryVentasDescripcion.Value;
+    if ProdName = '' then
+      ProdName := 'producto fuera de inventario';
+    if InputQuery('Precio de %s', 'Por favor escriba el precio de %s:',
+      [ProdName], [ProdName], Precio) and (StrToFloatDef(Precio, -1) > 0) then
+    begin
+      EditRec(qryVentas);
+      qryVentasPrecios.Value := Precio;
+      PostRec(qryVentas);
+    end;
+  end;
+end;
+
+procedure TServerMainForm.qryImpresionesBeforePost(DataSet: TDataSet);
+begin
+  if (qryImpresionesPrintId.Value = 0) and (qryImpresionesImpresora.Value = '')
+    and (qryImpresionesDocumento.Value = '') and (qryImpresionesPaginas.Value = 0) then
+  begin
+    qryImpresiones.Cancel;
+    Abort;
   end;
 end;
 

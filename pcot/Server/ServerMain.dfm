@@ -25,14 +25,14 @@ object ServerMainForm: TServerMainForm
     Left = 185
     Top = 9
     Width = 5
-    Height = 641
+    Height = 633
     AutoSnap = False
     ResizeStyle = rsUpdate
     OnMoved = Splitter1Moved
   end
   object StatusBar: TStatusBar
     Left = 0
-    Top = 659
+    Top = 651
     Width = 847
     Height = 19
     Panels = <
@@ -47,7 +47,7 @@ object ServerMainForm: TServerMainForm
     Left = 0
     Top = 9
     Width = 185
-    Height = 641
+    Height = 633
     Align = alLeft
     BevelInner = bvLowered
     BevelOuter = bvNone
@@ -58,7 +58,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 1
       Width = 183
-      Height = 639
+      Height = 631
       Align = alClient
       HotTrack = True
       PopupMenu = TabControlPopupMenu
@@ -70,7 +70,7 @@ object ServerMainForm: TServerMainForm
     Left = 190
     Top = 9
     Width = 657
-    Height = 641
+    Height = 633
     Align = alClient
     BevelOuter = bvLowered
     Caption = 'Para comezar: clic en un icono de la izquierda'
@@ -112,7 +112,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 49
       Width = 655
-      Height = 591
+      Height = 583
       ActivePage = ControlTabSheet
       Align = alClient
       Font.Charset = DEFAULT_CHARSET
@@ -132,7 +132,7 @@ object ServerMainForm: TServerMainForm
         ImageIndex = 6
         object Splitter2: TSplitter
           Left = 0
-          Top = 293
+          Top = 285
           Width = 647
           Height = 3
           Cursor = crVSplit
@@ -144,7 +144,7 @@ object ServerMainForm: TServerMainForm
           Left = 9
           Top = 113
           Width = 629
-          Height = 171
+          Height = 163
           Align = alClient
           BevelOuter = bvLowered
           Caption = '00:55:22'
@@ -159,7 +159,7 @@ object ServerMainForm: TServerMainForm
           OnResize = TimePanelResize
           object StartTimeLbl: TLabel
             Left = 1
-            Top = 126
+            Top = 118
             Width = 627
             Height = 44
             Align = alBottom
@@ -248,7 +248,7 @@ object ServerMainForm: TServerMainForm
         end
         object Panel1: TPanel
           Left = 0
-          Top = 296
+          Top = 288
           Width = 647
           Height = 263
           Align = alBottom
@@ -443,9 +443,9 @@ object ServerMainForm: TServerMainForm
             end
             object VentasDBGrid: THMDBGrid
               Left = 0
-              Top = 33
+              Top = 26
               Width = 523
-              Height = 68
+              Height = 75
               Align = alClient
               DataSource = AdDataSourceTmp
               PopupMenu = GrindPopupMenu
@@ -455,6 +455,7 @@ object ServerMainForm: TServerMainForm
               TitleFont.Height = -11
               TitleFont.Name = 'MS Sans Serif'
               TitleFont.Style = []
+              OnDblClick = VentasDBGridDblClick
               OnKeyDown = DBGridKeyDown
               Columns = <
                 item
@@ -490,10 +491,10 @@ object ServerMainForm: TServerMainForm
               Align = alBottom
               BevelOuter = bvNone
               FullRepaint = False
-              TabOrder = 2
+              TabOrder = 1
               object Label11: TLabel
                 Left = 0
-                Top = 0
+                Top = 9
                 Width = 523
                 Height = 13
                 Align = alTop
@@ -507,9 +508,9 @@ object ServerMainForm: TServerMainForm
               end
               object PrintsDBGrid: THMDBGrid
                 Left = 0
-                Top = 13
+                Top = 22
                 Width = 523
-                Height = 88
+                Height = 79
                 Align = alClient
                 DataSource = dsPrintsDataSet
                 TabOrder = 0
@@ -619,49 +620,66 @@ object ServerMainForm: TServerMainForm
                   ParentFont = False
                 end
               end
-            end
-            object Panel7: TPanel
-              Left = 0
-              Top = 0
-              Width = 523
-              Height = 33
-              Align = alTop
-              BevelOuter = bvNone
-              TabOrder = 1
-              object Bevel3: TBevel
+              object Dock978: TDock97
                 Left = 0
                 Top = 0
                 Width = 523
-                Height = 50
-                Align = alTop
-                Shape = bsTopLine
+                Height = 9
               end
-              object ProdCodeEdt: TEdit
-                Left = 8
-                Top = 7
-                Width = 185
-                Height = 21
+            end
+            object Dock977: TDock97
+              Left = 0
+              Top = 0
+              Width = 523
+              Height = 26
+              BoundLines = [blTop]
+              object Toolbar974: TToolbar97
+                Left = 0
+                Top = 0
+                Caption = 'C'#243'digo de producto'
+                DockableTo = [dpTop, dpBottom]
+                DockPos = 0
                 TabOrder = 0
-                OnKeyDown = ProdCodeEdtKeyDown
+                object ToolbarSep974: TToolbarSep97
+                  Left = 185
+                  Top = 0
+                  Blank = True
+                end
+                object ProdCodeEdt: TEdit
+                  Left = 0
+                  Top = 0
+                  Width = 185
+                  Height = 21
+                  TabOrder = 0
+                  OnKeyDown = ProdCodeEdtKeyDown
+                end
+                object ShowLookupCodFrmBtn: TButton
+                  Left = 191
+                  Top = 0
+                  Width = 19
+                  Height = 21
+                  Caption = '...'
+                  TabOrder = 1
+                  OnClick = ShowLookupCodFrmBtnClick
+                end
               end
-              object ShowLookupCodFrmBtn: TButton
-                Left = 200
-                Top = 7
-                Width = 19
-                Height = 21
-                Caption = '...'
+              object Toolbar975: TToolbar97
+                Left = 223
+                Top = 0
+                Caption = 'Tarifas'
+                DockableTo = [dpTop, dpBottom]
+                DockPos = 223
                 TabOrder = 1
-                OnClick = ShowLookupCodFrmBtnClick
-              end
-              object TarifaComboBox: TComboBox
-                Left = 256
-                Top = 8
-                Width = 145
-                Height = 21
-                Style = csDropDownList
-                ItemHeight = 13
-                TabOrder = 2
-                OnChange = TarifaComboBoxChange
+                object TarifaComboBox: TComboBox
+                  Left = 0
+                  Top = 0
+                  Width = 145
+                  Height = 21
+                  Style = csDropDownList
+                  ItemHeight = 13
+                  TabOrder = 0
+                  OnChange = TarifaComboBoxChange
+                end
               end
             end
           end
@@ -856,7 +874,7 @@ object ServerMainForm: TServerMainForm
         end
         object Dock973: TDock97
           Left = 0
-          Top = 284
+          Top = 276
           Width = 647
           Height = 9
           BoundLines = [blBottom]
@@ -866,7 +884,7 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 113
           Width = 9
-          Height = 171
+          Height = 163
           BoundLines = [blLeft]
           Position = dpLeft
         end
@@ -874,7 +892,7 @@ object ServerMainForm: TServerMainForm
           Left = 638
           Top = 113
           Width = 9
-          Height = 171
+          Height = 163
           BoundLines = [blRight]
           Position = dpRight
         end
@@ -1153,7 +1171,7 @@ object ServerMainForm: TServerMainForm
   end
   object Dock976: TDock97
     Left = 0
-    Top = 650
+    Top = 642
     Width = 847
     Height = 9
     BoundLines = [blBottom]
@@ -1313,11 +1331,11 @@ object ServerMainForm: TServerMainForm
       object Caja1: TMenuItem
         Caption = 'Caja'
         object Abrircaja1: TMenuItem
-          Caption = 'Abrir caja'
+          Caption = 'Abrir caja (%s)'
           OnClick = Abrircaja1Click
         end
         object Cerrarcaja1: TMenuItem
-          Caption = 'Cerrar caja'
+          Caption = 'Cerrar caja (%s)'
           OnClick = Cerrarcaja1Click
         end
         object N25: TMenuItem
@@ -6923,6 +6941,7 @@ object ServerMainForm: TServerMainForm
     OnCalcFields = qryVentasCalcFields
     BeforeInsert = qryVentasBeforeInsert
     BeforeEdit = qryVentasBeforeEdit
+    BeforePost = qryVentasBeforePost
     AfterPost = DataSetChangeUpdateLabels
     BeforeDelete = qryVentasBeforeDelete
     AfterDelete = DataSetChangeUpdateLabels
@@ -6975,6 +6994,7 @@ object ServerMainForm: TServerMainForm
     OnCalcFields = qryImpresionesCalcFields
     BeforeInsert = qryImpresionesBeforeInsert
     BeforeEdit = qryImpresionesBeforeEdit
+    BeforePost = qryImpresionesBeforePost
     AfterPost = DataSetChangeUpdateLabels
     BeforeDelete = qryImpresionesBeforeDelete
     AfterDelete = DataSetChangeUpdateLabels
@@ -7005,6 +7025,7 @@ object ServerMainForm: TServerMainForm
     end
     object qryImpresionesCopias: TIntegerField
       FieldName = 'Copias'
+      OnChange = qryImpresionesCopiasChange
     end
     object qryImpresionesPaginas: TIntegerField
       FieldName = 'Paginas'

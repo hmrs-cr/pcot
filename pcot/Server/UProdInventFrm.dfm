@@ -1,10 +1,10 @@
 object ProdInventFrm: TProdInventFrm
-  Left = 169
-  Top = 87
+  Left = 179
+  Top = 39
   BorderIcons = [biSystemMenu, biMinimize]
   BorderStyle = bsSingle
   Caption = 'Inventario de productos por usuario'
-  ClientHeight = 563
+  ClientHeight = 624
   ClientWidth = 686
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -21,7 +21,7 @@ object ProdInventFrm: TProdInventFrm
   OnKeyDown = FormKeyUp
   DesignSize = (
     686
-    563)
+    624)
   PixelsPerInch = 96
   TextHeight = 13
   object Label1: TLabel
@@ -50,7 +50,7 @@ object ProdInventFrm: TProdInventFrm
   end
   object Label5: TLabel
     Left = 8
-    Top = 10
+    Top = 71
     Width = 89
     Height = 13
     Anchors = [akLeft, akBottom]
@@ -59,7 +59,7 @@ object ProdInventFrm: TProdInventFrm
   end
   object Label6: TLabel
     Left = 208
-    Top = 10
+    Top = 71
     Width = 111
     Height = 13
     Anchors = [akLeft, akBottom]
@@ -117,7 +117,7 @@ object ProdInventFrm: TProdInventFrm
   end
   object DBGrid: THMDBGrid
     Left = 8
-    Top = 52
+    Top = 113
     Width = 441
     Height = 483
     Anchors = [akLeft, akBottom]
@@ -158,7 +158,7 @@ object ProdInventFrm: TProdInventFrm
   end
   object StatusBar1: TStatusBar
     Left = 0
-    Top = 544
+    Top = 605
     Width = 686
     Height = 19
     Panels = <>
@@ -192,7 +192,7 @@ object ProdInventFrm: TProdInventFrm
   end
   object FindCodEdt: TEdit
     Left = 8
-    Top = 26
+    Top = 87
     Width = 161
     Height = 21
     Anchors = [akLeft, akBottom]
@@ -202,7 +202,7 @@ object ProdInventFrm: TProdInventFrm
   end
   object FindDescEdt: TEdit
     Left = 208
-    Top = 26
+    Top = 87
     Width = 241
     Height = 21
     Anchors = [akLeft, akBottom]
@@ -212,7 +212,7 @@ object ProdInventFrm: TProdInventFrm
   end
   object Button1: TButton
     Left = 464
-    Top = 511
+    Top = 572
     Width = 209
     Height = 25
     Anchors = [akLeft, akBottom]
@@ -228,7 +228,7 @@ object ProdInventFrm: TProdInventFrm
     Height = 145
     DataSource = dsPrecios
     Options = [dgEditing, dgTitles, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgConfirmDelete, dgCancelOnExit]
-    TabOrder = 9
+    TabOrder = 8
     TitleFont.Charset = DEFAULT_CHARSET
     TitleFont.Color = clWindowText
     TitleFont.Height = -11

@@ -6,7 +6,7 @@ object InfoQueryFrame: TInfoQueryFrame
   TabOrder = 0
   object Bevel1: TBevel
     Left = 0
-    Top = 58
+    Top = 0
     Width = 797
     Height = 3
     Align = alTop
@@ -14,9 +14,9 @@ object InfoQueryFrame: TInfoQueryFrame
   end
   object PageControl: TPageControl
     Left = 0
-    Top = 61
+    Top = 56
     Width = 797
-    Height = 368
+    Height = 373
     ActivePage = TabSheet1
     Align = alClient
     Style = tsFlatButtons
@@ -27,7 +27,7 @@ object InfoQueryFrame: TInfoQueryFrame
       object Splitter5: TSplitter
         Left = 329
         Top = 0
-        Height = 309
+        Height = 314
         AutoSnap = False
         ResizeStyle = rsUpdate
       end
@@ -35,7 +35,7 @@ object InfoQueryFrame: TInfoQueryFrame
         Left = 332
         Top = 0
         Width = 457
-        Height = 309
+        Height = 314
         Align = alClient
         DataSource = dsDetalleFactura
         Font.Charset = DEFAULT_CHARSET
@@ -82,7 +82,7 @@ object InfoQueryFrame: TInfoQueryFrame
         Left = 0
         Top = 0
         Width = 329
-        Height = 309
+        Height = 314
         Align = alLeft
         DataSource = dsFacturas
         Font.Charset = DEFAULT_CHARSET
@@ -140,7 +140,7 @@ object InfoQueryFrame: TInfoQueryFrame
       end
       object Panel4: TPanel
         Left = 0
-        Top = 309
+        Top = 314
         Width = 789
         Height = 28
         Align = alBottom
@@ -273,145 +273,134 @@ object InfoQueryFrame: TInfoQueryFrame
       end
     end
   end
-  object ToolBar1: TToolBar
+  object Dock971: TDock97
     Left = 0
-    Top = 0
+    Top = 3
     Width = 797
-    Height = 58
-    AutoSize = True
-    BorderWidth = 1
-    Caption = 'ToolBar3'
-    Flat = True
-    Images = ServerMainForm.ImageList1
-    ParentShowHint = False
-    ShowHint = True
-    TabOrder = 1
-    object PrintReportBtn: TToolButton
+    Height = 53
+    BoundLines = [blBottom]
+    object Toolbar971: TToolbar97
       Left = 0
       Top = 0
-      Hint = 'Imprimir'
-      Caption = 'Imprimir'
-      ImageIndex = 9
-      OnClick = PrintReportBtnClick
-    end
-    object ToolButton2: TToolButton
-      Left = 23
-      Top = 0
-      Width = 8
-      Caption = 'ToolButton2'
-      ImageIndex = 1
-      Style = tbsSeparator
-    end
-    object FilterByHostInfoChk: TCheckBox
-      Left = 31
-      Top = 0
-      Width = 178
-      Height = 22
-      Caption = 'Filtrar por maquina seleccionada'
-      Checked = True
-      State = cbChecked
-      TabOrder = 3
-      OnClick = UpdateDataSetFiltered
-    end
-    object ToolButton1: TToolButton
-      Left = 209
-      Top = 0
-      Width = 8
-      Caption = 'ToolButton1'
-      ImageIndex = 2
-      Style = tbsSeparator
-    end
-    object FilterByDateInfoChk: TCheckBox
-      Left = 217
-      Top = 0
-      Width = 131
-      Height = 22
-      Caption = 'Filtrar por fecha desde:  '
-      Checked = True
-      State = cbChecked
+      Caption = 'Toolbar971'
+      DockMode = dmCannotFloat
+      DockPos = 0
       TabOrder = 0
-      OnClick = UpdateDataSetFiltered
-    end
-    object DatePicker1: THMDatePicker
-      Left = 348
-      Top = 0
-      Width = 96
-      Height = 22
-      Date = 38481.809883888890000000
-      OnDateChange = UpdateDataSetFiltered
-    end
-    object FilterToLbl: TLabel
-      Left = 444
-      Top = 0
-      Width = 41
-      Height = 22
-      Caption = '  hasta:  '
-      Layout = tlCenter
-    end
-    object DatePicker2: THMDatePicker
-      Left = 485
-      Top = 0
-      Width = 96
-      Height = 22
-      Date = 38481.809884074070000000
-      OnDateChange = UpdateDataSetFiltered
-    end
-    object ToolButton3: TToolButton
-      Left = 0
-      Top = 0
-      Width = 8
-      Caption = 'ToolButton3'
-      ImageIndex = 3
-      Wrap = True
-      Style = tbsSeparator
-    end
-    object Panel1: TPanel
-      Left = 0
-      Top = 30
-      Width = 236
-      Height = 22
-      BevelOuter = bvNone
-      TabOrder = 4
-      object CajeroComboBox: TComboBox
-        Left = 105
+      object ToolbarButton971: TToolbarButton97
+        Left = 0
         Top = 0
-        Width = 120
-        Height = 21
-        Style = csDropDownList
-        ItemHeight = 13
-        TabOrder = 0
-        OnChange = CajeroComboBoxChange
+        Width = 23
+        Height = 22
+        Glyph.Data = {00000000}
+        GlyphMask.Data = {00000000}
+        ImageIndex = 9
+        Images = ServerMainForm.ImageList1
+        OnClick = PrintReportBtnClick
       end
+    end
+    object Toolbar972: TToolbar97
+      Left = 36
+      Top = 0
+      Caption = 'Toolbar972'
+      DockMode = dmCannotFloat
+      DockPos = 36
+      TabOrder = 1
+      object FilterByHostInfoChk: TCheckBox
+        Left = 0
+        Top = 0
+        Width = 178
+        Height = 22
+        Caption = 'Filtrar por maquina seleccionada'
+        Checked = True
+        State = cbChecked
+        TabOrder = 0
+        OnClick = UpdateDataSetFiltered
+      end
+    end
+    object Toolbar973: TToolbar97
+      Left = 227
+      Top = 0
+      Caption = 'Toolbar973'
+      DockMode = dmCannotFloat
+      DockPos = 227
+      TabOrder = 2
+      object FilterToLbl: TLabel
+        Left = 227
+        Top = 4
+        Width = 41
+        Height = 13
+        Caption = '  hasta:  '
+        Layout = tlCenter
+      end
+      object FilterByDateInfoChk: TCheckBox
+        Left = 0
+        Top = 0
+        Width = 131
+        Height = 22
+        Caption = 'Filtrar por fecha desde:  '
+        Checked = True
+        State = cbChecked
+        TabOrder = 0
+        OnClick = UpdateDataSetFiltered
+      end
+      object DatePicker1: THMDatePicker
+        Left = 131
+        Top = 0
+        Width = 96
+        Height = 22
+        Date = 38481.689780810190000000
+        OnDateChange = UpdateDataSetFiltered
+      end
+      object DatePicker2: THMDatePicker
+        Left = 268
+        Top = 0
+        Width = 96
+        Height = 22
+        Date = 38481.689781168990000000
+        OnDateChange = UpdateDataSetFiltered
+      end
+    end
+    object Toolbar974: TToolbar97
+      Left = 0
+      Top = 26
+      Caption = 'Toolbar974'
+      DockMode = dmCannotFloat
+      DockPos = 0
+      DockRow = 1
+      TabOrder = 3
       object FilterByCajeroChk: TCheckBox
-        Left = 5
+        Left = 0
         Top = 0
         Width = 100
         Height = 22
         Caption = 'Filtrar por cajero:  '
         Checked = True
         State = cbChecked
-        TabOrder = 1
+        TabOrder = 0
         OnClick = UpdateDataSetFiltered
       end
-    end
-    object ToolButton4: TToolButton
-      Left = 236
-      Top = 30
-      Width = 8
-      Caption = 'ToolButton4'
-      ImageIndex = 4
-      Style = tbsSeparator
-    end
-    object Panel3: TPanel
-      Left = 244
-      Top = 30
-      Width = 253
-      Height = 22
-      BevelOuter = bvNone
-      TabOrder = 5
-      object FylterByTarifaChk: TCheckBox
-        Left = 8
+      object CajeroComboBox: TComboBox
+        Left = 100
         Top = 0
+        Width = 120
+        Height = 21
+        Style = csDropDownList
+        ItemHeight = 13
+        TabOrder = 1
+        OnChange = CajeroComboBoxChange
+      end
+    end
+    object Toolbar975: TToolbar97
+      Left = 233
+      Top = 26
+      Caption = 'Toolbar975'
+      DockMode = dmCannotFloat
+      DockPos = 233
+      DockRow = 1
+      TabOrder = 4
+      object FylterByTarifaChk: TCheckBox
+        Left = 0
+        Top = 2
         Width = 97
         Height = 17
         Caption = 'Filtrar por tarifa:'
@@ -421,7 +410,7 @@ object InfoQueryFrame: TInfoQueryFrame
         OnClick = UpdateDataSetFiltered
       end
       object TarifaComboBox: TComboBox
-        Left = 104
+        Left = 97
         Top = 0
         Width = 145
         Height = 21

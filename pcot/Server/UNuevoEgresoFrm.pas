@@ -63,7 +63,8 @@ procedure TNuevoEgresoFrm.FormCloseQuery(Sender: TObject;
 begin
   if ModalResult = mrOk then
   begin
-    CanClose := ConceptoEdt.Text <> '';
+    CanClose := (Trim(ConceptoEdt.Text) <> '') and
+      (Length(Trim(ConceptoEdt.Text)) >= 4);
     if not CanClose then
     begin
       ErrorDlg('Por favor especifique el concepto o razón del egreso');
