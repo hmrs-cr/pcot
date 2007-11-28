@@ -5,7 +5,8 @@ interface
 uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms, 
   Dialogs, ExtCtrls, Grids, DBGrids, HMDBGrid, StdCtrls, HMDatePicker,
-  ComCtrls, ToolWin, DB, ZAbstractRODataset, ZDataset;
+  ComCtrls, ToolWin, DB, ZAbstractRODataset, ZDataset, TB97Ctls, TB97,
+  TB97Tlbr;
 
 type
   TInfoQueryFrame = class(TFrame)
@@ -38,26 +39,25 @@ type
     TimeCanceledGrid: THMDBGrid;
     qryTimeCancel: TZReadOnlyQuery;
     dsTimeCancel: TDataSource;
-    ToolBar1: TToolBar;
-    PrintReportBtn: TToolButton;
-    ToolButton2: TToolButton;
+    Bevel1: TBevel;
+    qryFacturasTarifaName: TStringField;
+    qryFacturasTarifaCurSymb: TStringField;
+    Dock971: TDock97;
+    Toolbar971: TToolbar97;
+    ToolbarButton971: TToolbarButton97;
+    Toolbar972: TToolbar97;
     FilterByHostInfoChk: TCheckBox;
-    ToolButton1: TToolButton;
+    Toolbar973: TToolbar97;
     FilterByDateInfoChk: TCheckBox;
     DatePicker1: THMDatePicker;
     FilterToLbl: TLabel;
     DatePicker2: THMDatePicker;
-    Bevel1: TBevel;
-    ToolButton3: TToolButton;
-    Panel1: TPanel;
-    CajeroComboBox: TComboBox;
+    Toolbar974: TToolbar97;
     FilterByCajeroChk: TCheckBox;
-    qryFacturasTarifaName: TStringField;
-    qryFacturasTarifaCurSymb: TStringField;
-    Panel3: TPanel;
+    CajeroComboBox: TComboBox;
+    Toolbar975: TToolbar97;
     FylterByTarifaChk: TCheckBox;
     TarifaComboBox: TComboBox;
-    ToolButton4: TToolButton;
     procedure PrintReportBtnClick(Sender: TObject);
     procedure UpdateDataSetFiltered(Sender: TObject);
     procedure qryFacturasAfterClose(DataSet: TDataSet);
@@ -71,6 +71,7 @@ type
     procedure qryFacturasTotalGetText(Sender: TField; var Text: String;
       DisplayText: Boolean);
     procedure TarifaComboBoxChange(Sender: TObject);
+    procedure ToolbarButton971Click(Sender: TObject);
   private
     FGetFactTotalQuery: TZReadOnlyQuery;
     FMustUpdateQueries: Boolean;
@@ -393,6 +394,11 @@ begin
     OpenQueries;
     FMustUpdateQueries := True;
   end;
+end;
+
+procedure TInfoQueryFrame.ToolbarButton971Click(Sender: TObject);
+begin
+//
 end;
 
 end.

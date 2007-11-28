@@ -128,7 +128,18 @@ type
     destructor Destroy; override;
   end;
 
+const
+  FirstHour = 0;
+  LastHour = 23;
+type
+  THourRange = FirstHour..LastHour;
+  THourArray = array[THourRange] of Integer;
+
   THourlyReport  = class(TReportByDates)
+  private
+    FClientHoursArray: array of THourArray;
+    FTotalHours: THourArray;
+    procedure GenerateDataArrays;
   public
     procedure Generate(const Title: string = ''); override;
   end;
@@ -318,6 +329,8 @@ var
 var
   TempStr, VentasStr, TiemposStr, ImpresionesStr, TotalesStr: string;
   Moneda: TTipoMoneda;
+  TotalRow: Double;
+  PrintRow: Boolean;
 begin
   WriteHeader(Title);
 
@@ -438,33 +451,42 @@ begin
       VentasStr := '';
       TotalesStr := '';
       ImpresionesStr := '';
+      PrintRow := False;
       for I := 0 to Length(FTotalesTiempos) - 1 do
       begin
         Moneda := TTipoMoneda(MonedaList.Objects[I]);
         TiemposStr := TiemposStr + Moneda.FormatCurr(FTotalesTiempos[I]) + ' - ';
         VentasStr := VentasStr + Moneda.FormatCurr(FTotalVentas[I]) + ' - ';
         ImpresionesStr := ImpresionesStr + Moneda.FormatCurr(FTotalImpresiones[I]) + ' - ';
-        TotalesStr := TotalesStr + Moneda.FormatCurr(FTotalesTiempos[I] + FTotalVentas[I] + FTotalImpresiones[I]) + ' - ';
+        TotalRow := FTotalesTiempos[I] + FTotalVentas[I] + FTotalImpresiones[I];
+        if TotalRow > 0 then
+          PrintRow := True;
+        TotalesStr := TotalesStr + Moneda.FormatCurr(TotalRow) + ' - ';
 
-        FCharts[I].BarSeries[0].AddBar(FTotalesTiempos[I], Client.HostName, clTeeColor);
-        FCharts[I].BarSeries[1].AddBar(FTotalVentas[I], Client.HostName, clTeeColor);
-        FCharts[I].BarSeries[2].AddBar(FTotalImpresiones[I], Client.HostName, clTeeColor);
+        if FTotalesTiempos[I] > 0 then
+          FCharts[I].BarSeries[0].AddBar(FTotalesTiempos[I], Client.HostName, clTeeColor);
+        if FTotalVentas[I] > 0 then
+          FCharts[I].BarSeries[1].AddBar(FTotalVentas[I], Client.HostName, clTeeColor);
+        if FTotalImpresiones[I] > 0 then
+          FCharts[I].BarSeries[2].AddBar(FTotalImpresiones[I], Client.HostName, clTeeColor);
       end;
       SetLength(TiemposStr, Length(TiemposStr) - 2);
       SetLength(VentasStr, Length(VentasStr) - 2);
       SetLength(TotalesStr, Length(TotalesStr) - 2);
       SetLength(ImpresionesStr, Length(ImpresionesStr) - 2);
 
-      WriteToFile('<tr class=summaryrow><tr>' +
-        '<td class=ByMachineReportC1>%s</td>' +
-        '<td class=ByMachineReportC2>%s</td>' +
-        '<td class=ByMachineReportC3>%s</td>' +
-        '<td class=ByMachineReportC4>%d</td>' +
-        '<td class=ByMachineReportC5>%s</td>' +
-        '<td class=ByMachineReportC6>%s</td>' +
-        '<td class=ByMachineReportC7>%s</td></tr>',
-       [GetHostNameStr(Client.HostName), TiempoUsoStr, TiemposStr,
-         ArticulosVendidos, VentasStr, ImpresionesStr, TotalesStr]);
+
+      if PrintRow then
+        WriteToFile('<tr class=summaryrow><tr>' +
+          '<td class=ByMachineReportC1>%s</td>' +
+          '<td class=ByMachineReportC2>%s</td>' +
+          '<td class=ByMachineReportC3>%s</td>' +
+          '<td class=ByMachineReportC4>%d</td>' +
+          '<td class=ByMachineReportC5>%s</td>' +
+          '<td class=ByMachineReportC6>%s</td>' +
+          '<td class=ByMachineReportC7>%s</td></tr>',
+         [GetHostNameStr(Client.HostName), TiempoUsoStr, TiemposStr,
+           ArticulosVendidos, VentasStr, ImpresionesStr, TotalesStr]);
     end;
 
     TiemposStr := '';
@@ -1473,217 +1495,155 @@ end;
 
 { THourlyReport }
 
-procedure THourlyReport.Generate(const Title: string);
-
-  {function GetMontoTotalVentas(const Hora: string): Double;
-
-     // Ls impresiones se podrian incluir en una columna por aparte
-     function GetMontoTotalPrints(const Hora: string): Double;
-     begin
-       if FPrintsQuery.Locate('Hora1', Hora, []) then
-         Result := FPrintsQuery.FieldByName('TotalPrints').AsFloat
-       else
-         Result := 0;
-     end;
-
-  begin
-     if FVentasQuery.Locate('Hora1', Hora, []) then
-       Result := FVentasQuery.FieldByName('TotalVentas').AsFloat
-     else
-       Result := 0;
-     Result := Result + GetMontoTotalPrints(Hora);
-  end;   }
-
-   function GetCantidadMaquinas(const Hora: Word): Integer;
-   begin
-     with TZReadOnlyQuery.Create(nil) do
-     try
-       Connection :=  Modulo.DBConnection;
-       SQL.Text := Format('Select Count(*) AS Total FROM (SELECT maquina FROM Tiempos WHERE ' +
-         'Fecha BETWEEN ''%s'' AND ''%s'' AND HOUR(Hora) = %d AND (TiempoUso > 0) %s GROUP BY maquina) AS T',
-           [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), Hora, GetByTarifaWhereClause]);
-       Open;
-       Result := FieldByName('Total').AsInteger;
-     finally
-       Free;
-     end;
-    end;
-
-  function GetCantidadTotalArticulos(const Hora: string): Cardinal;
-  begin
-    if FVentasQuery.Locate('Hora1', Hora,  []) then
-      Result := FVentasQuery.FieldByName('Cantidad').AsInteger
-    else
-      Result := 0;
-  end;
-
-
+{procedure TVC2MainForm.test1Click(Sender: TObject);
 var
-  qryTotalesTiempo, qryTotalesVentas, qryTotalesImpresiones: TZReadOnlyQuery;
-  TempStr, TiemposStr, VentasStr, ImpresionesStr, TotalesStr: string;
-  C: Integer;
-  Moneda: TTipoMoneda;
-  HoraI: Integer;
+  ResultStr: string;
 begin
-  WriteHeader(Title);
-  InitArrays;
-
-  WriteToFile('<table class=summarytable><tr class=summaryrow>' +
-  '<th class=ByHourReportH1>Hora</th>' +
-  '<th class=ByDatesReportH2>Cantidad maquinas</th>' +
-  '<th class=ByHourReportH3>Horas de uso</th>' +
-  '<th class=ByHourReportH4>Total por horas</th>' +
-  '<th class=ByDatesReportH5>Art&iacute;culos vendidos</th>' +
-  '<th class=ByHourReportH6>Total por ventas</th>' +
-  '<th class=ByHourReportH7>Total</th></tr>');
-
-  FQuery.SQL.Text := Format('SELECT Hour(Hora) as Hora1, ' +
-    'SUM(TiempoUso) AS TotalHoras FROM Tiempos ' +
-    ' WHERE  Fecha BETWEEN ''%s'' AND ''%s'' %s' +
-    ' GROUP BY Hora1 ORDER BY Hora1', [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
-
-  FVentasQuery.SQL.Text := Format('SELECT Hour(Hora) as Hora1, ' +
-    ' SUM(Cantidad) AS Cantidad FROM Ventas ' +
-    ' WHERE  Fecha BETWEEN ''%s'' AND ''%s'' %s' +
-    ' GROUP BY Hora1 ORDER BY Hora1', [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);
-
-  {FPrintsQuery.SQL.Text := Format('SELECT Hour(Hora) AS Hora1, ' +
-  ' SUM((Copias * Paginas) * Precio) AS TotalPrints ' +
-    'FROM Impresiones WHERE Fecha BETWEEN ''%s'' AND ''%s'' %s GROUP BY Hora1 ORDER BY Hora1',
-    [Date2SQLDate(FStartDate), Date2SQLDate(FEndDate), GetByTarifaWhereClause]);}
-
-  FQuery.Open;
-  FVentasQuery.Open;
-  //FPrintsQuery.Open;
-  ResetTotalsFields;
-
-
-  qryTotalesTiempo := TZReadOnlyQuery.Create(nil);
-  qryTotalesTiempo.Connection := Modulo.DBConnection;
-  qryTotalesVentas := TZReadOnlyQuery.Create(nil);
-  qryTotalesVentas.Connection := Modulo.DBConnection;
-  qryTotalesImpresiones := TZReadOnlyQuery.Create(nil);
-  qryTotalesImpresiones.Connection := Modulo.DBConnection;
+  FillChar(HourArray, SizeOf(THourArray), 0);
+  Modulo.ExecuteSQL('USE pcot');
+  with TZReadOnlyQuery.Create(nil) do
   try
-    // Esto es un "quick hack" para resolver un pequeño problema que se presenta
-    // con las horas.
-    // Poco elegante pero funciona.
-    //for HoraI := 0 to 23 do
-    while not FQuery.Eof do
+    Connection := Modulo.DBConnection;
+    SQL.Text := 'SELECT ' +
+      'TiempoUso, HOUR(TIMEDIFF(Hora, SEC_TO_TIME(TiempoUso))) AS HoraI, ' +
+      '60 - MINUTE(TIMEDIFF(Hora, SEC_TO_TIME(TiempoUso))) AS MinsI, ' +
+      'HOUR(Hora) AS HoraF, ' +
+      'MINUTE(Hora) AS MinsF, ' +
+      'TIMEDIFF(Hora, SEC_TO_TIME(TiempoUso)) AS Inicio, ' +
+      'TIME_FORMAT(SEC_TO_TIME(TiempoUso), ''%H:%i'') AS Uso, Hora ' +
+      'FROM pcot.tiempos WHERE Maquina like ''maquina7'' and Fecha = ''2007-09-05''';
+    Open;
+    while not Eof do
     begin
-      //FMontoTotalVentas := GetMontoTotalVentas(IntToStr(HoraI));
-      HoraI := FQuery.FieldByName('Hora1').AsInteger;
-
-      FTotalArticulos :=  GetCantidadTotalArticulos(IntToStr(HoraI));
-      FCantidadMaquinas := GetCantidadMaquinas(HoraI);
-
-      //if FQuery.Locate('Hora1', HoraI, []) then
+      HoraI := FieldByName('HoraI').AsInteger;
+      HoraF := FieldByName('HoraF').AsInteger;
+      if HoraF - HoraI = 0 then
       begin
-
-      qryTotalesTiempo.SQL.Text := Format('SELECT TarifaCurSymb, SUM(MontoCobrado) AS TotalMonto FROM Tiempos ' +
-          'WHERE Hour(Hora) = %d AND Fecha BETWEEN ''%s'' AND ''%s'' GROUP BY TarifaCurSymb',
-             [HoraI, Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
-      qryTotalesTiempo.Open;
-
-      qryTotalesVentas.SQL.Text := Format('SELECT TarifaCurSymb, SUM(Cantidad * Precio) AS TotalVentas FROM Ventas ' +
-        'WHERE Hour(Hora) = %d AND Fecha BETWEEN ''%s'' AND ''%s'' GROUP BY TarifaCurSymb', [HoraI, Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
-      qryTotalesVentas.Open;
-
-      qryTotalesImpresiones.SQL.Text := Format('SELECT TarifaCurSymb, SUM((Copias * Paginas) * Precio) AS TotalPrints FROM Impresiones ' +
-         'WHERE Hour(Hora) = %d AND Fecha BETWEEN ''%s'' AND ''%s'' GROUP BY TarifaCurSymb', [HoraI, Date2SQLDate(FStartDate), Date2SQLDate(FEndDate)]);
-      qryTotalesImpresiones.Open;
-
-      for C := 0 to MonedaList.Count - 1 do
+        HourArray[HoraF] := HourArray[HoraF] + FieldByName('TiempoUso').AsInteger div 60;
+      end else
       begin
-        Moneda := TTipoMoneda(MonedaList.Objects[C]);
-        if qryTotalesTiempo.Locate('TarifaCurSymb', Moneda.Simbolo, []) then
-        begin
-          FTotalesTiempos[C] := qryTotalesTiempo.FieldByName('TotalMonto').AsFloat;
-          FTotalesTiemposGlobal[C] := FTotalesTiemposGlobal[C] + FTotalesTiempos[C];
-        end;
-        if qryTotalesVentas.Locate('TarifaCurSymb', Moneda.Simbolo, []) then
-        begin
-          FTotalVentas[C] := qryTotalesVentas.FieldByName('TotalVentas').AsFloat;
-          FTotalVentasGlobal[C] := FTotalVentasGlobal[C] + FTotalVentas[C];
-        end;
-        if qryTotalesImpresiones.Locate('TarifaCurSymb', Moneda.Simbolo, []) then
-        begin
-          FTotalImpresiones[C] := qryTotalesImpresiones.FieldByName('TotalPrints').AsFloat;
-          FTotalImpresionesGlobal[C] := FTotalImpresionesGlobal[C] + FTotalImpresiones[C];
-        end;
+        HourArray[HoraI] := HourArray[HoraI] + FieldByName('MinsI').AsInteger;
+        HourArray[HoraF] := HourArray[HoraF] + FieldByName('MinsF').AsInteger;
+        for C := HoraI + 1 to HoraF - 1 do
+          HourArray[C] := HourArray[C] + 60;
       end;
-
-      qryTotalesTiempo.Close;
-      qryTotalesVentas.Close;
-      qryTotalesImpresiones.Close;
-
-
-        FHorasTotal := FQuery.fieldByName('TotalHoras').AsInteger;
-        TiemposStr := '';
-        VentasStr := '';
-        TotalesStr := '';
-        ImpresionesStr := '';
-        for C := 0 to Length(FTotalesTiempos) - 1 do
-        begin
-          Moneda := TTipoMoneda(MonedaList.Objects[C]);
-          TiemposStr := TiemposStr + Moneda.FormatCurr(FTotalesTiempos[C]) + ' - ';
-          VentasStr := VentasStr + Moneda.FormatCurr(FTotalVentas[C]) + ' - ';
-          ImpresionesStr := ImpresionesStr + Moneda.FormatCurr(FTotalImpresiones[C]) + ' - ';
-          TotalesStr := TotalesStr + Moneda.FormatCurr(FTotalesTiempos[C] + FTotalVentas[C] + FTotalImpresiones[C]) + ' - ';
-
-          FCharts[C].BarSeries[0].AddBar(FTotalesTiempos[C], IntToStr(HoraI), clTeeColor);
-          FCharts[C].BarSeries[1].AddBar(FTotalVentas[C], IntToStr(HoraI), clTeeColor);
-          FCharts[C].BarSeries[2].AddBar(FTotalImpresiones[C], IntToStr(HoraI), clTeeColor);
-        end;
-        SetLength(TiemposStr, Length(TiemposStr) - 2);
-        SetLength(VentasStr, Length(VentasStr) - 2);
-        SetLength(TotalesStr, Length(TotalesStr) - 2);
-        SetLength(ImpresionesStr, Length(ImpresionesStr) - 2);
-
-        WriteToFile('<tr class=summaryrow>' +
-        '<td class=ByHourReportC1>%s</td>' +
-        '<td class=ByHourReportC2>%d</td>' +
-        '<td class=ByHourReportC4>%s</td>' +
-        '<td class=ByHourReportC5>%s</td>' +
-        '<td class=ByHourReportC6>%d</td>' +
-        '<td class=ByHourReportC7>%s</td>' +
-        '<td class=ByHourReportC8>%s</td></tr>',
-
-        [IntToStr(HoraI),
-         FCantidadMaquinas,
-         SecToStr(FHorasTotal),
-         TiemposStr,
-         FTotalArticulos,
-         VentasStr,
-         TotalesStr]);
-      end;
-
-      SumTotalsFields;
-      FQuery.Next;
+      Next;
     end;
   finally
-    qryTotalesTiempo.Free;
-    qryTotalesVentas.Free;
-    qryTotalesImpresiones.Free;
+    Free;
   end;
-  FQuery.Close;
-  FVentasQuery.Close;
-  FPrintsQuery.Close;
+  ResultStr := '';
+  for C := FirstHour to LastHour do
+    if HourArray[C] > 0 then
+      ResultStr := ResultStr + IntToStr(C) + '=' + SecToStr(HourArray[C] * 60, False) + sLineBreak;
+  InfoDlg(ResultStr);
+end;}
 
-  WriteTableFooter;
+procedure THourlyReport.Generate(const Title: string);
 
-  WriteToFile('</table>');
-
-  for C := 0 to MonedaList.Count - 1 do
+  function SumArray(Arr: THourArray): Integer;
+  var
+    C: Integer;
   begin
-    Moneda := TTipoMoneda(MonedaList.Objects[C]);
-    TempStr := GetChartFileName(Moneda.Nombre);
-    FCharts[C].SaveToFile(TempStr);
-    WriteToFile('<br><p><b>%s</b><div align=center><img src="%s"</div></p>',
-      [Moneda.Nombre, ExtractFileName(TempStr)]);
+    Result := 0;
+    for C := FirstHour to LastHour do
+      Result := Result + Arr[C];
   end;
+  
+var
+  C: THourRange;
+  Total, I: Integer;
+  TempStr: string;
+begin
+  GenerateDataArrays;
+
+  WriteHeader(Title);
+  WriteToFile('<table><tr><th>M&aacute;quina</th>');
+  for C := FirstHour to LastHour do
+    if FTotalHours[C] > 0  then
+       WriteToFile('<th>%.2d</th>', [C]);
+  WriteToFile('<th>Total</th></tr>');
+  for I := 0 to ClientList.Count - 1 do
+  begin
+    Total := SumArray(FClientHoursArray[I]);
+    if Total > 0 then
+    begin
+      WriteToFile('<tr><td>%s</td>', [TClient(ClientList[I]).HostName]);
+      for C := FirstHour to LastHour do
+        if FTotalHours[C] > 0  then
+          WriteToFile('<td>%s</td>', [SecToStr(FClientHoursArray[I][C] * 60, False)]);
+      WriteToFile('<td>%s</td>', [SecToStr(Total, False)]);
+      WriteToFile('</tr>');
+    end;
+  end;
+  WriteToFile('<tr><th>Total:</th>');
+
+  Total := 0;
+  SetLength(FCharts, 1);
+  FCharts[0] := TPCOTVertBarsChartTime.Create;
+  FCharts[0].AddVertBarSeries('');
+  for C := FirstHour to LastHour do
+    if FTotalHours[C] > 0  then
+    begin
+      Total := Total + FTotalHours[C];
+      FCharts[0].BarSeries[0].AddBar(FTotalHours[C], Format('%.2d', [C]), clBlue);
+      WriteToFile('<th>%s</th>', [SecToStr(FTotalHours[C] * 60, False)]);
+    end;
+  WriteToFile('<th>%s</th>', [SecToStr(Total * 60, False)]);
+  WriteToFile('</tr></table>');
+
+  TempStr := GetChartFileName('');
+  FCharts[0].SaveToFile(TempStr);
+  WriteToFile('<br><p><div align=center><img src="%s"</div></p>',
+    [ExtractFileName(TempStr)]);
 
   WriteFooter;
+end;
+
+procedure THourlyReport.GenerateDataArrays;
+var
+  HoraI, HoraF: Integer;
+  C: THourRange;
+  I: Integer;
+begin
+  SetLength(FClientHoursArray, ClientList.Count);
+  for I := 0 to ClientList.Count - 1 do
+  begin
+    FQuery.Close;
+    FQuery.SQL.Text := 'SELECT ' +
+      'TiempoUso, HOUR(TIMEDIFF(Hora, SEC_TO_TIME(TiempoUso))) AS HoraI, ' +
+      '60 - MINUTE(TIMEDIFF(Hora, SEC_TO_TIME(TiempoUso))) AS MinsI, ' +
+      'HOUR(Hora) AS HoraF, ' +
+      'MINUTE(Hora) AS MinsF ' +
+      'FROM Tiempos WHERE Maquina like :maquina AND Fecha BETWEEN :StarD AND :EndD';
+    FQuery.ParamByName('maquina').AsString := TClient(ClientList[I]).HostName;
+    FQuery.ParamByName('StarD').AsDate := FStartDate;
+    FQuery.ParamByName('EndD').AsDate := FEndDate;
+    FQuery.Open;
+    while not FQuery.Eof do
+    begin
+      HoraI := FQuery.FieldByName('HoraI').AsInteger;
+      HoraF := FQuery.FieldByName('HoraF').AsInteger;
+      if HoraF - HoraI = 0 then
+      begin
+        FClientHoursArray[I][HoraF] := FClientHoursArray[I][HoraF] + FQuery.FieldByName('TiempoUso').AsInteger div 60;
+      end else
+      begin
+        FClientHoursArray[I][HoraI] := FClientHoursArray[I][HoraI] + FQuery.FieldByName('MinsI').AsInteger;
+        FClientHoursArray[I][HoraF] := FClientHoursArray[I][HoraF] + FQuery.FieldByName('MinsF').AsInteger;
+        if HoraF - HoraI > 1 then
+          for C := HoraI + 1 to HoraF - 1 do
+            FClientHoursArray[I][C] := FClientHoursArray[I][C] + 60;
+      end;
+      FQuery.Next;
+    end;
+  end;
+  for C := FirstHour to LastHour do
+  begin
+    for I := 0 to ClientList.Count - 1 do
+      FTotalHours[C] := FTotalHours[C] + FClientHoursArray[I][C];
+  end;
+  FQuery.Close;
 end;
 
 end.

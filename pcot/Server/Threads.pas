@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.24 2007/11/02 00:50:47 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.25 2007/11/06 03:18:00 ranametal Exp $ }
 
 interface
 
@@ -68,8 +68,8 @@ type
       NoWackeUp: Boolean = False);
   end;
 
-var
-  Synchronizer: TMultiReadExclusiveWriteSynchronizer;
+{var
+  Synchronizer: TMultiReadExclusiveWriteSynchronizer;}
 
 implementation
 
@@ -113,7 +113,7 @@ var
 begin
   if (not DebugMode) and (FGetStatusOnStart) then
   begin
-    Synchronizer.BeginRead;
+    //Synchronizer.BeginRead;
     try
       repeat
         if Terminated then
@@ -158,7 +158,7 @@ begin
         end;
       end;
     finally
-      Synchronizer.EndRead;
+      //Synchronizer.EndRead;
     end
   end;
   Synchronize(UpdateClientIcon);
@@ -369,11 +369,11 @@ var
 begin
   //Sleep(5000); // For test purposes
   try
-    Synchronizer.BeginRead;
+    //Synchronizer.BeginRead;
     try
       MACAddr := FClient.GetMACAddress;
     finally
-      Synchronizer.EndRead;
+      //Synchronizer.EndRead;
     end;
     if not FNoWackeUp then
     begin
@@ -394,7 +394,7 @@ begin
 end;
 
 initialization
-  Synchronizer := TMultiReadExclusiveWriteSynchronizer.Create;
+  //Synchronizer := TMultiReadExclusiveWriteSynchronizer.Create;
 finalization
-  Synchronizer.Free;
+  //Synchronizer.Free;
 end.

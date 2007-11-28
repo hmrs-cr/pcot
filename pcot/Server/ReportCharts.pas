@@ -60,10 +60,18 @@ type
      property Count: Integer read GetCount;
    end;
 
+   TPCOTVertBarsChartTime = class(TPCOTVertBarsChart)
+   private
+     procedure GetAxisLabel(Sender: TChartAxis; Series: TChartSeries;
+       ValueIndex: Integer; var LabelText: String);
+   public
+     constructor Create;
+   end;
+
 implementation
 
 uses
-  Controls;
+  Controls, Utils;
 
 
 { TPCOTReportChart }
@@ -168,6 +176,23 @@ end;
 function TPCOTVertBarsChart.GetCount: Integer;
 begin
   Result := FSeriesList.Count;
+end;
+
+{ TPCOTVertBarsChartTime }
+
+constructor TPCOTVertBarsChartTime.Create;
+begin
+  inherited Create(nil);
+  FChart.OnGetAxisLabel := GetAxisLabel;
+  FChart.LeftAxis.AxisValuesFormat := '';
+  FChart.Legend.Visible := False;
+end;
+
+procedure TPCOTVertBarsChartTime.GetAxisLabel(Sender: TChartAxis;
+  Series: TChartSeries; ValueIndex: Integer; var LabelText: String);
+begin
+  if Sender = FChart.LeftAxis then
+    LabelText := SecToStr(StrToIntDef(LabelText, 0) * 60, False);
 end;
 
 end.

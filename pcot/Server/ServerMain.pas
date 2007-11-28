@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.123 2007/11/27 01:55:35 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.124 2007/11/27 19:28:12 ranametal Exp $ }
 
 interface
 
@@ -346,6 +346,7 @@ type
     Toolbar975: TToolbar97;
     TarifaComboBox: TComboBox;
     Dock978: TDock97;
+    N17: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
