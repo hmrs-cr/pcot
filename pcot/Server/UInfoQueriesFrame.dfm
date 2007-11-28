@@ -348,7 +348,7 @@ object InfoQueryFrame: TInfoQueryFrame
         Top = 0
         Width = 96
         Height = 22
-        Date = 38481.689780810190000000
+        Date = 38481.676396030100000000
         OnDateChange = UpdateDataSetFiltered
       end
       object DatePicker2: THMDatePicker
@@ -356,7 +356,7 @@ object InfoQueryFrame: TInfoQueryFrame
         Top = 0
         Width = 96
         Height = 22
-        Date = 38481.689781168990000000
+        Date = 38481.676396215280000000
         OnDateChange = UpdateDataSetFiltered
       end
     end
@@ -446,6 +446,7 @@ object InfoQueryFrame: TInfoQueryFrame
     end
     object qryFacturasMaquina: TStringField
       FieldName = 'Maquina'
+      OnGetText = qryFacturasMaquinaGetText
       Size = 32
     end
     object qryFacturasFecha: TDateField

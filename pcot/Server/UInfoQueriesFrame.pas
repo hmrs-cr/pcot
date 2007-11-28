@@ -72,6 +72,8 @@ type
       DisplayText: Boolean);
     procedure TarifaComboBoxChange(Sender: TObject);
     procedure ToolbarButton971Click(Sender: TObject);
+    procedure qryFacturasMaquinaGetText(Sender: TField; var Text: String;
+      DisplayText: Boolean);
   private
     FGetFactTotalQuery: TZReadOnlyQuery;
     FMustUpdateQueries: Boolean;
@@ -118,7 +120,7 @@ implementation
 
 uses
   ServerMain, UModulo, UCobrarForm, Utils, PrintDBGrid, PreciosYTarifas,
-  Users;
+  Users, StrUtils, UVentasFrame;
 
 {$R *.dfm}
 
@@ -399,6 +401,15 @@ end;
 procedure TInfoQueryFrame.ToolbarButton971Click(Sender: TObject);
 begin
 //
+end;
+
+procedure TInfoQueryFrame.qryFacturasMaquinaGetText(Sender: TField;
+  var Text: String; DisplayText: Boolean);
+begin
+  Text := Sender.AsString;
+  if DisplayText and AnsiStartsStr(sVentasPref, Text) and
+    AnsiEndsStr(sVentasSuf, Text) then
+      Text := Copy(Text, 1 + Length(sVentasPref), Pos(sVentasSuf, Text) - (1 + Length(sVentasPref)));
 end;
 
 end.

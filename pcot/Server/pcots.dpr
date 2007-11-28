@@ -27,7 +27,7 @@ program pcots;
  ********************************************************************************
  *)
 
-{ $Id: pcots.dpr,v 1.24 2007/11/26 19:32:40 ranametal Exp $ }
+{ $Id: pcots.dpr,v 1.25 2007/11/28 19:16:49 ranametal Exp $ }
 
 {$I config.inc}
 
@@ -78,7 +78,8 @@ uses
   UConsultarCajaMov in 'UConsultarCajaMov.pas' {ConsultaCajaMovFrm},
   UConsultarEgresosFrm in 'UConsultarEgresosFrm.pas' {ConsultarEgresosFrm},
   UVentasFrame in 'UVentasFrame.pas' {VentasFrame: TFrame},
-  UVentasFrm in 'UVentasFrm.pas' {VentasFrm};
+  UVentasFrm in 'UVentasFrm.pas' {VentasFrm},
+  UCobrarVentas in 'UCobrarVentas.pas' {CobrarVentasFrm};
 
 {$R *.res}
 

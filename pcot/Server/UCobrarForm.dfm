@@ -226,14 +226,6 @@ object CobrarForm: TCobrarForm
       Font.Style = [fsBold]
       ParentFont = False
     end
-    object Bevel1: TBevel
-      Left = 8
-      Top = 235
-      Width = 305
-      Height = 9
-      Shape = bsTopLine
-      Style = bsRaised
-    end
     object MontoHoraLbl: TLabel
       Tag = -666
       Left = 152
@@ -274,6 +266,14 @@ object CobrarForm: TCobrarForm
       Font.Name = 'MS Sans Serif'
       Font.Style = [fsBold]
       ParentFont = False
+    end
+    object Bevel1: TBevel
+      Left = 8
+      Top = 235
+      Width = 305
+      Height = 9
+      Shape = bsTopLine
+      Style = bsRaised
     end
     object PagaConEdit: TEdit
       Tag = -666

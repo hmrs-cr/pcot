@@ -25,14 +25,14 @@ object ServerMainForm: TServerMainForm
     Left = 209
     Top = 9
     Width = 5
-    Height = 567
+    Height = 575
     AutoSnap = False
     ResizeStyle = rsUpdate
     OnMoved = Splitter1Moved
   end
   object StatusBar: TStatusBar
     Left = 0
-    Top = 585
+    Top = 593
     Width = 821
     Height = 19
     Panels = <
@@ -50,7 +50,7 @@ object ServerMainForm: TServerMainForm
     Left = 214
     Top = 9
     Width = 607
-    Height = 567
+    Height = 575
     Align = alClient
     BevelOuter = bvLowered
     Caption = 'Para comezar: clic en un icono de la izquierda'
@@ -92,7 +92,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 49
       Width = 605
-      Height = 517
+      Height = 525
       ActivePage = ControlTabSheet
       Align = alClient
       Font.Charset = DEFAULT_CHARSET
@@ -112,7 +112,7 @@ object ServerMainForm: TServerMainForm
         ImageIndex = 6
         object Splitter2: TSplitter
           Left = 0
-          Top = 219
+          Top = 227
           Width = 597
           Height = 3
           Cursor = crVSplit
@@ -124,7 +124,7 @@ object ServerMainForm: TServerMainForm
           Left = 9
           Top = 113
           Width = 579
-          Height = 97
+          Height = 105
           Align = alClient
           BevelOuter = bvLowered
           Caption = '00:55:22'
@@ -139,7 +139,7 @@ object ServerMainForm: TServerMainForm
           OnResize = TimePanelResize
           object StartTimeLbl: TLabel
             Left = 1
-            Top = 52
+            Top = 60
             Width = 577
             Height = 44
             Align = alBottom
@@ -228,7 +228,7 @@ object ServerMainForm: TServerMainForm
         end
         object Panel1: TPanel
           Left = 0
-          Top = 222
+          Top = 230
           Width = 597
           Height = 263
           Align = alBottom
@@ -379,6 +379,7 @@ object ServerMainForm: TServerMainForm
                 Height = 98
                 Align = alClient
                 DataSource = dsPrintsDataSet
+                PopupMenu = GrindPopupMenu
                 TabOrder = 0
                 TitleFont.Charset = DEFAULT_CHARSET
                 TitleFont.Color = clWindowText
@@ -842,7 +843,7 @@ object ServerMainForm: TServerMainForm
         end
         object Dock973: TDock97
           Left = 0
-          Top = 210
+          Top = 218
           Width = 597
           Height = 9
           BoundLines = [blBottom]
@@ -852,7 +853,7 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 113
           Width = 9
-          Height = 97
+          Height = 105
           BoundLines = [blLeft]
           Position = dpLeft
         end
@@ -860,7 +861,7 @@ object ServerMainForm: TServerMainForm
           Left = 588
           Top = 113
           Width = 9
-          Height = 97
+          Height = 105
           BoundLines = [blRight]
           Position = dpRight
         end
@@ -1139,7 +1140,7 @@ object ServerMainForm: TServerMainForm
   end
   object Dock976: TDock97
     Left = 0
-    Top = 576
+    Top = 584
     Width = 821
     Height = 9
     BoundLines = [blBottom]
@@ -1149,7 +1150,7 @@ object ServerMainForm: TServerMainForm
     Left = 0
     Top = 9
     Width = 209
-    Height = 567
+    Height = 575
     Align = alLeft
     BevelInner = bvLowered
     BevelOuter = bvNone
@@ -1160,7 +1161,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 1
       Width = 207
-      Height = 565
+      Height = 573
       Align = alClient
       HotTrack = True
       PopupMenu = TabControlPopupMenu

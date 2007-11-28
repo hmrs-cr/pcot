@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.124 2007/11/27 19:28:12 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.126 2007/11/28 19:16:49 ranametal Exp $ }
 
 interface
 
@@ -565,12 +565,12 @@ type
     procedure ShowCommunicatingPanelTimerTimer(Sender: TObject);
     function CalcularTotalVentas: Double;
     function CalcularTotalImpresiones: Double;
-    procedure ClearVentasDataSet;
+    procedure ClearVentasDataSet(Maquina: string = '');
     procedure ClearPrintsDataSet;
     function CurrentNotesFileName: string;
     function GetNotesFileName(const HostName: string): string;
     procedure AddVentasEntries(const FactId: Integer;
-      const TarifaName, TarifaCurSymb: string);
+      const TarifaName, TarifaCurSymb: string; VentasQuery: TZQuery = nil);
     procedure AddPrintEntries(const FactId: Integer;
       const TarifaName, TarifaCurSymb: string);
     procedure SaveAllClientsStatus;
@@ -1347,8 +1347,9 @@ begin
       if Client1.Status in csInUse then
       begin
         if QuestionDlg('¿Seguro que desea agregar la cuenta de la %s a la ' +
-          'cuenta de %s', [Client2.HostName, Client1.HostName]) = mrYes then
-          AddClientData2Client(Client2, Client1);
+          'cuenta de %s', [Client2.HostName, Client1.HostName]) <> mrYes then
+            Exit;
+        AddClientData2Client(Client2, Client1);
       end;
     end;
     ActiveLab.ListView.Selected := nil;
@@ -1460,7 +1461,7 @@ begin
 end;
 
 procedure TServerMainForm.AddVentasEntries(const FactId: Integer;
-  const TarifaName, TarifaCurSymb: string);
+  const TarifaName, TarifaCurSymb: string; VentasQuery: TZQuery = nil);
 var
   TempSQL, DescripcionStr: string;
   ExecInsert: Boolean;
@@ -1469,36 +1470,39 @@ var
   Tiempo: Cardinal;
   Fecha, Hora: TDateTime;
 begin
-  if qryVentas.RecordCount = 0 then
+  if VentasQuery = nil then
+    VentasQuery := qryVentas;
+
+  if VentasQuery.RecordCount = 0 then
     Exit;
 
   ExecInsert := False;
-  qryVentas.DisableControls;
+  VentasQuery.DisableControls;
   try
     TempSQL := 'INSERT INTO Ventas VALUES ';
-    qryVentas.First;
-    while not qryVentas.Eof do
+    VentasQuery.First;
+    while not VentasQuery.Eof do
     begin
-      if qryVentasTotal.Value > 0 then
+      if  VentasQuery.FieldByName('Total').AsFloat > 0 then
       begin
-        if qryVentasProdId.Value = sPCTime then
+        if VentasQuery.FieldByName('ProdId').AsString = sPCTime then
         begin
-          GetAddTimeValues(qryVentasDescripcion.Value, HostName, Tiempo, Fecha, Hora);
-          AddTiemposEntry(FactId, Tiempo, qryVentasPrecio.Value, TarifaName,
+          GetAddTimeValues(VentasQuery.FieldByName('Descripcion').AsString, HostName, Tiempo, Fecha, Hora);
+          AddTiemposEntry(FactId, Tiempo, VentasQuery.FieldByName('Precio').AsFloat, TarifaName,
             TarifaCurSymb, HostName, Fecha, Hora);
         end else
         begin
           ExecInsert := True;
-          DescripcionStr := StringReplace(qryVentasDescripcion.Value, '''', '''''', [rfReplaceAll]);
+          DescripcionStr := StringReplace(VentasQuery.FieldByName('Descripcion').AsString, '''', '''''', [rfReplaceAll]);
           if DescripcionStr = '' then
             DescripcionStr := 'N/E';
           TempSQL := TempSQL + Format('(NULL, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', %d, ''%s'', %s),',
             [CurrentClient.HostName, FCaja.CajaName, TarifaName, TarifaCurSymb, FactId, Date2SQLDate(Date), Time2SQLTime(Time),
-            qryVentasCantidad.Value, DescripcionStr,
-            MyFloat2Str(qryVentasPrecio.Value)]);
+            VentasQuery.FieldByName('Cantidad').AsInteger, DescripcionStr,
+            MyFloat2Str(VentasQuery.FieldByName('Precio').AsFloat)]);
         end;
       end;
-      qryVentas.Next;
+      VentasQuery.Next;
     end;
     if ExecInsert then
     begin
@@ -1510,7 +1514,7 @@ begin
       end;
     end;
   finally
-    qryVentas.EnableControls;
+    VentasQuery.EnableControls;
   end;
 end;
 
@@ -2150,31 +2154,19 @@ begin
     DataSet.Post;
 end;
 
-procedure TServerMainForm.ClearVentasDataSet;
+procedure TServerMainForm.ClearVentasDataSet(Maquina: string = '');
 begin
-  with TZReadOnlyQuery.Create(Self) do
-  try
-    Connection := Modulo.DBConnection;
-    SQL.Text := Format('DELETE FROM VentasTmp WHERE Maquina LIKE ''%s''',
-      [CurrentClient.HostName]);
-    ExecSQL;
-  finally
-    Free;
-  end;
+  if Maquina = '' then
+    Maquina := CurrentClient.HostName;
+  Modulo.ExecSQLQuery(Format('DELETE FROM VentasTmp WHERE Maquina LIKE ''%s''',
+      [Maquina]));
   OpenTmpQuery(qryVentas, sVentasTableName, CurrentClient.HostName);
 end;
 
 procedure TServerMainForm.ClearPrintsDataSet;
 begin
-  with TZReadOnlyQuery.Create(Self) do
-  try
-    Connection := Modulo.DBConnection;
-    SQL.Text := Format('DELETE FROM ImpresionesTmp WHERE Maquina LIKE ''%s''',
-      [CurrentClient.HostName]);
-    ExecSQL;
-  finally
-    Free;
-  end;
+  Modulo.ExecSQLQuery(Format('DELETE FROM ImpresionesTmp WHERE Maquina LIKE ''%s''',
+      [CurrentClient.HostName]));
   OpenTmpQuery(qryImpresiones, sPrintsTableName, CurrentClient.HostName);
 end;
 
@@ -2626,19 +2618,20 @@ end;
 
 procedure TServerMainForm.Agregar1Click(Sender: TObject);
 begin
-  VentasDBGrid.DataSource.DataSet.Append;
+  TDBGrid(GrindPopupMenu.PopupComponent).DataSource.DataSet.Append;
 end;
 
 procedure TServerMainForm.Eliminar1Click(Sender: TObject);
 begin
-  if (VentasDBGrid.DataSource.DataSet.RecordCount > 0) and
+  if (TDBGrid(GrindPopupMenu.PopupComponent).DataSource.DataSet.RecordCount > 0) and
     (QuestionDlg('¿Está seguro que desea eliminar el registro seleccionado?') = mrYes) then
-      VentasDBGrid.DataSource.DataSet.Delete;
+      TDBGrid(GrindPopupMenu.PopupComponent).DataSource.DataSet.Delete;
 end;
 
 procedure TServerMainForm.GrindPopupMenuPopup(Sender: TObject);
 begin
-  Eliminar1.Enabled := VentasDBGrid.DataSource.DataSet.RecordCount > 0;
+  Agregar1.Visible := not (GrindPopupMenu.PopupComponent = PrintsDBGrid);
+  Eliminar1.Enabled := TDBGrid(GrindPopupMenu.PopupComponent).DataSource.DataSet.RecordCount > 0;
 end;
 
 procedure TServerMainForm.Splitter3Moved(Sender: TObject);

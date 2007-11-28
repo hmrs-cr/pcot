@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.25 2007/11/21 19:00:40 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.26 2007/11/22 02:47:13 ranametal Exp $ }
 
 interface
 
@@ -67,12 +67,12 @@ type
     TotalPagarLbl: TLabel;
     TiempoUsoLbl: TLabel;
     UsageLbl: TLabel;
-    Bevel1: TBevel;
     MontoHoraLbl: TLabel;
     Label2: TLabel;
     CurrencyStrLbl5: TLabel;
     MontoPrintsEdt: TEdit;
     ActionRadioGroup: TRadioGroup;
+    Bevel1: TBevel;
     procedure FormCreate(Sender: TObject);
     procedure TotalPagarEditKeyPress(Sender: TObject; var Key: Char);
     procedure  CalcularCambio(Sender: TObject);

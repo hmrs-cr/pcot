@@ -1552,44 +1552,54 @@ procedure THourlyReport.Generate(const Title: string);
   
 var
   C: THourRange;
-  Total, I: Integer;
+  Total, I, FC: Integer;
   TempStr: string;
 begin
   GenerateDataArrays;
 
   WriteHeader(Title);
-  WriteToFile('<table><tr><th>M&aacute;quina</th>');
+  WriteToFile('<table><tr><th class=ByHourReportH1>M&aacute;quina</th>');
+  FC := 1;
   for C := FirstHour to LastHour do
     if FTotalHours[C] > 0  then
-       WriteToFile('<th>%.2d</th>', [C]);
-  WriteToFile('<th>Total</th></tr>');
+    begin
+      Inc(FC);
+      WriteToFile('<th class=ByHourReportH%d>%.2d</th>', [FC, C]);
+    end;
+  WriteToFile('<th class=class=ByHourReportH%d>Total</th></tr>', [FC + 1]);
   for I := 0 to ClientList.Count - 1 do
   begin
     Total := SumArray(FClientHoursArray[I]);
     if Total > 0 then
     begin
-      WriteToFile('<tr><td>%s</td>', [TClient(ClientList[I]).HostName]);
+      WriteToFile('<tr><td class=ByHourReportC1>%s</td>', [TClient(ClientList[I]).HostName]);
+      FC := 1;
       for C := FirstHour to LastHour do
         if FTotalHours[C] > 0  then
-          WriteToFile('<td>%s</td>', [SecToStr(FClientHoursArray[I][C] * 60, False)]);
-      WriteToFile('<td>%s</td>', [SecToStr(Total, False)]);
+        begin
+          Inc(FC);
+          WriteToFile('<td class=ByHourReportC%d>%s</td>', [FC, SecToStr(FClientHoursArray[I][C] * 60, False)]);
+        end;
+      WriteToFile('<td class=ByHourReportC%d>%s</td>', [FC + 1, SecToStr(Total * 60, False)]);
       WriteToFile('</tr>');
     end;
   end;
-  WriteToFile('<tr><th>Total:</th>');
+  WriteToFile('<tr><th class=ByHourReportF1>Total:</th>');
 
   Total := 0;
   SetLength(FCharts, 1);
   FCharts[0] := TPCOTVertBarsChartTime.Create;
   FCharts[0].AddVertBarSeries('');
+  FC := 1;
   for C := FirstHour to LastHour do
     if FTotalHours[C] > 0  then
     begin
       Total := Total + FTotalHours[C];
       FCharts[0].BarSeries[0].AddBar(FTotalHours[C], Format('%.2d', [C]), clBlue);
-      WriteToFile('<th>%s</th>', [SecToStr(FTotalHours[C] * 60, False)]);
+      Inc(FC);
+      WriteToFile('<th class=ByHourReportF%d>%s</th>', [FC, SecToStr(FTotalHours[C] * 60, False)]);
     end;
-  WriteToFile('<th>%s</th>', [SecToStr(Total * 60, False)]);
+  WriteToFile('<th class=ByHourReportF%d>%s</th>', [FC + 1, SecToStr(Total * 60, False)]);
   WriteToFile('</tr></table>');
 
   TempStr := GetChartFileName('');
