@@ -46,7 +46,7 @@ var
 
 implementation
 uses
-  IdStack, ServerMain, Utils, PreciosYTarifas, zAbstractRODataset,
+  ServerUtils, ServerMain, Utils, PreciosYTarifas, zAbstractRODataset,
   ZAbstractDataset, ZDataset, UModulo, VisualUtils;
 
 {$R *.dfm}
@@ -103,7 +103,7 @@ procedure TCerrarCajaFrm.FormCreate(Sender: TObject);
 var
   C: Integer;
 begin
-  Caption := Format(Caption, [GStack.HostName, DateToStr(Date)]);
+  Caption := Format(Caption, [MyGetHostName, DateToStr(Date)]);
   ClientDataSet.CreateDataSet;
   ClientDataSet.Open;
   with ServerMainForm.FCaja do

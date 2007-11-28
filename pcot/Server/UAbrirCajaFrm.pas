@@ -38,7 +38,7 @@ var
 implementation
 
 uses
-  ServerMain, Utils, PreciosYTarifas, VisualUtils, IdStack, DateUtils,
+  ServerMain, Utils, PreciosYTarifas, VisualUtils, ServerUtils, DateUtils,
   Reportes;
 
 {$R *.dfm}
@@ -48,7 +48,7 @@ var
   C: Integer;
   Moneda: TTipoMoneda;
 begin
-  Caption := Format(Caption, [GStack.HostName, DateToStr(Date)]);
+  Caption := Format(Caption, [MyGetHostName, DateToStr(Date)]);
   CajeroLbl.Caption := Format(CajeroLbl.Caption, [ServerMainForm.CurrentUser.UserName]);
   ClientDataSet.CreateDataSet;
   ClientDataSet.Open;

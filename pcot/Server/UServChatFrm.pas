@@ -72,7 +72,7 @@ function FindClientChatForm(Client: TClient): TServChatForm;
 function FindServ2ServCharForm(const HostName: string): TServ2ServChatForm;
 implementation
 uses
-  IdStack, IdRexec, ServerMain, Commands;
+  ServerUtils, IdRexec, ServerMain, Commands;
 
 function FindServ2ServCharForm(const HostName: string): TServ2ServChatForm;
 var
@@ -196,7 +196,7 @@ procedure TServChatForm.DoSendChat(var MsgSender: string;
 var
   C: Integer;
 begin
-  MsgSender := GStack.HostName;
+  MsgSender := MyGetHostName;
   inherited DoSendChat(MsgSender, Msg);
   if FClientList <> nil then
     for C := 0 to FClientList.Count - 1 do
@@ -271,7 +271,7 @@ end;
 procedure TServ2ServChatForm.DoSendChat(var MsgSender: string;
   const Msg: string);
 begin
-  MsgSender := GStack.HostName;
+  MsgSender := MyGetHostName;
   inherited DoSendChat(MsgSender, Msg);
   TSendChatMessageThread.Create(FHostName, FPort, MsgSender + '|' + Msg);
 end;

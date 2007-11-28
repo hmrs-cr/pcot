@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.23 2007/11/22 02:47:13 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.24 2007/11/27 01:55:35 ranametal Exp $ }
 
 interface
 
@@ -308,8 +308,9 @@ begin
   ServerMainForm.ImageList1.GetBitmap(Editar1.ImageIndex, EditBtn.Glyph);
   ServerMainForm.ImageList1.GetBitmap(Eliminar1.ImageIndex, DelBtn.Glyph);
   ServerMainForm.ImageList1.GetBitmap(8, SaveMACBtn.Glyph);
-
-  if ServerMainForm.CurrentUser.Id > RootUserId then
+                        
+  if (ServerMainForm.CurrentUser = nil) or
+    (ServerMainForm.CurrentUser.Id > RootUserId) then
     PassEdit.PasswordChar := '*';
 end;
 
@@ -371,6 +372,11 @@ procedure TConfigForm.Button3Click(Sender: TObject);
 begin
   if TarifasList.Selected = nil then
     Exit;
+  if TarifasList.Items.Count = 1 then
+  begin
+    ErrorDlg('La última tarifa no puede ser eliminada');
+    Exit;
+  end;
   with TTarifaTiempo(TarifasList.Selected.Data) do
   begin
     SetLength(FDeletedTarifasId, Length(FDeletedTarifasId) + 1);
@@ -922,6 +928,11 @@ procedure TConfigForm.Button7Click(Sender: TObject);
 begin
   if MonedasList.Selected = nil then
     Exit;
+  if MonedasList.Items.Count = 1 then
+  begin
+    ErrorDlg('El último tipo de moneda no puede ser eliminado');
+    Exit;
+  end;
   with TTipoMoneda(MonedasList.Selected.Data) do
   begin
     SetLength(FDeletedMonedasId, Length(FDeletedMonedasId) + 1);

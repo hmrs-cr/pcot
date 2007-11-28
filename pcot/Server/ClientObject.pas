@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.53 2007/11/12 20:45:10 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.54 2007/11/13 20:54:32 ranametal Exp $ }
 
 interface
 
@@ -356,7 +356,7 @@ begin
     ServStr := ServList[C];
     Host := ExtractStr(ServStr, ':');
     Port := StrToIntDef(ServStr, 0);
-    if (Host <> '') and (not SameText(Host, GStack.HostName)) and (Port > 0) then
+    if (Host <> '') and (not SameText(Host, MyGetHostName)) and (Port > 0) then
       TServerNotifyThread.Create(AClient, Command, Host, Port);
   end;
 end;
@@ -1596,7 +1596,7 @@ end;
 
 procedure TClient.SendChatMessage(const Msg: string);
 begin
-  CheckResponse(SendCommand(cmdChat + GStack.HostName + '|' + Msg,
+  CheckResponse(SendCommand(cmdChat + MyGetHostName + '|' + Msg,
     FUseThreadCommand));
 end;
 

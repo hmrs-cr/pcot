@@ -107,13 +107,11 @@ type
     N8: TMenuItem;
     Congelarpantalla1: TMenuItem;
     Descongelarpantall1: TMenuItem;
-    IconViewPanel: TPanel;
     Splitter1: TSplitter;
     ShowControlTabCmd: TAction;
     ShowScreenTabCmd: TAction;
     ShowInfoTabCmd: TAction;
     SlowUpdateClientStatusCmd: TAction;
-    IconViewTabControl: TTabControl;
     TabControlPopupMenu: TPopupMenu;
     TabPositionMenuItem: TMenuItem;
     TabPosTopMenuItem: TMenuItem;
@@ -169,15 +167,6 @@ type
     Splitter3: TSplitter;
     VentasBtn: TLabel;
     NotasLbl: TLabel;
-    Panel3: TPanel;
-    TotalCapLbl: TLabel;
-    TotalLbl: TLabel;
-    Label9: TLabel;
-    TotalVentasLbl: TLabel;
-    TotalPrintsCapLbl: TLabel;
-    TotalPrintsLbl: TLabel;
-    TimeCLbl: TLabel;
-    TiempoTotalLbl: TLabel;
     Memo1: TMemo;
     ScreenShotTabSheet: TTabSheet;
     ScreenShotScrollBox: TScrollBox;
@@ -209,9 +198,6 @@ type
     Splitter4: TSplitter;
     PrintsDBGridPanel: TPanel;
     PrintsDBGrid: THMDBGrid;
-    Panel8: TPanel;
-    TotalPagLbl: TLabel;
-    TotalPaginasLbl: TLabel;
     Label11: TLabel;
     ListViewImageList: TImageList;
     Pausar1: TMenuItem;
@@ -341,12 +327,30 @@ type
     Dock977: TDock97;
     Toolbar974: TToolbar97;
     ToolbarSep974: TToolbarSep97;
-    ProdCodeEdt: TEdit;
     ShowLookupCodFrmBtn: TButton;
     Toolbar975: TToolbar97;
     TarifaComboBox: TComboBox;
     Dock978: TDock97;
     N17: TMenuItem;
+    ProdCodeEdt: TEdit97;
+    Dock979: TDock97;
+    Toolbar976: TToolbar97;
+    Label1: TLabel;
+    TiempoTotalLbl: TLabel;
+    ToolbarSep975: TToolbarSep97;
+    Label8: TLabel;
+    TotalVentasLbl: TLabel;
+    ToolbarSep976: TToolbarSep97;
+    TotalPrintsCapLbl: TLabel;
+    TotalPrintsLbl: TLabel;
+    ToolbarSep977: TToolbarSep97;
+    Label15: TLabel;
+    TotalLbl: TLabel;
+    IconViewPanel: TPanel;
+    IconViewTabControl: TTabControl;
+    TotalPaginasLbl: TLabel;
+    N26: TMenuItem;
+    Ventas1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -415,7 +419,6 @@ type
     procedure NuevoLab1Click(Sender: TObject);
     procedure EliminarLab1Click(Sender: TObject);
     procedure UpdateSSBtnClick(Sender: TObject);
-    procedure Splitter4Moved(Sender: TObject);
     procedure PauseUnpauseClientCmdUpdate(Sender: TObject);
     procedure PauseUnpauseClientCmdExecute(Sender: TObject);
     procedure TiempodecadamaquinaClick(Sender: TObject);
@@ -480,6 +483,7 @@ type
     procedure qryVentasBeforePost(DataSet: TDataSet);
     procedure VentasDBGridDblClick(Sender: TObject);
     procedure qryImpresionesBeforePost(DataSet: TDataSet);
+    procedure Ventas1Click(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -505,7 +509,6 @@ type
     procedure CenterCommunicatingPanel;
     procedure ShowCommunicatingPanel(Client: TClient);
     procedure HideCommunicatingPanel;
-    procedure AddProductoTolist(const Cod: string);
     procedure ReactivateRexecServer;
     procedure RexecServerCommand(AThread: TIdContext;
       AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
@@ -514,6 +517,7 @@ type
     procedure WMIconTray(var Msg: TMessage); message WM_ICONTRAY;
     procedure ShowToolBarMenuItemClick(Sender: TObject);
     procedure InitAccionesMenu;
+    procedure UpdateStatusBarUser;
   protected
     procedure CreateParams(var Params: TCreateParams); override;
   public
@@ -593,6 +597,8 @@ type
     procedure LoadTarifasList;
     function OpenCajaDialog: Boolean;
     procedure AddClientData2Client(Source, Dest: TClient);
+    procedure AddProductoTolist(const Cod: string;
+      VentasQuery: TZQuery = nil);
   end;
 
 var
@@ -620,7 +626,7 @@ uses
   UProdInventFrm, USendFileFrm, ULogginFrm, UAdminUsers,
   UChangePasswordFrm, UServChatFrm, USelectListFrm, PreciosYTarifas,
   UAbrirCajaFrm, UCerrarCajaFrm, UNuevoEgresoFrm, UConsultarCajaMov,
-  UConsultarEgresosFrm;
+  UConsultarEgresosFrm, UVentasFrame, UVentasFrm;
 
 
 {$R *.dfm}
@@ -907,11 +913,11 @@ begin
   PrintsDBGridPanel.Visible := PrintsDBGrid.Visible;
   TotalPrintsCapLbl.Visible := PrintsDBGrid.Visible;
   TotalPrintsLbl.Visible := PrintsDBGrid.Visible;
-  if not TotalPrintsCapLbl.Visible then
+  {if not TotalPrintsCapLbl.Visible then
   begin
     TotalCapLbl.Left := TotalPrintsCapLbl.Left;
     TotalLbl.Left := TotalCapLbl.Left + 52;
-  end;
+  end;}
 
   ///StartMonitoringPrinters;
 
@@ -943,14 +949,15 @@ var
 begin
   RegSaveToolbarPositions(Self, 'Software\HM Software\pcot\toolbars');
   FreeAndNil(InfoQueryFrame);
-  
-  for C := 0 to ClientList.Count - 1 do
-  // Se cierran todas las ventanas del VNCViewer que esten abiertas
-  begin
-    VNCviewerWinHandle := FindVNCViewerWindow(TClient(ClientList[C]));
-    if IsWindow(VNCviewerWinHandle) then
-      PostMessage(VNCviewerWinHandle, WM_CLOSE, 0, 0);
-  end;
+
+  if ClientList <> nil then
+    for C := 0 to ClientList.Count - 1 do
+    // Se cierran todas las ventanas del VNCViewer que esten abiertas
+    begin
+      VNCviewerWinHandle := FindVNCViewerWindow(TClient(ClientList[C]));
+      if IsWindow(VNCviewerWinHandle) then
+        PostMessage(VNCviewerWinHandle, WM_CLOSE, 0, 0);
+    end;
 
   PrintsDBGrid.SaveOptions;
   VentasDBGrid.SaveOptions;
@@ -2204,21 +2211,22 @@ var
 begin
   Inc(FSaveStatusFileCount);
 
-  for C := 0 to ClientList.Count - 1 do
-  begin
-    Client := TClient(ClientList[C]);
-    if (Client = CurrentClient) and (Client.Status in csInUse) then
+  if ClientList <> nil then
+    for C := 0 to ClientList.Count - 1 do
     begin
-      Client.UpdateTimer;
-      if FSaveStatusFileCount = 60 then
+      Client := TClient(ClientList[C]);
+      if (Client = CurrentClient) and (Client.Status in csInUse) then
       begin
-        if not Modulo.IsMySQLEmbedded then
-          UpdateDataSets;
-        UpdateTotalLabelValues;
-      end else
-        if not (Tiempodecadamaquina.Checked and (FSaveStatusFileCount = 60)) then
-          Exit;
-    end;
+        Client.UpdateTimer;
+        if FSaveStatusFileCount = 60 then
+        begin
+          if not Modulo.IsMySQLEmbedded then
+            UpdateDataSets;
+          UpdateTotalLabelValues;
+        end else
+          if not (Tiempodecadamaquina.Checked and (FSaveStatusFileCount = 60)) then
+            Exit;
+      end;
 
     if FSaveStatusFileCount = 60 then
     begin
@@ -2811,6 +2819,9 @@ begin
     Client.NotifyPrint(PrintNotifyParamsToClientPrintNotifyParams(Params));
 end;
 
+const
+  sSep = '    ';
+
 procedure TServerMainForm.UpdateTotalLabelValues;
 var
   Tiempo, Ventas, Impresiones: Double;
@@ -2820,11 +2831,11 @@ begin
   Tiempo := Tarifa.CalcularCobro(CurrentClient.ElapsedTime);
   Ventas := CalcularTotalVentas;
   Impresiones := CalcularTotalImpresiones;
-  TiempoTotalLbl.Caption := Tarifa.FormatCurr(Tiempo);
-  TotalVentasLbl.Caption := Tarifa.FormatCurr(Ventas);
-  TotalPrintsLbl.Caption := Tarifa.FormatCurr(Impresiones);
+  TiempoTotalLbl.Caption := Tarifa.FormatCurr(Tiempo) + sSep;
+  TotalVentasLbl.Caption := Tarifa.FormatCurr(Ventas) + sSep;
+  TotalPrintsLbl.Caption := Tarifa.FormatCurr(Impresiones) + sSep;
   TotalLbl.Caption := Tarifa.FormatCurr(Tiempo + Ventas + Impresiones);
-  TotalPaginasLbl.Caption := IntToStr(Trunc(Modulo.SumarCampo(qryImpresionesTotalPaginas)));
+  TotalPaginasLbl.Caption := Format(' (%d) ', [Trunc(Modulo.SumarCampo(qryImpresionesTotalPaginas))]);
 end;
 
 function TServerMainForm.CalcularTotalImpresiones: Double;
@@ -2843,11 +2854,6 @@ begin
     PageControl.Visible := False;
     ClientIdPanel.Visible := False;
   end;
-end;
-
-procedure TServerMainForm.Splitter4Moved(Sender: TObject);
-begin
-  TotalPaginasLbl.Top := TotalPagLbl.Top;
 end;
 
 procedure TServerMainForm.AppShowHint(var HintStr: string;
@@ -3450,7 +3456,8 @@ begin
   end;
 end;
 
-procedure TServerMainForm.AddProductoTolist(const Cod: string);
+procedure TServerMainForm.AddProductoTolist(const Cod: string;
+  VentasQuery: TZQuery = nil);
 
   function GetPreciosStr: string;
   begin
@@ -3458,8 +3465,8 @@ procedure TServerMainForm.AddProductoTolist(const Cod: string);
     with TZReadOnlyQuery.Create(nil) do
     try
       Connection := Modulo.DBConnection;
-      SQL.Text := Format('SELECT TarifaId, Precio FROM PreciosProductos WHERE ProdId =''%s''',
-        [Cod]);
+      SQL.Text := Format('SELECT TarifaId, Precio FROM PreciosProductos ' +
+        'WHERE ProdId =''%s'' AND UserId = %d', [Cod, CurrentUser.Id]);
       Open;
       First;
       while not Eof do
@@ -3478,6 +3485,9 @@ procedure TServerMainForm.AddProductoTolist(const Cod: string);
 var
   Descripcion: string;
 begin
+  if VentasQuery = nil then
+    VentasQuery := qryVentas;
+    
   with TZReadOnlyQuery.Create(Self) do
   try
     Connection := Modulo.DBConnection;
@@ -3507,15 +3517,14 @@ begin
   {if VentasDataSet.Locate(VentasDataSetId.FieldName, Cod, [loCaseInsensitive]) then
     EditRec(VentasDataSet)
   else}
-  qryVentas.Append;
-  qryVentasProdId.Value := Cod;
-  qryVentasCajeroId.Value := CurrentUser.Id;
-  qryVentasMaquina.Value := CurrentClient.HostName;
-  qryVentasCantidad.Value := qryVentasCantidad.Value + 1;
-  qryVentasDescripcion.Value := Descripcion;
-  qryVentasPrecios.Value := GetPreciosStr;
+  VentasQuery.Append;
+  VentasQuery.FieldByName('ProdId').AsString := Cod;
+  VentasQuery.FieldByName('CajeroId').AsInteger := CurrentUser.Id;
+  VentasQuery.FieldByName('Cantidad').AsInteger := VentasQuery.FieldByName('Cantidad').AsInteger + 1;
+  VentasQuery.FieldByName('Descripcion').AsString := Descripcion;
+  VentasQuery.FieldByName('Precios').AsString := GetPreciosStr;
 
-  PostRec(qryVentas);
+  PostRec(VentasQuery);
 end;
 
 procedure TServerMainForm.ProdCodeEdtKeyDown(Sender: TObject;
@@ -3668,38 +3677,11 @@ procedure TServerMainForm.qryVentasBeforeDelete(DataSet: TDataSet);
 begin
   CheckUserPerm(CurrentUser.CanDeleteFromVentas);
   if qryVentasProdId.Value  <> '' then
-    with TZReadOnlyQuery.Create(Self) do
-    try
-      Connection := Modulo.DBConnection;
-      SQL.Text := Format('UPDATE Productos SET Existencia = Existencia + %d ' +
-        'WHERE Id = ''%s''', [qryVentasCantidad.Value, qryVentasProdId.Value]);
-      ExecSQL;
-    finally
-      Free;
-    end;
+    Modulo.ExecSQLQuery(Format('UPDATE Productos SET Existencia = Existencia + %d ' +
+        'WHERE Id = ''%s''', [qryVentasCantidad.Value, qryVentasProdId.Value]));
 end;
 
 procedure TServerMainForm.qryVentasCalcFields(DataSet: TDataSet);
-
-  function GetPrecioByTarifa(TarifaId: Integer): Double;
-  var
-    PreciosStr, S1: string;
-    TempId: Integer;
-  begin
-    PreciosStr := qryVentasPrecios.Value;
-    Result := 0;
-    while PreciosStr <> '' do
-    begin
-      S1 := ExtractStr(PreciosStr, ';');
-      TempId := StrToInt(ExtractStr(S1, '='));
-      if TempId = TarifaId then
-      begin
-        Result := StrToFloat(S1);
-        Exit;
-      end;
-    end;
-  end;
-
 var
   Precio: Double;
 begin
@@ -3707,7 +3689,8 @@ begin
   if Precio > 0 then
     qryVentasPrecio.Value := Precio
   else
-    qryVentasPrecio.Value := GetPrecioByTarifa(TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]).Id);
+    qryVentasPrecio.Value := GetPrecioByTarifa(qryVentasPrecios.Value,
+       TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]).Id);
   qryVentasTotal.Value := qryVentasPrecio.Value * qryVentasCantidad.Value;
 end;
 
@@ -3840,6 +3823,7 @@ begin
             FCaja.Free;
             FCaja := TCaja.Create;
             UIConfig.WriteString('Status', 'LastUserLogged', CurrentUser.UserName);
+            UpdateStatusBarUser;
           end;
         end else
           Exit;
@@ -3915,6 +3899,7 @@ begin
     begin
       CurrentUser.Free;
       CurrentUser := User;
+      UpdateStatusBarUser;
     end else
       ErrorDlg('Nombre de usuario o contraseña incorrectos');
   end;
@@ -3923,9 +3908,9 @@ end;
 procedure TServerMainForm.qryVentasBeforeEdit(DataSet: TDataSet);
 begin
   qryVentasCantidad.ReadOnly := (qryVentasCantidad.Value > 0) and
-    (not CurrentUser.CanSetVentasCantidad);
+    (not CurrentUser.CanSetVentasCantidad) and (qryVentasProdId.Value <> '');
   qryVentasPrecio.ReadOnly := (qryVentasPrecio.Value > 0) and
-    (not CurrentUser.CansetVentasPrecio);
+    (not CurrentUser.CansetVentasPrecio) and (qryVentasProdId.Value <> '');;
 end;
 
 procedure TServerMainForm.qryVentasBeforeInsert(DataSet: TDataSet);
@@ -4120,7 +4105,8 @@ begin
   if FCaja = nil then
     FCaja := TCaja.Create;
   Abrircaja1.Caption := Format(Abrircaja1.Caption, [FCaja.CajaName]);
-  Cerrarcaja1.Caption := Format(Cerrarcaja1.Caption, [FCaja.CajaName]);    
+  Cerrarcaja1.Caption := Format(Cerrarcaja1.Caption, [FCaja.CajaName]);
+  UpdateStatusBarUser;
 end;
 
 procedure TServerMainForm.StartChatCmdExecute(Sender: TObject);
@@ -4203,7 +4189,7 @@ var
 
   function CheckNotAutoChat: Boolean;
   begin
-    Result := not SameText(AdminSelection, GStack.HostName);
+    Result := not SameText(AdminSelection, MyGetHostName);
     if not Result then
       ErrorDlg('No se puede iniciar una sesión de chat con uno mismo');
   end;
@@ -4231,7 +4217,7 @@ begin
     for C := 0 to FRegisteredServers.Count - 1 do
     begin
       S := GetFirstStr(FRegisteredServers[C], ':');
-      if not SameText(S, GStack.HostName) then
+      if not SameText(S, MyGetHostName) then
         ServList.Add(S);
     end;
 
@@ -4356,11 +4342,19 @@ begin
 end;
 
 procedure TServerMainForm.LoadTarifasList;
+
+  procedure ReloadTarifasCombo(Combo: TComboBox);
+  begin
+    Combo.Items.Clear;
+    Combo.Items := GetTarifasList;
+    if Combo.Items.Count > 0 then
+      Combo.ItemIndex := 0;
+  end;
+  
 begin
-  TarifaComboBox.Items.Clear;
-  TarifaComboBox.Items := GetTarifasList;
-  if TarifaComboBox.Items.Count > 0 then
-    TarifaComboBox.ItemIndex := 0;
+  ReloadTarifasCombo(TarifaComboBox);
+  if InfoQueryFrame <> nil then
+    ReloadTarifasCombo(InfoQueryFrame.TarifaComboBox);
 end;
 
 procedure TServerMainForm.InitAccionesMenu;
@@ -4530,11 +4524,11 @@ end;
 
 procedure TServerMainForm.qryVentasBeforePost(DataSet: TDataSet);
 begin
- if (qryVentas.State = dsEdit) and (Trim(qryVentasProdId.Value) <> '') then
- begin
-   qryVentas.Cancel;
-   Abort;
- end;
+  if (qryVentas.State = dsEdit) and (Trim(qryVentasProdId.Value) <> '') then
+  begin
+    qryVentas.Cancel;
+    Abort;
+  end;
 end;
 
 procedure TServerMainForm.VentasDBGridDblClick(Sender: TObject);
@@ -4567,6 +4561,19 @@ begin
     qryImpresiones.Cancel;
     Abort;
   end;
+end;
+
+procedure TServerMainForm.UpdateStatusBarUser;
+begin
+  if CurrentUser = nil then
+    StatusBar.Panels[1].Text := ''
+  else
+    StatusBar.Panels[1].Text := CurrentUser.UserName
+end;
+
+procedure TServerMainForm.Ventas1Click(Sender: TObject);
+begin
+  ShowVentasForm;
 end;
 
 initialization

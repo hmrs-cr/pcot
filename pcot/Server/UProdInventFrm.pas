@@ -70,6 +70,8 @@ type
       const Rect: TRect; DataCol: Integer; Column: TColumn;
       State: TGridDrawState);
     procedure UserComboBoxChange(Sender: TObject);
+    procedure PreciosDBGridKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
   private
     FEditing: Boolean;
     procedure OpenProductos(ReadOnly: Boolean);
@@ -366,6 +368,16 @@ procedure TProdInventFrm.UserComboBoxChange(Sender: TObject);
 begin
   OpenProductos(tblProductos.ReadOnly);
   tblProductosAfterScroll(tblProductos);
+end;
+
+procedure TProdInventFrm.PreciosDBGridKeyDown(Sender: TObject;
+  var Key: Word; Shift: TShiftState);
+var
+  DataSet: TDataSet;
+begin
+  DataSet := TDBGrid(Sender).DataSource.DataSet;
+  if (Key = VK_RETURN) and (DataSet.State in [dsInsert, dsEdit]) then
+    DataSet.Post;
 end;
 
 end.

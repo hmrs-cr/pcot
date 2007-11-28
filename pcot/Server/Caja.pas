@@ -79,7 +79,7 @@ type
 
 implementation
 uses
-  DB, ZAbstractRODataset, ZAbstractDataset, ZDataset, UModulo, IdStack,
+  DB, ZAbstractRODataset, ZAbstractDataset, ZDataset, UModulo, ServerUtils,
   ServerMain, VisualUtils, Utils, PreciosYTarifas, Users;
 
 { TCaja }
@@ -126,7 +126,7 @@ begin
   try
     Connection := Modulo.DBConnection;
     SQL.Text := Format('INSERT INTO CajaMov VALUES(NULL, ''%s'', ''%s'', %d, ''%s'', ''Open'')',
-      [Date2SQLDate(Date), Time2SQLTime(Time), ServerMainForm.CurrentUser.Id, GStack.HostName]);
+      [Date2SQLDate(Date), Time2SQLTime(Time), ServerMainForm.CurrentUser.Id, MyGetHostName]);
     ExecSQL;
     Close;
     SQL.Text := 'SELECT LAST_INSERT_ID() AS Id';
@@ -166,7 +166,7 @@ begin
   try
     Connection := Modulo.DBConnection;
     SQL.Text := Format('INSERT INTO CajaMov VALUES(NULL, ''%s'', ''%s'', %d, ''%s'', ''Close'')',
-      [Date2SQLDate(Date), Time2SQLTime(Time), ServerMainForm.CurrentUser.Id, GStack.HostName]);
+      [Date2SQLDate(Date), Time2SQLTime(Time), ServerMainForm.CurrentUser.Id, MyGetHostName]);
     ExecSQL;
     Close;
     SQL.Text := 'SELECT LAST_INSERT_ID() AS Id';
@@ -212,13 +212,13 @@ begin
   FUserName := ServerMainForm.CurrentUser.UserName;
   FFecha := Date;
   FHora := Time;
-  FCajaName := GStack.HostName;
+  FCajaName := MyGetHostName;
 
   with TZReadOnlyQuery.Create(nil) do
   try
     Connection := Modulo.DBConnection;
     SQL.Text := Format('SELECT * FROM CajaMov WHERE Caja like ''%s'' ORDER By Id DESC LIMIT 1',
-      [GStack.HostName]);
+      [MyGetHostName]);
     Open;
     if RecordCount > 0 then
     begin

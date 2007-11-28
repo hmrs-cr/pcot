@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.19 2007/11/13 20:54:32 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.20 2007/11/14 01:30:43 ranametal Exp $ }
 
 interface
 
@@ -42,15 +42,27 @@ function GetScreenShotFileName(const HostName: string): string;
 procedure RexecServerProcessCommand(RexecServer: TIdRexecServer; AThread: TIdContext;
   AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
 function GetFileContends64(const FileName: string): string;
+function MyGetHostName: string;
 implementation
 uses
-  IdcoderMIME, IdStreamVCL, IdRexec, IdException, Utils, ClientObject, Commands,
-  ServerMain;
+  IdStack, IdcoderMIME, IdStreamVCL, IdRexec, IdException, Utils, ClientObject, Commands,
+  ServerMain, WinSock;
 
 var
   CS: TCriticalSection;
 
 { Utils }
+
+function MyGetHostName: string;
+begin
+  if GStack <> nil then
+    Result := GStack.HostName
+  else begin
+    SetLength(Result, 250);
+    WinSock.gethostname(PChar(Result), Length(Result));
+    Result := String(PChar(Result));
+  end;
+end;
 
 function GetFileContends64(const FileName: string): string;
 var

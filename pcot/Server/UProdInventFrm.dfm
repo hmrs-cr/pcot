@@ -235,6 +235,7 @@ object ProdInventFrm: TProdInventFrm
     TitleFont.Name = 'MS Sans Serif'
     TitleFont.Style = []
     OnDrawColumnCell = PreciosDBGridDrawColumnCell
+    OnKeyDown = PreciosDBGridKeyDown
     Columns = <
       item
         Expanded = False

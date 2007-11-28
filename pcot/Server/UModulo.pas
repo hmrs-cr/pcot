@@ -98,7 +98,7 @@ procedure EditRec(const Ds: TDataSet);
 implementation
 
 uses
-  ServerMain, Utils, VisualUtils, UConfigForm, IdStack, ExceptionHandler,
+  ServerMain, Utils, VisualUtils, UConfigForm, ServerUtils, ExceptionHandler,
   PreciosYTarifas;
 
 {$R *.dfm}
@@ -455,7 +455,7 @@ begin
   if IsMySQLEmbedded or (ServerMainForm = nil) then
     Exit;
 
-  ServName := GStack.HostName;
+  ServName := MyGetHostName;
   with TZQuery.Create(Self) do
   try
     Connection := DBConnection;
