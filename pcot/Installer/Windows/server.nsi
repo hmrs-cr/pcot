@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.20 2007/10/18 01:22:46 ranametal Exp $ }
+; { $Id: server.nsi,v 1.21 2007/10/24 01:55:40 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -126,7 +126,7 @@ Function ConfigPage2
     StrCpy $R0 "HM PCOT (server)"
   !insertmacro MUI_INSTALLOPTIONS_WRITE "server-config-page2.ini" "Field 6" "State" "$R0"
 
-  ReadINIStr $R0 "$INSTDIR\tarifas.ini" "Default" "MontoXHora"
+/*  ReadINIStr $R0 "$INSTDIR\tarifas.ini" "Default" "MontoXHora"
   IfErrors 0 +2
     StrCpy $R0 "400"
   !insertmacro MUI_INSTALLOPTIONS_WRITE "server-config-page2.ini" "Field 7" "State" "$R0"
@@ -134,7 +134,7 @@ Function ConfigPage2
   ReadINIStr $R0 "$INSTDIR\tarifas.ini" "Default" "Redondeo"
   IfErrors 0 +2
     StrCpy $R0 "1-16=150;17-36=200;37-40=250;41-51=300;52-59=400"
-  !insertmacro MUI_INSTALLOPTIONS_WRITE "server-config-page2.ini" "Field 8" "State" "$R0"
+  !insertmacro MUI_INSTALLOPTIONS_WRITE "server-config-page2.ini" "Field 8" "State" "$R0"*/
 
   !insertmacro MUI_INSTALLOPTIONS_DISPLAY "server-config-page2.ini"
 FunctionEnd
@@ -143,11 +143,11 @@ Function ConfigPageLeave2
   !insertmacro MUI_INSTALLOPTIONS_READ $R0 "server-config-page2.ini" "Field 6" "State"
   WriteINIStr "$INSTDIR\pcot.ini" "GUI" "DefaultMainWindowCaption" $R0
 
-  !insertmacro MUI_INSTALLOPTIONS_READ $R0 "server-config-page2.ini" "Field 7" "State"
+/*  !insertmacro MUI_INSTALLOPTIONS_READ $R0 "server-config-page2.ini" "Field 7" "State"
   WriteINIStr "$INSTDIR\tarifas.ini" "Default" "MontoXHora" $R0
   
   !insertmacro MUI_INSTALLOPTIONS_READ $R0 "server-config-page2.ini" "Field 8" "State"
-  WriteINIStr "$INSTDIR\tarifas.ini" "Default" "Redondeo" $R0
+  WriteINIStr "$INSTDIR\tarifas.ini" "Default" "Redondeo" $R0*/
 FunctionEnd
 
 !define SPS_LENGHT 20

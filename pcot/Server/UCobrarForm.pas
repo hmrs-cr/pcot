@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.26 2007/11/22 02:47:13 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.27 2007/11/28 23:24:06 ranametal Exp $ }
 
 interface
 
@@ -348,6 +348,7 @@ begin
   end;
 
   FFactLines.Add(StringOfChar('-', FPaperWidth));
+  ServerMainForm.CreateInfoQueryFrame;
   FactTotal := ServerMainForm.InfoQueryFrame.GetFactTotal(FFactId);
   Efectivo := FFactDataSet.FieldByName('Efectivo').AsFloat;
   FFactLines.Add(Alr('Total: ' + FormatCurr(FactTotal)));

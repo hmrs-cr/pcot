@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.54 2007/11/13 20:54:32 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.55 2007/11/28 19:16:49 ranametal Exp $ }
 
 interface
 
@@ -311,6 +311,7 @@ type
     procedure SetUndoCancelIdFactId(FactId, CancelId: Integer);
     procedure WaitForThread;
     procedure SendChatMessage(const Msg: string);
+    procedure InvalidateUndoInfo;
   end;
 
 const
@@ -1006,7 +1007,7 @@ begin
         S := GetCommandParams(cmdClientGetStatusResponseRemainderTime, StatusStr);
       Secs := StrToInt64(ExtractStr(S, ';'));
       FAllowedTimeClient := StrToInt64(ExtractStr(S, ';'));
-      if (FAllowedTime > 0) and (Secs > 0) then
+      if (FAllowedTimeClient > 0) and (Secs > 0) then
       begin
         if AutoStartTimer then
         begin
@@ -1306,6 +1307,7 @@ procedure TClient.UpdateTimer(CallEvent: Boolean = True);
  *)
 var
   TimerStoped: Boolean;
+  Error: Boolean;
 begin
   if FTimerPaused then
     Exit;
@@ -1313,12 +1315,14 @@ begin
   if FFreeTime then
     FTime := (IdGlobal.Ticks - FStartTickCount) div 1000
   else begin
-    FTime := FAllowedTime - ((IdGlobal.Ticks - FStartTickCount) div 1000);
-    if (FTime = 0) or (Integer(FTime) < 0) and (FStatus = csCountDown) then
+    Error := (FAllowedTime = 0) or (FStartTickCount = 0);
+    if not Error then
+      FTime := FAllowedTime - ((IdGlobal.Ticks - FStartTickCount) div 1000);
+    if ((FTime = 0) or (Integer(FTime) < 0) and (FStatus = csCountDown)) and
+      not Error then
     begin
       MustCobrar := True;
-      { TODO : revisar stack overflow }
-      StopTimer;
+      StopTimer(caLockSecreenPowerOfMonitor);
       TimerStoped := True;
     end;
   end;
@@ -1598,6 +1602,11 @@ procedure TClient.SendChatMessage(const Msg: string);
 begin
   CheckResponse(SendCommand(cmdChat + MyGetHostName + '|' + Msg,
     FUseThreadCommand));
+end;
+
+procedure TClient.InvalidateUndoInfo;
+begin
+  FUndoInfo.Valid := False;
 end;
 
 initialization

@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.25 2007/11/06 03:18:00 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.26 2007/11/28 19:08:49 ranametal Exp $ }
 
 interface
 
@@ -195,7 +195,7 @@ begin
       FClient.MustCobrar := True;}
   end;
 
-
+  FClient.InvalidateUndoInfo;
   // Un feo y poco elegante truco para que se actualice el "Caption" del icono
   // fep pero funciona
   FClient.Thread := nil;

@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.126 2007/11/28 19:16:49 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.127 2007/11/28 23:24:06 ranametal Exp $ }
 
 interface
 
@@ -563,6 +563,7 @@ type
     procedure ClientCommandThreadStart(Sender: TObject);
     procedure ClientCommandThreadFinish(Sender: TObject);
     procedure ShowCommunicatingPanelTimerTimer(Sender: TObject);
+    function CalcularTotalTiempo: Double;
     function CalcularTotalVentas: Double;
     function CalcularTotalImpresiones: Double;
     procedure ClearVentasDataSet(Maquina: string = '');
@@ -599,6 +600,7 @@ type
     procedure AddClientData2Client(Source, Dest: TClient);
     procedure AddProductoTolist(const Cod: string;
       VentasQuery: TZQuery = nil);
+    procedure CreateInfoQueryFrame;
   end;
 
 var
@@ -755,21 +757,21 @@ begin
 end;
 
 procedure TServerMainForm.ClientStopTimer(Sender: TObject);
-var
-  Dummy: Integer;
+{var
+  Dummy: Integer;}
 begin
   if Sender = CurrentClient then
   begin
     TimePanel.Caption := LangStr('Available');
     TimeLbl.Caption := '';
     StartTimeLbl.Caption := '';
-    if CurrentClient.MustCobrar then
+    {if CurrentClient.MustCobrar then
     begin
       if Cobrar(CurrentClient, CurrentClient.AllowedTime, FLastClientAction, Dummy) then
       begin
         CurrentClient.MustCobrar := False;
       end;
-    end;
+    end;}
   end;
   TClient(Sender).StartTime := -1;
   RepaintClientIcon(TClient(Sender), Sender = CurrentClient);
@@ -1119,12 +1121,7 @@ begin
   end else
   if PageControl.ActivePage = InfoTabSheet then
   begin
-    if InfoQueryFrame = nil then
-    begin
-      InfoQueryFrame := TInfoQueryFrame.Create(Self);
-      InfoQueryFrame.Align := alClient;
-      InfoQueryFrame.Parent := InfoTabSheet;
-    end;
+    CreateInfoQueryFrame;
     InfoQueryFrame.OpenQueries;
     InfoQueryFrame.UpdateEnabledControls;
     Application.ProcessMessages;
@@ -1946,10 +1943,11 @@ begin
     end;  
   end;
 
-  Client := CurrentClient;
-  if Client.Status in [csVacant, csUnknow] then
+  { nada que cobrar ??? }
+  if CalcularTotalTiempo + CalcularTotalVentas + CalcularTotalImpresiones = 0 then
     Exit;
 
+  Client := CurrentClient;
   FCaja.AbortIfCloseAndPromptToOpen;
 
   qryImpresiones.DisableControls;
@@ -1971,7 +1969,7 @@ begin
 
   CheckIfResponde;
 
-  PauseWhileCobrando := UIConfig.ReadBool('Config', 'PausarTiempoAlCobrar',
+  PauseWhileCobrando := (Client.Status in csInUse) and UIConfig.ReadBool('Config', 'PausarTiempoAlCobrar',
      PauseWhileCobrandoDefault);
 
   ElapsedTime := Client.ElapsedTime;
@@ -2820,10 +2818,10 @@ var
   Tiempo, Ventas, Impresiones: Double;
   Tarifa: TTarifaTiempo;
 begin
-  Tarifa := TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]);
-  Tiempo := Tarifa.CalcularCobro(CurrentClient.ElapsedTime);
+  Tiempo := CalcularTotalTiempo;
   Ventas := CalcularTotalVentas;
   Impresiones := CalcularTotalImpresiones;
+  Tarifa := TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]);
   TiempoTotalLbl.Caption := Tarifa.FormatCurr(Tiempo) + sSep;
   TotalVentasLbl.Caption := Tarifa.FormatCurr(Ventas) + sSep;
   TotalPrintsLbl.Caption := Tarifa.FormatCurr(Impresiones) + sSep;
@@ -3373,7 +3371,7 @@ begin
 
             OpenTmpQuery(qryVentas, sVentasTableName, Client.HostName);
             OpenTmpQuery(qryImpresiones, sPrintsTableName, Client.HostName);
-            TotalTiempo := TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]).CalcularCobro(Client.ElapsedTime);
+            TotalTiempo := CalcularTotalTiempo;
             TotalVentas := Modulo.SumarCampo(qryVentasTotal);
             TotalImpresiones := Modulo.SumarCampo(qryImpresionesTotal);
             ReportLines.Add(Format('  %-16s: %10s %10s %10s %4d %10s %10s',
@@ -4567,6 +4565,24 @@ end;
 procedure TServerMainForm.Ventas1Click(Sender: TObject);
 begin
   ShowVentasForm;
+end;
+
+function TServerMainForm.CalcularTotalTiempo: Double;
+begin
+  if (CurrentClient.Status in csInUse) then
+   Result := TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]).CalcularCobro(CurrentClient.ElapsedTime)
+  else
+    Result := 0;
+end;
+
+procedure TServerMainForm.CreateInfoQueryFrame;
+begin
+  if InfoQueryFrame = nil then
+  begin
+    InfoQueryFrame := TInfoQueryFrame.Create(Self);
+    InfoQueryFrame.Align := alClient;
+    InfoQueryFrame.Parent := InfoTabSheet;
+  end;
 end;
 
 initialization
