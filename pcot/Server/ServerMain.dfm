@@ -1330,11 +1330,11 @@ object ServerMainForm: TServerMainForm
       object Caja1: TMenuItem
         Caption = 'Caja'
         object Abrircaja1: TMenuItem
-          Caption = 'Abrir caja (%s)'
+          Caption = 'Abrir caja'
           OnClick = Abrircaja1Click
         end
         object Cerrarcaja1: TMenuItem
-          Caption = 'Cerrar caja (%s)'
+          Caption = 'Cerrar caja'
           OnClick = Cerrarcaja1Click
         end
         object N25: TMenuItem

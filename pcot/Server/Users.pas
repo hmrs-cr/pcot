@@ -78,9 +78,23 @@ function GetUserList(Reload: Boolean = False): TStrings;
 function CreateNewUser(const AUserName, APass: string): TUser;
 procedure CheckOptionTrue(User: TUser; Option: Boolean);
 function GetUserName(UId: Integer): string;
+function UID2ListIndex(List: TStrings; UID: Integer): Integer;
 implementation
 uses
   UModulo, ZAbstractRODataset, ZDataset, Utils, VisualUtils;
+
+function UID2ListIndex(List: TStrings; UID: Integer): Integer;
+var
+  C: Integer;
+begin
+  for C := 0 to List.Count - 1 do
+    if UID = Integer(List.Objects[C]) then
+    begin
+      Result := C;
+      Exit;
+    end;
+  Result := -1;
+end;
 
 function GetUserName(UId: Integer): string;
 var

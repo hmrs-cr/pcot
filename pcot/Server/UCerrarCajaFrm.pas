@@ -22,6 +22,8 @@ type
     ClientDataSetCierre: TFloatField;
     ClientDataSetDiferencia: TFloatField;
     ImpRepChk: TCheckBox;
+    Label1: TLabel;
+    UsuariosComboBox: TComboBox;
     procedure FormCreate(Sender: TObject);
     procedure FormatCurrField(Sender: TField; var Text: String;
       DisplayText: Boolean);
@@ -30,15 +32,20 @@ type
       const Rect: TRect; DataCol: Integer; Column: TColumn;
       State: TGridDrawState);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+    procedure UsuariosComboBoxChange(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
   private
      procedure ClientDataSetAbort(DataSet: TDataSet);
+     procedure OpenDataSet;
   public
      MontosApertura: TArrayOfTCajaReg;
      MontosEgresos: TArrayOfTCajaReg;
      MontosRegistrado: TArrayOfTCajaReg;
      MontosCierre: TArrayOfTCajaReg;
+     procedure InitCajas;
      procedure InitMontos;
      procedure PrintReport;
+     procedure CloseCurrCaja;
   end;
 
 var
@@ -47,7 +54,7 @@ var
 implementation
 uses
   ServerUtils, ServerMain, Utils, PreciosYTarifas, zAbstractRODataset,
-  ZAbstractDataset, ZDataset, UModulo, VisualUtils;
+  ZAbstractDataset, ZDataset, UModulo, VisualUtils, Users;
 
 {$R *.dfm}
 
@@ -57,72 +64,8 @@ begin
 end;
 
 procedure TCerrarCajaFrm.FormCreate(Sender: TObject);
-
-  function GetMontRegistrado(const CurrSymb: string): Double;
-  const
-    sDetailFactSQL =
-      'SELECT MontoCobrado AS Total FROM Tiempos WHERE Caja like :Caja AND TarifaCurSymb like :CurrSymb AND ADDTIME(Fecha, Hora) BETWEEN :StartDate AND :Now' + sLineBreak +
-      'UNION ALL' + sLineBreak +
-      'SELECT ((Copias * Paginas) * Precio) AS Total FROM Impresiones WHERE Caja like :Caja AND TarifaCurSymb like :CurrSymb AND  ADDTIME(Fecha, Hora) BETWEEN :StartDate AND :Now' + sLineBreak +
-      'UNION ALL' + sLineBreak +
-      'SELECT (Cantidad * Precio) AS Total FROM Ventas WHERE Caja like :Caja AND TarifaCurSymb like :CurrSymb AND ADDTIME(Fecha, Hora) BETWEEN :StartDate AND :Now';
-
-  begin
-    with TZReadOnlyQuery.Create(nil) do
-    try
-      Connection := Modulo.DBConnection;
-      SQL.Text := Format('SELECT SUM(Total) AS Total FROM (%s) AS T', [sDetailFactSQL]);
-      ParamByName('StartDate').AsDateTime := ServerMainForm.FCaja.Fecha + ServerMainForm.FCaja.Hora;
-      ParamByName('Now').AsDateTime := Now;
-      ParamByName('CurrSymb').AsString := CurrSymb;
-      ParamByName('Caja').AsString := ServerMainForm.FCaja.CajaName;
-      Open;
-      Result := FieldByName('Total').AsFloat;
-    finally
-      Free;
-    end;
-  end;
-
-  function GetMontoEgresos(const CurrSymb: string): Double;
-  begin
-    with TZReadOnlyQuery.Create(nil) do
-    try
-      Connection := Modulo.DBConnection;
-      SQL.Text := 'SELECT SUM(Monto) AS Total FROM Egresos WHERE Caja like :Caja AND CurSymb like :CurrSymb AND ADDTIME(Fecha, Hora) BETWEEN :StartDate AND :Now';
-      ParamByName('StartDate').AsDateTime := ServerMainForm.FCaja.Fecha + ServerMainForm.FCaja.Hora;
-      ParamByName('Now').AsDateTime := Now;
-      ParamByName('CurrSymb').AsString := CurrSymb;
-      ParamByName('Caja').AsString := ServerMainForm.FCaja.CajaName;
-      Open;
-      Result := FieldByName('Total').AsFloat;
-    finally
-      Free;
-    end;
-  end;
-  
-var
-  C: Integer;
 begin
   Caption := Format(Caption, [MyGetHostName, DateToStr(Date)]);
-  ClientDataSet.CreateDataSet;
-  ClientDataSet.Open;
-  with ServerMainForm.FCaja do
-  begin
-    OpenLbl.Caption := Format(OpenLbl.Caption, [DateToStr(Fecha),
-      TimeToStr(Hora), UserName]);
-    for C := 0 to Length(Montos) - 1 do
-    begin
-      ClientDataSet.Append;
-      ClientDataSetMonedanombre.Value := CurrSymbToCurrName(Montos[C].CurrSymb);
-      ClientDataSetMonedaSimb.Value := Montos[C].CurrSymb;
-      ClientDataSetApertura.Value := Montos[C].Monto;
-      ClientDataSetEgresos.Value := GetMontoEgresos(Montos[C].CurrSymb);
-      ClientDataSetRegistrado.Value := GetMontRegistrado(Montos[C].CurrSymb);
-    end;
-  end;
-  ClientDataSet.First;
-  ClientDataSet.BeforeInsert := ClientDataSetAbort;
-  ClientDataSet.BeforeDelete := ClientDataSetAbort;
 end;
 
 procedure TCerrarCajaFrm.FormatCurrField(Sender: TField; var Text: String;
@@ -183,9 +126,9 @@ begin
     begin
       MontosNegativosStr := '¡ATENCION! NO hay conciliación en el cierre.' + sLineBreak + sLineBreak;
     end;
-    CanClose :=  QuestionDlg('%sLa caja será cerrada con los siguentes montos por ' +
-      'el cajero %s: %s ¿Seguro que desea cerrar la caja?',
-      [MontosNegativosStr, ServerMainForm.CurrentUser.UserName, MontosCaja + sLineBreak]) = mrYes;
+    CanClose :=  QuestionDlg('%sLa caja de %s será cerrada con los siguentes montos: ' +
+      '%s ¿Seguro que desea cerrar la caja?',
+      [MontosNegativosStr, UsuariosComboBox.Items[UsuariosComboBox.ItemIndex], MontosCaja + sLineBreak]) = mrYes;
     if CanClose then
     begin
       { ??? }
@@ -233,10 +176,14 @@ begin
 end;
 
 procedure TCerrarCajaFrm.PrintReport;
+var
+  Caja: TCaja;
 begin
-  with ServerMainForm.FCaja do
-    with TCerrarCajaReport.Create(UserName, CajaName, Fecha, Hora, MontosApertura,
-      MontosEgresos, MontosRegistrado, MontosCierre) do
+  Caja := TCaja(UsuariosComboBox.Items.Objects[UsuariosComboBox.ItemIndex]);
+  with Caja do
+    with TCerrarCajaReport.Create(UsuariosComboBox.Items[UsuariosComboBox.ItemIndex],
+      CajaName, Fecha, Hora, MontosApertura, MontosEgresos,
+      MontosRegistrado, MontosCierre) do
     try
       Generate;
       CloseFileStream;
@@ -244,6 +191,134 @@ begin
     finally
       Free;
     end;
+end;
+
+procedure TCerrarCajaFrm.OpenDataSet;
+
+  function CurrentUID: Integer;
+  begin
+    Result := TCaja(UsuariosComboBox.Items.Objects[UsuariosComboBox.ItemIndex]).UId;
+  end;
+
+  function GetMontRegistrado(const CurrSymb: string): Double;
+  const
+    sDetailFactSQL =
+      'SELECT MontoCobrado AS Total FROM Tiempos WHERE CajeroId = :UID AND TarifaCurSymb like :CurrSymb AND ADDTIME(Fecha, Hora) BETWEEN :StartDate AND :Now' + sLineBreak +
+      'UNION ALL' + sLineBreak +
+      'SELECT ((Copias * Paginas) * Precio) AS Total FROM Impresiones WHERE CajeroId = :UID AND TarifaCurSymb like :CurrSymb AND  ADDTIME(Fecha, Hora) BETWEEN :StartDate AND :Now' + sLineBreak +
+      'UNION ALL' + sLineBreak +
+      'SELECT (Cantidad * Precio) AS Total FROM Ventas WHERE CajeroId = :UID AND TarifaCurSymb like :CurrSymb AND ADDTIME(Fecha, Hora) BETWEEN :StartDate AND :Now';
+
+  begin
+    with TZReadOnlyQuery.Create(nil) do
+    try
+      Connection := Modulo.DBConnection;
+      SQL.Text := Format('SELECT SUM(Total) AS Total FROM (%s) AS T', [sDetailFactSQL]);
+      ParamByName('StartDate').AsDateTime := ServerMainForm.FCaja.Fecha + ServerMainForm.FCaja.Hora;
+      ParamByName('Now').AsDateTime := Now;
+      ParamByName('CurrSymb').AsString := CurrSymb;
+      ParamByName('UID').AsInteger := CurrentUID;
+      Open;
+      Result := FieldByName('Total').AsFloat;
+    finally
+      Free;
+    end;
+  end;
+
+  function GetMontoEgresos(const CurrSymb: string): Double;
+  begin
+    with TZReadOnlyQuery.Create(nil) do
+    try
+      Connection := Modulo.DBConnection;
+      SQL.Text := 'SELECT SUM(Monto) AS Total FROM Egresos WHERE UserId = :UID AND CurSymb like :CurrSymb AND ADDTIME(Fecha, Hora) BETWEEN :StartDate AND :Now';
+      ParamByName('StartDate').AsDateTime := ServerMainForm.FCaja.Fecha + ServerMainForm.FCaja.Hora;
+      ParamByName('Now').AsDateTime := Now;
+      ParamByName('CurrSymb').AsString := CurrSymb;
+      ParamByName('UID').AsInteger := CurrentUID;
+      Open;
+      Result := FieldByName('Total').AsFloat;
+    finally
+      Free;
+    end;
+  end;
+
+var
+  C: Integer;
+begin
+  ClientDataSet.BeforeInsert := nil;
+  ClientDataSet.BeforeDelete := nil;
+  try
+    ClientDataSet.Close;
+    ClientDataSet.CreateDataSet;
+    ClientDataSet.Open;
+    with TCaja(UsuariosComboBox.Items.Objects[UsuariosComboBox.ItemIndex]) do
+    begin
+      OpenLbl.Caption := Format(OpenLbl.Caption, [DateToStr(Fecha),
+        TimeToStr(Hora), ServerMainForm.CurrentUser.UserName, CajaName]);
+      for C := 0 to Length(Montos) - 1 do
+      begin
+        ClientDataSet.Append;
+        ClientDataSetMonedanombre.Value := CurrSymbToCurrName(Montos[C].CurrSymb);
+        ClientDataSetMonedaSimb.Value := Montos[C].CurrSymb;
+        ClientDataSetApertura.Value := Montos[C].Monto;
+        ClientDataSetEgresos.Value := GetMontoEgresos(Montos[C].CurrSymb);
+        ClientDataSetRegistrado.Value := GetMontRegistrado(Montos[C].CurrSymb);
+      end;
+    end;
+    ClientDataSet.First;
+  finally
+    ClientDataSet.BeforeInsert := ClientDataSetAbort;
+    ClientDataSet.BeforeDelete := ClientDataSetAbort;
+  end;
+end;
+
+procedure TCerrarCajaFrm.UsuariosComboBoxChange(Sender: TObject);
+begin
+  OpenDataSet;
+end;
+
+procedure TCerrarCajaFrm.InitCajas;
+var
+  C, I, UIdx: Integer;
+  Caja: TCaja;
+begin
+  GetUserList;
+  UIdx := 0;
+  for C := 0 to UserList.Count - 1 do
+  begin
+    Caja := TCaja.Create(Integer(UserList.Objects[C]));
+    if Caja.Status = csOpened then
+    begin
+      I := UsuariosComboBox.Items.AddObject(UserList[C], Caja);
+      if Caja.UId = ServerMainForm.CurrentUser.Id then
+        UIdx := I;
+    end else
+      Caja.Free;
+  end;
+  if UsuariosComboBox.Items.Count = 0 then
+    raise Exception.Create('No hay cajas abiertas');
+  UsuariosComboBox.ItemIndex := UIdx;
+  UsuariosComboBox.Enabled := ServerMainForm.CurrentUser.Id <= RootUserId;
+  OpenDataSet;
+end;
+
+procedure TCerrarCajaFrm.FormDestroy(Sender: TObject);
+var
+  C: Integer;
+begin
+  for C := 0 to UsuariosComboBox.Items.Count - 1 do
+    TCaja(UsuariosComboBox.Items.Objects[C]).Free;
+end;
+
+procedure TCerrarCajaFrm.CloseCurrCaja;
+var
+  Caja: TCaja;
+begin
+  Caja := TCaja(UsuariosComboBox.Items.Objects[UsuariosComboBox.ItemIndex]);
+  InitMontos;
+  Caja.Cerrar(MontosApertura, MontosEgresos, MontosRegistrado, MontosCierre);
+  if ServerMainForm.FCaja.UId = Caja.UId then
+    ServerMainForm.FCaja.LoadData;
 end;
 
 end.

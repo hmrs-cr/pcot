@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.127 2007/11/28 23:24:06 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.128 2007/11/29 03:33:38 ranametal Exp $ }
 
 interface
 
@@ -1452,8 +1452,8 @@ begin
     Hora := Time;
   if HostName = '' then
     HostName := CurrentClient.HostName;
-  Modulo.ExecSQLQuery(Format('INSERT INTO Tiempos VALUES(NULL, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', %d, %s)',
-    [HostName, FCaja.CajaName, TarifaName, TarifacurSymb, FactId, Date2SQLDate(Fecha), Time2SQLTime(Hora),
+  Modulo.ExecSQLQuery(Format('INSERT INTO Tiempos VALUES(NULL, %d, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', %d, %s)',
+    [CurrentUser.Id, HostName, FCaja.CajaName, TarifaName, TarifacurSymb, FactId, Date2SQLDate(Fecha), Time2SQLTime(Hora),
     TiempoUso, MyFloat2Str(MontoCobrado)]));
 end;
 
@@ -1493,8 +1493,9 @@ begin
           DescripcionStr := StringReplace(VentasQuery.FieldByName('Descripcion').AsString, '''', '''''', [rfReplaceAll]);
           if DescripcionStr = '' then
             DescripcionStr := 'N/E';
-          TempSQL := TempSQL + Format('(NULL, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', %d, ''%s'', %s),',
-            [CurrentClient.HostName, FCaja.CajaName, TarifaName, TarifaCurSymb, FactId, Date2SQLDate(Date), Time2SQLTime(Time),
+          TempSQL := TempSQL + Format('(NULL, %d, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', %d, ''%s'', %s),',
+            [CurrentUser.Id, CurrentClient.HostName, FCaja.CajaName, TarifaName, TarifaCurSymb,
+              FactId, Date2SQLDate(Date), Time2SQLTime(Time),
             VentasQuery.FieldByName('Cantidad').AsInteger, DescripcionStr,
             MyFloat2Str(VentasQuery.FieldByName('Precio').AsFloat)]);
         end;
@@ -1552,8 +1553,9 @@ begin
         if PrintDate = 0 then
           PrintDate := Date;
         
-        TempSQL := TempSQL + Format('(NULL, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', ''%s'', ''%s'', ''%s'', %d, %d, ''%s''),',
-          [CurrentClient.HostName, FCaja.CajaName, TarifaName, TarifaCurSymb, FactId, Date2SQLDate(PrintDate),
+        TempSQL := TempSQL + Format('(NULL, %d, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', ''%s'', ''%s'', ''%s'', %d, %d, ''%s''),',
+          [CurrentUser.Id,  CurrentClient.HostName, FCaja.CajaName, TarifaName,
+            TarifaCurSymb, FactId, Date2SQLDate(PrintDate),
             Time2SQLTime(PrintTime),
             PrinterStr, DocumentStr, SQLBoolStrs[qryImpresionesColor.Value],
             qryImpresionesCopias.Value,
@@ -4095,8 +4097,6 @@ begin
     CurrentUser := TUser.Create(RootUserId);
   if FCaja = nil then
     FCaja := TCaja.Create;
-  Abrircaja1.Caption := Format(Abrircaja1.Caption, [FCaja.CajaName]);
-  Cerrarcaja1.Caption := Format(Cerrarcaja1.Caption, [FCaja.CajaName]);
   UpdateStatusBarUser;
 end;
 
@@ -4386,13 +4386,14 @@ end;
 procedure TServerMainForm.Cerrarcaja1Click(Sender: TObject);
 begin
   CheckUserPerm(CurrentUser.CanCloseCaja);
-  FCaja.AbortIfClose;
+  //FCaja.AbortIfClose;
   with TCerrarCajaFrm.Create(Self) do
   try
+    InitCajas;
     if ShowModal = mrOk then
     begin
       InitMontos;
-      FCaja.Cerrar(MontosApertura, MontosEgresos, MontosRegistrado, MontosCierre);
+      CloseCurrCaja;
       if ImpRepChk.Checked then
         PrintReport;
     end;
@@ -4414,13 +4415,13 @@ end;
 
 procedure TServerMainForm.Nuevoegreso1Click(Sender: TObject);
 var
-  Concepto, Moneda: string;
+  Concepto, Moneda, Recibido: string;
   Monto: Double;
 begin
   FCaja.AbortIfCloseAndPromptToOpen;
-  if NuevoEgreso(Concepto, Moneda, Monto) then
+  if NuevoEgreso(Concepto, Moneda, Recibido, Monto) then
   begin
-    Modulo.AddNuevoEgreso(Concepto, Moneda, Monto);
+    Modulo.AddNuevoEgreso(Concepto, Moneda, Recibido, Monto);
   end;
 end;
 
@@ -4438,13 +4439,14 @@ end;
 function TServerMainForm.OpenCajaDialog: Boolean;
 begin
   CheckUserPerm(CurrentUser.CanOpenCaja);
-  FCaja.AbortIfOpen;
+  //FCaja.AbortIfOpen;
   with TAbrirCajaFrm.Create(Self) do
   try
+    InitCajas;
     Result := ShowModal = mrOk;
     if Result then
     begin
-      FCaja.Abrir(GetMontos);
+      OpenCurrCaja;
       if ImpRepChk.Checked then
         PrintReport;
     end;

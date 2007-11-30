@@ -1,4 +1,4 @@
-unit UAbrirCajaFrm;
+ unit UAbrirCajaFrm;
 
 interface
 
@@ -8,7 +8,6 @@ uses
 
 type
   TAbrirCajaFrm = class(TForm)
-    CajeroLbl: TLabel;
     PreciosDBGrid: THMDBGrid;
     Label2: TLabel;
     Button1: TButton;
@@ -20,15 +19,22 @@ type
     ClientDataSetMonedaSimb: TStringField;
     ClientDataSetMonto: TFloatField;
     ImpRepChk: TCheckBox;
+    UsuariosComboBox: TComboBox;
+    Label1: TLabel;
     procedure FormCreate(Sender: TObject);
     procedure ClientDataSetMontoGetText(Sender: TField; var Text: String;
       DisplayText: Boolean);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+    procedure FormDestroy(Sender: TObject);
+    procedure UsuariosComboBoxChange(Sender: TObject);
   private
     procedure ClientDataSetAbort(DataSet: TDataSet);
+    procedure OpenDataSet;
   public
+    procedure InitCajas;
     function GetMontos: TArrayOfTCajaReg;
     procedure PrintReport;
+    procedure OpenCurrCaja;
   end;
 
 
@@ -39,33 +45,13 @@ implementation
 
 uses
   ServerMain, Utils, PreciosYTarifas, VisualUtils, ServerUtils, DateUtils,
-  Reportes;
+  Reportes, Users;
 
 {$R *.dfm}
 
 procedure TAbrirCajaFrm.FormCreate(Sender: TObject);
-var
-  C: Integer;
-  Moneda: TTipoMoneda;
 begin
   Caption := Format(Caption, [MyGetHostName, DateToStr(Date)]);
-  CajeroLbl.Caption := Format(CajeroLbl.Caption, [ServerMainForm.CurrentUser.UserName]);
-  ClientDataSet.CreateDataSet;
-  ClientDataSet.Open;
-  GetMonedasList;
-  for C := 0 to MonedaList.Count - 1 do
-  begin
-    Moneda := TTipoMoneda(MonedaList.Objects[C]);
-    ClientDataSet.Append;
-    ClientDataSetMonedaId.Value := Moneda.Id;
-    ClientDataSetMonedanombre.Value := Moneda.Nombre;
-    ClientDataSetMonedaSimb.Value := Moneda.Simbolo;
-    ClientDataSetMonto.Value := 0;
-    ClientDataSet.Post;
-  end;
-  ClientDataSet.First;
-  ClientDataSet.BeforeInsert := ClientDataSetAbort;
-  ClientDataSet.BeforeDelete := ClientDataSetAbort;
 end;
 
 procedure TAbrirCajaFrm.ClientDataSetMontoGetText(Sender: TField;
@@ -103,8 +89,8 @@ begin
       ClientDataSet.EnableControls;
     end;
     ClientDataSet.First;
-    CanClose :=  QuestionDlg('La caja será abierta con los siguentes montos por el cajero %s: %s ¿Seguro que desea abrir la caja?',
-      [ServerMainForm.CurrentUser.UserName, MontosCaja + sLineBreak]) = mrYes;
+    CanClose :=  QuestionDlg('La caja de %s será abierta con los siguentes montos: %s ¿Seguro que desea abrir la caja?',
+      [UsuariosComboBox.Items[UsuariosComboBox.ItemIndex], MontosCaja + sLineBreak]) = mrYes;
     if CanClose then
     begin
       { ??? }
@@ -133,9 +119,13 @@ begin
 end;
 
 procedure TAbrirCajaFrm.PrintReport;
+var
+  Caja: TCaja;
 begin
-  with ServerMainForm.FCaja do
-    with TAbrirCajaReport.Create(UserName, CajaName, Fecha, Hora, Montos) do
+  Caja := TCaja(UsuariosComboBox.Items.Objects[UsuariosComboBox.ItemIndex]);
+  with Caja do
+    with TAbrirCajaReport.Create(UsuariosComboBox.Items[UsuariosComboBox.ItemIndex],
+       CajaName, Fecha, Hora, Montos) do
     try
       Generate;
       CloseFileStream;
@@ -143,6 +133,83 @@ begin
     finally
       Free;
     end;
+end;
+
+procedure TAbrirCajaFrm.InitCajas;
+var
+  C, I, UIdx: Integer;
+  Caja: TCaja;
+begin
+  GetUserList;
+  UIdx := 0;
+  for C := 0 to UserList.Count - 1 do
+  begin
+    Caja := TCaja.Create(Integer(UserList.Objects[C]));
+    if Caja.Status = csClosed then
+    begin
+      I := UsuariosComboBox.Items.AddObject(UserList[C], Caja);
+      if Caja.UId = ServerMainForm.CurrentUser.Id then
+        UIdx := I;
+    end else
+      Caja.Free;
+  end;
+  if UsuariosComboBox.Items.Count = 0 then
+    raise Exception.Create('No hay cajas cerradas');
+  UsuariosComboBox.ItemIndex := UIdx;
+  UsuariosComboBox.Enabled := ServerMainForm.CurrentUser.Id <= RootUserId;
+  OpenDataSet;
+end;
+
+procedure TAbrirCajaFrm.OpenDataSet;
+var
+  C: Integer;
+  Moneda: TTipoMoneda;
+begin
+  ClientDataSet.BeforeInsert := nil;
+  ClientDataSet.BeforeDelete := nil;
+  try
+    ClientDataSet.Close;
+    ClientDataSet.CreateDataSet;
+    ClientDataSet.Open;
+    GetMonedasList;
+    for C := 0 to MonedaList.Count - 1 do
+    begin
+      Moneda := TTipoMoneda(MonedaList.Objects[C]);
+      ClientDataSet.Append;
+      ClientDataSetMonedaId.Value := Moneda.Id;
+      ClientDataSetMonedanombre.Value := Moneda.Nombre;
+      ClientDataSetMonedaSimb.Value := Moneda.Simbolo;
+      ClientDataSetMonto.Value := 0;
+      ClientDataSet.Post;
+    end;
+    ClientDataSet.First;
+  finally
+    ClientDataSet.BeforeInsert := ClientDataSetAbort;
+    ClientDataSet.BeforeDelete := ClientDataSetAbort;
+  end;
+end;
+
+procedure TAbrirCajaFrm.FormDestroy(Sender: TObject);
+var
+  C: Integer;
+begin
+  for C := 0 to UsuariosComboBox.Items.Count - 1 do
+    TCaja(UsuariosComboBox.Items.Objects[C]).Free;
+end;
+
+procedure TAbrirCajaFrm.UsuariosComboBoxChange(Sender: TObject);
+begin
+  OpenDataSet;
+end;
+
+procedure TAbrirCajaFrm.OpenCurrCaja;
+var
+  Caja: TCaja;
+begin
+  Caja := TCaja(UsuariosComboBox.Items.Objects[UsuariosComboBox.ItemIndex]);
+  Caja.Abrir(GetMontos);
+  if ServerMainForm.FCaja.UId = Caja.UId then
+    ServerMainForm.FCaja.LoadData;
 end;
 
 end.

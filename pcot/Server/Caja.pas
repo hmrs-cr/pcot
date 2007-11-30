@@ -17,8 +17,8 @@ type
   TCaja = class(TObject)
   private
     FId: Integer;
+    FUId: Integer;
     FStatus: TCajaStatus;
-    FUserName: string;
     FFecha: TDateTime;
     FHora: TDateTime;
 
@@ -32,12 +32,12 @@ type
     FCajaName: string;
   public
     property Id: Integer read FId;
+    property UId: Integer read FUId;
     property Status: TCajaStatus read FStatus;
-    property UserName: string read FUserName;
+    property CajaName: string read FCajaName;
     property Fecha: TDateTime read FFecha;
     property Hora: TDateTime read FHora;
     property Montos: TArrayOfTCajaReg read FMontos;
-    property CajaName: string read FCajaName;
 
     procedure Abrir(Montos: TArrayOfTCajaReg);
     procedure Cerrar(MontosApertura, MontosEgresos, MontosRegistrados,
@@ -45,7 +45,8 @@ type
     procedure AbortIfOpen(S: string = '');
     procedure AbortIfClose(S: string = '');
     procedure AbortIfCloseAndPromptToOpen;
-    constructor Create;
+    constructor Create(const AUId: Integer = 0);
+    procedure LoadData;
   end;
 
    TCajaReport = class(TPCOTReport)
@@ -89,7 +90,7 @@ begin
   if FStatus = csClosed then
   begin
     if S = '' then
-      S := Format('La caja se encuentra cerrada por %s', [FUserName]);
+      S :='La caja se encuentra cerrada';
     ErrorDlg(S);
     Abort;
   end;
@@ -111,7 +112,7 @@ begin
   if FStatus = csOpened then
   begin
     if S = '' then
-      S := Format('La caja se encuentra abierta por %s', [FUserName]);
+      S := 'La caja se encuentra abierta';
     ErrorDlg(S);
     Abort;
   end;
@@ -126,13 +127,12 @@ begin
   try
     Connection := Modulo.DBConnection;
     SQL.Text := Format('INSERT INTO CajaMov VALUES(NULL, ''%s'', ''%s'', %d, ''%s'', ''Open'')',
-      [Date2SQLDate(Date), Time2SQLTime(Time), ServerMainForm.CurrentUser.Id, MyGetHostName]);
+      [Date2SQLDate(Date), Time2SQLTime(Time), FUId, MyGetHostName]);
     ExecSQL;
     Close;
     SQL.Text := 'SELECT LAST_INSERT_ID() AS Id';
     Open;
     FId := FieldByName('Id').AsInteger;
-    FUserName := ServerMainForm.CurrentUser.UserName;
     FFecha := Date;
     FHora := Time;
     FStatus := csOpened;
@@ -166,13 +166,12 @@ begin
   try
     Connection := Modulo.DBConnection;
     SQL.Text := Format('INSERT INTO CajaMov VALUES(NULL, ''%s'', ''%s'', %d, ''%s'', ''Close'')',
-      [Date2SQLDate(Date), Time2SQLTime(Time), ServerMainForm.CurrentUser.Id, MyGetHostName]);
+      [Date2SQLDate(Date), Time2SQLTime(Time), FUId, MyGetHostName]);
     ExecSQL;
     Close;
     SQL.Text := 'SELECT LAST_INSERT_ID() AS Id';
     Open;
     FId := FieldByName('Id').AsInteger;
-    FUserName := ServerMainForm.CurrentUser.UserName;
     FFecha := Date;
     FHora := Time;
     FStatus := csClosed;
@@ -205,25 +204,32 @@ begin
   end;
 end;
 
-constructor TCaja.Create;
+constructor TCaja.Create(const AUId: Integer = 0);
 begin
-  FStatus := csClosed;
   FId := -1;
-  FUserName := ServerMainForm.CurrentUser.UserName;
+  if AUId = 0 then
+    FUId := ServerMainForm.CurrentUser.Id
+  else
+    FUId := AUId;
   FFecha := Date;
   FHora := Time;
   FCajaName := MyGetHostName;
+  LoadData;
+end;
 
+procedure TCaja.LoadData;
+begin
+  FStatus := csClosed;
   with TZReadOnlyQuery.Create(nil) do
   try
     Connection := Modulo.DBConnection;
-    SQL.Text := Format('SELECT * FROM CajaMov WHERE Caja like ''%s'' ORDER By Id DESC LIMIT 1',
-      [MyGetHostName]);
+    SQL.Text := Format('SELECT * FROM CajaMov WHERE UserId = %d ORDER By Id DESC LIMIT 1',
+      [FUId]);
     Open;
     if RecordCount > 0 then
     begin
       FId := FieldByName('Id').AsInteger;
-      FUserName := GetUserName(FieldByName('UserId').AsInteger);
+      FCajaName := FieldByName('Caja').AsString;
       if SameText(FieldByName('TipoMov').AsString, 'Open') then
         FStatus := csOpened;
       FFecha := FieldByName('Fecha').AsDateTime;

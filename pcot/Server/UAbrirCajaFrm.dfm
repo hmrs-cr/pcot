@@ -1,9 +1,9 @@
 object AbrirCajaFrm: TAbrirCajaFrm
-  Left = 527
-  Top = 376
+  Left = 425
+  Top = 303
   BorderStyle = bsDialog
   Caption = 'Abrir caja %s  - %s'
-  ClientHeight = 193
+  ClientHeight = 197
   ClientWidth = 327
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -15,18 +15,12 @@ object AbrirCajaFrm: TAbrirCajaFrm
   Position = poScreenCenter
   OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
+  OnDestroy = FormDestroy
   PixelsPerInch = 96
   TextHeight = 13
-  object CajeroLbl: TLabel
-    Left = 8
-    Top = 8
-    Width = 49
-    Height = 13
-    Caption = 'Cajero: %s'
-  end
   object Label2: TLabel
     Left = 8
-    Top = 32
+    Top = 40
     Width = 209
     Height = 33
     AutoSize = False
@@ -35,9 +29,16 @@ object AbrirCajaFrm: TAbrirCajaFrm
       's abierta:'
     WordWrap = True
   end
+  object Label1: TLabel
+    Left = 8
+    Top = 8
+    Width = 39
+    Height = 13
+    Caption = 'Usuario:'
+  end
   object PreciosDBGrid: THMDBGrid
     Left = 5
-    Top = 64
+    Top = 72
     Width = 220
     Height = 97
     DataSource = DataSource
@@ -85,13 +86,23 @@ object AbrirCajaFrm: TAbrirCajaFrm
   end
   object ImpRepChk: TCheckBox
     Left = 8
-    Top = 168
+    Top = 176
     Width = 153
     Height = 17
     Caption = 'Imprimir reporte de apertura'
     Checked = True
     State = cbChecked
     TabOrder = 3
+  end
+  object UsuariosComboBox: TComboBox
+    Left = 56
+    Top = 8
+    Width = 145
+    Height = 21
+    Style = csDropDownList
+    ItemHeight = 13
+    TabOrder = 4
+    OnChange = UsuariosComboBoxChange
   end
   object ClientDataSet: TClientDataSet
     Aggregates = <>

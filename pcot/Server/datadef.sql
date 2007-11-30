@@ -6,9 +6,11 @@ CREATE DATABASE IF NOT EXISTS pcot;
   ALTER TABLE Tiempos ADD COLUMN TarifaName VARCHAR(32) NOT NULL DEFAULT '' AFTER Maquina
   ALTER TABLE Tiempos ADD COLUMN TarifaCurSymb VARCHAR(8) NOT NULL DEFAULT '' AFTER TarifaName
   ALTER TABLE Tiempos ADD COLUMN Caja VARCHAR(64) NOT NULL After Maquina
+  ALTER TABLE Tiempos ADD COLUMN CajeroId INTEGER NOT NULL DEFAULT 1 AFTER Id
 */
 CREATE TABLE IF NOT EXISTS Tiempos (
 Id             INTEGER NOT NULL auto_increment,
+CajeroId       INTEGER NOT NULL DEFAULT 1,
 Maquina        VARCHAR(64) NOT NULL,
 Caja           VARCHAR(64) NOT NULL,
 TarifaName     VARCHAR(32) NOT NULL DEFAULT '',
@@ -32,6 +34,7 @@ KEY TiemposByFactId (FactId)
 */
 CREATE TABLE IF NOT EXISTS Ventas(
 Id             INTEGER NOT NULL auto_increment,
+CajeroId       INTEGER NOT NULL DEFAULT 1,
 Maquina        VARCHAR(64) NOT NULL,
 Caja           VARCHAR(64) NOT NULL,
 TarifaName     VARCHAR(32) NOT NULL DEFAULT '',
@@ -52,10 +55,11 @@ KEY VentasByFactId (FactId)
 /*
   ALTER TABLE Impresiones ADD COLUMN TarifaName VARCHAR(32) NOT NULL DEFAULT '' AFTER Maquina
   ALTER TABLE Impresiones ADD COLUMN TarifaCurSymb VARCHAR(8) NOT NULL DEFAULT '' AFTER TarifaName
-  ALTER TABLE Impresiones ADD COLUMN Caja VARCHAR(64) NOT NULL After Maquina  
+  ALTER TABLE Impresiones ADD COLUMN Caja VARCHAR(64) NOT NULL After Maquina
 */
 CREATE TABLE IF NOT EXISTS Impresiones(
 Id             INTEGER NOT NULL auto_increment,
+CajeroId       INTEGER NOT NULL DEFAULT 1,
 Maquina        VARCHAR(64) NOT NULL,
 Caja           VARCHAR(64) NOT NULL,
 TarifaName     VARCHAR(32) NOT NULL DEFAULT '',
@@ -251,6 +255,7 @@ Hora            TIME NOT NULL,
 UserId          INTEGER NOT NULL,
 CurSymb         VARCHAR(8) NOT NULL DEFAULT '',
 Concepto        VARCHAR(64) NOT NULL,
+RecibidoPor     VARCHAR(64) NOT NULL,
 Caja            VARCHAR(64) NOT NULL,
 Monto           Float NOT NULL DEFAULT 0,
 

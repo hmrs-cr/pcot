@@ -72,7 +72,7 @@ type
     procedure RegisterUnRegisterServer(ARegister: Boolean);
     function AddTimeCanceledEntrie(const HostName, Razon: string;
       const UId, Time: Cardinal): Integer;
-    procedure AddNuevoEgreso(Concepto, Moneda: string; const Monto: Double);
+    procedure AddNuevoEgreso(Concepto, Moneda, RecibidoPor: string; const Monto: Double);
   end;
 
 var
@@ -511,22 +511,17 @@ begin
     end;
 end;
 
-procedure TModulo.AddNuevoEgreso(Concepto, Moneda: string;
+procedure TModulo.AddNuevoEgreso(Concepto, Moneda, RecibidoPor: string;
   const Monto: Double);
 begin
-    with TZReadOnlyQuery.Create(nil) do
-    try
-      Concepto := StringReplace(Concepto, '''', '''''', [rfReplaceAll]);
-      Moneda := StringReplace(Moneda, '''', '''''', [rfReplaceAll]);
-      Connection := DBConnection;
-      SQL.Text := Format('INSERT INTO Egresos VALUES (NULL, ''%s'', ''%s'', %d, ' +
-        '''%s'', ''%s'', ''%s'', ''%s'')', [Date2SQLDate(Date), Time2SQLTime(Time),
-          ServerMainForm.CurrentUser.Id, Moneda, Concepto, ServerMainForm.FCaja.CajaName,
-            MyFloat2Str(Monto)]);
-      ExecSQL;
-    finally
-      Free;
-    end;
+  Concepto := StringReplace(Concepto, '''', '''''', [rfReplaceAll]);
+  Moneda := StringReplace(Moneda, '''', '''''', [rfReplaceAll]);
+  RecibidoPor := StringReplace(RecibidoPor, '''', '''''', [rfReplaceAll]);
+  ExecSQLQuery(Format('INSERT INTO Egresos VALUES (NULL, ''%s'', ''%s'', %d, ' +
+    '''%s'', ''%s'', ''%s'', ''%s'')', [Date2SQLDate(Date), Time2SQLTime(Time),
+      ServerMainForm.CurrentUser.Id, Moneda, Concepto, RecibidoPor, ServerMainForm.FCaja.CajaName,
+        MyFloat2Str(Monto)]));
+
 end;
 
 end.
