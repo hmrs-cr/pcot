@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.55 2007/11/28 19:16:49 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.56 2007/11/29 03:33:38 ranametal Exp $ }
 
 interface
 
@@ -84,7 +84,8 @@ type
     procedure ThreadTerminate; virtual;
     procedure DoTerminate; override;
     function InternalSendCommand(const Command: string;
-      const USerName: string = ''; const Password: string = ''): string; virtual;
+      const USerName: string = ''; const Password: string = '';
+        Host: string = ''; Port: Integer = 0): string; virtual;
   public
     property CommandResult: string read FCommandResult;
     property Terminated;
@@ -112,7 +113,8 @@ type
     FCommand: string;
   protected
     function InternalSendCommand(const Command: string;
-      const USerName: string = ''; const Password: string = ''): string; override;
+      const USerName: string = ''; const Password: string = '';
+       Host: string = ''; Port: Integer = 0): string; override;
     procedure Execute; override;
   public
     constructor Create(AClient: TClient;
@@ -534,10 +536,11 @@ begin
 end;
 
 function THMPCOTThread.InternalSendCommand(const Command: string;
-  const USerName: string = ''; const Password: string = ''): string;
+  const USerName: string = ''; const Password: string = '';
+   Host: string = ''; Port: Integer = 0): string;
 var
   IPAddr: string;
-begin
+begin    
   if (FClient <> nil) and FClient.DisableCommandsToClient then
   begin
     Result := cmdOk;
@@ -556,12 +559,20 @@ begin
     else
       FRexecClient.Password := cmdRexecServerPassword;
 
-    IPAddr := FClient.GetIPAddress;
-    if GStack.IsIP(IPAddr) then
-      FRexecClient.Host := IPAddr
+    if Host = '' then
+    begin
+      IPAddr := FClient.GetIPAddress;
+      if GStack.IsIP(IPAddr) then
+        FRexecClient.Host := IPAddr
+      else
+        FRexecClient.Host := FClient.HostName;
+    end else
+      FRexecClient.Host := Host;
+    if Port = 0 then
+      FRexecClient.Port := FClient.Port
     else
-      FRexecClient.Host := FClient.HostName;
-    FRexecClient.Port := FClient.Port;
+      FRexecClient.Port := Port;
+
 
     Result := '';
     try
@@ -649,7 +660,7 @@ end;
 
 function TServerNotifyThread.InternalSendCommand(
   const Command: string; const USerName: string = '';
-    const Password: string = ''): string;
+    const Password: string = ''; Host: string = ''; Port: Integer = 0): string;
 begin
   if FRexecClient = nil then
     FRexecClient := TIdRexec.Create(nil);

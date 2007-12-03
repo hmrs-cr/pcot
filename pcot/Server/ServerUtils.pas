@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.20 2007/11/14 01:30:43 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.21 2007/11/28 19:16:49 ranametal Exp $ }
 
 interface
 
@@ -37,6 +37,9 @@ interface
 
 uses
   SysUtils, Classes, IdRexecServer, IdContext, IdTCPClient, SyncObjs;
+
+var
+  CS: TCriticalSection;
 
 function GetScreenShotFileName(const HostName: string): string;
 procedure RexecServerProcessCommand(RexecServer: TIdRexecServer; AThread: TIdContext;
@@ -47,9 +50,6 @@ implementation
 uses
   IdStack, IdcoderMIME, IdStreamVCL, IdRexec, IdException, Utils, ClientObject, Commands,
   ServerMain, WinSock;
-
-var
-  CS: TCriticalSection;
 
 { Utils }
 

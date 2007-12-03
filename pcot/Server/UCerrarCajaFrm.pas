@@ -78,10 +78,12 @@ begin
 end;
 
 procedure TCerrarCajaFrm.ClientDataSetCalcFields(DataSet: TDataSet);
+var
+  AperturaNeto, RegistradoNeto: Double;
 begin
-  ClientDataSetDiferencia.Value :=
-    ClientDataSetCierre.Value - ((ClientDataSetApertura.Value - ClientDataSetEgresos.Value) +
-      ClientDataSetRegistrado.Value)
+  AperturaNeto := (ClientDataSetApertura.Value - ClientDataSetEgresos.Value);
+  RegistradoNeto := AperturaNeto + ClientDataSetRegistrado.Value;
+  ClientDataSetDiferencia.Value := ClientDataSetCierre.Value - REgistradoNeto;
 end;
 
 procedure TCerrarCajaFrm.PreciosDBGridDrawColumnCell(Sender: TObject;

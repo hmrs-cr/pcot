@@ -1,6 +1,6 @@
 object CobrarForm: TCobrarForm
-  Left = 303
-  Top = 103
+  Left = 363
+  Top = 115
   ActiveControl = PagaConEdit
   BorderStyle = bsDialog
   Caption = 'Cobrar a %s'
@@ -221,20 +221,6 @@ object CobrarForm: TCobrarForm
       Caption = 'Tiempo de uso: '
       Font.Charset = DEFAULT_CHARSET
       Font.Color = clWindowText
-      Font.Height = -11
-      Font.Name = 'MS Sans Serif'
-      Font.Style = [fsBold]
-      ParentFont = False
-    end
-    object MontoHoraLbl: TLabel
-      Tag = -666
-      Left = 152
-      Top = 24
-      Width = 6
-      Height = 13
-      Caption = '*'
-      Font.Charset = DEFAULT_CHARSET
-      Font.Color = clMaroon
       Font.Height = -11
       Font.Name = 'MS Sans Serif'
       Font.Style = [fsBold]

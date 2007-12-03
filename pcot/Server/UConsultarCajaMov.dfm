@@ -59,7 +59,7 @@ object ConsultaCajaMovFrm: TConsultaCajaMovFrm
         Top = 0
         Width = 96
         Height = 22
-        Date = 38481.610858645840000000
+        Date = 38481.602686261570000000
         OnDateChange = UpdateDate
       end
       object DatePicker2: THMDatePicker
@@ -67,7 +67,7 @@ object ConsultaCajaMovFrm: TConsultaCajaMovFrm
         Top = 0
         Width = 96
         Height = 22
-        Date = 38481.610858645840000000
+        Date = 38481.602686261570000000
         OnDateChange = UpdateDate
       end
     end

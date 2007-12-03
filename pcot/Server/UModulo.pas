@@ -405,8 +405,8 @@ begin
   try
     Connection := DBConnection;
     SQL.Text :=  Format('INSERT INTO Facturas VALUES(NULL, %d, ''%s'', ''%s'', ''%s'', ''%s'', ''%s'', ''%s'', ''%s'')',
-      [ServerMainForm.CurrentUser.Id, Hostname, ServerMainForm.FCaja.CajaName, TarifaName, TarifaCurSymb, Date2SQLDate(Date),
-        Time2SQLTime(Time), MyFloat2Str(Efectivo)]);
+      [ServerMainForm.CurrentUser.Id, Hostname, {$IFDEF USE_CAJA}ServerMainForm.FCaja.CajaName{$ELSE}MyGetHostName{$ENDIF},
+       TarifaName, TarifaCurSymb, Date2SQLDate(Date), Time2SQLTime(Time), MyFloat2Str(Efectivo)]);
     ExecSQL;
     Close;
     SQL.Text := 'SELECT LAST_INSERT_ID() as LastId';
@@ -519,7 +519,8 @@ begin
   RecibidoPor := StringReplace(RecibidoPor, '''', '''''', [rfReplaceAll]);
   ExecSQLQuery(Format('INSERT INTO Egresos VALUES (NULL, ''%s'', ''%s'', %d, ' +
     '''%s'', ''%s'', ''%s'', ''%s'', ''%s'')', [Date2SQLDate(Date), Time2SQLTime(Time),
-      ServerMainForm.CurrentUser.Id, Moneda, Concepto, RecibidoPor, ServerMainForm.FCaja.CajaName,
+      ServerMainForm.CurrentUser.Id, Moneda, Concepto, RecibidoPor,
+      {$IFDEF USE_CAJA}ServerMainForm.FCaja.CajaName{$ELSE}MyGetHostName{$ENDIF},
         MyFloat2Str(Monto)]));
 
 end;

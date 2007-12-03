@@ -46,7 +46,7 @@ uses
   IdTCPClient, SyncObjs, IdAntiFreezeBase, IdAntiFreeze, ClientObject, Types,
   ZAbstractRODataset, ZAbstractDataset, ZDataset, WinSpool, PrintMonitor, ShellAPI,
   Users, UInfoQueriesFrame, InternalChat, TB97Ctls, TB97,
-  TB97Tlbr, TB97Tlwn, Caja;
+  TB97Tlbr, TB97Tlwn{$IFDEF USE_CAJA},Caja{$ENDIF};
 
 const
   WM_ICONTRAY = WM_USER + 4;
@@ -351,6 +351,8 @@ type
     TotalPaginasLbl: TLabel;
     N26: TMenuItem;
     Ventas1: TMenuItem;
+    N27: TMenuItem;
+    Cierregeneral1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -484,6 +486,7 @@ type
     procedure VentasDBGridDblClick(Sender: TObject);
     procedure qryImpresionesBeforePost(DataSet: TDataSet);
     procedure Ventas1Click(Sender: TObject);
+    procedure Cierregeneral1Click(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -529,7 +532,9 @@ type
     PrintMonitorDisabled: Boolean;
     PrintersMonitor: TPrintersMonitor;
     InfoQueryFrame: TInfoQueryFrame;
+{$IFDEF USE_CAJA}
     FCaja: TCaja;
+{$ENDIF}
 
     procedure UpdateItemIconCaption(Item: TListItem);
     procedure AppShowHint(var HintStr: string; var CanShow: Boolean; var HintInfo: THintInfo);
@@ -596,7 +601,9 @@ type
     procedure PostChatFromServ(const ChatStr: string);
     function GetServHostPort(const HostName: string): Integer;
     procedure LoadTarifasList;
+{$IFDEF USE_CAJA}
     function OpenCajaDialog: Boolean;
+{$ENDIF}
     procedure AddClientData2Client(Source, Dest: TClient);
     procedure AddProductoTolist(const Cod: string;
       VentasQuery: TZQuery = nil);
@@ -627,8 +634,8 @@ uses
   USelectDateRange, URepOptions, ExceptionHandler, URemoteDesktopFFrm,
   UProdInventFrm, USendFileFrm, ULogginFrm, UAdminUsers,
   UChangePasswordFrm, UServChatFrm, USelectListFrm, PreciosYTarifas,
-  UAbrirCajaFrm, UCerrarCajaFrm, UNuevoEgresoFrm, UConsultarCajaMov,
-  UConsultarEgresosFrm, UVentasFrame, UVentasFrm;
+  {$IFDEF USE_CAJA}UAbrirCajaFrm, UCerrarCajaFrm, UNuevoEgresoFrm, UConsultarCajaMov,
+  UConsultarEgresosFrm,{$ENDIF}UVentasFrame, UVentasFrm, UCierreGeneral;
 
 
 {$R *.dfm}
@@ -942,6 +949,12 @@ begin
     end;
   IconViewTabControl.Left := ClientWidth;
   InitAccionesMenu;
+
+{$IFNDEF USE_CAJA}
+  Caja1.Visible := False;
+  Egresos1.Visible := False;
+  N26.Visible := False;
+{$ENDIF}
 end;
 
 procedure TServerMainForm.FormDestroy(Sender: TObject);
@@ -986,9 +999,11 @@ begin
 
   while LabList <> nil do
     TLab(LabList[0]).Free;
- AddRemoveNotifyIcon(False);
- FreeAndNil(CurrentUser);
- FreeAndNil(FCaja);
+  AddRemoveNotifyIcon(False);
+  FreeAndNil(CurrentUser);
+{$IFDEF USE_CAJA}
+  FreeAndNil(FCaja);
+{$ENDIF}
 end;
 
 
@@ -1452,8 +1467,9 @@ begin
     Hora := Time;
   if HostName = '' then
     HostName := CurrentClient.HostName;
-  Modulo.ExecSQLQuery(Format('INSERT INTO Tiempos VALUES(NULL, %d, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', %d, %s)',
-    [CurrentUser.Id, HostName, FCaja.CajaName, TarifaName, TarifacurSymb, FactId, Date2SQLDate(Fecha), Time2SQLTime(Hora),
+  Modulo.ExecSQLQuery(Format('INSERT INTO Tiempos VALUES(NULL, %d, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', %d, ''%s'')',
+    [CurrentUser.Id, HostName, {$IFDEF USE_CAJA}FCaja.CajaName{$ELSE}MyGetHostName{$ENDIF},
+    TarifaName, TarifacurSymb, FactId, Date2SQLDate(Fecha), Time2SQLTime(Hora),
     TiempoUso, MyFloat2Str(MontoCobrado)]));
 end;
 
@@ -1494,8 +1510,8 @@ begin
           if DescripcionStr = '' then
             DescripcionStr := 'N/E';
           TempSQL := TempSQL + Format('(NULL, %d, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', %d, ''%s'', %s),',
-            [CurrentUser.Id, CurrentClient.HostName, FCaja.CajaName, TarifaName, TarifaCurSymb,
-              FactId, Date2SQLDate(Date), Time2SQLTime(Time),
+            [CurrentUser.Id, CurrentClient.HostName, {$IFDEF USE_CAJA}FCaja.CajaName{$ELSE}MyGetHostName{$ENDIF},
+            TarifaName, TarifaCurSymb, FactId, Date2SQLDate(Date), Time2SQLTime(Time),
             VentasQuery.FieldByName('Cantidad').AsInteger, DescripcionStr,
             MyFloat2Str(VentasQuery.FieldByName('Precio').AsFloat)]);
         end;
@@ -1554,8 +1570,8 @@ begin
           PrintDate := Date;
         
         TempSQL := TempSQL + Format('(NULL, %d, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', ''%s'', ''%s'', ''%s'', %d, %d, ''%s''),',
-          [CurrentUser.Id,  CurrentClient.HostName, FCaja.CajaName, TarifaName,
-            TarifaCurSymb, FactId, Date2SQLDate(PrintDate),
+          [CurrentUser.Id,  CurrentClient.HostName, {$IFDEF USE_CAJA}FCaja.CajaName{$ELSE}MyGetHostName{$ENDIF},
+            TarifaName, TarifaCurSymb, FactId, Date2SQLDate(PrintDate),
             Time2SQLTime(PrintTime),
             PrinterStr, DocumentStr, SQLBoolStrs[qryImpresionesColor.Value],
             qryImpresionesCopias.Value,
@@ -1950,7 +1966,9 @@ begin
     Exit;
 
   Client := CurrentClient;
+{$IFDEF USE_CAJA}
   FCaja.AbortIfCloseAndPromptToOpen;
+{$ENDIF}
 
   qryImpresiones.DisableControls;
   try
@@ -3813,8 +3831,10 @@ begin
           else begin
             CurrentUser.Free;
             CurrentUser := User;
+{$IFDEF USE_CAJA}
             FCaja.Free;
             FCaja := TCaja.Create;
+{$ENDIF}
             UIConfig.WriteString('Status', 'LastUserLogged', CurrentUser.UserName);
             UpdateStatusBarUser;
           end;
@@ -3892,8 +3912,10 @@ begin
     begin
       CurrentUser.Free;
       CurrentUser := User;
+{$IFDEF USE_CAJA}
       FCaja.Free;
       FCaja := TCaja.Create;
+{$ENDIF}
       UpdateStatusBarUser;
     end else
       ErrorDlg('Nombre de usuario o contraseña incorrectos');
@@ -4097,8 +4119,10 @@ begin
   // todas las acciones son tomadas como si fuera "Admin" el usuario activo
   if CurrentUser = nil then
     CurrentUser := TUser.Create(RootUserId);
+{$IFDEF USE_CAJA}
   if FCaja = nil then
     FCaja := TCaja.Create;
+{$ENDIF}
   UpdateStatusBarUser;
 end;
 
@@ -4382,11 +4406,14 @@ end;
 
 procedure TServerMainForm.Abrircaja1Click(Sender: TObject);
 begin
+{$IFDEF USE_CAJA}
   OpenCajaDialog;
+{$ENDIF}
 end;
 
 procedure TServerMainForm.Cerrarcaja1Click(Sender: TObject);
 begin
+{$IFDEF USE_CAJA}
   with TCerrarCajaFrm.Create(Self) do
   try
     InitCajas;
@@ -4396,15 +4423,17 @@ begin
       CloseCurrCaja;
       if ImpRepChk.Checked then
         PrintReport;
-      UpdateStatusBarUser;  
+      UpdateStatusBarUser;
     end;
   finally
     Free;
   end;
+{$ENDIF}
 end;
 
 procedure TServerMainForm.Consultar1Click(Sender: TObject);
 begin
+{$IFDEF USE_CAJA}
   CheckUserPerm(CurrentUser.CanQueryCaja);
   with TConsultaCajaMovFrm.Create(nil) do
   try
@@ -4412,23 +4441,29 @@ begin
   finally
     Free;
   end;
+{$ENDIF}
 end;
 
 procedure TServerMainForm.Nuevoegreso1Click(Sender: TObject);
+{$IFDEF USE_CAJA}
 var
   Concepto, Moneda, Recibido: string;
   Monto: Double;
+{$ENDIF}
 begin
+{$IFDEF USE_CAJA}
   FCaja.AbortIfCloseAndPromptToOpen;
   if NuevoEgreso(Concepto, Moneda, Recibido, Monto) then
   begin
     Modulo.AddNuevoEgreso(Concepto, Moneda, Recibido, Monto);
     PrintEgreso(Concepto, Moneda, Recibido, Monto);
   end;
+{$ENDIF}
 end;
 
 procedure TServerMainForm.Consultaregresos1Click(Sender: TObject);
 begin
+{$IFDEF USE_CAJA}
   CheckUserPerm(CurrentUser.CanQueryEgresos);
   with TConsultarEgresosFrm.Create(nil) do
   try
@@ -4436,8 +4471,10 @@ begin
   finally
     Free;
   end;
+{$ENDIF}
 end;
 
+{$IFDEF USE_CAJA}
 function TServerMainForm.OpenCajaDialog: Boolean;
 begin
   with TAbrirCajaFrm.Create(Self) do
@@ -4449,12 +4486,13 @@ begin
       OpenCurrCaja;
       if ImpRepChk.Checked then
         PrintReport;
-      UpdateStatusBarUser;  
+      UpdateStatusBarUser;
     end;
   finally
     Free;
   end;
 end;
+{$ENDIF}
 
 procedure TServerMainForm.AddClientData2Client(Source, Dest: TClient);
 var
@@ -4563,6 +4601,7 @@ begin
     StatusBar.Panels[1].Text := ''
   else
     StatusBar.Panels[1].Text := CurrentUser.UserName;
+{$IF sSpecialBuild  = sConitecBuild}
   if FCaja = nil then
     StatusBar.Panels[2].Text := ''
   else
@@ -4570,6 +4609,7 @@ begin
       csClosed: StatusBar.Panels[2].Text := 'Caja cerrada';
       csOpened: StatusBar.Panels[2].Text := 'Caja abierta';
     end
+{$IFEND}
 end;
 
 procedure TServerMainForm.Ventas1Click(Sender: TObject);
@@ -4592,6 +4632,16 @@ begin
     InfoQueryFrame := TInfoQueryFrame.Create(Self);
     InfoQueryFrame.Align := alClient;
     InfoQueryFrame.Parent := InfoTabSheet;
+  end;
+end;
+
+procedure TServerMainForm.Cierregeneral1Click(Sender: TObject);
+begin
+  with TCierreGeneralFrm.Create(nil) do
+  try
+    ShowModal;
+  finally
+    Free;
   end;
 end;
 

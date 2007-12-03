@@ -87,6 +87,7 @@ uses
 
 procedure TCaja.AbortIfClose(S: string = '');
 begin
+{$IF sSpecialBuild  = sConitecBuild}
   if FStatus = csClosed then
   begin
     if S = '' then
@@ -94,10 +95,12 @@ begin
     ErrorDlg(S);
     Abort;
   end;
+{$IFEND}
 end;
 
 procedure TCaja.AbortIfCloseAndPromptToOpen;
 begin
+{$IF sSpecialBuild  = sConitecBuild}
   if FStatus = csClosed then
   begin
     if QuestionDlg('La caja se encuentra cerrada. Antes de cobrar de de ser ' +
@@ -105,10 +108,12 @@ begin
            ServerMainForm.OpenCajaDialog;
     Abort;
   end;
+{$IFEND}
 end;
 
 procedure TCaja.AbortIfOpen(S: string = '');
 begin
+{$IF sSpecialBuild  = sConitecBuild}
   if FStatus = csOpened then
   begin
     if S = '' then
@@ -116,6 +121,7 @@ begin
     ErrorDlg(S);
     Abort;
   end;
+{$IFEND}
 end;
 
 procedure TCaja.Abrir(Montos: TArrayOfTCajaReg);

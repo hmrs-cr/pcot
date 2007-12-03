@@ -25,14 +25,14 @@ object ServerMainForm: TServerMainForm
     Left = 209
     Top = 9
     Width = 5
-    Height = 575
+    Height = 567
     AutoSnap = False
     ResizeStyle = rsUpdate
     OnMoved = Splitter1Moved
   end
   object StatusBar: TStatusBar
     Left = 0
-    Top = 593
+    Top = 585
     Width = 821
     Height = 19
     Panels = <
@@ -53,7 +53,7 @@ object ServerMainForm: TServerMainForm
     Left = 214
     Top = 9
     Width = 607
-    Height = 575
+    Height = 567
     Align = alClient
     BevelOuter = bvLowered
     Caption = 'Para comezar: clic en un icono de la izquierda'
@@ -95,7 +95,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 49
       Width = 605
-      Height = 525
+      Height = 517
       ActivePage = ControlTabSheet
       Align = alClient
       Font.Charset = DEFAULT_CHARSET
@@ -115,7 +115,7 @@ object ServerMainForm: TServerMainForm
         ImageIndex = 6
         object Splitter2: TSplitter
           Left = 0
-          Top = 227
+          Top = 219
           Width = 597
           Height = 3
           Cursor = crVSplit
@@ -127,7 +127,7 @@ object ServerMainForm: TServerMainForm
           Left = 9
           Top = 113
           Width = 579
-          Height = 105
+          Height = 97
           Align = alClient
           BevelOuter = bvLowered
           Caption = '00:55:22'
@@ -142,7 +142,7 @@ object ServerMainForm: TServerMainForm
           OnResize = TimePanelResize
           object StartTimeLbl: TLabel
             Left = 1
-            Top = 60
+            Top = 52
             Width = 577
             Height = 44
             Align = alBottom
@@ -231,7 +231,7 @@ object ServerMainForm: TServerMainForm
         end
         object Panel1: TPanel
           Left = 0
-          Top = 230
+          Top = 222
           Width = 597
           Height = 263
           Align = alBottom
@@ -846,7 +846,7 @@ object ServerMainForm: TServerMainForm
         end
         object Dock973: TDock97
           Left = 0
-          Top = 218
+          Top = 210
           Width = 597
           Height = 9
           BoundLines = [blBottom]
@@ -856,7 +856,7 @@ object ServerMainForm: TServerMainForm
           Left = 0
           Top = 113
           Width = 9
-          Height = 105
+          Height = 97
           BoundLines = [blLeft]
           Position = dpLeft
         end
@@ -864,7 +864,7 @@ object ServerMainForm: TServerMainForm
           Left = 588
           Top = 113
           Width = 9
-          Height = 105
+          Height = 97
           BoundLines = [blRight]
           Position = dpRight
         end
@@ -1143,7 +1143,7 @@ object ServerMainForm: TServerMainForm
   end
   object Dock976: TDock97
     Left = 0
-    Top = 584
+    Top = 576
     Width = 821
     Height = 9
     BoundLines = [blBottom]
@@ -1153,7 +1153,7 @@ object ServerMainForm: TServerMainForm
     Left = 0
     Top = 9
     Width = 209
-    Height = 575
+    Height = 567
     Align = alLeft
     BevelInner = bvLowered
     BevelOuter = bvNone
@@ -1164,7 +1164,7 @@ object ServerMainForm: TServerMainForm
       Left = 1
       Top = 1
       Width = 207
-      Height = 573
+      Height = 565
       Align = alClient
       HotTrack = True
       PopupMenu = TabControlPopupMenu
@@ -1340,12 +1340,19 @@ object ServerMainForm: TServerMainForm
           Caption = 'Cerrar caja'
           OnClick = Cerrarcaja1Click
         end
-        object N25: TMenuItem
+        object N27: TMenuItem
           Caption = '-'
         end
         object Consultar1: TMenuItem
           Caption = 'Consultar'
           OnClick = Consultar1Click
+        end
+        object N25: TMenuItem
+          Caption = '-'
+        end
+        object Cierregeneral1: TMenuItem
+          Caption = 'Cierre general'
+          OnClick = Cierregeneral1Click
         end
       end
       object Egresos1: TMenuItem

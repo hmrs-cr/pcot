@@ -70,7 +70,8 @@ function GetMaquinaVentasId: string;
 implementation
 
 uses
-  PreciosYTarifas, UModulo, ServerMain, Utils, UProdInventFrm, VisualUtils;
+  PreciosYTarifas, UModulo, ServerMain, ServerUtils, Utils, UProdInventFrm,
+  VisualUtils;
 
 {$R *.dfm}
 
@@ -103,7 +104,7 @@ end;
 
 function GetMaquinaVentasId: string;
 begin
-  Result := sVentasPref + ServerMainForm.FCaja.CajaName + sVentasSuf;
+  Result := sVentasPref + MyGetHostName + sVentasSuf;
 end;
 
 procedure TVentasFrame.OpenQuery;

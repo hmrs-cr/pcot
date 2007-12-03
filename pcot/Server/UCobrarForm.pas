@@ -67,7 +67,6 @@ type
     TotalPagarLbl: TLabel;
     TiempoUsoLbl: TLabel;
     UsageLbl: TLabel;
-    MontoHoraLbl: TLabel;
     Label2: TLabel;
     CurrencyStrLbl5: TLabel;
     MontoPrintsEdt: TEdit;
@@ -86,7 +85,6 @@ type
     procedure MonedaComboChange(Sender: TObject);
   private
     FTiempoUso: Cardinal;
-    FTarifa: Double;
     FTotalAPagar: Double;
     FCambio, FPagaCon: Double;
     procedure ReadTarifas;
@@ -406,9 +404,7 @@ end;
 
 procedure TCobrarForm.FormCreate(Sender: TObject);
 begin
-  FTarifa := ServerMainForm.Config.ReadFloat('Tarifas', 'Hora', 300);
   StopWithoutCash.Visible := ServerMainForm.UIConfig.ReadBool('Config', 'BloquearSinCobrar', False);
-  MontoHoraLbl.Caption := FormatCurr(FTarifa);
   InitFont(Self);
   Caption := LangStr('StopFormCaption', Caption);
   TranslateControls(Self);

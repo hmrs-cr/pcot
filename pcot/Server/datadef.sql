@@ -265,5 +265,24 @@ KEY (CurSymb),
 KEY (Caja)
 ) CHARACTER SET latin2;
 
+CREATE TABLE IF NOT EXISTS CierreGeneral(
+Id              INTEGER NOT NULL auto_increment,
+Fecha           DATE NOT NULL,
+Hora            TIME NOT NULL,
+UserId          INTEGER NOT NULL,
+
+PRIMARY KEY (Id),
+KEY (UserId)
+) CHARACTER SET latin2;
+
+CREATE TABLE IF NOT EXISTS CierreGeneralCierres(
+Id                INTEGER NOT NULL auto_increment,
+CierreGeneralId   INTEGER NOT NULL,
+CierreId          INTEGER NOT NULL,
+
+PRIMARY KEY (Id),
+KEY (CierreGeneralId),
+KEY (CierreId)
+) CHARACTER SET latin2;
 
 COMMIT;

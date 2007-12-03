@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.26 2007/11/28 19:08:49 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.27 2007/11/29 03:33:38 ranametal Exp $ }
 
 interface
 
@@ -76,7 +76,7 @@ implementation
 uses
   Utils, ServerMain, IniFiles, ComCtrls, VisualUtils, IdGlobal, IdStack,
   IdRexec, IdUDPBase, IdUDPClient, IdException, ExceptionHandler, Commands,
-  UModulo;
+  UModulo, ServerUtils;
 
 
 { TAddClientThread }
@@ -110,7 +110,9 @@ var
   ResponseOk: Boolean;
   ServersList: TStringList;
   C: Integer;
-begin
+  S, Host: string;
+  Port: Integer;
+begin                    
   if (not DebugMode) and (FGetStatusOnStart) then
   begin
     //Synchronizer.BeginRead;
@@ -142,16 +144,29 @@ begin
       begin
         ServersList := TStringList.Create;
         try
-          Modulo.GetRegisteredServers(ServersList);
+          CS.Enter;
+          try
+            Modulo.GetRegisteredServers(ServersList);
+          finally
+            CS.Leave;
+          end;
+
           for C := 0 to ServersList.Count - 1 do
           begin
             if Terminated then
               Exit;
 
-            FCommandResult := InternalSendCommand(cmdClientGetStatus, cmdRexecClientUserName, cmdRexecClientPassword);
-            if ((FCommandResult <> '') and (FCommandResult <> cmdNoResponce)) and
-              (FCommandResult <> cmdHelloErrorNoPC) then
-                Break;
+            S := ServersList[C];
+            Host := ExtractStr(S, ':');
+            if not SameText(Host, MyGetHostName) then
+            begin
+              Port := StrToIntDef(S, 5121);
+              FCommandResult := InternalSendCommand(cmdClientGetStatus,
+                cmdRexecClientUserName, cmdRexecClientPassword, Host, Port);
+              if ((FCommandResult <> '') and (FCommandResult <> cmdNoResponce)) and
+                (FCommandResult <> cmdHelloErrorNoPC) then
+                  Break;
+            end;
           end;
         finally
           ServersList.Free;
