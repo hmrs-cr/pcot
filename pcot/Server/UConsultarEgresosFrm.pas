@@ -42,6 +42,7 @@ type
     qryEgresosCajero: TStringField;
     qryEgresosConcepto: TStringField;
     qryEgresosCaja: TStringField;
+    qryEgresosRecibidoPor: TStringField;
     procedure FormCreate(Sender: TObject);
     procedure ReopenQuery(Sender: TObject);
     procedure CajeroComboBoxChange(Sender: TObject);

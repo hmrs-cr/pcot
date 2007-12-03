@@ -518,7 +518,7 @@ begin
   Moneda := StringReplace(Moneda, '''', '''''', [rfReplaceAll]);
   RecibidoPor := StringReplace(RecibidoPor, '''', '''''', [rfReplaceAll]);
   ExecSQLQuery(Format('INSERT INTO Egresos VALUES (NULL, ''%s'', ''%s'', %d, ' +
-    '''%s'', ''%s'', ''%s'', ''%s'')', [Date2SQLDate(Date), Time2SQLTime(Time),
+    '''%s'', ''%s'', ''%s'', ''%s'', ''%s'')', [Date2SQLDate(Date), Time2SQLTime(Time),
       ServerMainForm.CurrentUser.Id, Moneda, Concepto, RecibidoPor, ServerMainForm.FCaja.CajaName,
         MyFloat2Str(Monto)]));
 

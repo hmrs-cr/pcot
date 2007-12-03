@@ -4,7 +4,7 @@ object NuevoEgresoFrm: TNuevoEgresoFrm
   ActiveControl = ConceptoEdt
   BorderStyle = bsDialog
   Caption = 'Nuevo egreso de caja'
-  ClientHeight = 279
+  ClientHeight = 281
   ClientWidth = 321
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET

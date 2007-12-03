@@ -27,7 +27,7 @@ unit PrintMonitor;
  *  ocurre.
  *)
 
-{ $Id: PrintMonitor.pas,v 1.8 2007/09/29 01:47:01 ranametal Exp $ }
+{ $Id: PrintMonitor.pas,v 1.9 2007/11/06 02:23:15 ranametal Exp $ }
 
 interface
 uses
@@ -113,9 +113,16 @@ const
   DMCOLOR_COLOR = 2;
 
 function PrinterExists(const PrinterName: string): Boolean;
+function GetDefaultPrinter: string;
 implementation
 uses
   ExceptionHandler;
+
+function GetDefaultPrinter: string;
+begin
+  if Printer.Printers.Count > 0 then
+    Result := Printer.Printers[0];
+end;
 
 function PrinterExists(const PrinterName: string): Boolean;
 begin

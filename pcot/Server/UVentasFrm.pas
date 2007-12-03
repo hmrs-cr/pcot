@@ -77,7 +77,7 @@ begin
     Tarifa := TTarifaTiempo(VentasFrame.TarifaComboBox.Items.Objects[VentasFrame.TarifaComboBox.ItemIndex]);
     FactId := Modulo.CreateNewFact(GetMaquinaVentasId, PagaCon,  Tarifa.Nombre, Tarifa.SimboloMoneda);
     ServerMainForm.AddVentasEntries(FactId, Tarifa.Nombre, Tarifa.SimboloMoneda, VentasFrame.qryVentas);
-    case ServerMainForm.UIConfig.ReadInteger('TiketeCaja', 'PrintPrompt', ppNunca) of
+    case ServerMainForm.UIConfig.ReadInteger('TiketeCaja', 'PrintPrompt', ppDefault) of
       ppSiempre: PrintFact(FactId);
       ppPreguntar: if QuestionDlg('¿Imprimir tiquete de caja?') = mrYes then PrintFact(FactId);
       ppNunca: { NADA };

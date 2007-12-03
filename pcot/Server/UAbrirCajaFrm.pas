@@ -45,7 +45,7 @@ implementation
 
 uses
   ServerMain, Utils, PreciosYTarifas, VisualUtils, ServerUtils, DateUtils,
-  Reportes, Users;
+  Reportes, Users, UCobrarForm, Printers;
 
 {$R *.dfm}
 
@@ -118,18 +118,32 @@ begin
   end;
 end;
 
+type
+  TAbrirCajaTicket = class(TPrintTicket)
+    FUsuario: string;
+    FCaja: string;
+    FFecha: TDateTime;
+    FHora: TDateTime;
+    FMontos: TArrayOfTCajaReg;
+  public
+    constructor Create(const Usuario, Caja: string; const Fecha, Hora: TDateTime;
+      const Monstos: TArrayOfTCajaReg);
+    procedure Print; override;
+  end;
+
 procedure TAbrirCajaFrm.PrintReport;
 var
   Caja: TCaja;
 begin
   Caja := TCaja(UsuariosComboBox.Items.Objects[UsuariosComboBox.ItemIndex]);
   with Caja do
-    with TAbrirCajaReport.Create(UsuariosComboBox.Items[UsuariosComboBox.ItemIndex],
+    with TAbrirCajaTicket{TAbrirCajaReport}.Create(GetFullUserName(Caja.UId),
        CajaName, Fecha, Hora, Montos) do
     try
-      Generate;
+      {Generate;
       CloseFileStream;
-      Show;
+      Show; }
+        Print;
     finally
       Free;
     end;
@@ -140,6 +154,10 @@ var
   C, I, UIdx: Integer;
   Caja: TCaja;
 begin
+  if (not ServerMainForm.CurrentUser.CanOpenCaja) and
+    (ServerMainForm.FCaja.Status = csOpened) then
+    ErrorDlg('La caja de %s se encuentra abierta', [ServerMainForm.CurrentUser.UserName], True);
+
   GetUserList;
   UIdx := 0;
   for C := 0 to UserList.Count - 1 do
@@ -156,7 +174,7 @@ begin
   if UsuariosComboBox.Items.Count = 0 then
     raise Exception.Create('No hay cajas cerradas');
   UsuariosComboBox.ItemIndex := UIdx;
-  UsuariosComboBox.Enabled := ServerMainForm.CurrentUser.Id <= RootUserId;
+  UsuariosComboBox.Enabled := ServerMainForm.CurrentUser.CanOpenCaja;
   OpenDataSet;
 end;
 
@@ -210,6 +228,51 @@ begin
   Caja.Abrir(GetMontos);
   if ServerMainForm.FCaja.UId = Caja.UId then
     ServerMainForm.FCaja.LoadData;
+end;
+
+{ TAbrirCajaTicket }
+
+constructor TAbrirCajaTicket.Create(const Usuario, Caja: string;
+  const Fecha, Hora: TDateTime; const Monstos: TArrayOfTCajaReg);
+begin
+  inherited Create;
+  FUsuario := Usuario;
+  FCaja := Caja;
+  FFecha := Fecha;
+  FHora := Hora;
+  FMontos := Monstos;
+end;
+
+procedure TAbrirCajaTicket.Print;
+var
+  C: Integer;
+  CurrSymb: string;
+begin
+  FFactLines.Add(UpperCase(CentrarStr(Application.MainForm.Caption)));
+  FFactLines.Add(CentrarStr(DateToStr(FFecha) + ' ' + TimeToStr(FHora)));
+  FFactLines.Add('');
+  FFactLines.Add(CentrarStr('Apertura de caja'));
+  FFactLines.Add('');
+  FFactLines.Add('Cajero: ' + FUsuario);
+  FFactLines.Add('');
+
+
+  for C := 0 to Length(FMontos) - 1 do
+  begin
+    CurrSymb := FMontos[C].CurrSymb;
+    FFactLines.Add(CurrSymbToCurrName(CurrSymb) + ': ' + MyFormatCurr(FMontos[C].Monto, CurrSymb));
+  end;
+  FFactLines.Add(StringOfChar('-', FPaperWidth));
+
+  C := Printers.Printer.Printers.IndexOf(FPrinter);
+  if C >= 0 then
+  begin
+    Printers.Printer.PrinterIndex := C;
+    Printers.Printer.Title := 'Apertura de caja';
+    InitTiketPrinterFont;
+    PrintStrings(FFactLines);
+  end else
+     SaveStringsToFile('Apertura de caja');
 end;
 
 end.

@@ -30,7 +30,7 @@ unit VisualUtils;
  *
  *)
 
-{ $Id: VisualUtils.pas,v 1.7 2007/10/09 02:35:05 ranametal Exp $ }
+{ $Id: VisualUtils.pas,v 1.8 2007/10/18 02:57:38 ranametal Exp $ }
 
 interface
 
@@ -65,9 +65,9 @@ function InternalQuestionDlg(const Msg: String): Integer;
 function QuestionDlg(const Msg: String): Integer; overload;
 function QuestionDlg(const Msg: String; Params: array of const): Integer; overload;
 
-function InternalErrorDlg(const Msg: String): Integer;
-function ErrorDlg(const Msg: String): Integer; overload;
-function ErrorDlg(const Msg: String; Params: array of const): Integer; overload;
+function InternalErrorDlg(const Msg: String; RaiseAbort: Boolean = False): Integer;
+function ErrorDlg(const Msg: String; RaiseAbort: Boolean = False): Integer; overload;
+function ErrorDlg(const Msg: String; Params: array of const; RaiseAbort: Boolean = False): Integer; overload;
 
 function InternalWarningDlg(const Msg: String): Integer;
 function WarningDlg(const Msg: String): Integer; overload;
@@ -252,7 +252,7 @@ begin
   Result := InternalQuestionDlg(Format(LangStr(Msg), Params));
 end;
 
-function InternalErrorDlg(const Msg: String): Integer;
+function InternalErrorDlg(const Msg: String; RaiseAbort: Boolean = False): Integer;
 begin
 {$IFDEF PCOT_USE_CLX}
   Result := Integer(Application.MessageBox(AddPeriod(Msg),
@@ -261,16 +261,18 @@ begin
   Result := Application.MessageBox(PChar(AddPeriod(Msg)),
     PChar(LangStr('ErrorDlgCaption')), mbError);
 {$ENDIF}
+  if RaiseAbort then
+    SysUtils.Abort;
 end;
 
-function ErrorDlg(const Msg: String): Integer; overload;
+function ErrorDlg(const Msg: String; RaiseAbort: Boolean = False): Integer; overload;
 begin
-  Result := InternalErrorDlg(LangStr(Msg));
+  Result := InternalErrorDlg(LangStr(Msg), RaiseAbort);
 end;
 
-function ErrorDlg(const Msg: String; Params: array of const): Integer; overload;
+function ErrorDlg(const Msg: String; Params: array of const; RaiseAbort: Boolean = False): Integer; overload;
 begin
-  Result := InternalErrorDlg(Format(LangStr(Msg), Params));
+  Result := InternalErrorDlg(Format(LangStr(Msg), Params), RaiseAbort);
 end;
 
 function InternalWarningDlg(const Msg: String): Integer;

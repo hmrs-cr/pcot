@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.40 2007/11/13 20:54:32 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.41 2007/11/14 01:30:43 ranametal Exp $ }
 interface
 
 uses
@@ -666,6 +666,7 @@ begin
   InitFont(Self);
 
   FCriticalSection := TCriticalSection.Create;
+  Sleep(2500);
   ActivateRexecServer;
 
   ServersStr := FConfig.ReadString('Server', 'Servers', '');
@@ -1921,7 +1922,7 @@ begin
     try
       with TStringList.Create do
       try
-        CommaText := Config.ReadString('Misc', 'PrintersMonitored', '');
+        CommaText := Config.ReadString('Misc', 'PrintersMonitored', GetDefaultPrinter);
         if Count > 0 then
         begin
           FPrintersMonitor := TPrintersMonitor.Create;

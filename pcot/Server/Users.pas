@@ -79,9 +79,29 @@ function CreateNewUser(const AUserName, APass: string): TUser;
 procedure CheckOptionTrue(User: TUser; Option: Boolean);
 function GetUserName(UId: Integer): string;
 function UID2ListIndex(List: TStrings; UID: Integer): Integer;
+function GetFullUserName(Id: Integer): string;
 implementation
 uses
   UModulo, ZAbstractRODataset, ZDataset, Utils, VisualUtils;
+
+function GetFullUserName(Id: Integer): string;
+begin
+ Result := 'N/A';
+ with TZReadOnlyQuery.Create(nil) do
+ try
+   Connection := Modulo.DBConnection;
+   SQL.Text := Format('SELECT Name, CompleteName FROM Users WHERE Id = %d', [Id]);
+   Open;
+   if RecordCount > 0 then
+   begin
+     Result := FieldByName('CompleteName').AsString;
+     if Result = '' then
+       Result := FieldByName('Name').AsString;
+   end;
+ finally
+   Free;
+ end;
+end;
 
 function UID2ListIndex(List: TStrings; UID: Integer): Integer;
 var
@@ -338,8 +358,8 @@ begin
     CanTakeClientScreenshots := ReadBool('UserPerms', 'CanTakeClientScreenshots', True);
     CanSendFiles := ReadBool('UserPerms', 'CanSendFiles', True);
     CanFreezyScreen := ReadBool('UserPerms', 'CanFreezyScreen', True);
-    CanOpenCaja :=  ReadBool('UserPerms', 'CanOpenCaja', True);;
-    CanCloseCaja := ReadBool('UserPerms', 'CanCloseCaja', True); ;
+    CanOpenCaja :=  ReadBool('UserPerms', 'CanOpenCaja', False);
+    CanCloseCaja := ReadBool('UserPerms', 'CanCloseCaja', False);
     CanQueryCaja := ReadBool('UserPerms', 'CanQueryCaja', True);;
     CanQueryEgresos := ReadBool('UserPerms', 'CanQueryEgresos', True);
   finally

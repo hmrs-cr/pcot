@@ -1,8 +1,8 @@
 object ConsultarEgresosFrm: TConsultarEgresosFrm
-  Left = 320
-  Top = 128
-  Width = 852
-  Height = 602
+  Left = -4
+  Top = -4
+  Width = 1032
+  Height = 746
   BorderIcons = [biSystemMenu, biMaximize]
   Caption = 'Consultar egresos'
   Color = clBtnFace
@@ -19,7 +19,7 @@ object ConsultarEgresosFrm: TConsultarEgresosFrm
   object Dock971: TDock97
     Left = 0
     Top = 0
-    Width = 844
+    Width = 1024
     Height = 53
     BoundLines = [blTop]
     object Toolbar971: TToolbar97
@@ -53,7 +53,7 @@ object ConsultarEgresosFrm: TConsultarEgresosFrm
         Top = 0
         Width = 96
         Height = 22
-        Date = 38481.666247824080000000
+        Date = 38481.714157986110000000
         OnDateChange = UpdateDate
       end
       object DatePicker2: THMDatePicker
@@ -61,7 +61,7 @@ object ConsultarEgresosFrm: TConsultarEgresosFrm
         Top = 0
         Width = 96
         Height = 22
-        Date = 38481.666247824080000000
+        Date = 38481.714158159720000000
         OnDateChange = UpdateDate
       end
     end
@@ -190,8 +190,8 @@ object ConsultarEgresosFrm: TConsultarEgresosFrm
   object HMDBGrid1: THMDBGrid
     Left = 0
     Top = 53
-    Width = 844
-    Height = 491
+    Width = 1024
+    Height = 642
     Align = alClient
     DataSource = DataSource
     Options = [dgTitles, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgRowSelect, dgConfirmDelete, dgCancelOnExit]
@@ -223,6 +223,13 @@ object ConsultarEgresosFrm: TConsultarEgresosFrm
       end
       item
         Expanded = False
+        FieldName = 'RecibidoPor'
+        Title.Caption = 'Recibido por'
+        Width = 186
+        Visible = True
+      end
+      item
+        Expanded = False
         FieldName = 'Caja'
         Width = 87
         Visible = True
@@ -230,7 +237,7 @@ object ConsultarEgresosFrm: TConsultarEgresosFrm
       item
         Expanded = False
         FieldName = 'Concepto'
-        Width = 316
+        Width = 273
         Visible = True
       end
       item
@@ -249,8 +256,8 @@ object ConsultarEgresosFrm: TConsultarEgresosFrm
   end
   object Panel1: TPanel
     Left = 0
-    Top = 544
-    Width = 844
+    Top = 695
+    Width = 1024
     Height = 24
     Align = alBottom
     BevelOuter = bvNone
@@ -286,6 +293,10 @@ object ConsultarEgresosFrm: TConsultarEgresosFrm
     object qryEgresosCaja: TStringField
       FieldName = 'Caja'
       Size = 32
+    end
+    object qryEgresosRecibidoPor: TStringField
+      FieldName = 'RecibidoPor'
+      Size = 64
     end
   end
   object DataSource: TDataSource

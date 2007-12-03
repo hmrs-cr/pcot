@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.128 2007/11/29 03:33:38 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.129 2007/11/30 18:50:29 ranametal Exp $ }
 
 interface
 
@@ -3892,6 +3892,8 @@ begin
     begin
       CurrentUser.Free;
       CurrentUser := User;
+      FCaja.Free;
+      FCaja := TCaja.Create;
       UpdateStatusBarUser;
     end else
       ErrorDlg('Nombre de usuario o contraseña incorrectos');
@@ -4385,8 +4387,6 @@ end;
 
 procedure TServerMainForm.Cerrarcaja1Click(Sender: TObject);
 begin
-  CheckUserPerm(CurrentUser.CanCloseCaja);
-  //FCaja.AbortIfClose;
   with TCerrarCajaFrm.Create(Self) do
   try
     InitCajas;
@@ -4396,6 +4396,7 @@ begin
       CloseCurrCaja;
       if ImpRepChk.Checked then
         PrintReport;
+      UpdateStatusBarUser;  
     end;
   finally
     Free;
@@ -4422,6 +4423,7 @@ begin
   if NuevoEgreso(Concepto, Moneda, Recibido, Monto) then
   begin
     Modulo.AddNuevoEgreso(Concepto, Moneda, Recibido, Monto);
+    PrintEgreso(Concepto, Moneda, Recibido, Monto);
   end;
 end;
 
@@ -4438,8 +4440,6 @@ end;
 
 function TServerMainForm.OpenCajaDialog: Boolean;
 begin
-  CheckUserPerm(CurrentUser.CanOpenCaja);
-  //FCaja.AbortIfOpen;
   with TAbrirCajaFrm.Create(Self) do
   try
     InitCajas;
@@ -4449,6 +4449,7 @@ begin
       OpenCurrCaja;
       if ImpRepChk.Checked then
         PrintReport;
+      UpdateStatusBarUser;  
     end;
   finally
     Free;
@@ -4561,7 +4562,14 @@ begin
   if CurrentUser = nil then
     StatusBar.Panels[1].Text := ''
   else
-    StatusBar.Panels[1].Text := CurrentUser.UserName
+    StatusBar.Panels[1].Text := CurrentUser.UserName;
+  if FCaja = nil then
+    StatusBar.Panels[2].Text := ''
+  else
+    case FCaja.Status of
+      csClosed: StatusBar.Panels[2].Text := 'Caja cerrada';
+      csOpened: StatusBar.Panels[2].Text := 'Caja abierta';
+    end
 end;
 
 procedure TServerMainForm.Ventas1Click(Sender: TObject);

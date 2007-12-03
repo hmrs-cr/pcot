@@ -44,6 +44,9 @@ object ServerMainForm: TServerMainForm
       end
       item
         Width = 100
+      end
+      item
+        Width = 100
       end>
   end
   object BasePanel: TPanel

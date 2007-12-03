@@ -34,12 +34,38 @@ var
 
 function NuevoEgreso(var Concepto, TipoMoneda,
   RecibidoPor: string; var Monto: Double): Boolean;
+procedure PrintEgreso(const Concepto, TipoMoneda,
+  RecibidoPor: string; const Monto: Double);
+
 implementation
 
 uses
-  PreciosYTarifas, Utils, VisualUtils, ServerMain;
+  PreciosYTarifas, Utils, VisualUtils, ServerMain, UCobrarForm, Users, Printers;
 
 {$R *.dfm}
+
+type
+  TEgresoTicket = class(TPrintTicket)
+    FConcepto: string;
+    FTipoMoneda: string;
+    FRecibidoPor: string;
+    FMonto: Double;
+  public
+    constructor Create(const Concepto, TipoMoneda,
+       RecibidoPor: string; const Monto: Double);
+    procedure Print; override;
+  end;
+
+procedure PrintEgreso(const Concepto, TipoMoneda,
+  RecibidoPor: string; const Monto: Double);
+begin
+      with TEgresoTicket.Create(Concepto, TipoMoneda, RecibidoPor, Monto) do
+      try
+        Print;
+      finally
+        Free;
+      end;
+end;
 
 function NuevoEgreso(var Concepto, TipoMoneda,
   RecibidoPor: string; var Monto: Double): Boolean;
@@ -52,12 +78,13 @@ begin
       Concepto := ConceptoEdt.Text;
       TipoMoneda := TTipoMoneda(TipoMonedaCombo.Items.Objects[TipoMonedaCombo.ItemIndex]).Simbolo;
       RecibidoPor := RecibidoPorEdt.Text;
-      Monto := StrToFloat(MontoEdt.Text); 
+      Monto := StrToFloat(MontoEdt.Text);
     end;
   finally
     Free;
   end;
 end;
+
 
 procedure TNuevoEgresoFrm.FormCreate(Sender: TObject);
 begin
@@ -103,6 +130,44 @@ begin
     Key := #0;
     Beep;
   end;
+end;
+
+{ TEgresoTicket }
+
+constructor TEgresoTicket.Create(const Concepto, TipoMoneda,
+  RecibidoPor: string; const Monto: Double);
+begin
+  inherited Create;
+  FConcepto := Concepto;
+  FTipoMoneda := TipoMoneda;
+  FRecibidoPor := RecibidoPor;
+  FMonto := Monto;
+end;
+
+procedure TEgresoTicket.Print;
+var
+  PIdx: Integer;
+begin
+  FFactLines.Add(UpperCase(CentrarStr(Application.MainForm.Caption)));
+  FFactLines.Add(CentrarStr(DateToStr(Date) + ' ' + TimeToStr(Time)));
+  FFactLines.Add('');
+  FFactLines.Add(CentrarStr('Egreso de caja'));
+  FFactLines.Add('');
+  FFactLines.Add('Concepto: ' + FConcepto);
+  FFactLines.Add('Responsable: ' + GetFullUserName(ServerMainForm.CurrentUser.Id));
+  FFactLines.Add('Recibido por: ' + FRecibidoPor);
+  FFactLines.Add('Monto: ' + MyFormatCurr(FMonto, FTipoMoneda));
+  FFactLines.Add(StringOfChar('-', FPaperWidth));
+  
+  PIdx := Printers.Printer.Printers.IndexOf(FPrinter);
+  if PIdx >= 0 then
+  begin
+    Printers.Printer.PrinterIndex := PIdx;
+    Printers.Printer.Title := 'Egreso de caja';
+    InitTiketPrinterFont;
+    PrintStrings(FFactLines);
+  end else
+     SaveStringsToFile('Egreso de caja');
 end;
 
 end.

@@ -232,8 +232,8 @@ object AdminUserFrm: TAdminUserFrm
         'Tomar instantanea de pantalla '
         'Enviar archivos a clientes'
         'Congelar pantalla de cliente'
-        'Abrir caja'
-        'Cerrar caja'
+        'Abrir caja de otros usuarios'
+        'Cerrar caja de otros usuarios'
         'Consultar infromaci'#243'n sobre aperturas y cierrers de caja'
         'Consultar informaci'#243'n sobre egresos de caja')
       TabOrder = 1
@@ -247,7 +247,7 @@ object AdminUserFrm: TAdminUserFrm
       Enabled = False
       ItemHeight = 13
       Items.Strings = (
-        'Elimnar ventas'
+        'Eliminar ventas'
         'Modificar cantidad de art'#237'culos'
         'Modificar precio de art'#237'culos'
         'Eliminar impresiones'

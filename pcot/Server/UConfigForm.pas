@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.24 2007/11/27 01:55:35 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.25 2007/11/28 19:16:49 ranametal Exp $ }
 
 interface
 
@@ -200,6 +200,7 @@ const
   ppSiempre = 0;
   ppNunca = 1;
   ppPreguntar = 2;
+  ppDefault = ppSiempre;
 
 
 function ShowConfigDialog(const TabIndex: Integer = -1): Boolean;
@@ -742,7 +743,7 @@ begin
       if Items.Count > 0 then
         ItemIndex := 0;
     end;
-    rgPrint.ItemIndex := ReadInteger('TiketeCaja', 'PrintPrompt', ppNunca);
+    rgPrint.ItemIndex := ReadInteger('TiketeCaja', 'PrintPrompt', ppDefault);
     FactHeaderStr := RestoreNewLines(ReadString('TiketeCaja', 'Header', '***'));
     FactFooterStr := RestoreNewLines(ReadString('TiketeCaja', 'Footer', 'Gracias por preferirnos'));
     FactTabControlChange(FactTabControl);

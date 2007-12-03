@@ -463,12 +463,12 @@ begin
           PrintRow := True;
         TotalesStr := TotalesStr + Moneda.FormatCurr(TotalRow) + ' - ';
 
-        if FTotalesTiempos[I] > 0 then
+        if TotalRow > 0 then
+        begin
           FCharts[I].BarSeries[0].AddBar(FTotalesTiempos[I], Client.HostName, clTeeColor);
-        if FTotalVentas[I] > 0 then
           FCharts[I].BarSeries[1].AddBar(FTotalVentas[I], Client.HostName, clTeeColor);
-        if FTotalImpresiones[I] > 0 then
           FCharts[I].BarSeries[2].AddBar(FTotalImpresiones[I], Client.HostName, clTeeColor);
+        end;
       end;
       SetLength(TiemposStr, Length(TiemposStr) - 2);
       SetLength(VentasStr, Length(VentasStr) - 2);

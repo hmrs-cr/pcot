@@ -54,7 +54,7 @@ var
 implementation
 uses
   ServerUtils, ServerMain, Utils, PreciosYTarifas, zAbstractRODataset,
-  ZAbstractDataset, ZDataset, UModulo, VisualUtils, Users;
+  ZAbstractDataset, ZDataset, UModulo, VisualUtils, Users, UCobrarForm, Printers;
 
 {$R *.dfm}
 
@@ -175,19 +175,36 @@ begin
   end
 end;
 
+type
+  TCerrarCajaTicket = class(TPrintTicket)
+    FUsuario: string;
+    FCaja: string;
+    FFecha: TDateTime;
+    FHora: TDateTime;
+    FMontosApertura,
+    FMontosEgresos,
+    FMontosRegistrado,
+    FMontosCierre: TArrayOfTCajaReg;
+  public
+    constructor Create(const Usuario, Caja: string; const Fecha, Hora: TDateTime;
+      const MontosApertura, MontosEgresos, MontosRegistrados, MonstosCierre: TArrayOfTCajaReg);
+    procedure Print; override;
+  end;
+
 procedure TCerrarCajaFrm.PrintReport;
 var
   Caja: TCaja;
 begin
   Caja := TCaja(UsuariosComboBox.Items.Objects[UsuariosComboBox.ItemIndex]);
   with Caja do
-    with TCerrarCajaReport.Create(UsuariosComboBox.Items[UsuariosComboBox.ItemIndex],
+    with TCerrarCajaTicket{TCerrarCajaReport}.Create(GetFullUserName(Caja.UId),
       CajaName, Fecha, Hora, MontosApertura, MontosEgresos,
       MontosRegistrado, MontosCierre) do
     try
-      Generate;
+      {Generate;
       CloseFileStream;
-      Show;
+      Show;}
+      Print;
     finally
       Free;
     end;
@@ -282,6 +299,10 @@ var
   C, I, UIdx: Integer;
   Caja: TCaja;
 begin
+  if (not ServerMainForm.CurrentUser.CanCloseCaja) and
+    (ServerMainForm.FCaja.Status = csClosed) then
+    ErrorDlg('La caja de %s se encuentra cerrada', [ServerMainForm.CurrentUser.UserName], True);
+
   GetUserList;
   UIdx := 0;
   for C := 0 to UserList.Count - 1 do
@@ -296,9 +317,9 @@ begin
       Caja.Free;
   end;
   if UsuariosComboBox.Items.Count = 0 then
-    raise Exception.Create('No hay cajas abiertas');
+    ErrorDlg('No hay cajas abiertas', True);
   UsuariosComboBox.ItemIndex := UIdx;
-  UsuariosComboBox.Enabled := ServerMainForm.CurrentUser.Id <= RootUserId;
+  UsuariosComboBox.Enabled := ServerMainForm.CurrentUser.CanCloseCaja;
   OpenDataSet;
 end;
 
@@ -319,6 +340,63 @@ begin
   Caja.Cerrar(MontosApertura, MontosEgresos, MontosRegistrado, MontosCierre);
   if ServerMainForm.FCaja.UId = Caja.UId then
     ServerMainForm.FCaja.LoadData;
+end;
+
+{ TCerrarCajaTicket }
+
+constructor TCerrarCajaTicket.Create(const Usuario, Caja: string;
+  const Fecha, Hora: TDateTime; const MontosApertura, MontosEgresos,
+    MontosRegistrados, MonstosCierre: TArrayOfTCajaReg);
+begin
+  inherited Create;
+  FUsuario := Usuario;
+  FCaja := Caja;
+  FFecha := Fecha;
+  FHora := Hora;
+  FMontosApertura := MontosApertura;
+  FMontosEgresos := MontosEgresos;
+  FMontosRegistrado := MontosRegistrados;
+  FMontosCierre := MonstosCierre;
+end;
+
+const
+  sSep = '    ';
+
+procedure TCerrarCajaTicket.Print;
+var
+  C: Integer;
+  CurrSymb: string;
+begin
+  FFactLines.Add(UpperCase(CentrarStr(Application.MainForm.Caption)));
+  FFactLines.Add(CentrarStr(DateToStr(FFecha) + ' ' + TimeToStr(FHora)));
+  FFactLines.Add('');
+  FFactLines.Add(CentrarStr('Cierre de caja'));
+  FFactLines.Add('');
+  FFactLines.Add('Cajero: ' + FUsuario);
+  FFactLines.Add('');
+
+  for C := 0 to Length(FMontosCierre) - 1 do
+  begin
+    CurrSymb := FMontosCierre[C].CurrSymb;
+    FFactLines.Add(CurrSymbToCurrName(CurrSymb) + ':');
+    FFactLines.Add(sSep + 'Apertura: ' + MyFormatCurr(FMontosApertura[C].Monto, CurrSymb));
+    FFactLines.Add(sSep + 'Egresos: ' + MyFormatCurr(FMontosEgresos[C].Monto, CurrSymb));
+    FFactLines.Add(sSep + 'Registrado: ' + MyFormatCurr(FMontosRegistrado[C].Monto, CurrSymb));
+    FFactLines.Add(sSep + 'Cierre: ' + MyFormatCurr(FMontosCierre[C].Monto, CurrSymb));
+    FFactLines.Add(sSep + 'Direrencia: ' + MyFormatCurr(FMontosCierre[C].Monto - ((FMontosApertura[C].Monto - FMontosEgresos[C].Monto) + FMontosRegistrado[C].Monto), CurrSymb));
+    FFactLines.Add(sSep);
+  end;
+  FFactLines.Add(StringOfChar('-', FPaperWidth));
+
+  C := Printers.Printer.Printers.IndexOf(FPrinter);
+  if C >= 0 then
+  begin
+    Printers.Printer.PrinterIndex := C;
+    Printers.Printer.Title := 'Cierre de caja';
+    InitTiketPrinterFont;
+    PrintStrings(FFactLines);
+  end else
+     SaveStringsToFile('Cierre de caja');
 end;
 
 end.

@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.27 2007/11/28 23:24:06 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.28 2007/11/29 03:33:38 ranametal Exp $ }
 
 interface
 
@@ -99,6 +99,29 @@ type
     procedure SumarCobros;
   end;
 
+  TPrintTicket = class(TObject)
+  protected
+    FFactLines: TStrings;
+    FPaperWidth: Integer;
+    FFooter: string;
+    FHeader: string;
+    FPrinter: string;
+    function CentrarStr(Const S: String): String;
+    function AlR(Const S: String): String;
+    function Alinear(Const S: String; An: Integer): String;
+    procedure WriteStrToStr(var SOut: string; const SIn: string; Offset, MaxLen: Integer);
+  public
+    property PaperWidth: Integer read FPaperWidth write FPaperWidth;
+    property Header: string read FHeader write FHeader;
+    property Footer: string read FFooter write FFooter;
+    property Printer: string read FPrinter write FPrinter;
+
+    procedure Print; virtual; abstract;
+    constructor Create;
+    destructor Destroy; override;
+    procedure SaveStringsToFile(const DefaultFileName: string);
+  end;
+
 
 var
   CobrarForm: TCobrarForm;
@@ -119,7 +142,8 @@ implementation
 
 uses
   Utils, VisualUtils, ServerMain, IniFiles, UModulo, ZAbstractRODataset,
-  Printers, ShellAPI, UConfigForm, UInfoQueriesFrame, PreciosYTarifas;
+  Printers, ShellAPI, UConfigForm, UInfoQueriesFrame, PreciosYTarifas,
+  Users;
 
 {$IFNDEF PCOT_USE_CLX}
 {$R *.dfm}
@@ -182,24 +206,14 @@ begin
 end;
 
 type
-  TPrintFact = class(TOBject)
+  TPrintFact = class(TPrintTicket)
   private
     FFactId: Integer;
     FDetailDataSet: TZReadOnlyQuery;
     FFactDataSet: TZReadOnlyQuery;
-    FFactLines: TStrings;
-    FPaperWidth: Integer;
-    FFooter: string;
-    FHeader: string;
-    FPrinter: string;
   public
-    property PaperWidth: Integer read FPaperWidth write FPaperWidth;
-    property Header: string read FHeader write FHeader;
-    property Footer: string read FFooter write FFooter;
-    property Printer: string read FPrinter write FPrinter;
-
     constructor Create(const AFactId: Integer);
-    procedure Print;
+    procedure Print; override;
     destructor Destroy; override;
   end;
 
@@ -207,6 +221,7 @@ type
 
 constructor TPrintFact.Create(const AFactId: Integer);
 begin
+  inherited Create;
   FFactId := AFactId;
   FPaperWidth := 40;
   FHeader := 'Gracias por preferirnos';
@@ -223,76 +238,16 @@ begin
   FFactDataSet := TZReadOnlyQuery.Create(nil);
   FFactDataSet.Connection := Modulo.DBConnection;
   FFactDataSet.SQL.Text := Format('SELECT * FROM Facturas WHERE Id = %d', [AFactId]);
-  FFactLines := TStringList.Create;
 end;
 
 destructor TPrintFact.Destroy;
 begin
   FFactDataSet.Free;
-  FFactLines.Free;
   FDetailDataSet.Free;
   inherited Destroy;
 end;
 
 procedure TPrintFact.Print;
-
-   function CentrarStr(Const S: String): String;
-   begin
-     Result := Trim(S);
-     if Length(Result) < FPaperWidth then
-       Result := StringOfChar(' ', (FPaperWidth - Length(Result)) div 2) + Result;
-   end;
-
-   Function AlR(Const S: String): String;
-   Begin
-     Result := StringOfChar(' ', FPaperWidth - Length(S)) + S;
-   end;
-
-   Function Alinear(Const S: String; An: Integer): String;
-   Var
-     C: Integer;
-   Begin
-     Result := S;
-     SetLength(Result, An);
-     For C := Length(S) + 1 to An do Result[C] := ' ';
-   end;
-
-   procedure WriteStrToStr(var SOut: string; const SIn: string; Offset, MaxLen: Integer);
-   var
-     I, C: Integer;
-   begin
-     I := 1;
-     for C := Offset to Offset + MaxLen do
-     begin
-       if C > Length(SOut) then
-         Break;
-       if I <= Length(SIn) then
-         SOut[C] := SIn[I]
-       else
-         SOut[C] := ' ';
-       Inc(I);
-     end;
-   end;
-
-   function GetUserName(Id: Integer): string;
-   begin
-     Result := 'N/A';
-     with TZReadOnlyQuery.Create(nil) do
-     try
-       Connection := Modulo.DBConnection;
-       SQL.Text := Format('SELECT Name, CompleteName FROM Users WHERE Id = %d', [Id]);
-       Open;
-       if RecordCount > 0 then
-       begin
-         Result := FieldByName('CompleteName').AsString;
-         if Result = '' then
-           Result := FieldByName('Name').AsString;
-       end;
-     finally
-       Free;
-     end;
-   end;
-
 var
   MyCurStr: string;
 
@@ -322,7 +277,7 @@ begin
   FFactLines.Add(Format('Factura Nº: %.5d', [FFactId]));
   { TODO : Cuando el sistema multi-usuario este listo agregar el nombre del
      cajero (usuario y no solo us id }
-  FFactLines.Add(Format('Cajero: %s', [GetUserName(FFactDataSet.FieldByName('CajeroId').AsInteger)]));
+  FFactLines.Add(Format('Cajero: %s', [GetFullUserName(FFactDataSet.FieldByName('CajeroId').AsInteger)]));
   S := StringOfChar(' ', FPaperWidth);
   FFactLines.Add(StringOfChar('-', FPaperWidth));  
   WriteStrToStr(S, 'Cant.', 1, 7);
@@ -369,19 +324,7 @@ begin
     InitTiketPrinterFont;
     PrintStrings(FFactLines);
   end else
-  begin
-    with TSaveDialog.Create(nil) do
-    try
-      Options := Options + [ofOverwritePrompt];
-      DefaultExt := 'txt';
-      Filter := 'Archivos de texto (*.txt)|*.txt';
-      FileName := Format('fact%.5d.txt', [FFactId]);
-      if Execute then
-        PrintStrings(FFactLines, nil, FileName);
-    finally
-      Free;
-    end;
-  end
+     SaveStringsToFile(Format('fact%.5d.txt', [FFactId]));
 end;
 
 procedure PrintFact(const FactId: Integer);
@@ -390,8 +333,6 @@ begin
   try
      with ServerMainForm.UIConfig do
      begin
-       Printer := ReadString('TiketeCaja', 'Impresora', Printers.Printer.Printers[Printers.Printer.PrinterIndex]);
-       PaperWidth := ReadInteger('TiketeCaja', 'Ancho', PaperWidth);
        Header := RestoreNewLines(ReadString('TiketeCaja', 'Header', Header));
        Footer := RestoreNewLines(ReadString('TiketeCaja', 'Footer', Header));
      end;
@@ -437,7 +378,7 @@ begin
       ServerMainForm.ClearVentasDataSet;
       ServerMainForm.ClearPrintsDataSet;
       ClientAction := CobrarForm.ActionRadioGroup.ItemIndex;
-      case ServerMainForm.UIConfig.ReadInteger('TiketeCaja', 'PrintPrompt', ppNunca) of
+      case ServerMainForm.UIConfig.ReadInteger('TiketeCaja', 'PrintPrompt', ppDefault) of
         ppSiempre: PrintFact(FactId);
         ppPreguntar: if QuestionDlg('¿Imprimir tiquete de caja?') = mrYes then PrintFact(FactId);
         ppNunca: { NADA };
@@ -612,6 +553,79 @@ begin
   CurrencyStrLbl3.Caption := CurrStr;
   CurrencyStrLbl4.Caption := CurrStr;
   CurrencyStrLbl5.Caption := CurrStr;
+end;
+
+{ TPrintTicket }
+
+function TPrintTicket.Alinear(const S: String; An: Integer): String;
+var
+  C: Integer;
+begin
+  Result := S;
+  SetLength(Result, An);
+  for C := Length(S) + 1 to An do
+    Result[C] := ' ';
+end;
+
+function TPrintTicket.AlR(const S: String): String;
+begin
+  Result := StringOfChar(' ', FPaperWidth - Length(S)) + S;
+end;
+
+function TPrintTicket.CentrarStr(const S: String): String;
+begin
+  Result := Trim(S);
+  if Length(Result) < FPaperWidth then
+    Result := StringOfChar(' ', (FPaperWidth - Length(Result)) div 2) + Result;
+end;
+
+constructor TPrintTicket.Create;
+begin
+  FFactLines := TStringList.Create;
+  with ServerMainForm.UIConfig do
+  begin
+    FPrinter := ReadString('TiketeCaja', 'Impresora', Printers.Printer.Printers[Printers.Printer.PrinterIndex]);
+    FPaperWidth := ReadInteger('TiketeCaja', 'Ancho', PaperWidth);
+  end;
+end;
+
+destructor TPrintTicket.Destroy;
+begin
+  FFactLines.Free;
+  inherited Destroy;
+end;
+
+procedure TPrintTicket.SaveStringsToFile(const DefaultFileName: string);
+begin
+  with TSaveDialog.Create(nil) do
+  try
+    Options := Options + [ofOverwritePrompt];
+    DefaultExt := 'txt';
+    Filter := 'Archivos de texto (*.txt)|*.txt';
+    FileName := DefaultFileName;
+    if Execute then
+      PrintStrings(FFactLines, nil, FileName);
+  finally
+    Free;
+  end;
+end;
+
+procedure TPrintTicket.WriteStrToStr(var SOut: string; const SIn: string;
+  Offset, MaxLen: Integer);
+var
+ I, C: Integer;
+begin
+  I := 1;
+  for C := Offset to Offset + MaxLen do
+  begin
+    if C > Length(SOut) then
+      Break;
+    if I <= Length(SIn) then
+      SOut[C] := SIn[I]
+    else
+      SOut[C] := ' ';
+    Inc(I);
+  end;
 end;
 
 end.
