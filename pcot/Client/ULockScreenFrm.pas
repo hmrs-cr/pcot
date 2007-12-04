@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.41 2007/11/14 01:30:43 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.42 2007/12/03 19:23:26 ranametal Exp $ }
 interface
 
 uses
@@ -396,16 +396,24 @@ function CannotRun: Boolean;
   function IsRunning: Boolean;
   var
     WinHandle: HWND;
+    C: Integer;
   begin
     if  FindCmdLineSwitch('mi') then
     begin
       Result := False;
       Exit;
     end;
-    WinHandle := FindWindow(sMainClassName, nil);
-    Result := IsWindow(WinHandle);
-    if Result then
-      PostMessage(WinHandle, HM_SHOW_WINDOW, 0, 0);
+    C := 6;
+    repeat
+      WinHandle := FindWindow(sMainClassName, nil);
+      Result := IsWindow(WinHandle);
+      if Result then
+      begin
+        PostMessage(WinHandle, HM_HALT_APP, 0, 0);
+        Sleep(1000);
+      end;
+      Dec(C);
+    until (not Result) or (C = 0);
   end;
 
 begin

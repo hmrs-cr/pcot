@@ -214,9 +214,14 @@ end;
 
 procedure TCerrarCajaFrm.OpenDataSet;
 
+  function CurrentCaja: TCaja;
+  begin
+    Result := TCaja(UsuariosComboBox.Items.Objects[UsuariosComboBox.ItemIndex]);
+  end;
+
   function CurrentUID: Integer;
   begin
-    Result := TCaja(UsuariosComboBox.Items.Objects[UsuariosComboBox.ItemIndex]).UId;
+    Result := CurrentCaja.UId;
   end;
 
   function GetMontRegistrado(const CurrSymb: string): Double;
@@ -233,7 +238,7 @@ procedure TCerrarCajaFrm.OpenDataSet;
     try
       Connection := Modulo.DBConnection;
       SQL.Text := Format('SELECT SUM(Total) AS Total FROM (%s) AS T', [sDetailFactSQL]);
-      ParamByName('StartDate').AsDateTime := ServerMainForm.FCaja.Fecha + ServerMainForm.FCaja.Hora;
+      ParamByName('StartDate').AsDateTime := CurrentCaja.Fecha + CurrentCaja.Hora;
       ParamByName('Now').AsDateTime := Now;
       ParamByName('CurrSymb').AsString := CurrSymb;
       ParamByName('UID').AsInteger := CurrentUID;
@@ -250,7 +255,7 @@ procedure TCerrarCajaFrm.OpenDataSet;
     try
       Connection := Modulo.DBConnection;
       SQL.Text := 'SELECT SUM(Monto) AS Total FROM Egresos WHERE UserId = :UID AND CurSymb like :CurrSymb AND ADDTIME(Fecha, Hora) BETWEEN :StartDate AND :Now';
-      ParamByName('StartDate').AsDateTime := ServerMainForm.FCaja.Fecha + ServerMainForm.FCaja.Hora;
+      ParamByName('StartDate').AsDateTime := CurrentCaja.Fecha + CurrentCaja.Hora;
       ParamByName('Now').AsDateTime := Now;
       ParamByName('CurrSymb').AsString := CurrSymb;
       ParamByName('UID').AsInteger := CurrentUID;

@@ -9,7 +9,7 @@
  *
  *)
 
-{ $Id: config.inc,v 1.2 2006/02/08 22:58:10 ranametal Exp $ }
+{ $Id: config.inc,v 1.3 2007/02/20 03:37:41 ranametal Exp $ }
 
 
 // Compila usando CLX en lugar de VCL
@@ -33,6 +33,7 @@
 //  MD5MasterKey: string = '3dda04a21da94cea054527dce6adfb72';
 
 {$DEFINE PCOT_USE_MASTERKEY}
+{$DEFINE USE_CAJA}
 
 
 // Favor eliminar esto para poder compilar correctamente

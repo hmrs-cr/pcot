@@ -270,19 +270,23 @@ Id              INTEGER NOT NULL auto_increment,
 Fecha           DATE NOT NULL,
 Hora            TIME NOT NULL,
 UserId          INTEGER NOT NULL,
+Caja            VARCHAR(64) NOT NULL,
 
 PRIMARY KEY (Id),
 KEY (UserId)
 ) CHARACTER SET latin2;
 
-CREATE TABLE IF NOT EXISTS CierreGeneralCierres(
-Id                INTEGER NOT NULL auto_increment,
-CierreGeneralId   INTEGER NOT NULL,
-CierreId          INTEGER NOT NULL,
 
-PRIMARY KEY (Id),
-KEY (CierreGeneralId),
-KEY (CierreId)
+CREATE TABLE IF NOT EXISTS CierreGeneralMontos(
+Id              INTEGER NOT NULL auto_increment,
+CierreId        INTEGER NOT NULL,
+CurSymb         VARCHAR(8) NOT NULL DEFAULT '',
+MontoApertura   FLOAT NOT NULL DEFAULT 0,
+MontoEgresos    FLOAT NOT NULL DEFAULT 0,
+MontoRegistrado FLOAT NOT NULL DEFAULT 0,
+MontoCierre     FLOAT NOT NULL DEFAULT 0,
+
+PRIMARY KEY (Id)
 ) CHARACTER SET latin2;
 
 COMMIT;

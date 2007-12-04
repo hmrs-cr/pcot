@@ -82,7 +82,7 @@ function UID2ListIndex(List: TStrings; UID: Integer): Integer;
 function GetFullUserName(Id: Integer): string;
 implementation
 uses
-  UModulo, ZAbstractRODataset, ZDataset, Utils, VisualUtils;
+  UModulo, ZAbstractRODataset, ZDataset, Utils, VisualUtils, DB;
 
 function GetFullUserName(Id: Integer): string;
 begin
@@ -182,12 +182,18 @@ begin
     // Primeros vemos si hay usuarios o no usuarios configurados
     SQL.Text := 'SELECT Count(*) AS Total FROM Users';
     Open;
-    if FieldByName('Total').AsInteger = 0 then
+    if FieldByName('Total').AsInteger = 1 then
     begin
-      // Si no hay usuarios configurados pues retornamos el superusuario
-      // o usuario root
-      Result := TUser.Create(RootUserId);
-      Exit;
+      Close;
+      SQL.Text := 'SELECT Name, Pass FROM USERS';
+      Open;
+      if SameText(FieldByName('Name').AsString, 'Admin') and (FieldByName('Pass').AsString = '') then
+      begin
+        // Si no hay usuarios configurados pues retornamos el superusuario
+        // o usuario root
+        Result := TUser.Create(RootUserId);
+        Exit;
+      end;
     end;
 
 
