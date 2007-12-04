@@ -235,7 +235,8 @@ object AdminUserFrm: TAdminUserFrm
         'Abrir caja de otros usuarios'
         'Cerrar caja de otros usuarios'
         'Consultar infromaci'#243'n sobre aperturas y cierrers de caja'
-        'Consultar informaci'#243'n sobre egresos de caja')
+        'Consultar informaci'#243'n sobre egresos de caja'
+        'Realizar cierre general')
       TabOrder = 1
     end
     object AdminSalesPerms: TCheckListBox

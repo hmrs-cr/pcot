@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.129 2007/11/30 18:50:29 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.131 2007/12/03 19:29:17 ranametal Exp $ }
 
 interface
 
@@ -608,6 +608,7 @@ type
     procedure AddProductoTolist(const Cod: string;
       VentasQuery: TZQuery = nil);
     procedure CreateInfoQueryFrame;
+    procedure CheckCierreGeneral;
   end;
 
 var
@@ -635,10 +636,10 @@ uses
   UProdInventFrm, USendFileFrm, ULogginFrm, UAdminUsers,
   UChangePasswordFrm, UServChatFrm, USelectListFrm, PreciosYTarifas,
   {$IFDEF USE_CAJA}UAbrirCajaFrm, UCerrarCajaFrm, UNuevoEgresoFrm, UConsultarCajaMov,
-  UConsultarEgresosFrm,{$ENDIF}UVentasFrame, UVentasFrm, UCierreGeneral;
+  UConsultarEgresosFrm, UCierreGeneral,{$ENDIF}UVentasFrame, UVentasFrm;
 
 
-{$R *.dfm}
+{$R *.dfm}                                                      
 
 { Utils }
 
@@ -1399,6 +1400,10 @@ procedure TServerMainForm.FormCloseQuery(Sender: TObject;
 var
   C: Integer;
 begin
+{$IF sSpecialBuild = sConitecBuild}
+  FExitProgram := True;        
+{$IFEND}
+
   CanClose := True;
   if FExitProgram then
   begin
@@ -1844,6 +1849,7 @@ var
   C: Integer;
   Client: TClient;
 begin
+  CheckCierreGeneral;
   if ActiveLab.ListView.SelCount = 1 then
   begin
     CheckIfResponde;
@@ -1960,6 +1966,8 @@ begin
       Exit;
     end;  
   end;
+
+  CheckCierreGeneral;
 
   { nada que cobrar ??? }
   if CalcularTotalTiempo + CalcularTotalVentas + CalcularTotalImpresiones = 0 then
@@ -4414,6 +4422,7 @@ end;
 procedure TServerMainForm.Cerrarcaja1Click(Sender: TObject);
 begin
 {$IFDEF USE_CAJA}
+  CheckCierreGeneral;
   with TCerrarCajaFrm.Create(Self) do
   try
     InitCajas;
@@ -4452,6 +4461,7 @@ var
 {$ENDIF}
 begin
 {$IFDEF USE_CAJA}
+  CheckCierreGeneral;
   FCaja.AbortIfCloseAndPromptToOpen;
   if NuevoEgreso(Concepto, Moneda, Recibido, Monto) then
   begin
@@ -4477,6 +4487,7 @@ end;
 {$IFDEF USE_CAJA}
 function TServerMainForm.OpenCajaDialog: Boolean;
 begin
+  CheckCierreGeneral;
   with TAbrirCajaFrm.Create(Self) do
   try
     InitCajas;
@@ -4614,6 +4625,7 @@ end;
 
 procedure TServerMainForm.Ventas1Click(Sender: TObject);
 begin
+  CheckCierreGeneral;
   ShowVentasForm;
 end;
 
@@ -4637,12 +4649,31 @@ end;
 
 procedure TServerMainForm.Cierregeneral1Click(Sender: TObject);
 begin
+{$IFDEF USE_CAJA}
+  CheckUserPerm(CurrentUser.CanCloseCajaGeneral);
+  if IsShiftPressed then
+  begin
+    if CierreGenaralDone and (QuestionDlg('¿Seguro que desea deshacer el ' +
+      'cierre general del día de hoy?') = mrYes) then
+        UndoCierreGeneral;
+    Exit;
+  end;
+  CheckCierreGeneral;
+  CheckCajasCerradas;
   with TCierreGeneralFrm.Create(nil) do
   try
     ShowModal;
   finally
     Free;
   end;
+{$ENDIF}
+end;
+
+procedure TServerMainForm.CheckCierreGeneral;
+begin
+{$IFDEF USE_CAJA}
+  AbortIfCierreGenaralDone;
+{$ENDIF}
 end;
 
 initialization

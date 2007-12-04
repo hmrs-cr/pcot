@@ -185,6 +185,7 @@ begin
   OtherPerms.Checked[6] := User.CanCloseCaja;
   OtherPerms.Checked[7] := User.CanQueryCaja;
   OtherPerms.Checked[8] := User.CanQueryEgresos;
+  OtherPerms.Checked[9] := User.CanCloseCajaGeneral;
 end;
 
 procedure TAdminUserFrm.UserListBoxClick(Sender: TObject);
@@ -364,6 +365,7 @@ begin
     CanCloseCaja := OtherPerms.Checked[6];
     CanQueryCaja := OtherPerms.Checked[7];
     CanQueryEgresos  := OtherPerms.Checked[8];
+    CanCloseCajaGeneral  := OtherPerms.Checked[9];
   end;
 end;
 

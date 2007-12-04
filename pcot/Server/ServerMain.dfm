@@ -1340,19 +1340,19 @@ object ServerMainForm: TServerMainForm
           Caption = 'Cerrar caja'
           OnClick = Cerrarcaja1Click
         end
-        object N27: TMenuItem
-          Caption = '-'
-        end
-        object Consultar1: TMenuItem
-          Caption = 'Consultar'
-          OnClick = Consultar1Click
-        end
         object N25: TMenuItem
           Caption = '-'
         end
         object Cierregeneral1: TMenuItem
           Caption = 'Cierre general'
           OnClick = Cierregeneral1Click
+        end
+        object N27: TMenuItem
+          Caption = '-'
+        end
+        object Consultar1: TMenuItem
+          Caption = 'Consultar'
+          OnClick = Consultar1Click
         end
       end
       object Egresos1: TMenuItem

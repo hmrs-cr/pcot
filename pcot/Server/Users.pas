@@ -57,6 +57,7 @@ type
     CanCloseCaja: Boolean;
     CanQueryCaja: Boolean;
     CanQueryEgresos: Boolean;
+    CanCloseCajaGeneral: Boolean;
 
     procedure ReadUserPerms(const AText: string);
     procedure GrantAllPerms;
@@ -254,6 +255,7 @@ begin
   CanCloseCaja := True;
   CanQueryCaja := True;
   CanQueryEgresos := True;
+  CanCloseCajaGeneral := True;
 end;
 
 procedure TUser.LoadUserData;
@@ -368,6 +370,7 @@ begin
     CanCloseCaja := ReadBool('UserPerms', 'CanCloseCaja', False);
     CanQueryCaja := ReadBool('UserPerms', 'CanQueryCaja', True);;
     CanQueryEgresos := ReadBool('UserPerms', 'CanQueryEgresos', True);
+    CanCloseCajaGeneral := ReadBool('UserPerms', 'CanCloseCajaGeneral', False);
   finally
     Free;
   end;
@@ -416,6 +419,7 @@ begin
     WriteBool('UserPerms', 'CanCloseCaja', CanCloseCaja); ;
     WriteBool('UserPerms', 'CanQueryCaja', CanQueryCaja);;
     WriteBool('UserPerms', 'CanQueryEgresos', CanQueryEgresos);
+    WriteBool('UserPerms', 'CanCloseCajaGeneral', CanCloseCajaGeneral);
 
     Strings := TStringList.Create;
     try
