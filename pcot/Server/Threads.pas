@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.27 2007/11/29 03:33:38 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.28 2007/12/03 19:29:17 ranametal Exp $ }
 
 interface
 
@@ -244,8 +244,6 @@ begin
   FClient.DisableCommandsToClient := FLab.ConfigFile.ReadBool(ConfigSection,
     'DisableCommandsToClient', False);
 
-  FClient.RemotePrintNotifyDisabled :=
-    ServerMainForm.Config.ReadBool('Config', 'ImpMonitorLocal', True);
   FClient.UseThreadCommand :=
     ServerMainForm.Config.ReadBool('Config', 'UseClientThreadCommand', False);
 

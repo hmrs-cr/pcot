@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.25 2007/11/28 19:16:49 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.26 2007/12/03 19:23:26 ranametal Exp $ }
 
 interface
 
@@ -296,7 +296,6 @@ begin
   TranslateControls(Self);
   for I := 0 to PageControl1.PageCount - 1 do
   begin
-    if not (ServerMainForm.PrintMonitorDisabled and (PageControl1.Pages[I] = PrintMonitorTabSheet)) then
       with TreeView.Items.Add(nil, PageControl1.Pages[I].Caption) do
         Data := PageControl1.Pages[I];
   end;
@@ -495,18 +494,15 @@ begin
       TStrings(ClientsListBox.Items.Objects[C]));
   end;
 
-  LocalImpMonChk.Checked := ServerMainForm.Config.ReadBool('Config', 'ImpMonitorLocal', True);
+  LocalImpMonChk.Checked := ServerMainForm.Config.ReadBool('Config', 'ImpMonitorLocal', False);
   RemoteImpMonChk.Checked := not LocalImpMonChk.Checked;
   LocalImpMonChkClick(nil);
 
-  if not ServerMainForm.PrintMonitorDisabled then
-  begin
     PrintersChkListBox.Items.Assign(Printer.Printers);
     if ServerMainForm.PrintersMonitor <> nil then
       for C := 0 to PrintersChkListBox.Items.Count - 1 do
         PrintersChkListBox.Checked[C] :=
           ServerMainForm.PrintersMonitor.IsPrinterMonitored(PrintersChkListBox.Items[C]);
-  end
 end;
 
 procedure TConfigForm.SaveClientOptions;

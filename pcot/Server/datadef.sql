@@ -35,6 +35,7 @@ KEY TiemposByFactId (FactId)
 CREATE TABLE IF NOT EXISTS Ventas(
 Id             INTEGER NOT NULL auto_increment,
 CajeroId       INTEGER NOT NULL DEFAULT 1,
+CajeroIdOrg    INTEGER NOT NULL DEFAULT 0,
 Maquina        VARCHAR(64) NOT NULL,
 Caja           VARCHAR(64) NOT NULL,
 TarifaName     VARCHAR(32) NOT NULL DEFAULT '',
@@ -108,7 +109,7 @@ UserId         INTEGER,
 Descripcion    VARCHAR(64) NOT NULL,
 Existencia     INTEGER NOT NULL DEFAULT 1,
 
-PRIMARY KEY (Id,UserId),
+PRIMARY KEY (Id),
 KEY ProdsByDesc (Descripcion)
 ) CHARACTER SET latin2;
 
@@ -205,12 +206,21 @@ INSERT INTO Tarifas VALUES (2, 2, 'Tarifa Dolares', 1, 0.1, '1-16=0.25;17-31=0.5
 CREATE TABLE IF NOT EXISTS PreciosProductos(
 Id             INTEGER NOT NULL auto_increment,
 ProdId         VARCHAR(16) NOT NULL,
-UserId         INTEGER NOT NULL,
 TarifaId       INTEGER NOT NULL,
 Precio         FLOAT NOT NULL DEFAULT 0,
 
 PRIMARY KEY (Id)
 ) CHARACTER SET latin2;
+
+CREATE TABLE IF NOT EXISTS ProductosByUser(
+Id             INTEGER NOT NULL auto_increment,
+ProdId         VARCHAR(16) NOT NULL,
+UserId         INTEGER NOT NULL,
+Existencia     INTEGER,
+
+PRIMARY KEY (Id,UserId)
+) CHARACTER SET latin2;
+
 
 CREATE TABLE IF NOT EXISTS CajaMov(
 Id             INTEGER NOT NULL auto_increment,

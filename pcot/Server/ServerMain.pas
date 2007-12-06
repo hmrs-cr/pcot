@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.131 2007/12/03 19:29:17 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.132 2007/12/04 19:15:16 ranametal Exp $ }
 
 interface
 
@@ -529,7 +529,6 @@ type
     CurrentClient: TClient;
     Config: TCustomIniFile;
     UIConfig: TCustomIniFile;
-    PrintMonitorDisabled: Boolean;
     PrintersMonitor: TPrintersMonitor;
     InfoQueryFrame: TInfoQueryFrame;
 {$IFDEF USE_CAJA}
@@ -568,7 +567,7 @@ type
     procedure ClientCommandThreadStart(Sender: TObject);
     procedure ClientCommandThreadFinish(Sender: TObject);
     procedure ShowCommunicatingPanelTimerTimer(Sender: TObject);
-    function CalcularTotalTiempo: Double;
+    function CalcularTotalTiempo(Client: TClient = nil): Double;
     function CalcularTotalVentas: Double;
     function CalcularTotalImpresiones: Double;
     procedure ClearVentasDataSet(Maquina: string = '');
@@ -917,12 +916,6 @@ begin
     Halt(1);
   end;
 
-  PrintMonitorDisabled := Config.ReadBool('Config', 'PrintMonitorDisabled', False);
-  PrintsDBGrid.Visible :=  not PrintMonitorDisabled;
-  Splitter4.Visible := PrintsDBGrid.Visible;
-  PrintsDBGridPanel.Visible := PrintsDBGrid.Visible;
-  TotalPrintsCapLbl.Visible := PrintsDBGrid.Visible;
-  TotalPrintsLbl.Visible := PrintsDBGrid.Visible;
   {if not TotalPrintsCapLbl.Visible then
   begin
     TotalCapLbl.Left := TotalPrintsCapLbl.Left;
@@ -1514,11 +1507,17 @@ begin
           DescripcionStr := StringReplace(VentasQuery.FieldByName('Descripcion').AsString, '''', '''''', [rfReplaceAll]);
           if DescripcionStr = '' then
             DescripcionStr := 'N/E';
-          TempSQL := TempSQL + Format('(NULL, %d, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', %d, ''%s'', %s),',
-            [CurrentUser.Id, CurrentClient.HostName, {$IFDEF USE_CAJA}FCaja.CajaName{$ELSE}MyGetHostName{$ENDIF},
+          TempSQL := TempSQL + Format('(NULL, %d, %d, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', %d, ''%s'', %s),',
+            [CurrentUser.Id, VentasQuery.FieldByName('CajeroId').AsInteger, CurrentClient.HostName,
+            {$IFDEF USE_CAJA}FCaja.CajaName{$ELSE}MyGetHostName{$ENDIF},
             TarifaName, TarifaCurSymb, FactId, Date2SQLDate(Date), Time2SQLTime(Time),
             VentasQuery.FieldByName('Cantidad').AsInteger, DescripcionStr,
             MyFloat2Str(VentasQuery.FieldByName('Precio').AsFloat)]);
+          Modulo.ExecSQLQuery(Format('UPDATE ProductosByUser SET Existencia = Existencia - %d ' +
+            'WHERE ProdId=''%s'' AND UserId = %d',
+              [VentasQuery.FieldByName('Cantidad').AsInteger,
+               VentasQuery.FieldByName('ProdId').AsString,
+               VentasQuery.FieldByName('CajeroId').AsInteger]));
         end;
       end;
       VentasQuery.Next;
@@ -2001,6 +2000,8 @@ begin
      PauseWhileCobrandoDefault);
 
   ElapsedTime := Client.ElapsedTime;
+  if ElapsedTime < 60 then
+    ElapsedTime := 60;
 
   if PauseWhileCobrando then
     Client.PauseClient(True);
@@ -2729,9 +2730,6 @@ var
   Paginas: Cardinal;
   Copias: ShortInt;
 begin
-  if PrintMonitorDisabled then
-    Exit;
-
   Client := TClient(Sender);
 
   {LogToFile(Format('%s %s %s %d %d', [Client.HostName, Params.PrinterName,
@@ -2787,8 +2785,7 @@ begin
   except
     Application.HandleException(Self);
   end;
-  if Config.ReadBool('Config', 'ImpMonitorLocal', False) and
-    not PrintMonitorDisabled then
+  if Config.ReadBool('Config', 'ImpMonitorLocal', False) then
   begin  
     try
       with TStringList.Create do
@@ -2859,9 +2856,6 @@ end;
 
 function TServerMainForm.CalcularTotalImpresiones: Double;
 begin
-  if PrintMonitorDisabled then
-    Result := 0
-  else
     Result := Modulo.SumarCampo(qryImpresionesTotal);
 end;
 
@@ -3399,7 +3393,7 @@ begin
 
             OpenTmpQuery(qryVentas, sVentasTableName, Client.HostName);
             OpenTmpQuery(qryImpresiones, sPrintsTableName, Client.HostName);
-            TotalTiempo := CalcularTotalTiempo;
+            TotalTiempo := CalcularTotalTiempo(Client);
             TotalVentas := Modulo.SumarCampo(qryVentasTotal);
             TotalImpresiones := Modulo.SumarCampo(qryImpresionesTotal);
             ReportLines.Add(Format('  %-16s: %10s %10s %10s %4d %10s %10s',
@@ -3485,7 +3479,7 @@ procedure TServerMainForm.AddProductoTolist(const Cod: string;
     try
       Connection := Modulo.DBConnection;
       SQL.Text := Format('SELECT TarifaId, Precio FROM PreciosProductos ' +
-        'WHERE ProdId =''%s'' AND UserId = %d', [Cod, CurrentUser.Id]);
+        'WHERE ProdId =''%s''', [Cod]);
       Open;
       First;
       while not Eof do
@@ -3503,6 +3497,7 @@ procedure TServerMainForm.AddProductoTolist(const Cod: string;
   
 var
   Descripcion: string;
+  Exist: Integer;
 begin
   if VentasQuery = nil then
     VentasQuery := qryVentas;
@@ -3510,7 +3505,7 @@ begin
   with TZReadOnlyQuery.Create(Self) do
   try
     Connection := Modulo.DBConnection;
-    SQL.Text := Format('SELECT * FROM Productos WHERE Id = ''%s'' AND UserId = %d',
+    SQL.Text := Format('SELECT * FROM Productos WHERE Id = ''%s''',
       [Cod, CurrentUser.Id]);
     Open;
     if RecordCount = 0 then
@@ -3518,17 +3513,14 @@ begin
       ErrorDlg('Ningún producto con código %s', [Cod]);
       Abort;
     end;
-    if FieldByName('Existencia').AsInteger = 0 then
+    Exist := Modulo.GetProdExistenciaByUser(Cod, CurrentUser.Id);
+    Descripcion := FieldByName('Descripcion').AsString;
+    if Exist = 0 then
     begin
-      ErrorDlg('Se agotaron las existencia de %s',
-        [FieldByName('Descripcion').AsString]);
+      ErrorDlg('Se agotaron las existencia de %s', [Descripcion]);
       Abort;
     end;
-    Descripcion := FieldByName('Descripcion').AsString;
     Close;
-    SQL.Text := Format('UPDATE Productos SET Existencia = Existencia - 1 ' +
-      'WHERE Id = ''%s'' AND UserId = %d', [Cod,  CurrentUser.Id]);
-    ExecSQL;
   finally
     Free;
   end;
@@ -4566,11 +4558,18 @@ begin
 end;
 
 procedure TServerMainForm.qryVentasBeforePost(DataSet: TDataSet);
+var
+  Exist: Integer;
 begin
-  if (qryVentas.State = dsEdit) and (Trim(qryVentasProdId.Value) <> '') then
+  if (qryVentas.State = dsEdit) then
   begin
-    qryVentas.Cancel;
-    Abort;
+    Exist := Modulo.GetProdExistenciaByUser(qryVentasProdId.Value, CurrentUser.Id);
+    if Exist - qryVentasCantidad.Value < 0 then
+    begin
+      ErrorDlg('A ingresado una cantidad de artículos mayor a la que hay disponible');
+      qryVentas.Cancel;
+      Abort;
+    end;
   end;
 end;
 
@@ -4629,11 +4628,19 @@ begin
   ShowVentasForm;
 end;
 
-function TServerMainForm.CalcularTotalTiempo: Double;
+function TServerMainForm.CalcularTotalTiempo(Client: TClient = nil): Double;
+var
+  Elapsed: Integer;
 begin
-  if (CurrentClient.Status in csInUse) then
-   Result := TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]).CalcularCobro(CurrentClient.ElapsedTime)
-  else
+  if Client = nil then
+    Client := CurrentClient;
+  if (Client.Status in csInUse) then
+  begin
+    Elapsed := Client.ElapsedTime;
+    if Elapsed < 60 then
+      Elapsed := 61; 
+    Result := TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]).CalcularCobro(Elapsed);
+  end else
     Result := 0;
 end;
 

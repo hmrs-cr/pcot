@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.42 2007/12/03 19:23:26 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.43 2007/12/04 01:56:22 ranametal Exp $ }
 interface
 
 uses
@@ -136,7 +136,6 @@ type
     FHookKeyBoardHandle: HHOOK;
     FDebugMode: Boolean;
     FPrintersMonitor: TPrintersMonitor;
-    FPrintMonitorDisabled: Boolean;
     FExplisitClose: Boolean;
     FServerConfigList: TList;
 
@@ -182,7 +181,6 @@ type
   protected
     procedure CreateParams(var Params: TCreateParams); override;
   public
-    property PrintMonitorDisabled: Boolean read FPrintMonitorDisabled;
     property ScreenFreezed: Boolean read FScreenFreezed write FScreenFreezed;
     property ScreenLocked: Boolean read FScreenLocked write FScreenLocked;
     property LastPostCtrlCmdResult: string read FLastPostCtrlCmdResult;
@@ -709,7 +707,6 @@ begin
     Application.HandleException(Self);
   end;
 
-  FPrintMonitorDisabled :=  FConfig.ReadBool('Misc', 'PrintMonitorDisabled', False);
   StartMonitoringPrinters;
 end;
 
@@ -1353,7 +1350,7 @@ begin
   begin
     FRexec := TIdRexec.Create(Self);
     if Host = '' then
-      FRexec.Host := FConfig.ReadString('Server', 'Host', '192.168.0.1')
+      FRexec.Host := FConfig.ReadString('Server', 'Host', '192.168.1.1')
     else
       FRexec.Host := Host;
     if Port = 0 then
@@ -1925,26 +1922,23 @@ begin
     Application.HandleException(Self);
   end;
 
-  if not FPrintMonitorDisabled then
-  begin
+  try
+    with TStringList.Create do
     try
-      with TStringList.Create do
-      try
-        CommaText := Config.ReadString('Misc', 'PrintersMonitored', GetDefaultPrinter);
-        if Count > 0 then
-        begin
-          FPrintersMonitor := TPrintersMonitor.Create;
-          FPrintersMonitor.OnPrintNotify := PrintNotify;
-          for C := 0 to Count - 1 do
-            if PrinterExists(Strings[C]) then
-              FPrintersMonitor.StartMonitorPrinter(Strings[C]);
-        end;
-      finally
-        Free;
+      CommaText := Config.ReadString('Misc', 'PrintersMonitored', '"' + GetDefaultPrinter + '"');
+      if Count > 0 then
+      begin
+        FPrintersMonitor := TPrintersMonitor.Create;
+        FPrintersMonitor.OnPrintNotify := PrintNotify;
+        for C := 0 to Count - 1 do
+          if PrinterExists(Strings[C]) then
+            FPrintersMonitor.StartMonitorPrinter(Strings[C]);
       end;
-    except
-      Application.HandleException(Self);
+    finally
+      Free;
     end;
+  except
+    Application.HandleException(Self);
   end;
 end;
 

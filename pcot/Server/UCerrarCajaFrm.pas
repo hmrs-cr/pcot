@@ -390,7 +390,7 @@ begin
     FFactLines.Add(sSep + 'Egresos: ' + MyFormatCurr(FMontosEgresos[C].Monto, CurrSymb));
     FFactLines.Add(sSep + 'Registrado: ' + MyFormatCurr(FMontosRegistrado[C].Monto, CurrSymb));
     FFactLines.Add(sSep + 'Cierre: ' + MyFormatCurr(FMontosCierre[C].Monto, CurrSymb));
-    FFactLines.Add(sSep + 'Direrencia: ' + MyFormatCurr(FMontosCierre[C].Monto - ((FMontosApertura[C].Monto - FMontosEgresos[C].Monto) + FMontosRegistrado[C].Monto), CurrSymb));
+    FFactLines.Add(sSep + 'Diferencia: ' + MyFormatCurr(FMontosCierre[C].Monto - ((FMontosApertura[C].Monto - FMontosEgresos[C].Monto) + FMontosRegistrado[C].Monto), CurrSymb));
     FFactLines.Add(sSep);
   end;
   FFactLines.Add(StringOfChar('-', FPaperWidth));

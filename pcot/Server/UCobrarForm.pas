@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.28 2007/11/29 03:33:38 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.30 2007/12/03 19:29:17 ranametal Exp $ }
 
 interface
 
@@ -408,17 +408,6 @@ begin
   InitFont(Self);
   Caption := LangStr('StopFormCaption', Caption);
   TranslateControls(Self);
-
-  if ServerMainForm.PrintMonitorDisabled then
-  begin
-    Label2.Visible := False;
-    CurrencyStrLbl5.Visible := False;
-    MontoPrintsEdt.Visible := False;
-
-    MontoExtrasEdt.Top :=  MontoExtrasEdt.Top - 32 div 2;
-    CurrencyStrLbl4.Top := MontoExtrasEdt.Top;
-    Label3.Top := MontoExtrasEdt.Top;
-  end;
 end;
 
 function TCobrarForm.GetTarifa: Double;

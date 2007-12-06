@@ -73,6 +73,8 @@ type
     function AddTimeCanceledEntrie(const HostName, Razon: string;
       const UId, Time: Cardinal): Integer;
     procedure AddNuevoEgreso(Concepto, Moneda, RecibidoPor: string; const Monto: Double);
+    function GetProdExistenciaByUser(const ProdId: string;
+      const UserId: Integer; const UpdateBy: Integer = 0): Integer;
   end;
 
 var
@@ -523,6 +525,37 @@ begin
       {$IFDEF USE_CAJA}ServerMainForm.FCaja.CajaName{$ELSE}MyGetHostName{$ENDIF},
         MyFloat2Str(Monto)]));
 
+end;
+
+function TModulo.GetProdExistenciaByUser(const ProdId: string;
+  const UserId: Integer; const UpdateBy: Integer = 0): Integer;
+begin
+  with TZReadOnlyQuery.Create(nil) do
+  try
+    Connection := Modulo.DBConnection;
+    SQL.Text := 'SELECT Existencia FROM ProductosByUser WHERE ProdId = :Prod AND UserId = :UID';
+    ParamByName('Prod').AsString := ProdId;
+    ParamByName('UID').AsInteger := UserId;
+    Open;
+    Result := FieldByName('Existencia').AsInteger;
+    if UpdateBy <> 0 then
+    begin
+      Close;
+      SQL.Text := 'UPDATE ProductosByUser SET Existencia = Existencia + :Cantidad WHERE ProdId = :Prod AND UserId = :UID';
+      ParamByName('Prod').AsString := ProdId;
+      ParamByName('UID').AsInteger := UserId;
+      ParamByName('Cantidad').AsInteger := UpdateBy;
+      ExecSQL;
+
+      Close;
+      SQL.Text := 'UPDATE Productos SET Existencia = Existencia - :Cantidad WHERE Id = :Prod';
+      ParamByName('Prod').AsString := ProdId;
+      ParamByName('Cantidad').AsInteger := UpdateBy;
+      ExecSQL;
+    end;
+  finally
+    Free;
+  end;
 end;
 
 end.

@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.21 2007/11/28 19:16:49 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.22 2007/12/03 19:29:17 ranametal Exp $ }
 
 interface
 
@@ -214,7 +214,7 @@ begin
       try
         CommaText := GetCommandParams(cmdPrintNotification);
         Client := FindHostName(Strings[0]);
-         if (Client = nil) or (Client.RemotePrintNotifyDisabled) then
+         if (Client = nil) then
            SendError(cmdError)
          else begin
            FillChar(PrintNotifyParams, SizeOF(PrintNotifyParams), 0);

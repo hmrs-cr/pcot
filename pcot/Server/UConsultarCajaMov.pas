@@ -5,28 +5,11 @@ interface
 uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
   Dialogs, StdCtrls, ExtCtrls, HMDatePicker, TB97Tlbr, TB97Ctls, TB97,
-  Grids, DBGrids, HMDBGrid, DB, ZAbstractRODataset, ZDataset, ActnList, Caja;
+  Grids, DBGrids, HMDBGrid, DB, ZAbstractRODataset, ZDataset, ActnList, Caja,
+  ComCtrls;
 
 type
   TConsultaCajaMovFrm = class(TForm)
-    Dock971: TDock97;
-    Toolbar971: TToolbar97;
-    FilterToLbl: TLabel;
-    FilterByDateInfoChk: TCheckBox;
-    DatePicker1: THMDatePicker;
-    DatePicker2: THMDatePicker;
-    Toolbar972: TToolbar97;
-    CajeroComboBox: TComboBox;
-    FilterByCajeroChk: TCheckBox;
-    Toolbar973: TToolbar97;
-    FiltByCajaChk: TCheckBox;
-    CajaComboBox: TComboBox;
-    Toolbar975: TToolbar97;
-    ToolbarButton971: TToolbarButton97;
-    ToolbarButton972: TToolbarButton97;
-    ToolbarSep971: TToolbarSep97;
-    HMDBGrid1: THMDBGrid;
-    Splitter1: TSplitter;
     Panel1: TPanel;
     qryCajaMovs: TZReadOnlyQuery;
     dsCajaMovs: TDataSource;
@@ -43,10 +26,6 @@ type
     dsMontosCierre: TDataSource;
     dsMontosApertura: TDataSource;
     qryCajaMovsId: TIntegerField;
-    Panel2: TPanel;
-    MontosCierreDBGrid: THMDBGrid;
-    MontosAperturaDBGrid: THMDBGrid;
-    MontosLbl: TLabel;
     qryMontosAperturaCurSymb: TStringField;
     qryMontosAperturaMonto: TFloatField;
     qryMontosCierreCurSymb: TStringField;
@@ -55,6 +34,58 @@ type
     qryMontosCierreMontoRegistrado: TFloatField;
     qryMontosCierreMontoCierre: TFloatField;
     qryMontosCierreDiferencia: TFloatField;
+    PageControl1: TPageControl;
+    TabSheet1: TTabSheet;
+    TabSheet2: TTabSheet;
+    HMDBGrid1: THMDBGrid;
+    Dock971: TDock97;
+    Toolbar971: TToolbar97;
+    FilterToLbl: TLabel;
+    FilterByDateInfoChk: TCheckBox;
+    DatePicker1: THMDatePicker;
+    DatePicker2: THMDatePicker;
+    Toolbar972: TToolbar97;
+    CajeroComboBox: TComboBox;
+    FilterByCajeroChk: TCheckBox;
+    Toolbar973: TToolbar97;
+    FiltByCajaChk: TCheckBox;
+    CajaComboBox: TComboBox;
+    Toolbar975: TToolbar97;
+    ToolbarButton971: TToolbarButton97;
+    ToolbarButton972: TToolbarButton97;
+    ToolbarSep971: TToolbarSep97;
+    Panel2: TPanel;
+    MontosLbl: TLabel;
+    MontosCierreDBGrid: THMDBGrid;
+    MontosAperturaDBGrid: THMDBGrid;
+    Splitter1: TSplitter;
+    Dock972: TDock97;
+    Toolbar974: TToolbar97;
+    Label1: TLabel;
+    FilterByDateCierreGnrlChk: TCheckBox;
+    HMDatePicker1: THMDatePicker;
+    HMDatePicker2: THMDatePicker;
+    Toolbar978: TToolbar97;
+    ToolbarButton973: TToolbarButton97;
+    ToolbarButton974: TToolbarButton97;
+    ToolbarSep972: TToolbarSep97;
+    HMDBGrid2: THMDBGrid;
+    HMDBGrid3: THMDBGrid;
+    Splitter2: TSplitter;
+    qryCierresGeneral: TZReadOnlyQuery;
+    qryCierresGeneralId: TIntegerField;
+    qryCierresGeneralFecha: TDateField;
+    qryCierresGeneralhora: TTimeField;
+    qryCierresGeneralCajero: TStringField;
+    dsCierreGeneral: TDataSource;
+    qryCierregeneralMontos: TZReadOnlyQuery;
+    dsCierregeneralMontos: TDataSource;
+    qryCierregeneralMontosCurSymb: TStringField;
+    qryCierregeneralMontosMontoApertura: TFloatField;
+    qryCierregeneralMontosMontoEgresos: TFloatField;
+    qryCierregeneralMontosMontoRegistrado: TFloatField;
+    qryCierregeneralMontosMontoCierre: TFloatField;
+    qryCierregeneralMontosDiferencia: TFloatField;
     procedure ReopenQuery(Sender: TObject);
     procedure CajeroComboBoxChange(Sender: TObject);
     procedure CajaComboBoxChange(Sender: TObject);
@@ -74,6 +105,10 @@ type
       const Rect: TRect; DataCol: Integer; Column: TColumn;
       State: TGridDrawState);
     procedure ImprimirCmdExecute(Sender: TObject);
+    procedure FilterByDateCierreGnrlChkClick(Sender: TObject);
+    procedure HMDatePicker1DateChange(Sender: TObject);
+    procedure FormatFloatCurrGnrl(Sender: TField; var Text: String;
+      DisplayText: Boolean);
   private
     FCierreMontosApertura: TArrayOfTCajaReg;
     FCierreMontosEgresos: TArrayOfTCajaReg;
@@ -87,6 +122,8 @@ type
     procedure OpenMontosApertura;
     procedure OpenMontosCierre;
     procedure qryCajaMovsAfterScroll(DataSet: TDataSet);
+    procedure OpenCierresGeneral;
+    procedure qryCierresGeneralAfterScroll(DataSet: TDataSet);
   public
     { Public declarations }
   end;
@@ -172,6 +209,8 @@ begin
   end;
   DatePicker1.Date := Date;
   DatePicker2.Date := Date;
+  HMDatePicker1.Date := Date;
+  HMDatePicker2.Date := Date;
   CajeroComboBox.Items := GetUserList;
   if CajaComboBox.Items.Count = 0 then
     CajaComboBox.Items.Add(ServerMainForm.FCaja.CajaName);
@@ -180,6 +219,7 @@ begin
   if CajaComboBox.ItemIndex < 0 then
     CajaComboBox.ItemIndex := 0;
   OpenCajaMovs;
+  OpenCierresGeneral;
 end;
 
 procedure TConsultaCajaMovFrm.qryCajaMovsTipoMovGetText(Sender: TField;
@@ -379,6 +419,56 @@ begin
   finally
     qryMontosApertura.EnableControls;
   end;
+end;
+
+procedure TConsultaCajaMovFrm.OpenCierresGeneral;
+begin
+  qryCierresGeneral.AfterScroll := nil;
+  qryCierresGeneral.Close;
+  qryCierresGeneral.Connection := Modulo.DBConnection;
+  if FilterByDateCierreGnrlChk.Checked then
+  begin
+    qryCierresGeneral.SQL.Text := 'SELECT CierreGeneral.*, Users.Name AS Cajero FROM ' +
+      'CierreGeneral, Users WHERE CierreGeneral.UserId = Users.Id AND ' +
+      'Fecha BETWEEN :Fecha1 AND :Fecha2 ORDER BY Fecha DESC, Hora DESC';
+    qryCierresGeneral.ParamByName('Fecha1').AsDate := HMDatePicker1.Date;
+    qryCierresGeneral.ParamByName('Fecha2').AsDate := HMDatePicker2.Date;
+  end else
+    qryCierresGeneral.SQL.Text := 'SELECT CierreGeneral.*, Users.Name FROM CierreGeneral,Users WHERE ' +
+      'CierreGeneral.UserId = Users.Id ORDER BY Fecha DESC, Hora DESC';
+  qryCierresGeneral.Open;
+  qryCierresGeneral.AfterScroll := qryCierresGeneralAfterScroll;
+  qryCierresGeneralAfterScroll(nil);
+end;
+
+procedure TConsultaCajaMovFrm.qryCierresGeneralAfterScroll(
+  DataSet: TDataSet);
+begin
+  qryCierregeneralMontos.Close;
+  qryCierregeneralMontos.Connection := Modulo.DBConnection;
+  qryCierregeneralMontos.SQL.Text := 'SELECT * FROM CierreGeneralMontos WHERE CierreId = :CId';
+  qryCierregeneralMontos.ParamByName('CId').AsInteger := qryCierresGeneralId.Value;
+  qryCierregeneralMontos.Open;
+end;
+
+procedure TConsultaCajaMovFrm.FilterByDateCierreGnrlChkClick(
+  Sender: TObject);
+begin
+ OpenCierresGeneral;
+end;
+
+procedure TConsultaCajaMovFrm.HMDatePicker1DateChange(Sender: TObject);
+begin
+  OpenCierresGeneral;
+end;
+
+procedure TConsultaCajaMovFrm.FormatFloatCurrGnrl(Sender: TField;
+  var Text: String; DisplayText: Boolean);
+begin
+  if DisplayText then
+    Text := MyFormatCurr(Sender.AsFloat, qryCierregeneralMontosCurSymb.Value)
+  else
+    Text := Sender.AsString;
 end;
 
 end.

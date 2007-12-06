@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: client.nsi,v 1.13 2007/10/18 01:22:46 ranametal Exp $ }
+; { $Id: client.nsi,v 1.14 2007/11/13 20:54:47 ranametal Exp $ }
 
 !define HMPCOT_CLIENT
 !include "config.nsh"
@@ -232,6 +232,7 @@ Section "!Archivos principales" PROGRAM_FILES
   SetOutPath "$INSTDIR"
   SetOverwrite ifnewer
   File "..\..\Client\pcotc.exe"
+  nsExec::ExecToStack 'netsh firewall add allowedprogram "$INSTDIR\pcotc.exe" PCOT-Client'
   SetShellVarContext all
   CreateShortCut "$SMSTARTUP\hmpcotc.lnk" "$INSTDIR\pcotc.exe"
   SetOverwrite off
@@ -249,6 +250,7 @@ Section "Escritorio remoto" VNC_FILES
   nsExec::ExecToStack "net stop winvnc"
   File "..\..\Client\VNC\WinVNC.exe"
   File "..\..\Client\VNC\VNCHooks.dll"
+  nsExec::ExecToStack 'netsh firewall add allowedprogram "$INSTDIR\WinVNC.exe" PCOT-VNC'
   
   WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3" "ConnectPriority" 2
   WriteRegDWord HKLM "SOFTWARE\ORL\WinVNC3" "LoopbackOnly" 0

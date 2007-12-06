@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.21 2007/10/24 01:55:40 ranametal Exp $ }
+; { $Id: server.nsi,v 1.22 2007/11/29 03:33:27 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -197,6 +197,7 @@ Section "main" SEC01
   File "..\..\Server\libmysqld50.dll"
   File "..\..\Server\libmySQL50.dll"
   File "..\..\Server\vncviewer.exe"
+  nsExec::ExecToStack 'netsh firewall add allowedprogram "$INSTDIR\pcots.exe" PCOT-Server'
   File /nonfatal "..\..\Server\manual-pdf.pdf"
   SetShellVarContext all
   CreateShortCut "$DESKTOP\HM-PCOT.lnk" "$INSTDIR\pcots.exe"

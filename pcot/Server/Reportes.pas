@@ -1,4 +1,3 @@
-
 unit Reportes;
 (*******************************************************************************
  *   HM PCOT - Administrador de Cyber cafes, Internet cafes y similares.

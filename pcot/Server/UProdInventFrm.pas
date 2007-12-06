@@ -29,7 +29,6 @@ type
     Label6: TLabel;
     FindDescEdt: TEdit;
     Button1: TButton;
-    tblProductosUserId: TIntegerField;
     PreciosDBGrid: THMDBGrid;
     Label4: TLabel;
     dsPrecios: TDataSource;
@@ -38,9 +37,15 @@ type
     qryPreciosProdId: TStringField;
     qryPreciosTarifaId: TIntegerField;
     qryPreciosTarifaStr: TStringField;
-    GroupBox1: TGroupBox;
-    UserComboBox: TComboBox;
-    qryPreciosUserId: TIntegerField;
+    Button2: TButton;
+    Label7: TLabel;
+    HMDBGrid1: THMDBGrid;
+    qryCantidades: TZQuery;
+    dsCantidades: TDataSource;
+    qryCantidadesProdId: TStringField;
+    qryCantidadesUserId: TIntegerField;
+    qryCantidadesUsuario: TStringField;
+    qryCantidadesExistencia: TIntegerField;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure Button1Click(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
@@ -61,7 +66,6 @@ type
     procedure tblProductosPrecioValidate(Sender: TField);
     procedure tblProductosBeforeEdit(DataSet: TDataSet);
     procedure FormCreate(Sender: TObject);
-    procedure tblProductosNewRecord(DataSet: TDataSet);
     procedure qryPreciosCalcFields(DataSet: TDataSet);
     procedure qryPreciosPrecioGetText(Sender: TField; var Text: String;
       DisplayText: Boolean);
@@ -72,11 +76,14 @@ type
     procedure UserComboBoxChange(Sender: TObject);
     procedure PreciosDBGridKeyDown(Sender: TObject; var Key: Word;
       Shift: TShiftState);
+    procedure Button2Click(Sender: TObject);
+    procedure HMDBGrid1EditButtonClick(Sender: TObject);
   private
     FEditing: Boolean;
     procedure OpenProductos(ReadOnly: Boolean);
     procedure OpenPrecios(ReadOnly: Boolean);
-    procedure qryPreciosBeforeInsert(DataSet: TDataSet);    
+    procedure OpenCantidades(ReadOnly: Boolean);
+    procedure qryPreciosBeforeInsert(DataSet: TDataSet);
   public
     { Public declarations }
   end;
@@ -89,7 +96,7 @@ function LookupProdCod: string;
 procedure ShowProdInventFrm;
 implementation
 
-uses UModulo, Users, ServerMain, PreciosYTarifas;
+uses UModulo, Users, ServerMain, PreciosYTarifas, VisualUtils;
 
 {$R *.dfm}
 
@@ -98,10 +105,10 @@ begin
   with TProdInventFrm.Create(Application) do
   try
     Width := 466;
-    Height := 590;
-    GroupBox1.Visible := False;
+//    Height := 590;
+//   GroupBox1.Visible := False;
     BorderStyle := bsDialog;
-    UserComboBox.Enabled := False;
+//    UserComboBox.Enabled := False;
     OpenProductos(True);
     if ShowModal = mrOk then
       Result := tblProductosId.Value
@@ -268,24 +275,18 @@ end;
 procedure TProdInventFrm.FormCreate(Sender: TObject);
 begin
 //  Caption := Format(Caption, [ServerMainForm.CurrentUser.UserName]);
-  UserComboBox.Items := GetUserList;
+{  UserComboBox.Items := GetUserList;
   UserComboBox.ItemIndex := UserComboBox.Items.IndexOf(ServerMainForm.CurrentUser.UserName);
   if UserComboBox.ItemIndex < 0 then
     UserComboBox.ItemIndex := 0;
-  UserComboBox.Enabled := ServerMainForm.CurrentUser.CanEditOthersStock;
-end;
-
-procedure TProdInventFrm.tblProductosNewRecord(DataSet: TDataSet);
-begin
-  tblProductosUserId.Value := Integer(UserComboBox.Items.Objects[UserComboBox.ItemIndex]);
+  UserComboBox.Enabled := ServerMainForm.CurrentUser.CanEditOthersStock;}
 end;
 
 procedure TProdInventFrm.OpenProductos(ReadOnly: Boolean);
 begin
   tblProductos.Close;
   tblProductos.ReadOnly := ReadOnly;
-  tblProductos.SQL.Text := Format('SELECT * FROM Productos WHERE UserId = %d',
-    [Integer(UserComboBox.Items.Objects[UserComboBox.ItemIndex])]);
+  tblProductos.SQL.Text := 'SELECT * FROM Productos';
   tblProductos.Open;
 end;
 
@@ -319,8 +320,8 @@ begin
     qryPrecios.Close;
     if not tblProductosId.IsNull then
     begin
-      qryPrecios.SQL.Text := Format('SELECT * FROM PreciosProductos WHERE ProdId = ''%s'' AND ' +
-        'UserId = %d', [tblProductosId.Value, Integer(UserComboBox.Items.Objects[UserComboBox.ItemIndex])]);
+      qryPrecios.SQL.Text := Format('SELECT * FROM PreciosProductos WHERE ProdId = ''%s''',
+       [tblProductosId.Value]);
       qryPrecios.Open;
       TarifasList := GetTarifasList;
       for C := 0 to TarifasList.Count - 1 do
@@ -330,10 +331,9 @@ begin
           qryPreciosTarifaId.Value := TTarifaTiempo(TarifasList.Objects[C]).Id;
           qryPreciosPrecio.Value := 0;
           qryPreciosProdId.Value := tblProductosId.Value;
-          qryPreciosUserId.Value := Integer(UserComboBox.Items.Objects[UserComboBox.ItemIndex]);
           qryPrecios.Post;
         end;
-      qryPrecios.First;  
+      qryPrecios.First;
     end;
   finally
     qryPrecios.BeforeInsert := qryPreciosBeforeInsert;
@@ -348,9 +348,14 @@ end;
 procedure TProdInventFrm.tblProductosAfterScroll(DataSet: TDataSet);
 begin
   if tblProductos.State <> dsInsert then
-    OpenPrecios(tblProductos.ReadOnly)
-  else
+  begin
+    OpenPrecios(tblProductos.ReadOnly);
+    OpenCantidades(tblProductos.ReadOnly);
+  end else
+  begin
     qryPrecios.Close;
+    qryCantidades.Close;
+  end;
 end;
 
 procedure TProdInventFrm.PreciosDBGridDrawColumnCell(Sender: TObject;
@@ -378,6 +383,83 @@ begin
   DataSet := TDBGrid(Sender).DataSource.DataSet;
   if (Key = VK_RETURN) and (DataSet.State in [dsInsert, dsEdit]) then
     DataSet.Post;
+end;
+
+procedure TProdInventFrm.Button2Click(Sender: TObject);
+var
+  CantStr: string;
+  Cant: Integer;
+begin
+  CantStr := '0';
+  Cant := -1;
+  repeat
+    if InputQuery('Agregar a inventario', 'Escriba la cantidad de artículos que ingresa:', CantStr) then
+    begin
+      Cant := StrToIntDef(CantStr, 0);
+      if Cant <> 0 then
+      begin
+        EditRec(tblProductos);
+        tblProductosExistencia.Value := tblProductosExistencia.Value + Cant;
+      end;
+    end;
+  until Cant <> 0;
+end;
+
+procedure TProdInventFrm.OpenCantidades(ReadOnly: Boolean);
+var
+  C, Uid: Integer;
+  Inserted: Boolean;
+begin
+  GetUserList;
+  qryCantidades.BeforeInsert := nil;
+  try
+    qryCantidades.Close;
+    qryCantidades.Connection := Modulo.DBConnection;    
+    if not tblProductosId.IsNull then
+    begin
+      qryCantidades.SQL.Text := Format('SELECT ProductosByUser.*, Users.Name AS Usuario ' +
+        'FROM ProductosByUser, Users WHERE Users.Id = ProductosByUser.UserId AND ProductosByUser.ProdId = ''%s''',
+       [tblProductosId.Value]);
+      qryCantidades.Open;
+      Inserted := False;
+      for C := 0 to UserList.Count - 1 do
+      begin
+        Uid := Integer(UserList.Objects[C]);
+        if not qryCantidades.Locate('UserId', Uid, []) then
+        begin
+          Modulo.ExecSQLQuery(Format('INSERT INTO ProductosByUser VALUES(NULL, ''%s'', %d, 0)',
+             [tblProductosId.Value, Uid]));
+          Inserted := True;   
+        end;
+      end;
+      if Inserted then
+        qryCantidades.Refresh;      
+      qryCantidades.First;
+    end;
+  finally
+    qryCantidades.BeforeInsert := qryPreciosBeforeInsert;
+  end;
+end;
+
+procedure TProdInventFrm.HMDBGrid1EditButtonClick(Sender: TObject);
+var
+  CantStr: string;
+  Cant: Integer;
+begin
+  CantStr := '0';
+  Cant := -1;
+  repeat
+    if InputQuery('Agregar a inventario', 'Escriba la cantidad de artículos que ingresa:', CantStr) then
+    begin
+      Cant := StrToIntDef(CantStr, 0);
+      if Cant <> 0 then
+      begin
+        Modulo.GetProdExistenciaByUser(tblProductosId.Value, qryCantidadesUserId.Value, Cant);
+        tblProductos.Refresh;
+        qryCantidades.Refresh;
+      end;
+    end;
+  until Cant <> 0;
 end;
 
 end.
