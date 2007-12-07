@@ -27,7 +27,7 @@ program pcots;
  ********************************************************************************
  *)
 
-{ $Id: pcots.dpr,v 1.26 2007/11/28 23:24:06 ranametal Exp $ }
+{ $Id: pcots.dpr,v 1.27 2007/12/03 19:29:17 ranametal Exp $ }
 
 {$I config.inc}
 
@@ -80,7 +80,9 @@ uses
   UVentasFrame in 'UVentasFrame.pas' {VentasFrame: TFrame},
   UVentasFrm in 'UVentasFrm.pas' {VentasFrm},
   UCobrarVentas in 'UCobrarVentas.pas' {CobrarVentasFrm},
-  UCierreGeneral in 'UCierreGeneral.pas' {CierreGeneralFrm};
+  UCierreGeneral in 'UCierreGeneral.pas' {CierreGeneralFrm},
+  UInvAjuste in 'UInvAjuste.pas' {InvAjusteFrm},
+  UAnularTiempoFrm in 'UAnularTiempoFrm.pas' {AnularTiempoFrm};
 
 {$R *.res}
 

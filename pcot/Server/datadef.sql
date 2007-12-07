@@ -105,7 +105,6 @@ KEY FactsByFechaHora (Fecha DESC,Hora DESC)
 
 CREATE TABLE IF NOT EXISTS Productos(
 Id             VARCHAR(16) NOT NULL,
-UserId         INTEGER,
 Descripcion    VARCHAR(64) NOT NULL,
 Existencia     INTEGER NOT NULL DEFAULT 1,
 
@@ -298,5 +297,13 @@ MontoCierre     FLOAT NOT NULL DEFAULT 0,
 
 PRIMARY KEY (Id)
 ) CHARACTER SET latin2;
+
+CREATE TABLE IF NOT EXISTS Opciones(
+KeyName           VARCHAR(32) NOT NULL,
+KeyValue          TEXT,
+
+PRIMARY KEY (KeyName)
+) CHARACTER SET latin2;
+INSERT INTO Opciones VALUES('AnularTiempoMotivos', '"Sin conexión a Internet","Se fue la correinte eléctrica","Máquina congelada","Cliente insatisfecho"');
 
 COMMIT;

@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.30 2007/12/03 19:29:17 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.31 2007/12/06 02:39:12 ranametal Exp $ }
 
 interface
 
@@ -224,7 +224,7 @@ begin
   FPaperWidth := 40;
   FHeader := 'Gracias por preferirnos';
   FFooter := FHeader;
-  if Printers.Printer.PrinterIndex > 0 then
+  if Printers.Printer.PrinterIndex >= 0 then
     FPrinter := Printers.Printer.Printers[Printers.Printer.PrinterIndex]
   else
     FPrinter := '';

@@ -125,11 +125,18 @@ begin
 end;
 
 procedure TVentasFrame.qryVentasBeforePost(DataSet: TDataSet);
+var
+  Exist: Integer;
 begin
-  if (qryVentas.State = dsEdit) and (Trim(qryVentasProdId.Value) <> '') then
+  if (qryVentas.State = dsEdit) then
   begin
-    qryVentas.Cancel;
-    Abort;
+    Exist := Modulo.GetProdExistenciaByUser(qryVentasProdId.Value, ServerMainForm.CurrentUser.Id);
+    if Exist - qryVentasCantidad.Value < 0 then
+    begin
+      ErrorDlg('A ingresado una cantidad de artículos mayor a la que hay disponible');
+      qryVentas.Cancel;
+      Abort;
+    end;
   end;
 end;
 

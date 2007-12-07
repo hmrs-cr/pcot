@@ -1374,6 +1374,10 @@ object ServerMainForm: TServerMainForm
         ImageIndex = 32
         OnClick = Inventario1Click
       end
+      object Ajustesdeinventario1: TMenuItem
+        Caption = 'Ajustes de inventario'
+        OnClick = Ajustesdeinventario1Click
+      end
       object N17: TMenuItem
         Caption = '-'
       end

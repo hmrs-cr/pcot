@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.26 2007/12/03 19:23:26 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.27 2007/12/06 02:39:12 ranametal Exp $ }
 
 interface
 
@@ -136,6 +136,10 @@ type
     Button5: TButton;
     Button6: TButton;
     Button7: TButton;
+    TabSheet7: TTabSheet;
+    Label18: TLabel;
+    Label19: TLabel;
+    MotivosAnularMemo: TMemo;
     procedure PaintBoxPaint(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure TreeViewChange(Sender: TObject; Node: TTreeNode);
@@ -210,7 +214,7 @@ implementation
 uses
   Utils, VisualUtils, ServerMain, UCobrarForm, EditTarifaFrm, IniFiles, Labs,
   Printers, ClientObject, Threads, UModulo, PreciosYTarifas, UEditMoneda,
-  Users;
+  Users, UAnularTiempoFrm;
 
 
 {$IFNDEF PCOT_USE_CLX}
@@ -760,6 +764,17 @@ begin
     PassEdit.Text := ReadString(sDBConfig, 'MySQLUserPass', '');
     DBNameEdit.Text := ReadString(sDBConfig, 'MySQLDBName', 'pcot');
   end;
+
+  with TZReadOnlyQuery.Create(nil) do
+  try
+    Connection := Modulo.DBConnection;
+    SQL.text := 'SELECT KeyValue FROM Opciones WHERE KeyName LIKE :KName';
+    ParamByName('KName').AsString := sAnularTiempoOpcionesKName;
+    Open;
+    MotivosAnularMemo.Lines.CommaText := FieldByName('KeyValue').AsString;
+  finally
+    Free;
+  end;
 end;
 
 procedure TConfigForm.SaveOtherOptions;
@@ -783,6 +798,21 @@ begin
     WriteString(sDBConfig, 'MySQLUserPass', PassEdit.Text);
     WriteString(sDBConfig, 'MySQLDBName', DBNameEdit.Text);
   end;
+
+  with TZQuery.Create(nil) do
+  try
+    Connection := Modulo.DBConnection;
+    SQL.text := 'SELECT KeyName, KeyValue FROM Opciones WHERE KeyName LIKE :KName';
+    ParamByName('KName').AsString := sAnularTiempoOpcionesKName;
+    Open;
+    Edit;
+    FieldByName('KeyName').AsString := sAnularTiempoOpcionesKName;
+    FieldByName('KeyValue').AsString := MotivosAnularMemo.Lines.CommaText;
+    Post;
+  finally
+    Free;
+  end;
+
 end;
 
 procedure TConfigForm.FactTabControlChange(Sender: TObject);

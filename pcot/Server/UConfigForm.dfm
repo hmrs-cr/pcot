@@ -78,12 +78,19 @@ object ConfigForm: TConfigForm
     Height = 378
     BevelOuter = bvLowered
     TabOrder = 3
+    object Label18: TLabel
+      Left = 16
+      Top = 16
+      Width = 38
+      Height = 13
+      Caption = 'Label18'
+    end
     object PageControl1: TPageControl
       Left = 1
       Top = 1
       Width = 391
       Height = 376
-      ActivePage = TaxesConfigTabSheet
+      ActivePage = TabSheet7
       Align = alClient
       MultiLine = True
       Style = tsButtons
@@ -678,7 +685,7 @@ object ConfigForm: TConfigForm
           Font.Height = -11
           Font.Name = 'MS Sans Serif'
           Font.Style = []
-          ItemHeight = 13
+          ItemHeight = 0
           ParentFont = False
           TabOrder = 3
         end
@@ -851,6 +858,33 @@ object ConfigForm: TConfigForm
           Items.Strings = (
             'MySQL Local incrustado'
             'MySQL Servidor remodo')
+        end
+      end
+      object TabSheet7: TTabSheet
+        Caption = 'Motivos de anulaci'#243'n'
+        ImageIndex = 5
+        TabVisible = False
+        object Label19: TLabel
+          Left = 3
+          Top = 0
+          Width = 374
+          Height = 49
+          AutoSize = False
+          Caption = 
+            'Escriba los motivos de anulaci'#243'n de tiempo que aparecer'#225'n en la ' +
+            'lista de motivos predefinidos en el cuadro de anular tiempo de u' +
+            'so. Por favor ingrese un motivo por linea.'
+          WordWrap = True
+        end
+        object MotivosAnularMemo: TMemo
+          Left = 8
+          Top = 48
+          Width = 369
+          Height = 313
+          Lines.Strings = (
+            'MotivosAnularMemo')
+          ScrollBars = ssBoth
+          TabOrder = 0
         end
       end
     end

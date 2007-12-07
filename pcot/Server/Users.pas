@@ -79,11 +79,32 @@ function GetUserList(Reload: Boolean = False): TStrings;
 function CreateNewUser(const AUserName, APass: string): TUser;
 procedure CheckOptionTrue(User: TUser; Option: Boolean);
 function GetUserName(UId: Integer): string;
+function GetUID(const UserName: string): Integer;
 function UID2ListIndex(List: TStrings; UID: Integer): Integer;
 function GetFullUserName(Id: Integer): string;
+function UserExists(const UserName: string): Boolean;
 implementation
 uses
   UModulo, ZAbstractRODataset, ZDataset, Utils, VisualUtils, DB;
+
+function UserExists(const UserName: string): Boolean;
+begin
+  Result := (Trim(UserName) <> '') and (GetUserList.IndexOf(UserName) >= 0);
+end;
+
+function GetUID(const UserName: string): Integer;
+var
+  C: Integer;
+begin
+  GetUserList;
+  for C := 0 to UserList.Count - 1 do
+    if SameText(UserList[C], UserName) then
+    begin
+      Result := Integer(UserList.Objects[C]);
+      Exit;
+    end;
+  Result := -1;
+end;
 
 function GetFullUserName(Id: Integer): string;
 begin

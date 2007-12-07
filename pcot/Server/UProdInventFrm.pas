@@ -396,6 +396,11 @@ begin
     if InputQuery('Agregar a inventario', 'Escriba la cantidad de artículos que ingresa:', CantStr) then
     begin
       Cant := StrToIntDef(CantStr, 0);
+      if tblProductosExistencia.Value + Cant < 0 then
+      begin
+        Beep;
+        Abort;
+      end;
       if Cant <> 0 then
       begin
         EditRec(tblProductos);
@@ -443,8 +448,8 @@ end;
 
 procedure TProdInventFrm.HMDBGrid1EditButtonClick(Sender: TObject);
 var
-  CantStr: string;
-  Cant: Integer;
+  SaveCant, SaveId, CantStr: string;
+  SaveUId, Cant: Integer;
 begin
   CantStr := '0';
   Cant := -1;
@@ -455,8 +460,13 @@ begin
       if Cant <> 0 then
       begin
         Modulo.GetProdExistenciaByUser(tblProductosId.Value, qryCantidadesUserId.Value, Cant);
+        SaveId := tblProductosId.Value;
+        SaveCant := qryCantidadesProdId.Value;
+        SaveUId := qryCantidadesUserId.Value;        
         tblProductos.Refresh;
+        tblProductos.Locate('Id', SaveId, []);
         qryCantidades.Refresh;
+        qryCantidades.Locate('ProdId;UserId', VarArrayOf([SaveId, SaveUId]), []);
       end;
     end;
   until Cant <> 0;

@@ -529,6 +529,8 @@ end;
 
 function TModulo.GetProdExistenciaByUser(const ProdId: string;
   const UserId: Integer; const UpdateBy: Integer = 0): Integer;
+var
+  Ingen: Integer;
 begin
   with TZReadOnlyQuery.Create(nil) do
   try
@@ -541,6 +543,23 @@ begin
     if UpdateBy <> 0 then
     begin
       Close;
+      if Result + UpdateBy < 0 then
+      begin
+        Beep;
+        Abort;
+      end;
+      SQL.Text := 'SELECT Existencia FROM Productos WHERE Id = :Prod';
+      ParamByName('Prod').AsString := ProdId;
+      Open;
+      Ingen := FieldByName('Existencia').AsInteger;
+      Close;
+      if Ingen - UpdateBy < 0 then
+      begin
+        Beep;
+        Abort;
+      end;
+
+
       SQL.Text := 'UPDATE ProductosByUser SET Existencia = Existencia + :Cantidad WHERE ProdId = :Prod AND UserId = :UID';
       ParamByName('Prod').AsString := ProdId;
       ParamByName('UID').AsInteger := UserId;

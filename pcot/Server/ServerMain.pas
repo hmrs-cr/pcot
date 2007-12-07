@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.132 2007/12/04 19:15:16 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.133 2007/12/06 02:39:12 ranametal Exp $ }
 
 interface
 
@@ -353,6 +353,7 @@ type
     Ventas1: TMenuItem;
     N27: TMenuItem;
     Cierregeneral1: TMenuItem;
+    Ajustesdeinventario1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -487,6 +488,7 @@ type
     procedure qryImpresionesBeforePost(DataSet: TDataSet);
     procedure Ventas1Click(Sender: TObject);
     procedure Cierregeneral1Click(Sender: TObject);
+    procedure Ajustesdeinventario1Click(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -635,7 +637,8 @@ uses
   UProdInventFrm, USendFileFrm, ULogginFrm, UAdminUsers,
   UChangePasswordFrm, UServChatFrm, USelectListFrm, PreciosYTarifas,
   {$IFDEF USE_CAJA}UAbrirCajaFrm, UCerrarCajaFrm, UNuevoEgresoFrm, UConsultarCajaMov,
-  UConsultarEgresosFrm, UCierreGeneral,{$ENDIF}UVentasFrame, UVentasFrm;
+  UConsultarEgresosFrm, UCierreGeneral,{$ENDIF}UVentasFrame, UVentasFrm,
+  UInvAjuste, UAnularTiempoFrm;
 
 
 {$R *.dfm}                                                      
@@ -815,6 +818,9 @@ var
   ToolBar: TToolbar97;
 begin
   ButtonsStayDown := False;
+{$IF  sSpecialBuild = sConitecBuild}
+  FLastClientAction := 2;
+{$IFEND}
   try
     Config := TIniFile.Create(GetConfigFileName);
 
@@ -2971,9 +2977,8 @@ var
 begin
   if CurrentClient.Status in [csVacant, csUnknow] then
     Exit;
-  S := '';
-  if InputQueryMultyLine('Anular tiempo de ' + CurrentClient.GetFullName,
-    'Escriba el motivo por el cual el tiempo es anulado:', S) and (S <> '') then
+  S := AnularTiempoDialog(CurrentClient.HostName);
+  if (S <> '') then
   begin
     Time := 0;
     try
@@ -3528,7 +3533,10 @@ begin
   {if VentasDataSet.Locate(VentasDataSetId.FieldName, Cod, [loCaseInsensitive]) then
     EditRec(VentasDataSet)
   else}
-  VentasQuery.Append;
+  if VentasQuery.Locate('ProdId', Cod, []) then
+    EditRec(VentasQuery)
+  else
+    VentasQuery.Append;
   VentasQuery.FieldByName('ProdId').AsString := Cod;
   VentasQuery.FieldByName('CajeroId').AsInteger := CurrentUser.Id;
   VentasQuery.FieldByName('Cantidad').AsInteger := VentasQuery.FieldByName('Cantidad').AsInteger + 1;
@@ -4681,6 +4689,47 @@ begin
 {$IFDEF USE_CAJA}
   AbortIfCierreGenaralDone;
 {$ENDIF}
+end;
+
+procedure TServerMainForm.Ajustesdeinventario1Click(Sender: TObject);
+const
+  sKeyInvAdjustEdit = 'InvAdjustEdit';
+  sTrue = 'True';
+  sFalse = 'False';
+begin
+  with TZQuery.Create(nil) do
+  try
+    Connection := Modulo.DBConnection;
+    SQL.Text := 'SELECT KeyName, KeyValue FROM Opciones WHERE KeyName LIKE :KName';
+    ParamByName('KName').AsString := sKeyInvAdjustEdit;
+    Open;
+
+    if SameText(FieldByName('KeyValue').AsString, sTrue) then
+    begin
+      ErrorDlg('Otro usuario está realizadon ajustes de inventario');
+      Exit;
+    end;
+
+    Edit;
+    FieldByName('KeyName').AsString := sKeyInvAdjustEdit;
+    FieldByName('KeyValue').AsString := sTrue;
+    Post;
+    try
+      with TInvAjusteFrm.Create(nil) do
+      try
+        ShowModal;
+      finally
+        Free;
+      end;
+    finally
+      Edit;
+      FieldByName('KeyName').AsString := sKeyInvAdjustEdit;
+      FieldByName('KeyValue').AsString := sFalse;
+      Post;
+    end;
+  finally
+    Free;
+  end;
 end;
 
 initialization
