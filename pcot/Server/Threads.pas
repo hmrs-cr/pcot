@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.28 2007/12/03 19:29:17 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.29 2007/12/06 02:39:12 ranametal Exp $ }
 
 interface
 
@@ -379,6 +379,7 @@ procedure TPowerOnClientThread.Execute;
 
 var
   MACAddr: string;
+  C: Integer;
 begin
   //Sleep(5000); // For test purposes
   try
@@ -395,7 +396,13 @@ begin
         if not FClient.DisableCommandsToClient then
           Synchronize(ErrorMessage)
       end else
-        WakeUPComputer(MACAddr);
+      begin
+        for C := 1 to 3 do
+        begin
+          WakeUPComputer(MACAddr);
+          Sleep(1000);
+        end;
+      end;
     end;
   except
     on E: Exception do

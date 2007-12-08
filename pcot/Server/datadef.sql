@@ -28,9 +28,8 @@ KEY TiemposByFactId (FactId)
 ) CHARACTER SET latin2;
 
 /*
-  ALTER TABLE Ventas ADD COLUMN TarifaName VARCHAR(32) NOT NULL DEFAULT '' AFTER Maquina
-  ALTER TABLE Ventas ADD COLUMN TarifaCurSymb VARCHAR(8) NOT NULL DEFAULT '' AFTER TarifaName
-  ALTER TABLE Ventas ADD COLUMN Caja VARCHAR(64) NOT NULL After Maquina
+  ALTER TABLE Ventas ADD COLUMN CajeroIdOrg    INTEGER NOT NULL DEFAULT 0 AFTER CajeroId
+  ALTER TABLE Ventas ADD COLUMN Codigo         VARCHAR(16) NOT NULL DEFAULT '' AFTER Cantidad
 */
 CREATE TABLE IF NOT EXISTS Ventas(
 Id             INTEGER NOT NULL auto_increment,
@@ -44,6 +43,7 @@ FactId         INTEGER NULL,
 Fecha          DATE NOT NULL,
 Hora           TIME NOT NULL,
 Cantidad       INTEGER NOT NULL,
+Codigo         VARCHAR(16) NOT NULL DEFAULT '',
 Descripcion    VARCHAR(64) NULL,
 Precio         FLOAT NOT NULL,
 

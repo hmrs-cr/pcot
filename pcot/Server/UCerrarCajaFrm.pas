@@ -4,7 +4,8 @@ interface
 
 uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
-  Dialogs, StdCtrls, Grids, DBGrids, HMDBGrid, DB, DBClient, Caja;
+  Dialogs, StdCtrls, Grids, DBGrids, HMDBGrid, DB, DBClient, Caja,
+  ZAbstractRODataset, ZDataset;
 
 type
   TCerrarCajaFrm = class(TForm)
@@ -24,6 +25,26 @@ type
     ImpRepChk: TCheckBox;
     Label1: TLabel;
     UsuariosComboBox: TComboBox;
+    HMDBGrid1: THMDBGrid;
+    qryVentas: TZReadOnlyQuery;
+    DataSource1: TDataSource;
+    qryVentasTarifaName: TStringField;
+    qryVentasTarifaCurSymb: TStringField;
+    qryVentasCodigo: TStringField;
+    qryVentasDescripcion: TStringField;
+    qryVentasPrecio: TFloatField;
+    qryVentasTotal: TFloatField;
+    qryVentasCant: TLargeintField;
+    HMDBGrid2: THMDBGrid;
+    Label2: TLabel;
+    Label3: TLabel;
+    Label4: TLabel;
+    qryVentasOtroInv: TZReadOnlyQuery;
+    DataSource2: TDataSource;
+    qryVentasOtroInvCant: TIntegerField;
+    qryVentasOtroInvCodigo: TStringField;
+    qryVentasOtroInvDescripcion: TStringField;
+    qryVentasOtroInvCajeroIdOrg: TIntegerField;
     procedure FormCreate(Sender: TObject);
     procedure FormatCurrField(Sender: TField; var Text: String;
       DisplayText: Boolean);
@@ -34,6 +55,13 @@ type
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure UsuariosComboBoxChange(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
+    procedure qryVentasCalcFields(DataSet: TDataSet);
+    procedure FormatCurrFieldVenta(Sender: TField; var Text: String;
+      DisplayText: Boolean);
+    procedure qryVentasDescripcionGetText(Sender: TField; var Text: String;
+      DisplayText: Boolean);
+    procedure qryVentasOtroInvCajeroIdOrgGetText(Sender: TField;
+      var Text: String; DisplayText: Boolean);
   private
      procedure ClientDataSetAbort(DataSet: TDataSet);
      procedure OpenDataSet;
@@ -53,8 +81,8 @@ var
 
 implementation
 uses
-  ServerUtils, ServerMain, Utils, PreciosYTarifas, zAbstractRODataset,
-  ZAbstractDataset, ZDataset, UModulo, VisualUtils, Users, UCobrarForm, Printers;
+  ServerUtils, ServerMain, Utils, PreciosYTarifas, ZAbstractDataset, UModulo,
+  VisualUtils, Users, UCobrarForm, Printers;
 
 {$R *.dfm}
 
@@ -275,7 +303,7 @@ begin
     ClientDataSet.Close;
     ClientDataSet.CreateDataSet;
     ClientDataSet.Open;
-    with TCaja(UsuariosComboBox.Items.Objects[UsuariosComboBox.ItemIndex]) do
+    with CurrentCaja do
     begin
       OpenLbl.Caption := Format(OpenLbl.Caption, [DateToStr(Fecha),
         TimeToStr(Hora), ServerMainForm.CurrentUser.UserName, CajaName]);
@@ -294,11 +322,22 @@ begin
     ClientDataSet.BeforeInsert := ClientDataSetAbort;
     ClientDataSet.BeforeDelete := ClientDataSetAbort;
   end;
+  qryVentas.Close;
+  qryVentas.ParamByName('UID').AsInteger := CurrentCaja.UId;
+  qryVentas.ParamByName('StartDate').AsDateTime := CurrentCaja.Fecha + CurrentCaja.Hora;;
+  qryVentas.ParamByName('Now').AsDateTime := Now;
+  qryVentas.Open;
+  qryVentasOtroInv.Close;
+  qryVentasOtroInv.ParamByName('UID').AsInteger := CurrentCaja.UId;
+  qryVentasOtroInv.Open;
 end;
 
 procedure TCerrarCajaFrm.UsuariosComboBoxChange(Sender: TObject);
 begin
   OpenDataSet;
+  Label4.Caption := Format('Artículos cobrados por %s que no pertenesen al inventario de %s:',
+    [UsuariosComboBox.Text, UsuariosComboBox.Text]);
+  Label3.Caption := Format('Ventas realizadas por %s:', [UsuariosComboBox.Text]);
 end;
 
 procedure TCerrarCajaFrm.InitCajas;
@@ -327,7 +366,7 @@ begin
     ErrorDlg('No hay cajas abiertas', True);
   UsuariosComboBox.ItemIndex := UIdx;
   UsuariosComboBox.Enabled := ServerMainForm.CurrentUser.CanCloseCaja;
-  OpenDataSet;
+  UsuariosComboBoxChange(nil);
 end;
 
 procedure TCerrarCajaFrm.FormDestroy(Sender: TObject);
@@ -404,6 +443,35 @@ begin
     PrintStrings(FFactLines);
   end else
      SaveStringsToFile('Cierre de caja');
+end;
+
+procedure TCerrarCajaFrm.qryVentasCalcFields(DataSet: TDataSet);
+begin
+  qryVentasTotal.Value := qryVentasCant.Value * qryVentasPrecio.Value;
+end;
+
+procedure TCerrarCajaFrm.FormatCurrFieldVenta(Sender: TField;
+  var Text: String; DisplayText: Boolean);
+begin
+  Text := MyFormatCurr(Sender.AsFloat, qryVentasTarifaCurSymb.Value);
+end;
+
+procedure TCerrarCajaFrm.qryVentasDescripcionGetText(Sender: TField;
+  var Text: String; DisplayText: Boolean);
+begin
+  Text := Sender.AsString;
+  if SameText(Trim(Text), 'Y')  then
+    Text := 'Impresion a color'
+  else if SameText(Trim(Text), 'N') then
+    Text := 'Impresion blanco y negro';
+end;
+
+procedure TCerrarCajaFrm.qryVentasOtroInvCajeroIdOrgGetText(Sender: TField;
+  var Text: String; DisplayText: Boolean);
+begin
+  Text := GetUserName(Sender.AsInteger);
+  if Text = '' then
+    Text := Sender.AsString;
 end;
 
 end.

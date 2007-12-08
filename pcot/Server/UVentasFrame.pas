@@ -35,7 +35,6 @@ type
     GrindPopupMenu: TPopupMenu;
     Agregar1: TMenuItem;
     Eliminar1: TMenuItem;
-    procedure qryVentasBeforeDelete(DataSet: TDataSet);
     procedure qryVentasBeforePost(DataSet: TDataSet);
     procedure qryVentasCalcFields(DataSet: TDataSet);
     procedure qryVentasNewRecord(DataSet: TDataSet);
@@ -117,19 +116,18 @@ begin
   UpdateTotalLabel(nil);
 end;
 
-procedure TVentasFrame.qryVentasBeforeDelete(DataSet: TDataSet);
-begin
-  if qryVentasProdId.Value  <> '' then
-    Modulo.ExecSQLQuery(Format('UPDATE Productos SET Existencia = Existencia + %d ' +
-        'WHERE Id = ''%s''', [qryVentasCantidad.Value, qryVentasProdId.Value]));
-end;
-
 procedure TVentasFrame.qryVentasBeforePost(DataSet: TDataSet);
 var
   Exist: Integer;
 begin
   if (qryVentas.State = dsEdit) then
   begin
+    if qryVentasCantidad.Value < 0 then
+    begin
+      Beep;
+      qryVentas.Cancel;
+      Abort;
+    end;  
     Exist := Modulo.GetProdExistenciaByUser(qryVentasProdId.Value, ServerMainForm.CurrentUser.Id);
     if Exist - qryVentasCantidad.Value < 0 then
     begin

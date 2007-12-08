@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.133 2007/12/06 02:39:12 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.134 2007/12/07 18:18:56 ranametal Exp $ }
 
 interface
 
@@ -445,7 +445,6 @@ type
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure Cerrar1Click(Sender: TObject);
     procedure Restaurarventana1Click(Sender: TObject);
-    procedure qryVentasBeforeDelete(DataSet: TDataSet);
     procedure qryVentasCalcFields(DataSet: TDataSet);
     procedure qryVentasNewRecord(DataSet: TDataSet);
     procedure qryImpresionesCalcFields(DataSet: TDataSet);
@@ -578,6 +577,7 @@ type
     function GetNotesFileName(const HostName: string): string;
     procedure AddVentasEntries(const FactId: Integer;
       const TarifaName, TarifaCurSymb: string; VentasQuery: TZQuery = nil);
+    procedure CheckCantidadProdCorrecta(VentasQuery: TZQuery = nil);
     procedure AddPrintEntries(const FactId: Integer;
       const TarifaName, TarifaCurSymb: string);
     procedure SaveAllClientsStatus;
@@ -1480,7 +1480,7 @@ end;
 procedure TServerMainForm.AddVentasEntries(const FactId: Integer;
   const TarifaName, TarifaCurSymb: string; VentasQuery: TZQuery = nil);
 var
-  TempSQL, DescripcionStr: string;
+  Cod, TempSQL, DescripcionStr: string;
   ExecInsert: Boolean;
 
   HostName: string;
@@ -1511,13 +1511,14 @@ begin
         begin
           ExecInsert := True;
           DescripcionStr := StringReplace(VentasQuery.FieldByName('Descripcion').AsString, '''', '''''', [rfReplaceAll]);
+          Cod := StringReplace(VentasQuery.FieldByName('ProdId').AsString, '''', '''''', [rfReplaceAll]);
           if DescripcionStr = '' then
             DescripcionStr := 'N/E';
-          TempSQL := TempSQL + Format('(NULL, %d, %d, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', %d, ''%s'', %s),',
+          TempSQL := TempSQL + Format('(NULL, %d, %d, ''%s'', ''%s'', ''%s'', ''%s'', %d, ''%s'', ''%s'', %d, ''%s'',''%s'', %s),',
             [CurrentUser.Id, VentasQuery.FieldByName('CajeroId').AsInteger, CurrentClient.HostName,
             {$IFDEF USE_CAJA}FCaja.CajaName{$ELSE}MyGetHostName{$ENDIF},
             TarifaName, TarifaCurSymb, FactId, Date2SQLDate(Date), Time2SQLTime(Time),
-            VentasQuery.FieldByName('Cantidad').AsInteger, DescripcionStr,
+            VentasQuery.FieldByName('Cantidad').AsInteger, Cod, DescripcionStr,
             MyFloat2Str(VentasQuery.FieldByName('Precio').AsFloat)]);
           Modulo.ExecSQLQuery(Format('UPDATE ProductosByUser SET Existencia = Existencia - %d ' +
             'WHERE ProdId=''%s'' AND UserId = %d',
@@ -1999,6 +2000,8 @@ begin
   finally
     qryImpresiones.EnableControls;
   end;
+
+  ServerMainForm.CheckCantidadProdCorrecta;
 
   CheckIfResponde;
 
@@ -3692,14 +3695,6 @@ begin
   Close;
 end;
 
-procedure TServerMainForm.qryVentasBeforeDelete(DataSet: TDataSet);
-begin
-  CheckUserPerm(CurrentUser.CanDeleteFromVentas);
-  if qryVentasProdId.Value  <> '' then
-    Modulo.ExecSQLQuery(Format('UPDATE Productos SET Existencia = Existencia + %d ' +
-        'WHERE Id = ''%s''', [qryVentasCantidad.Value, qryVentasProdId.Value]));
-end;
-
 procedure TServerMainForm.qryVentasCalcFields(DataSet: TDataSet);
 var
   Precio: Double;
@@ -4571,6 +4566,12 @@ var
 begin
   if (qryVentas.State = dsEdit) then
   begin
+    if qryVentasCantidad.Value < 0 then
+    begin
+      Beep;
+      qryVentas.Cancel;
+      Abort;
+    end;
     Exist := Modulo.GetProdExistenciaByUser(qryVentasProdId.Value, CurrentUser.Id);
     if Exist - qryVentasCantidad.Value < 0 then
     begin
@@ -4729,6 +4730,39 @@ begin
     end;
   finally
     Free;
+  end;
+end;
+
+procedure TServerMainForm.CheckCantidadProdCorrecta(VentasQuery: TZQuery = nil);
+var
+  Exist: Integer;
+begin
+  if VentasQuery = nil then
+    VentasQuery := qryVentas;
+
+  // checkea por cantidades de productos que al restarse del inventario lo
+  // dejen en nuemros negativos
+  VentasQuery.DisableControls;
+  try
+    VentasQuery.First;
+    while not VentasQuery.Eof do
+    begin
+      if (VentasQuery.FieldByName('Total').AsFloat > 0) and
+       (VentasQuery.FieldByName('ProdId').AsString <> sPCTime) then
+      begin
+        Exist := Modulo.GetProdExistenciaByUser(VentasQuery.FieldByName('ProdId').AsString,
+           CurrentUser.Id);
+        if (Exist - VentasQuery.FieldByName('Cantidad').AsInteger < 0) then
+        begin
+          ErrorDlg('Está intentando vender %d %s cuando el inventario dice que en existencia hay %d',
+            [VentasQuery.FieldByName('Cantidad').AsInteger, VentasQuery.FieldByName('Descripcion').AsString, Exist]);
+          Abort;
+        end;
+      end;
+      VentasQuery.Next;
+    end;
+  finally
+   VentasQuery.EnableControls;
   end;
 end;
 

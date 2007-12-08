@@ -6959,7 +6959,6 @@ object ServerMainForm: TServerMainForm
     BeforeEdit = qryVentasBeforeEdit
     BeforePost = qryVentasBeforePost
     AfterPost = DataSetChangeUpdateLabels
-    BeforeDelete = qryVentasBeforeDelete
     AfterDelete = DataSetChangeUpdateLabels
     OnNewRecord = qryVentasNewRecord
     Params = <>

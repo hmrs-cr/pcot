@@ -153,7 +153,6 @@ object VentasFrame: TVentasFrame
     OnCalcFields = qryVentasCalcFields
     BeforePost = qryVentasBeforePost
     AfterPost = UpdateTotalLabel
-    BeforeDelete = qryVentasBeforeDelete
     AfterDelete = UpdateTotalLabel
     OnNewRecord = qryVentasNewRecord
     Params = <>

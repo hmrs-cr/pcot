@@ -73,6 +73,7 @@ var
   PagaCon: Double;
 begin
   ServerMainForm.CheckCierreGeneral;
+  ServerMainForm.CheckCantidadProdCorrecta(VentasFrame.qryVentas);
   if CobrarDialog(PagaCon) then
   begin
     Tarifa := TTarifaTiempo(VentasFrame.TarifaComboBox.Items.Objects[VentasFrame.TarifaComboBox.ItemIndex]);
