@@ -26,7 +26,7 @@ unit EditTarifaFrm;
  *
  ********************************************************************************
 
- $Id: EditTarifaFrm.pas,v 1.9 2007/11/21 19:00:39 ranametal Exp $
+ $Id: EditTarifaFrm.pas,v 1.10 2007/11/22 02:47:12 ranametal Exp $
  
 *)
 
@@ -54,7 +54,9 @@ type
     MonedasComboBox: TComboBox;
     Label3: TLabel;
     Label4: TLabel;
-    PrintEdt: TEdit;
+    PrintBNEdt: TEdit;
+    Label5: TLabel;
+    PrintColorEdit: TEdit;
     procedure TarifaEdtKeyPress(Sender: TObject; var Key: Char);
     procedure EditarRedondeo(Sender: TObject);
     procedure Button3Click(Sender: TObject);
@@ -93,7 +95,8 @@ begin
     DescripcionEdt.Text := Tarifa.Nombre;
     MonedasComboBox.ItemIndex := FindMonedaIndex(Tarifa.MonedaId);
     TarifaEdt.Text := FloatToStr(Tarifa.MontoXHora);
-    PrintEdt.Text := FloatToStr(Tarifa.MontoImprecion);
+    PrintBNEdt.Text := FloatToStr(Tarifa.MontoImprecionBN);
+    PrintColorEdit.Text := FloatToStr(Tarifa.MontoImprecionColor);
     InitRedondeo(Tarifa.RedondeoStr);
     Result := ShowModal = mrOk;
     if Result then
@@ -101,7 +104,8 @@ begin
       Tarifa.Nombre := DescripcionEdt.Text;
       Tarifa.MonedaId := GetCurrendMonedaId;
       Tarifa.MontoXHora := StrToFloatDef(TarifaEdt.Text, Tarifa.MontoXHora);
-      Tarifa.MontoImprecion := StrToFloatDef(PrintEdt.Text, Tarifa.MontoImprecion);
+      Tarifa.MontoImprecionBN := StrToFloatDef(PrintBNEdt.Text, Tarifa.MontoImprecionBN);
+      Tarifa.MontoImprecionColor := StrToFloatDef(PrintColorEdit.Text, Tarifa.MontoImprecionColor);
       AssignRedondeo(S);
       Tarifa.RedondeoStr := S;
     end;

@@ -27,7 +27,7 @@ program pcots;
  ********************************************************************************
  *)
 
-{ $Id: pcots.dpr,v 1.27 2007/12/03 19:29:17 ranametal Exp $ }
+{ $Id: pcots.dpr,v 1.28 2007/12/07 18:18:56 ranametal Exp $ }
 
 {$I config.inc}
 
@@ -58,8 +58,8 @@ uses
   ReportCharts in 'ReportCharts.pas',
   UWebBrowserFrm in 'UWebBrowserFrm.pas' {WebBrowserFrm},
   URemoteDesktopFFrm in 'URemoteDesktopFFrm.pas' {RemoteDesktopFrm},
-  UProdInventFrm in 'UProdInventFrm.pas' {ProdInventFrm},
-  distctrl in 'distctrl.pas',
+  //UProdInventFrm in 'UProdInventFrm.pas' {ProdInventFrm},
+  //distctrl in 'distctrl.pas',
   USendFileFrm in 'USendFileFrm.pas' {SendFileFrm},
   Users in 'Users.pas',
   ULogginFrm in 'ULogginFrm.pas' {LogginForm},
@@ -71,17 +71,9 @@ uses
   UServChatFrm in 'UServChatFrm.pas' {ServChatForm},
   PreciosYTarifas in 'PreciosYTarifas.pas',
   UEditMoneda in 'UEditMoneda.pas' {EditMonedaFrm},
-  Caja in 'Caja.pas',
-  UAbrirCajaFrm in 'UAbrirCajaFrm.pas' {AbrirCajaFrm},
-  UCerrarCajaFrm in 'UCerrarCajaFrm.pas' {CerrarCajaFrm},
-  UNuevoEgresoFrm in 'UNuevoEgresoFrm.pas' {NuevoEgresoFrm},
-  UConsultarCajaMov in 'UConsultarCajaMov.pas' {ConsultaCajaMovFrm},
-  UConsultarEgresosFrm in 'UConsultarEgresosFrm.pas' {ConsultarEgresosFrm},
   UVentasFrame in 'UVentasFrame.pas' {VentasFrame: TFrame},
   UVentasFrm in 'UVentasFrm.pas' {VentasFrm},
   UCobrarVentas in 'UCobrarVentas.pas' {CobrarVentasFrm},
-  UCierreGeneral in 'UCierreGeneral.pas' {CierreGeneralFrm},
-  UInvAjuste in 'UInvAjuste.pas' {InvAjusteFrm},
   UAnularTiempoFrm in 'UAnularTiempoFrm.pas' {AnularTiempoFrm};
 
 {$R *.res}

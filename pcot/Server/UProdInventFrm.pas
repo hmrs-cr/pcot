@@ -168,7 +168,7 @@ procedure TProdInventFrm.FindDescEdtKeyDown(Sender: TObject; var Key: Word;
 begin
   case Key of
     VK_DOWN:
-      begin
+      begin                                   c
         Key := 0;
         tblProductos.Next;
       end;

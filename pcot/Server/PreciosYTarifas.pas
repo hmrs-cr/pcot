@@ -46,11 +46,12 @@ type
     FNombre: string;
     FMontoXHora: Double;
     FRedondeoStr: string;
-    FMontoImprecion: Double;
+    FMontoImprecionBN: Double;
+    FMontoImprecionColor: Double;
     function GetMonedaFullName: string;
   public
     constructor Create(const AId, AMonedaId: Integer; const ANombre: string;
-      const AMontoXHora, AMontoImprecion: Double; const ARedondeoStr: string);
+      const AMontoXHora, AMontoImprecionBN, AMontoImprecionColor: Double; const ARedondeoStr: string);
     destructor Destroy; override;
     function CalcularCobro(const Segundos: Cardinal): Double;
 
@@ -67,7 +68,8 @@ type
     property Nombre: string read FNombre write FNombre;
     property MontoXHora: Double read FMontoXHora write FMontoXHora;
     property RedondeoStr: string read FRedondeoStr write FRedondeoStr;
-    property MontoImprecion: Double read FMontoImprecion write FMontoImprecion;
+    property MontoImprecionBN: Double read FMontoImprecionBN write FMontoImprecionBN;
+    property MontoImprecionColor: Double read FMontoImprecionColor write FMontoImprecionColor;
   end;
 
 
@@ -153,7 +155,7 @@ end;
 
 function CloneTarifa(Tarifa: TTarifaTiempo): TTarifaTiempo;
 begin
-  Result := TTarifaTiempo.Create(0, 0, '', 0, 0, '');
+  Result := TTarifaTiempo.Create(0, 0, '', 0, 0, 0, '');
   Result.Assign(Tarifa);
 end;
 
@@ -175,8 +177,8 @@ begin
       while not Eof do
       begin
         Tarifa := TTarifaTiempo.Create(FieldByName('Id').AsInteger, FieldByName('MonedaId').AsInteger,
-          FieldByName('Name').AsString, FieldByName('MontoXHora').AsFloat, FieldByName('MontoImprecion').AsFloat,
-           FieldByName('Redondeo').AsString);
+          FieldByName('Name').AsString, FieldByName('MontoXHora').AsFloat, FieldByName('MontoImprecionBN').AsFloat,
+           FieldByName('MontoImprecionColor').AsFloat, FieldByName('Redondeo').AsString);
         TarifasList.AddObject(Tarifa.Nombre + ': ' + Tarifa.FormatCurr(Tarifa.MontoXHora), Tarifa);
         Next;
       end;
@@ -188,7 +190,7 @@ begin
     if TarifasList.Count = 0 then
     begin
       Tarifa := TTarifaTiempo.Create(0, 0, Format('Default', [CurrencyString]),
-        300, 25, '1-16=100;17-31=150;32-46=200;47-62=300;63-76=350');
+        300, 25, 100, '1-16=100;17-31=150;32-46=200;47-62=300;63-76=350');
       TarifasList.AddObject(Tarifa.Nombre, Tarifa);
     end;
   end;
@@ -266,7 +268,8 @@ begin
   FMonedaId := Tarifa.FMonedaId;
   FNombreMoneda := Tarifa.FNombreMoneda;
   FSimboloMoneda := Tarifa.FSimboloMoneda;
-  FMontoImprecion := Tarifa.FMontoImprecion;
+  FMontoImprecionBN := Tarifa.FMontoImprecionBN;
+  FMontoImprecionColor := Tarifa.FMontoImprecionColor;
 end;
 
 function TTarifaTiempo.CalcularCobro(const Segundos: Cardinal): Double;
@@ -334,14 +337,15 @@ begin
 end;
 
 constructor TTarifaTiempo.Create(const AId, AMonedaId: Integer; const ANombre: string;
-  const AMontoXHora, AMontoImprecion: Double; const ARedondeoStr: string);
+  const AMontoXHora, AMontoImprecionBN, AMontoImprecionColor: Double; const ARedondeoStr: string);
 begin
   FId := AId;
   FNombre := ANombre;
   FMontoXHora := AMontoXHora;
   FRedondeoStr := ARedondeoStr;
   FMonedaId := AMonedaId;
-  FMontoImprecion := AMontoImprecion;
+  FMontoImprecionBN := AMontoImprecionBN;
+  FMontoImprecionColor := AMontoImprecionColor;
 
   if FId > 0 then
     with TZReadOnlyQuery.Create(nil) do
@@ -398,7 +402,8 @@ begin
       FieldByName('Name').AsString := FNombre;
       FieldByName('MontoXHora').AsFloat := FMontoXHora;
       FieldByName('Redondeo').AsString := FRedondeoStr;
-      FieldByName('MontoImprecion').AsFloat := FMontoImprecion;
+      FieldByName('MontoImprecionBN').AsFloat := FMontoImprecionBN;
+      FieldByName('MontoImprecionColor').AsFloat := FMontoImprecionColor;
       Post;
     end;
   finally

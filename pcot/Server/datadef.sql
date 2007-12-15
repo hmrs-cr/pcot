@@ -120,6 +120,7 @@ ProdId         VARCHAR(16) NOT NULL DEFAULT '',
 Cantidad       INTEGER NOT NULL DEFAULT 1,
 Descripcion    VARCHAR(64) NOT NULL,
 Precios        VARCHAR(256),
+Precio         FLOAT NOT NULL DEFAULT 0,
 
 PRIMARY KEY (Id),
 KEY VentasTmpByMaquina (Maquina)
@@ -136,7 +137,7 @@ Documento      VARCHAR(128) NOT NULL DEFAULT '',
 Color          ENUM('N','Y') NOT NULL DEFAULT 'Y',
 Copias         INTEGER NOT NULL DEFAULT 1,
 Paginas        INTEGER NOT NULL DEFAULT 0,
-PrecioColor    FLOAT NOT NULL DEFAULT 0,
+Precio         FLOAT NOT NULL DEFAULT 0,
 
 PRIMARY KEY (Id),
 KEY ImpresionesTmpByMaquina (Maquina)
@@ -190,17 +191,18 @@ INSERT INTO Monedas VALUES(1, 'Colón', '¢');
 INSERT INTO Monedas VALUES(2, 'Dolar', '$');
 
 CREATE TABLE IF NOT EXISTS Tarifas(
-Id             INTEGER NOT NULL auto_increment,
-MonedaId       INTEGER,    
-Name           VARCHAR(32) NOT NULL DEFAULT '',
-MontoXHora     FLOAT NOT NULL DEFAULT 0,
-MontoImprecion FLOAT NOT NULL DEFAULT 0,
-Redondeo       VARCHAR(512),
+Id                  INTEGER NOT NULL auto_increment,
+MonedaId            INTEGER,
+Name                VARCHAR(32) NOT NULL DEFAULT '',
+MontoXHora          FLOAT NOT NULL DEFAULT 0,
+MontoImprecionColor FLOAT NOT NULL DEFAULT 0,
+MontoImprecionBN    FLOAT NOT NULL DEFAULT 0,
+Redondeo            VARCHAR(512),
 
 PRIMARY KEY (Id)
 ) CHARACTER SET latin2;
-INSERT INTO Tarifas VALUES (1, 1, 'Tarifa Colones', 400, 30, '1-16=100;17-31=200;32-46=300;47-62=400;63-78=500');
-INSERT INTO Tarifas VALUES (2, 2, 'Tarifa Dolares', 1, 0.1, '1-16=0.25;17-31=0.5;32-46=0.75;47-62=1;63-78=1.25');
+INSERT INTO Tarifas VALUES (1, 1, 'Tarifa Colones', 400, 100, 30, 'Y', 'N', '1-16=100;17-31=200;32-46=300;47-62=400;63-78=500');
+INSERT INTO Tarifas VALUES (2, 2, 'Tarifa Dolares', 1, 0.5, 0.1, 'Y', 'N', '1-16=0.25;17-31=0.5;32-46=0.75;47-62=1;63-78=1.25');
 
 CREATE TABLE IF NOT EXISTS PreciosProductos(
 Id             INTEGER NOT NULL auto_increment,

@@ -3,8 +3,8 @@ object EditTarifaForm: TEditTarifaForm
   Top = 207
   BorderStyle = bsDialog
   Caption = 'Editar tarifa'
-  ClientHeight = 366
-  ClientWidth = 403
+  ClientHeight = 406
+  ClientWidth = 418
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -25,7 +25,7 @@ object EditTarifaForm: TEditTarifaForm
   end
   object Label2: TLabel
     Left = 8
-    Top = 104
+    Top = 144
     Width = 72
     Height = 13
     Caption = 'Tarifa por hora:'
@@ -44,16 +44,23 @@ object EditTarifaForm: TEditTarifaForm
     Height = 13
     Caption = 'Costo impreci'#243'n por p'#225'gina B/N:'
   end
+  object Label5: TLabel
+    Left = 8
+    Top = 104
+    Width = 166
+    Height = 13
+    Caption = 'Costo impreci'#243'n por p'#225'gina a color:'
+  end
   object DescripcionEdt: TEdit
-    Left = 168
+    Left = 184
     Top = 8
     Width = 225
     Height = 21
     TabOrder = 0
   end
   object Button1: TButton
-    Left = 232
-    Top = 336
+    Left = 248
+    Top = 376
     Width = 75
     Height = 25
     Caption = 'Aceptar'
@@ -62,8 +69,8 @@ object EditTarifaForm: TEditTarifaForm
     TabOrder = 1
   end
   object Button2: TButton
-    Left = 320
-    Top = 336
+    Left = 336
+    Top = 376
     Width = 75
     Height = 25
     Cancel = True
@@ -72,24 +79,24 @@ object EditTarifaForm: TEditTarifaForm
     TabOrder = 2
   end
   object TarifaEdt: TEdit
-    Left = 168
-    Top = 104
+    Left = 184
+    Top = 136
     Width = 129
     Height = 21
     TabOrder = 3
     OnKeyPress = TarifaEdtKeyPress
   end
   object GroupBox1: TGroupBox
-    Left = 16
-    Top = 136
-    Width = 377
+    Left = 8
+    Top = 176
+    Width = 401
     Height = 193
     Caption = 'Tarifa por rango de minutos'
     TabOrder = 4
     object RedondeoListView: TListView
       Left = 8
       Top = 16
-      Width = 281
+      Width = 297
       Height = 169
       Columns = <
         item
@@ -112,7 +119,7 @@ object EditTarifaForm: TEditTarifaForm
       OnDblClick = EditarRedondeo
     end
     object Button5: TButton
-      Left = 296
+      Left = 312
       Top = 80
       Width = 75
       Height = 25
@@ -121,7 +128,7 @@ object EditTarifaForm: TEditTarifaForm
       OnClick = Button5Click
     end
     object Button4: TButton
-      Left = 296
+      Left = 312
       Top = 48
       Width = 75
       Height = 25
@@ -130,7 +137,7 @@ object EditTarifaForm: TEditTarifaForm
       OnClick = EditarRedondeo
     end
     object Button3: TButton
-      Left = 296
+      Left = 312
       Top = 16
       Width = 75
       Height = 25
@@ -140,7 +147,7 @@ object EditTarifaForm: TEditTarifaForm
     end
   end
   object MonedasComboBox: TComboBox
-    Left = 168
+    Left = 184
     Top = 40
     Width = 161
     Height = 21
@@ -148,12 +155,20 @@ object EditTarifaForm: TEditTarifaForm
     ItemHeight = 13
     TabOrder = 5
   end
-  object PrintEdt: TEdit
-    Left = 168
+  object PrintBNEdt: TEdit
+    Left = 184
     Top = 72
-    Width = 129
+    Width = 57
     Height = 21
     TabOrder = 6
+    OnKeyPress = TarifaEdtKeyPress
+  end
+  object PrintColorEdit: TEdit
+    Left = 184
+    Top = 104
+    Width = 57
+    Height = 21
+    TabOrder = 7
     OnKeyPress = TarifaEdtKeyPress
   end
 end

@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.27 2007/12/06 02:39:12 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.28 2007/12/07 18:18:56 ranametal Exp $ }
 
 interface
 
@@ -338,7 +338,7 @@ procedure TConfigForm.Button1Click(Sender: TObject);
 var
   Tarifa: TTarifaTiempo;
 begin
-  Tarifa := TTarifaTiempo.Create(0, 0, '', 0, 0, '');
+  Tarifa := TTarifaTiempo.Create(0, 0, '', 0, 0, 0, '');
   if EditTarifa(Tarifa) then
   begin
     with TarifasList.Items.Add do
@@ -356,10 +356,24 @@ end;
 procedure TConfigForm.Button2Click(Sender: TObject);
 var
   Tarifa: TTarifaTiempo;
+  S: string;
 begin
   if TarifasList.Selected = nil then
     Exit;
+
   Tarifa := TarifasList.Selected.Data;
+
+  if IsShiftPressed then
+  begin
+    S := Tarifa.RedondeoStr;
+    if InputQuery('Redondeo de tarifa', 'escriba la cadena d redonde de tiempos:', S) then
+    begin
+      Tarifa.RedondeoStr := S;
+      TarifasList.Selected.SubItems[2] := Tarifa.RedondeoStr;
+    end;
+    Exit;
+  end;   
+
   if EditTarifa(Tarifa) then
   begin
     with TarifasList.Selected do

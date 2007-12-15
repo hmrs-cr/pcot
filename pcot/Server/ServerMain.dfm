@@ -241,7 +241,7 @@ object ServerMainForm: TServerMainForm
           object Splitter3: TSplitter
             Left = 474
             Top = 14
-            Height = 225
+            Height = 222
             Align = alRight
             AutoSnap = False
             ResizeStyle = rsUpdate
@@ -279,7 +279,7 @@ object ServerMainForm: TServerMainForm
             Left = 477
             Top = 14
             Width = 119
-            Height = 225
+            Height = 222
             Align = alRight
             Font.Charset = ANSI_CHARSET
             Font.Color = clWindowText
@@ -295,14 +295,14 @@ object ServerMainForm: TServerMainForm
             Left = 1
             Top = 14
             Width = 473
-            Height = 225
+            Height = 222
             Align = alClient
             BevelOuter = bvNone
             FullRepaint = False
             TabOrder = 1
             object Splitter4: TSplitter
               Left = 0
-              Top = 102
+              Top = 99
               Width = 473
               Height = 3
               Cursor = crVSplit
@@ -314,7 +314,7 @@ object ServerMainForm: TServerMainForm
               Left = 0
               Top = 26
               Width = 473
-              Height = 76
+              Height = 73
               Align = alClient
               DataSource = AdDataSourceTmp
               PopupMenu = GrindPopupMenu
@@ -342,7 +342,6 @@ object ServerMainForm: TServerMainForm
                 item
                   Expanded = False
                   FieldName = 'Precio'
-                  Width = 68
                   Visible = True
                 end
                 item
@@ -354,7 +353,7 @@ object ServerMainForm: TServerMainForm
             end
             object PrintsDBGridPanel: TPanel
               Left = 0
-              Top = 105
+              Top = 102
               Width = 473
               Height = 120
               Align = alBottom
@@ -390,6 +389,7 @@ object ServerMainForm: TServerMainForm
                 TitleFont.Name = 'MS Sans Serif'
                 TitleFont.Style = []
                 OnDblClick = PrintsDBGridDblClick
+                OnEditButtonClick = PrintsDBGridEditButtonClick
                 OnKeyDown = DBGridKeyDown
                 Columns = <
                   item
@@ -439,8 +439,9 @@ object ServerMainForm: TServerMainForm
                     Visible = True
                   end
                   item
+                    ButtonStyle = cbsEllipsis
                     Expanded = False
-                    FieldName = 'Precio'
+                    FieldName = 'PrecioCalc'
                     Title.Caption = 'Precio/p'#225'gina'
                     Width = 73
                     Visible = True
@@ -495,42 +496,24 @@ object ServerMainForm: TServerMainForm
                   OnKeyDown = ProdCodeEdtKeyDown
                 end
               end
-              object Toolbar975: TToolbar97
-                Left = 223
-                Top = 0
-                Caption = 'Tarifas'
-                DockableTo = [dpTop, dpBottom]
-                DockPos = 223
-                TabOrder = 1
-                object TarifaComboBox: TComboBox
-                  Left = 0
-                  Top = 0
-                  Width = 145
-                  Height = 21
-                  Style = csDropDownList
-                  ItemHeight = 13
-                  TabOrder = 0
-                  OnChange = TarifaComboBoxChange
-                end
-              end
             end
           end
           object Dock979: TDock97
             Left = 1
-            Top = 239
+            Top = 236
             Width = 595
-            Height = 23
+            Height = 26
             BoundLines = [blTop]
             Position = dpBottom
             object Toolbar976: TToolbar97
-              Left = 0
+              Left = 158
               Top = 0
               Caption = 'Totales'
-              DockPos = 0
+              DockPos = 158
               TabOrder = 0
               object Label1: TLabel
                 Left = 0
-                Top = 2
+                Top = 4
                 Width = 50
                 Height = 13
                 Caption = 'Tiempo: '
@@ -543,7 +526,7 @@ object ServerMainForm: TServerMainForm
               end
               object TiempoTotalLbl: TLabel
                 Left = 50
-                Top = 2
+                Top = 4
                 Width = 5
                 Height = 13
                 Font.Charset = DEFAULT_CHARSET
@@ -559,7 +542,7 @@ object ServerMainForm: TServerMainForm
               end
               object Label8: TLabel
                 Left = 61
-                Top = 2
+                Top = 4
                 Width = 80
                 Height = 13
                 Caption = 'Total ventas: '
@@ -572,7 +555,7 @@ object ServerMainForm: TServerMainForm
               end
               object TotalVentasLbl: TLabel
                 Left = 141
-                Top = 2
+                Top = 4
                 Width = 5
                 Height = 13
                 Font.Charset = DEFAULT_CHARSET
@@ -588,7 +571,7 @@ object ServerMainForm: TServerMainForm
               end
               object TotalPrintsCapLbl: TLabel
                 Left = 152
-                Top = 2
+                Top = 4
                 Width = 108
                 Height = 13
                 Caption = 'Total impresiones: '
@@ -601,7 +584,7 @@ object ServerMainForm: TServerMainForm
               end
               object TotalPrintsLbl: TLabel
                 Left = 265
-                Top = 2
+                Top = 4
                 Width = 5
                 Height = 13
                 Font.Charset = DEFAULT_CHARSET
@@ -617,7 +600,7 @@ object ServerMainForm: TServerMainForm
               end
               object Label15: TLabel
                 Left = 276
-                Top = 0
+                Top = 1
                 Width = 56
                 Height = 18
                 Caption = 'Total: '
@@ -630,7 +613,7 @@ object ServerMainForm: TServerMainForm
               end
               object TotalLbl: TLabel
                 Left = 332
-                Top = 0
+                Top = 1
                 Width = 5
                 Height = 18
                 Font.Charset = ANSI_CHARSET
@@ -642,7 +625,7 @@ object ServerMainForm: TServerMainForm
               end
               object TotalPaginasLbl: TLabel
                 Left = 260
-                Top = 2
+                Top = 4
                 Width = 5
                 Height = 13
                 Align = alCustom
@@ -652,6 +635,24 @@ object ServerMainForm: TServerMainForm
                 Font.Name = 'MS Sans Serif'
                 Font.Style = [fsBold]
                 ParentFont = False
+              end
+            end
+            object Toolbar975: TToolbar97
+              Left = 0
+              Top = 0
+              Caption = 'Tarifas'
+              DockableTo = [dpTop, dpBottom]
+              DockPos = 0
+              TabOrder = 1
+              object TarifaComboBox: TComboBox
+                Left = 0
+                Top = 0
+                Width = 145
+                Height = 21
+                Style = csDropDownList
+                ItemHeight = 13
+                TabOrder = 0
+                OnChange = TarifaComboBoxChange
               end
             end
           end
@@ -1174,7 +1175,7 @@ object ServerMainForm: TServerMainForm
   end
   object MainMenu1: TMainMenu
     Left = 216
-    Top = 272
+    Top = 264
     object FileMenu: TMenuItem
       Caption = 'Archivo'
       SubMenuImages = ImageList1
@@ -6986,9 +6987,9 @@ object ServerMainForm: TServerMainForm
       OnGetText = qryVentasDescripcionGetText
       Size = 64
     end
-    object qryVentasPrecio: TFloatField
+    object qryVentasPrecioCalc: TFloatField
       FieldKind = fkCalculated
-      FieldName = 'Precio'
+      FieldName = 'PrecioCalc'
       OnGetText = qryVentasFormatCurrField
       Calculated = True
     end
@@ -7002,6 +7003,10 @@ object ServerMainForm: TServerMainForm
     object qryVentasPrecios: TStringField
       FieldName = 'Precios'
       Size = 256
+    end
+    object qryVentasPrecio: TFloatField
+      FieldName = 'Precio'
+      OnGetText = qryVentasPrecioGetText
     end
   end
   object qryImpresiones: TZQuery
@@ -7061,12 +7066,12 @@ object ServerMainForm: TServerMainForm
       ReadOnly = True
       OnGetText = qryImpresionesColorGetText
     end
-    object qryImpresionesPrecioColor: TFloatField
-      FieldName = 'PrecioColor'
-    end
     object qryImpresionesPrecio: TFloatField
-      FieldKind = fkCalculated
       FieldName = 'Precio'
+    end
+    object qryImpresionesPrecioCalc: TFloatField
+      FieldKind = fkCalculated
+      FieldName = 'PrecioCalc'
       OnGetText = qryVentasFormatCurrField
       Calculated = True
     end

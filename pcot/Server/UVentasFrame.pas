@@ -69,7 +69,7 @@ function GetMaquinaVentasId: string;
 implementation
 
 uses
-  PreciosYTarifas, UModulo, ServerMain, ServerUtils, Utils, UProdInventFrm,
+  PreciosYTarifas, UModulo, ServerMain, ServerUtils, Utils, {$IFDEF USE_INV}UProdInventFrm,{$ENDIF}
   VisualUtils;
 
 {$R *.dfm}
@@ -98,7 +98,10 @@ constructor TVentasFrame.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
   TarifaComboBox.Items := GetTarifasList;
-  TarifaComboBox.ItemIndex := 0; 
+  TarifaComboBox.ItemIndex := 0;
+{$IFNDEF USE_INV}
+  FreeAndNil(Toolbar974);
+{$ENDIF}
 end;
 
 function GetMaquinaVentasId: string;
@@ -170,23 +173,27 @@ end;
 procedure TVentasFrame.ProdCodeEdtKeyDown(Sender: TObject; var Key: Word;
   Shift: TShiftState);
 begin
+{$IFDEF USE_INV}
   if Key = VK_RETURN then
   begin
     ServerMainForm.AddProductoTolist(Trim(ProdCodeEdt.Text), qryVentas);
     ProdCodeEdt.Text := '';
   end;
+{$ENDIF}
 end;
 
 procedure TVentasFrame.ShowLookupCodFrmBtnClick(Sender: TObject);
 var
   CodStr: string;
 begin
+{$IFDEF USE_INV}
   CodStr := LookupProdCod;
   if CodStr <> '' then
   begin
     ServerMainForm.AddProductoTolist(CodStr, qryVentas);
     ProdCodeEdt.Text := '';
   end;
+{$ENDIF}
 end;
 
 procedure TVentasFrame.TarifaComboBoxChange(Sender: TObject);

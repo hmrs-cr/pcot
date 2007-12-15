@@ -40,13 +40,54 @@ object VentasFrame: TVentasFrame
         OnKeyDown = ProdCodeEdtKeyDown
       end
     end
+  end
+  object Dock972: TDock97
+    Left = 0
+    Top = 384
+    Width = 596
+    Height = 25
+    Position = dpBottom
+    object Toolbar971: TToolbar97
+      Left = 158
+      Top = 0
+      Caption = 'Toolbar971'
+      DockMode = dmCannotFloat
+      DockPos = 158
+      TabOrder = 0
+      object Label15: TLabel
+        Left = 0
+        Top = 1
+        Width = 56
+        Height = 18
+        Caption = 'Total: '
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -16
+        Font.Name = 'Verdana'
+        Font.Style = [fsBold]
+        ParentFont = False
+      end
+      object TotalLbl: TLabel
+        Left = 56
+        Top = 1
+        Width = 70
+        Height = 18
+        Caption = 'c10.000'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clMaroon
+        Font.Height = -16
+        Font.Name = 'Verdana'
+        Font.Style = [fsBold]
+        ParentFont = False
+      end
+    end
     object Toolbar975: TToolbar97
-      Left = 223
+      Left = 0
       Top = 0
       Caption = 'Tarifas'
       DockableTo = [dpTop, dpBottom]
       DockMode = dmCannotFloat
-      DockPos = 223
+      DockPos = 0
       TabOrder = 1
       object TarifaComboBox: TComboBox
         Left = 0
@@ -60,52 +101,11 @@ object VentasFrame: TVentasFrame
       end
     end
   end
-  object Dock972: TDock97
-    Left = 0
-    Top = 387
-    Width = 596
-    Height = 22
-    Position = dpBottom
-    object Toolbar971: TToolbar97
-      Left = 0
-      Top = 0
-      Caption = 'Toolbar971'
-      DockMode = dmCannotFloat
-      DockPos = 0
-      TabOrder = 0
-      object Label15: TLabel
-        Left = 0
-        Top = 0
-        Width = 56
-        Height = 18
-        Caption = 'Total: '
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -16
-        Font.Name = 'Verdana'
-        Font.Style = [fsBold]
-        ParentFont = False
-      end
-      object TotalLbl: TLabel
-        Left = 56
-        Top = 0
-        Width = 70
-        Height = 18
-        Caption = 'c10.000'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clMaroon
-        Font.Height = -16
-        Font.Name = 'Verdana'
-        Font.Style = [fsBold]
-        ParentFont = False
-      end
-    end
-  end
   object VentasDBGrid: THMDBGrid
     Left = 0
     Top = 25
     Width = 596
-    Height = 362
+    Height = 359
     Align = alClient
     DataSource = dsVentas
     Font.Charset = DEFAULT_CHARSET

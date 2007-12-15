@@ -90,7 +90,7 @@ object ConfigForm: TConfigForm
       Top = 1
       Width = 391
       Height = 376
-      ActivePage = TabSheet7
+      ActivePage = TaxesConfigTabSheet
       Align = alClient
       MultiLine = True
       Style = tsButtons
@@ -685,7 +685,7 @@ object ConfigForm: TConfigForm
           Font.Height = -11
           Font.Name = 'MS Sans Serif'
           Font.Style = []
-          ItemHeight = 0
+          ItemHeight = 13
           ParentFont = False
           TabOrder = 3
         end
