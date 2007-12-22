@@ -102,6 +102,7 @@ object LockScreenFrm: TLockScreenFrm
     object ExitCmd: TAction
       Caption = '*'
       OnExecute = ExitCmdExecute
+      OnUpdate = ExitCmdUpdate
     end
     object HideTimerCmd: TAction
       Caption = '*'
@@ -128,13 +129,14 @@ object LockScreenFrm: TLockScreenFrm
       OnUpdate = ConfigureVNCCmdUpdate
     end
     object RestartClientCmd: TAction
-      Caption = 'Reiciar cliente'
+      Caption = 'Reiniciar cliente'
       OnExecute = RestartClientCmdExecute
+      OnUpdate = ConfigureCmdUpdate
     end
     object ChatCmd: TAction
       Caption = 'Chat con administrador...'
       OnExecute = ChatCmdExecute
-      OnUpdate = ShowTimerCmdUpdate
+      OnUpdate = ChatCmdUpdate
     end
   end
   object PopupMenu: TPopupMenu

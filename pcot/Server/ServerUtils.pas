@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.22 2007/12/03 19:29:17 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.23 2007/12/06 02:39:12 ranametal Exp $ }
 
 interface
 
@@ -107,6 +107,7 @@ procedure RexecServerProcessCommand(RexecServer: TIdRexecServer; AThread: TIdCon
   procedure SendError(const S: string);
   begin
     RexecServer.SendError(Athread, AStdError, S);
+    //RexecServer.SendResults(Athread, AStdError, S);
   end;
 
   function IsCommand(const Command: string): Boolean;
@@ -255,6 +256,11 @@ begin
         ServerMainForm.PostChatFromClient(Client, Params)
       else
         ServerMainForm.PostChatFromServ(Params);
+    end else
+    if IsCommand(cmdTestConnection) then
+    begin
+      SendResults(cmdTestConnectionOK + ServerMainForm.Caption + ' - ' + sVersionStr + sLineBreak +
+        '¡Conexión establecida correctamente!');
     end else
       SendError(cmdNoValidCommand);
   finally

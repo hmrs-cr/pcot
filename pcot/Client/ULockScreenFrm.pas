@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.44 2007/12/06 02:39:11 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.45 2007/12/22 14:34:35 ranametal Exp $ }
 interface
 
 uses
@@ -119,6 +119,8 @@ type
     procedure RestartClientCmdExecute(Sender: TObject);
     procedure ShowTimerCmdUpdate(Sender: TObject);
     procedure ChatCmdExecute(Sender: TObject);
+    procedure ChatCmdUpdate(Sender: TObject);
+    procedure ExitCmdUpdate(Sender: TObject);
   private
     FGetingStatusFromServer: Boolean;
     FCancelGetStatusFromServer: Boolean;
@@ -143,6 +145,7 @@ type
     FPrintersMonitor: TPrintersMonitor;
     FExplisitClose: Boolean;
     FServerConfigList: TList;
+    FLastRexecError: string;
 
     procedure FormDestroy(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -191,9 +194,10 @@ type
     property LastPostCtrlCmdResult: string read FLastPostCtrlCmdResult;
     property Config: TIniFile read FConfig;
     property PrintersMonitor: TPrintersMonitor read FPrintersMonitor;
+    property LastRexecError: string read FLastRexecError;
 
     constructor Create(AOwner: TComponent); override;
-    destructor Destroy; override;                     
+    destructor Destroy; override;
 
     procedure LockScreen(const LoadDefaultBackgraund: Boolean = True);
     procedure UnLockScreen;
@@ -835,6 +839,7 @@ var
 
 procedure TLockScreenFrm.WMQueryEndSession(var Msg: TWMQueryEndSession);
 begin
+  Msg.Result := Ord(True);
   if FAllowEndSession then
   begin
     FMachineShutDown := True;
@@ -1351,22 +1356,29 @@ end;
 function TLockScreenFrm.InternalExecCommand(const Host: string; Port: Integer;
   const Command: string): string;
 begin
-  if FRexec = nil then
-  begin
-    FRexec := TIdRexec.Create(Self);
-    if Host = '' then
-      FRexec.Host := FConfig.ReadString('Server', 'Host', '192.168.1.1')
-    else
-      FRexec.Host := Host;
-    if Port = 0 then
-      FRexec.Port := FConfig.ReadInteger('Server', 'Port', 5121)
-    else
-      FRexec.Port := Port;
-    FRexec.Username := cmdRexecClientUserName;
-    FRexec.Password := cmdRexecClientPassword;
+  try
+    if FRexec = nil then
+    begin
+      FRexec := TIdRexec.Create(Self);
+      if Host = '' then
+        FRexec.Host := FConfig.ReadString('Server', 'Host', '192.168.1.1')
+      else
+        FRexec.Host := Host;
+      if Port = 0 then
+        FRexec.Port := FConfig.ReadInteger('Server', 'Port', 5121)
+      else
+        FRexec.Port := Port;
+      FRexec.Username := cmdRexecClientUserName;
+      FRexec.Password := cmdRexecClientPassword;
+    end;
+    Result := Trim(FRexec.Execute(Command));
+    if FRexec.ErrorReply then
+      FLastRexecError := FRexec.ErrorMessage;
+  finally
+    {LogToFile(Format('%s %s %d %s', [DateTimeToStr(Now), FRexec.Host, FRexec.Port, Command]),
+      GetWorkPath + 'rexec-comands.log');}
+    FreeAndNil(FRexec);
   end;
-  Result := Trim(FRexec.Execute(Command));
-  FreeAndNil(FRexec);
 end;
 
 function TLockScreenFrm.ExecRexecCommand(const Command: string): string;
@@ -1500,7 +1512,7 @@ begin
     ForceLockScreen := False;
     FCancelGetStatusFromServer := False;
 
-    TimeOutCount := Config.ReadInteger('Misc', 'GetStatusRetryTimeOut', 3);
+    TimeOutCount := Config.ReadInteger('Misc', 'GetStatusRetryTimeOut', 4);
     Result := '';
     repeat
       Application.ProcessMessages;    
@@ -1785,13 +1797,20 @@ end;
 procedure TLockScreenFrm.ReactivateRexecServer;
 var
   Ip: string;
+
+  function CheckLocalBind: Boolean;
+  begin
+    Result := FConfig.ReadBool('Bind', 'DontAllowLocalBind', True) and
+      (Ip = '127.0.0.1');
+  end;
+
 begin
   // Checkea que el socket que esta en una interface que no sea local
   // (si es que existe) este escuchando peticiones en una IP valida
   Ip := '';
   if (FRexecServer <> nil) and (FRexecServer.Active) then
     Ip := FRexecServer.Bindings.Items[0].IP;
-  if (Ip = '') or (not GStack.IsIP(Ip)) then
+  if (Ip = '') or (not GStack.IsIP(Ip)) or CheckLocalBind then
     ActivateRexecServer;
 end;
 
@@ -2020,8 +2039,8 @@ end;
 
 procedure TLockScreenFrm.ConfigureCmdUpdate(Sender: TObject);
 begin
-  ConfigureCmd.Visible := IsShiftPressed;
-  N5.Visible := ConfigureCmd.Visible;
+  TAction(Sender).Visible := IsShiftPressed;
+  N5.Visible := TAction(Sender).Visible;
 end;
 
 procedure TLockScreenFrm.UpdateTrayIconHint(const Hint: string);
@@ -2124,6 +2143,21 @@ begin
       AdminList.Free;
     end;
   end;
+end;
+
+procedure TLockScreenFrm.ChatCmdUpdate(Sender: TObject);
+begin
+  ChatCmd.Visible := not Visible and
+    Config.ReadBool('Misc', 'UserCanStartChat', True);
+  ChatCmd.Enabled := ChatCmd.Visible;
+end;
+
+procedure TLockScreenFrm.ExitCmdUpdate(Sender: TObject);
+begin
+  if Visible then
+    ExitCmd.Caption := 'Desbloquear'
+  else
+    ExitCmd.Caption := 'Salir';
 end;
 
 initialization

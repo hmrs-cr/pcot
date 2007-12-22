@@ -3,7 +3,7 @@ object LogginForm: TLogginForm
   Top = 211
   BorderStyle = bsDialog
   Caption = 'Incio de sesi'#243'n'
-  ClientHeight = 132
+  ClientHeight = 131
   ClientWidth = 397
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -16,6 +16,7 @@ object LogginForm: TLogginForm
   OnActivate = FormActivate
   OnClose = FormClose
   OnCreate = FormCreate
+  OnHide = FormHide
   OnShow = FormShow
   PixelsPerInch = 96
   TextHeight = 13

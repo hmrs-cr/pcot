@@ -81,6 +81,7 @@ object ConfigForm: TConfigForm
       Top = 1
       Width = 311
       Height = 287
+      ActivePage = TabSheet3
       Align = alClient
       MultiLine = True
       Style = tsButtons
@@ -236,6 +237,15 @@ object ConfigForm: TConfigForm
           TabOrder = 1
           Text = '0'
         end
+        object Button1: TButton
+          Left = 128
+          Top = 88
+          Width = 75
+          Height = 25
+          Caption = 'Probar'
+          TabOrder = 2
+          OnClick = Button1Click
+        end
       end
       object PrintMonitorTabSheet: TTabSheet
         Caption = 'Monitor de impresora'
@@ -281,18 +291,60 @@ object ConfigForm: TConfigForm
         Caption = 'Otros'
         ImageIndex = 3
         TabVisible = False
+        object Label11: TLabel
+          Left = 8
+          Top = 96
+          Width = 289
+          Height = 73
+          AutoSize = False
+          Caption = 
+            'En algunas ocasiones el cliente no se puede comunicar con el ser' +
+            'vidor la primara vez que el cliente es iniciado. Para solucionar' +
+            ' este problema el cliente intenta varias veces estables la comun' +
+            'icaci'#243'n con el servidor. '#191'Cu'#225'ntas veces debe el cliente reintent' +
+            'ar comunicarse con el servidor?'
+          WordWrap = True
+        end
+        object StartChatChk: TCheckBox
+          Left = 6
+          Top = 48
+          Width = 297
+          Height = 41
+          Caption = 
+            'Permitir a los usuarios iniciar sesi'#243'n de chat con el administra' +
+            'dor'
+          TabOrder = 0
+          WordWrap = True
+        end
+        object NoHaltChk: TCheckBox
+          Left = 6
+          Top = 8
+          Width = 297
+          Height = 41
+          Caption = 
+            'Impedir que los usuarios apaguen la estaci'#243'n. De esta manera la ' +
+            'estaci'#243'n solo podr'#225' ser apagada desde el servidor'
+          TabOrder = 1
+          WordWrap = True
+        end
+        object Edit1: TEdit
+          Left = 8
+          Top = 168
+          Width = 49
+          Height = 21
+          ReadOnly = True
+          TabOrder = 2
+          Text = '0'
+        end
+        object RetryTimeOutUpDown: TUpDown
+          Left = 57
+          Top = 168
+          Width = 15
+          Height = 21
+          Associate = Edit1
+          TabOrder = 3
+        end
       end
-    end
-    object NoHaltChk: TCheckBox
-      Left = 8
-      Top = 16
-      Width = 297
-      Height = 41
-      Caption = 
-        'Impedir que los usuarios apaguen la estaci'#243'n. De esta manera la ' +
-        'estaci'#243'n solo podr'#225' ser apagada desde el servidor'
-      TabOrder = 1
-      WordWrap = True
     end
   end
 end

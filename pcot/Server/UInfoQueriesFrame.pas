@@ -150,6 +150,9 @@ begin
     MaquinasComboBox.ItemIndex := MaquinasComboBox.Items.IndexOf(ServerMainForm.CurrentClient.HostName);
   if MaquinasComboBox.ItemIndex < 0 then
    MaquinasComboBox.ItemIndex := 0;
+
+  CajeroComboBox.Enabled := ServerMainForm.CurrentUser.CanQueryFacsOthers;
+  FilterByCajeroChk.Enabled := CajeroComboBox.Enabled;
 end;
 
 destructor TInfoQueryFrame.Destroy;

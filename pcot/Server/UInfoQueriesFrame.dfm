@@ -14,9 +14,9 @@ object InfoQueryFrame: TInfoQueryFrame
   end
   object PageControl: TPageControl
     Left = 0
-    Top = 56
+    Top = 57
     Width = 797
-    Height = 373
+    Height = 372
     ActivePage = TabSheet1
     Align = alClient
     Style = tsFlatButtons
@@ -27,7 +27,7 @@ object InfoQueryFrame: TInfoQueryFrame
       object Splitter5: TSplitter
         Left = 329
         Top = 0
-        Height = 314
+        Height = 313
         AutoSnap = False
         ResizeStyle = rsUpdate
       end
@@ -35,7 +35,7 @@ object InfoQueryFrame: TInfoQueryFrame
         Left = 332
         Top = 0
         Width = 457
-        Height = 314
+        Height = 313
         Align = alClient
         DataSource = dsDetalleFactura
         Font.Charset = DEFAULT_CHARSET
@@ -82,7 +82,7 @@ object InfoQueryFrame: TInfoQueryFrame
         Left = 0
         Top = 0
         Width = 329
-        Height = 314
+        Height = 313
         Align = alLeft
         DataSource = dsFacturas
         Font.Charset = DEFAULT_CHARSET
@@ -140,7 +140,7 @@ object InfoQueryFrame: TInfoQueryFrame
       end
       object Panel4: TPanel
         Left = 0
-        Top = 314
+        Top = 313
         Width = 789
         Height = 28
         Align = alBottom
@@ -213,7 +213,7 @@ object InfoQueryFrame: TInfoQueryFrame
         Left = 0
         Top = 0
         Width = 789
-        Height = 337
+        Height = 341
         Align = alClient
         DataSource = dsTimeCancel
         Font.Charset = DEFAULT_CHARSET
@@ -277,8 +277,8 @@ object InfoQueryFrame: TInfoQueryFrame
     Left = 0
     Top = 3
     Width = 797
-    Height = 53
-    BoundLines = [blBottom]
+    Height = 54
+    BoundLines = [blTop, blBottom]
     object Toolbar971: TToolbar97
       Left = 0
       Top = 0
@@ -357,7 +357,7 @@ object InfoQueryFrame: TInfoQueryFrame
         Top = 0
         Width = 96
         Height = 22
-        Date = 38481.820042673610000000
+        Date = 38481.359977731480000000
         OnDateChange = UpdateDataSetFiltered
       end
       object DatePicker2: THMDatePicker
@@ -365,7 +365,7 @@ object InfoQueryFrame: TInfoQueryFrame
         Top = 0
         Width = 96
         Height = 22
-        Date = 38481.820042673610000000
+        Date = 38481.359977916670000000
         OnDateChange = UpdateDataSetFiltered
       end
     end

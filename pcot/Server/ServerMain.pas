@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.136 2007/12/15 16:45:47 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.137 2007/12/22 14:34:35 ranametal Exp $ }
 
 interface
 
@@ -339,6 +339,7 @@ type
     qryVentasPrecio: TFloatField;
     N28: TMenuItem;
     Consultarfacturas1: TMenuItem;
+    Consultartiemposcanselados1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -475,6 +476,7 @@ type
       DisplayText: Boolean);
     procedure PrintsDBGridEditButtonClick(Sender: TObject);
     procedure Consultarfacturas1Click(Sender: TObject);
+    procedure FormHide(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -514,6 +516,7 @@ type
     procedure CreateParams(var Params: TCreateParams); override;
   public
     FLastClientAction: Integer;
+    MustLoggin: Boolean;
     CurrentUser: TUser;
     CurrentClient: TClient;
     Config: TCustomIniFile;
@@ -595,6 +598,7 @@ type
       VentasQuery: TZQuery = nil);
 {$ENDIF}
     procedure CheckCierreGeneral;
+    procedure LogOutAndHide;
   end;
 
 var
@@ -1499,7 +1503,7 @@ begin
         if VentasQuery.FieldByName('ProdId').AsString = sPCTime then
         begin
           GetAddTimeValues(VentasQuery.FieldByName('Descripcion').AsString, HostName, Tiempo, Fecha, Hora);
-          AddTiemposEntry(FactId, Tiempo, VentasQuery.FieldByName('Precio').AsFloat, TarifaName,
+          AddTiemposEntry(FactId, Tiempo, VentasQuery.FieldByName('Total').AsFloat, TarifaName,
             TarifaCurSymb, HostName, Fecha, Hora);
         end else
         begin
@@ -2135,15 +2139,21 @@ procedure TServerMainForm.ShowSistemInfoCmdExecute(Sender: TObject);
 var
   Result: string;
   C: Integer;
+  Client: TClient;
 begin
   FSysInfoCommandCount := ActiveLab.ListView.SelCount;
   for C := 0 to ActiveLab.ListView.Items.Count - 1 do
   begin
     if ActiveLab.ListView.Items[C].Selected then
     begin
-      Result := TClient(ActiveLab.ListView.Items[C].Data).GetOSInfo;
-      if Result <> cmdCmdThreadExecuted then
-        InfoDlg('SystemInfo', [CurrentClient.HostName, Result]);
+      Client := TClient(ActiveLab.ListView.Items[C].Data);
+      if Client.DisableCommandsToClient then
+        ProsessThreadCommandResponse(Client, cmdGetOSInfo, cmdOk)
+      else begin
+        Result := Client.GetOSInfo;
+        if (Result <> cmdCmdThreadExecuted) and (Result <> cmdOk) then
+          InfoDlg('SystemInfo', [CurrentClient.HostName, Result]);
+      end;
     end;
   end;
 end;
@@ -3227,6 +3237,18 @@ procedure TServerMainForm.ProsessThreadCommandResponse(Client: TClient;
   const Command, Response: string);
 var
   ShowNoResponseDialog: Boolean;
+
+  function CheckNoREsponseError(ShowDialog: Boolean = True): Boolean;
+  begin
+    Result := Response = cmdNoResponce;
+    if Result then
+    begin
+      ScreenShotImage.Picture.Graphic := nil;
+      if ShowDialog and ShowNoResponseDialog then
+        ErrorDlg('DontRespondFmt', [Client.HostName]);
+    end;
+  end;
+
 begin
   if Response = '' then
     Exit;
@@ -3234,14 +3256,6 @@ begin
   ShowNoResponseDialog := ((not IsCommand(cmdGetOSInfo, Command) or FOSInfoShowDialogBox) and
     (not IsCommand(cmdPauseClient, Command))) or Client.SilentCommandError;
 
-
-  if Response = cmdNoResponce then
-  begin
-    ScreenShotImage.Picture.Graphic := nil;
-    if ShowNoResponseDialog then
-      ErrorDlg('DontRespondFmt', [Client.HostName]);
-    Exit;
-  end;
   if IsCommand(cmdError, Response) then
   begin
     ErrorDlg(GetCommandParams(cmdError, Response));
@@ -3249,8 +3263,11 @@ begin
   end;
 
   if IsCommand(cmdGetVersion, Command) then
-    InfoDlg('ClientVersion', [Client.HostName, Response])
-  else if IsCommand(cmdGetOSInfo, Command) then
+  begin
+    if not CheckNoResponseError then
+      InfoDlg('ClientVersion', [Client.HostName, Response])
+  end else
+  if IsCommand(cmdGetOSInfo, Command) then
   begin
     if SysInfoFrm = nil then
       SysInfoFrm := TSysInfoFrm.Create(Self);
@@ -3260,23 +3277,27 @@ begin
       SysInfoFrm.ShowModal;
   end else if IsCommand(cmdGetScreenShoot, Command) then
   begin
-    if (Response = cmdGetScreenShootError) or (Response = '') then
+    if not CheckNoREsponseError then
     begin
-      ScreenShotImage.Picture.Graphic := nil;
-      ErrorDlg('Error al obtener la pantalla de %s', [Client.HostName])
-    end else if (Response = cmdGetScreenShootDisabled) then
-    begin
-      ScreenShotImage.Picture.Graphic := nil;
-      ErrorDlg('Las capturas de pantalla de %s han sido deshabilitadas por el usuario',
-        [Client.HostName])
-    end else
-    begin
-      SaveBase64StreamToImageFile(Response, ScreenShotImage.Picture.Bitmap,
-        Client.LastScreenShootFileName);
+      if (Response = cmdGetScreenShootError) or (Response = '') then
+      begin
+        ScreenShotImage.Picture.Graphic := nil;
+        ErrorDlg('Error al obtener la pantalla de %s', [Client.HostName])
+      end else if (Response = cmdGetScreenShootDisabled) then
+      begin
+        ScreenShotImage.Picture.Graphic := nil;
+        ErrorDlg('Las capturas de pantalla de %s han sido deshabilitadas por el usuario',
+          [Client.HostName])
+      end else
+      begin
+        SaveBase64StreamToImageFile(Response, ScreenShotImage.Picture.Bitmap,
+          Client.LastScreenShootFileName);
+      end;
+      Client.CommandThreadData := nil;
+      Client.CommandThreadDataStr := '';
     end;
-    Client.CommandThreadData := nil;
-    Client.CommandThreadDataStr := '';
-  end;
+  end else
+    CheckNoREsponseError;
 end;
 
 procedure TServerMainForm.ListViewKeyDown(Sender: TObject; var Key: Word;
@@ -3531,6 +3552,7 @@ end;
 
 procedure TServerMainForm.ProdCodEdtSetFocusCmdExecute(Sender: TObject);
 begin
+{$IFDEF USE_INV}
   if IsShiftPressed then
     ShowLookupCodFrmBtn.Click
   else begin
@@ -3538,11 +3560,14 @@ begin
     ProdCodeEdt.SetFocus;
     ProdCodeEdt.SelectAll;
   end;
+{$ENDIF}
 end;
 
 procedure TServerMainForm.ProdCodEdtSetFocusCmdUpdate(Sender: TObject);
 begin
+{$IFDEF USE_INV}
   ProdCodEdtSetFocusCmd.Enabled :=  (CurrentClient <> nil);
+{$ENDIF}
 end;
 
 procedure TServerMainForm.ActivateRexecServer;
@@ -3635,7 +3660,7 @@ begin
   begin
     Action := Forms.caNone;
     Application.Restore;
-    Hide;
+    LogOutAndHide;
   end;
 end;
 
@@ -3645,7 +3670,7 @@ begin
     LogginForm.Close
   else begin
     Application.Restore;
-    Hide;
+    LogOutAndHide;
   end;
 end;
 
@@ -3653,8 +3678,17 @@ procedure TServerMainForm.Restaurarventana1Click(Sender: TObject);
 begin
   if LogginForm <> nil then
     ShowLogginDialog
-  else
-    RestoreAndShowApplication
+  else begin
+    if MustLoggin then
+    begin
+      if InitUser then
+      begin
+        MustLoggin := False;
+        RestoreAndShowApplication;
+      end;
+    end else
+      RestoreAndShowApplication
+  end;
 end;
 
 procedure TServerMainForm.WMQueryEndSession(var Msg: TWMQueryEndSession);
@@ -3844,7 +3878,7 @@ end;
 
 procedure TServerMainForm.FormShow(Sender: TObject);
 begin
-//
+  ShowWindow(Application.Handle, SW_SHOW);
 end;
 
 procedure TServerMainForm.Usuariosypermisos1Click(Sender: TObject);
@@ -3876,6 +3910,8 @@ end;
 
 procedure TServerMainForm.Administrar1Click(Sender: TObject);
 begin
+  Cambiardeusuario1.Enabled := ServerMainForm.Config.ReadBool('Config', 'EnableUsersSystem', False);
+  Cambiarcontraseades1.Enabled := Cambiardeusuario1.Enabled;
   Cambiarcontraseades1.Caption := Format('Cambiar contraseña de %s...',
     [CurrentUser.UserName]);
 end;
@@ -4365,6 +4401,7 @@ procedure TServerMainForm.InitAccionesMenu;
         TempItem.Caption := Item2[C].Caption;
         TempItem.OnClick := Item2[C].OnClick;
         TempItem.ShortCut := Item2[C].ShortCut;
+        TempItem.ImageIndex := Item2[C].ImageIndex;
         Item1.Add(TempItem);
         AddItem(TempItem, Item2[C]);
       end;
@@ -4763,9 +4800,27 @@ end;
 
 procedure TServerMainForm.Consultarfacturas1Click(Sender: TObject);
 begin
+  CheckUserPerm(CurrentUser.CanQueryFacs);
   if ConsultarFactsFrm = nil then
     ConsultarFactsFrm := TConsultarFactsFrm.Create(Application);
   ConsultarFactsFrm.Show;
+  if Sender = Consultarfacturas1 then
+    ConsultarFactsFrm.InfoQueryFrame.PageControl.ActivePageIndex := 0
+  else
+    ConsultarFactsFrm.InfoQueryFrame.PageControl.ActivePageIndex := 1;
+end;
+
+procedure TServerMainForm.FormHide(Sender: TObject);
+begin
+  ShowWindow(Application.Handle, SW_HIDE);
+end;
+
+procedure TServerMainForm.LogOutAndHide;
+begin
+  MustLoggin := True;
+  CurrentUser.Free;
+  CurrentUser := TUser.Create(RootUserId);
+  Hide;
 end;
 
 initialization

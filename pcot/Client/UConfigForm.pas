@@ -30,7 +30,7 @@ unit UConfigForm;
  *   Actualmente solo se usa para Windows.
  *)
 
-{ $Id: UConfigForm.pas,v 1.8 2007/12/06 02:39:11 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.9 2007/12/22 14:34:35 ranametal Exp $ }
 
 interface
 
@@ -84,7 +84,12 @@ type
     MAllPrnBtn: TButton;
     MNotPrnBtn: TButton;
     TabSheet3: TTabSheet;
+    StartChatChk: TCheckBox;
     NoHaltChk: TCheckBox;
+    Button1: TButton;
+    Label11: TLabel;
+    Edit1: TEdit;
+    RetryTimeOutUpDown: TUpDown;
     procedure PaintBoxPaint(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure TreeViewChange(Sender: TObject; Node: TTreeNode);
@@ -92,6 +97,7 @@ type
     procedure AceptarBtnClick(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure MAllPrnBtnClick(Sender: TObject);
+    procedure Button1Click(Sender: TObject);
   private
     FNewAdminPass: string;
     FNewBlqPass: string;
@@ -127,7 +133,7 @@ implementation
 {$ENDIF}
 
 uses
-  Utils, VisualUtils, ULockScreenFrm, PrintMonitor, Printers;
+  Utils, VisualUtils, ULockScreenFrm, PrintMonitor, Printers, Commands;
 
 function ConfigureDialog: Boolean;
 var
@@ -220,6 +226,8 @@ begin
       PrintersChkListBox.Checked[I] :=
       LockScreenFrm.PrintersMonitor.IsPrinterMonitored(PrintersChkListBox.Items[I]);
   NoHaltChk.Checked := LockScreenFrm.Config.ReadBool('Misc', 'BlockManualHalt', True);
+  StartChatChk.Checked := LockScreenFrm.Config.ReadBool('Misc', 'UserCanStartChat', True);
+  RetryTimeOutUpDown.Position := LockScreenFrm.Config.ReadInteger('Misc', 'GetStatusRetryTimeOut', 4);
 end;
 
 procedure TConfigForm.TreeViewChange(Sender: TObject; Node: TTreeNode);
@@ -280,7 +288,9 @@ begin
       LockScreenFrm.Config.WriteString('Misc','PwdMD5', FNewAdminPass);
     if FNewBlqPass <> '' then
       LockScreenFrm.Config.WriteString('Misc','PwdBlqMD5', FNewBlqPass);
-    LockScreenFrm.Config.WriteBool('Misc', 'BlockManualHalt', NoHaltChk.Checked);  
+    LockScreenFrm.Config.WriteBool('Misc', 'BlockManualHalt', NoHaltChk.Checked);
+    LockScreenFrm.Config.WriteBool('Misc', 'UserCanStartChat', StartChatChk.Checked);
+    LockScreenFrm.Config.WriteInteger('Misc', 'GetStatusRetryTimeOut', RetryTimeOutUpDown.Position);
   end;
 end;
 
@@ -290,6 +300,26 @@ var
 begin
   for C := 0 to PrintersChkListBox.Items.Count - 1 do
     PrintersChkListBox.Checked[C] := Sender =  MAllPrnBtn;
+end;
+
+procedure TConfigForm.Button1Click(Sender: TObject);
+var
+  Res: string;
+begin
+  Res := LockScreenFrm.InternalExecCommand(ServerHostEdit.Text, StrToInt(ServerPortEdit.Text),
+    cmdTestConnection);
+  if IsCommand(Res, cmdTestConnectionOK) then
+  begin
+    InfoDlg(GetCommandParams(cmdTestConnectionOK, Res));
+    Exit;
+  end;
+
+  if Res = '' then
+   Res := LockScreenFrm.LastRexecError;
+  if Res = '' then
+    Res := Format('Ocurrió un error al comunicarse con %s:%s',
+      [ServerHostEdit.Text, ServerPortEdit.Text]);
+  ErrorDlg(Res);
 end;
 
 end.

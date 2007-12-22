@@ -18,6 +18,7 @@ object ServerMainForm: TServerMainForm
   OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
   OnDestroy = FormDestroy
+  OnHide = FormHide
   OnShow = FormShow
   PixelsPerInch = 96
   TextHeight = 13
@@ -1249,6 +1250,10 @@ object ServerMainForm: TServerMainForm
       end
       object Consultarfacturas1: TMenuItem
         Caption = 'Consultar facturas...'
+        OnClick = Consultarfacturas1Click
+      end
+      object Consultartiemposcanselados1: TMenuItem
+        Caption = 'Consultar tiempos canselados...'
         OnClick = Consultarfacturas1Click
       end
     end

@@ -167,8 +167,10 @@ object AdminUserFrm: TAdminUserFrm
       Top = 16
       Width = 577
       Height = 233
+      Enabled = False
       ItemHeight = 13
       TabOrder = 0
+      OnClick = AdminUsersPermsClickCheck
     end
   end
   object DelBtn: TBitBtn

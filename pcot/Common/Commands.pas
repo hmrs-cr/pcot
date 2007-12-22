@@ -29,7 +29,7 @@ unit Commands;
  *  Definición de los comandos admitidos por el Cliente y el Servidor
  *)
  
-{ $Id: Commands.pas,v 1.20 2007/11/12 20:45:09 ranametal Exp $ }
+{ $Id: Commands.pas,v 1.21 2007/11/14 01:30:43 ranametal Exp $ }
 
 interface
 
@@ -243,6 +243,9 @@ const
 
   // CHAT: Hostname|Chat Message
   cmdChat = 'CHAT: ';
+
+  cmdTestConnection = 'TESTCNTC';
+    cmdTestConnectionOK = 'OK: ';
 
 implementation
 

@@ -19,6 +19,7 @@ type
     procedure FormCreate(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure FormActivate(Sender: TObject);
+    procedure FormHide(Sender: TObject);
   private
     FHideOnClose: Boolean;
     FDondShow: Boolean;
@@ -101,6 +102,7 @@ end;
 
 procedure TLogginForm.FormShow(Sender: TObject);
 begin
+  ShowWindow(Application.Handle, SW_SHOW);
   Application.BringToFront;
   ForceForegroundWindow(Application.Handle);
 end;
@@ -109,6 +111,12 @@ procedure TLogginForm.FormActivate(Sender: TObject);
 begin
   if FDondShow then
     Hide; 
+end;
+
+procedure TLogginForm.FormHide(Sender: TObject);
+begin
+  if not Application.MainForm.Visible then
+    ShowWindow(Application.Handle, SW_HIDE);
 end;
 
 end.

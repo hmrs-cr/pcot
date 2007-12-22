@@ -65,7 +65,6 @@ object SysInfoFrm: TSysInfoFrm
     ReadOnly = True
     ScrollBars = ssBoth
     TabOrder = 1
-    WordWrap = False
   end
   object SaveDialog: TSaveDialog
     DefaultExt = 'rtf'
