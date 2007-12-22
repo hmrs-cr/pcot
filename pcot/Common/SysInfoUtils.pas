@@ -8,7 +8,7 @@ uses
 {$IFDEF LINUX}
   Libc,
 {$ENDIF}
-  Classes, SysUtils;
+  Classes, SysUtils, IdStack;
 
 {$IFDEF LINUX}
 type
@@ -399,7 +399,7 @@ begin
   GetCpuInfo(CPUInfo);
   Result := Result + CPUInfo.VendorIDString + ' ' + CPUInfo.CpuName + 
     ' - ' + IntToStr(CPUInfo.FrequencyInfo.NormFreq) + 'MHz'#13 +
-    Utils.sVersion + #13;
+    Utils.sVersion + #13 + GStack.LocalAddress;
 end;
 
 

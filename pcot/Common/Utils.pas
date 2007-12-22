@@ -30,7 +30,7 @@ unit Utils;
  *
  *)
 
-{ $Id: Utils.pas,v 1.58 2007/12/03 19:23:26 ranametal Exp $ }
+{ $Id: Utils.pas,v 1.59 2007/12/15 16:45:47 ranametal Exp $ }
 
 interface
 uses
@@ -46,7 +46,7 @@ const
   sProdName = 'HM-PCOT';
   sVerMayor = '0';
   sVerMinor = '1';
-  sVerRevision = '51';
+  sVerRevision = '54';
   sContactEMail = 'hmrod.riguez+pcot@gmail.com';
   sContactURL = 'mailto:' + sContactEMail;
   sCopyRightStr = '(c) 2004-2007 HM Software';
@@ -67,7 +67,7 @@ const
 
   DefaultWinSizePos: TRect = (Left: -1; Top: -1; Right: -1; Bottom: -1);
 
-  PauseWhileCobrandoDefault = True;
+  PauseWhileCobrandoDefault = False;
   //PauseWhileCobrandoDefault = False;
 
 var

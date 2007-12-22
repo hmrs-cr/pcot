@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.135 2007/12/08 01:33:16 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.136 2007/12/15 16:45:47 ranametal Exp $ }
 
 interface
 
@@ -72,8 +72,7 @@ type
     RestartAllMenuItem: TMenuItem;
     PowerOffAllMenuItem: TMenuItem;
     SendMsgAllMenuItem: TMenuItem;
-    N2: TMenuItem;
-    ShowStatusBarMenuItem: TMenuItem;
+    N2: TMenuItem;    ShowStatusBarMenuItem: TMenuItem;
     SetBackgroundAllMenuItem: TMenuItem;
     ShowReportDailyMenuItem: TMenuItem;
     ImageList1: TImageList;
@@ -110,7 +109,6 @@ type
     Splitter1: TSplitter;
     ShowControlTabCmd: TAction;
     ShowScreenTabCmd: TAction;
-    ShowInfoTabCmd: TAction;
     SlowUpdateClientStatusCmd: TAction;
     TabControlPopupMenu: TPopupMenu;
     TabPositionMenuItem: TMenuItem;
@@ -179,20 +177,6 @@ type
     AdjustSSBtn: TToolButton;
     FullSizeSSBtn: TToolButton;
     FullScreenSSBtn: TToolButton;
-    InfoTabSheet: TTabSheet;
-    Panel5: TPanel;
-    Bevel2: TBevel;
-    Label3: TLabel;
-    OSLabel: TLabel;
-    Label4: TLabel;
-    UsrLabel: TLabel;
-    Label5: TLabel;
-    MemLabel: TLabel;
-    Label7: TLabel;
-    ResourceLabel: TLabel;
-    Label6: TLabel;
-    ProcLabel: TLabel;
-    Button1: TButton;
     Panel6: TPanel;
     VentasDBGrid: THMDBGrid;
     Splitter4: TSplitter;
@@ -248,8 +232,6 @@ type
     qryVentasCantidad: TIntegerField;
     qryVentasDescripcion: TStringField;
     qryVentasTotal: TFloatField;
-    Label13: TLabel;
-    ClientVerLbl: TLabel;
     SendFileCmd: TAction;
     Enviararchivo1: TMenuItem;
     Administrar1: TMenuItem;
@@ -355,6 +337,8 @@ type
     Cierregeneral1: TMenuItem;
     Ajustesdeinventario1: TMenuItem;
     qryVentasPrecio: TFloatField;
+    N28: TMenuItem;
+    Consultarfacturas1: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -395,8 +379,6 @@ type
     procedure Memo1Exit(Sender: TObject);
     procedure ShowControlTabCmdExecute(Sender: TObject);
     procedure ShowScreenTabCmdExecute(Sender: TObject);
-    procedure ShowInfoTabCmdExecute(Sender: TObject);
-    procedure Button1Click(Sender: TObject);
     procedure SlowUpdateClientStatusCmdExecute(Sender: TObject);
     procedure IconViewTabControlChange(Sender: TObject);
     procedure TabPosMenuItemClick(Sender: TObject);
@@ -492,6 +474,7 @@ type
     procedure qryVentasPrecioGetText(Sender: TField; var Text: String;
       DisplayText: Boolean);
     procedure PrintsDBGridEditButtonClick(Sender: TObject);
+    procedure Consultarfacturas1Click(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -501,6 +484,7 @@ type
     FExitProgram: Boolean;
     FSilentExit: Boolean;
     FRegisteredServers: TStrings;
+    FSysInfoCommandCount: Integer;
     procedure TimerOnTimer(Sender: TObject);
     procedure UpdateClientScreenShotImage;
     procedure UpdateTotalLabelValues;
@@ -535,7 +519,6 @@ type
     Config: TCustomIniFile;
     UIConfig: TCustomIniFile;
     PrintersMonitor: TPrintersMonitor;
-    InfoQueryFrame: TInfoQueryFrame;
 {$IFDEF USE_CAJA}
     FCaja: TCaja;
 {$ENDIF}
@@ -585,9 +568,6 @@ type
     procedure AddPrintEntries(const FactId: Integer;
       const TarifaName, TarifaCurSymb: string);
     procedure SaveAllClientsStatus;
-    procedure ClientSysInfoLabelsSetUknow;
-    procedure UpdateClientSysInfoLabels; overload;
-    procedure UpdateClientSysInfoLabels(S: string); overload;
 
     procedure StartMonitoringPrinters;
     function GetBasePanelRect: TRect;
@@ -614,7 +594,6 @@ type
     procedure AddProductoTolist(const Cod: string;
       VentasQuery: TZQuery = nil);
 {$ENDIF}
-    procedure CreateInfoQueryFrame;
     procedure CheckCierreGeneral;
   end;
 
@@ -644,7 +623,7 @@ uses
   UChangePasswordFrm, UServChatFrm, USelectListFrm, PreciosYTarifas,
   {$IFDEF USE_CAJA}UAbrirCajaFrm, UCerrarCajaFrm, UNuevoEgresoFrm, UConsultarCajaMov,
   UConsultarEgresosFrm, UCierreGeneral,{$ENDIF}UVentasFrame, UVentasFrm,
-  UInvAjuste, UAnularTiempoFrm;
+  UInvAjuste, UAnularTiempoFrm, USysInfoFrm, UQueryFacsFrm;
 
 
 {$R *.dfm}                                                      
@@ -907,13 +886,12 @@ begin
     if S <> 'SystemDefault' then
       CurrencyString := S;
 
-    ControlTabSheet.TabVisible := Config.ReadBool('GUI', 'ControlButtonVisible', True);
+    ControlTabSheet.TabVisible := Config.ReadBool('GUI', 'ControlButtonVisible', False);
     ScreenShotTabSheet.TabVisible := Config.ReadBool('GUI', 'ScreenButtonVisible', False);
-    InfoTabSheet.TabVisible := Config.ReadBool('GUI', 'InfoButtonVisible', True);
+    //InfoTabSheet.TabVisible := Config.ReadBool('GUI', 'InfoButtonVisible', True);
 
     ShowControlTabCmd.ShortCut := TextToShortCut(Config.ReadString('GUI', 'ControlButtonHotKey', 'F2'));
     ShowScreenTabCmd.ShortCut := TextToShortCut(Config.ReadString('GUI', 'ScreenButtonHotKey', 'Ctrl+F3'));
-    ShowInfoTabCmd.ShortCut := TextToShortCut(Config.ReadString('GUI', 'InfoButtonHotKey', 'F4'));
 
     Caption := UIConfig.ReadString('Config', 'MainWindowCaption',
       Config.ReadString('GUI', 'DefaultMainWindowCaption', Caption));
@@ -971,6 +949,7 @@ begin
   Ventas1.Visible := False;
   N17.Visible := False;
 {$ENDIF}
+ PageControl.ActivePage := ControlTabSheet; 
 end;
 
 procedure TServerMainForm.FormDestroy(Sender: TObject);
@@ -979,7 +958,7 @@ var
   VNCviewerWinHandle: HWND;
 begin
   RegSaveToolbarPositions(Self, 'Software\HM Software\pcot\toolbars');
-  FreeAndNil(InfoQueryFrame);
+  //FreeAndNil(InfoQueryFrame);
 
   if ClientList <> nil then
     for C := 0 to ClientList.Count - 1 do
@@ -1105,8 +1084,8 @@ begin
   end;
 
   if PageControl.ActivePage = ScreenShotTabSheet then
-    UpdateClientScreenShotImage
-  else if PageControl.ActivePage = InfoTabSheet then
+    UpdateClientScreenShotImage;
+  {else if PageControl.ActivePage = InfoTabSheet then
   begin
     UpdateClientSysInfoLabels;
     if (InfoQueryFrame <> nil) and (InfoQueryFrame.FilterByHostInfoChk.Checked) then
@@ -1114,7 +1093,7 @@ begin
   end;
 //  try
     if PageControl.ActivePage = InfoTabSheet then
-      ;
+      ;}
 
     OpenTmpQuery(qryVentas, sVentasTableName, CurrentClient.HostName);
     OpenTmpQuery(qryImpresiones, sPrintsTableName, CurrentClient.HostName);
@@ -1140,9 +1119,8 @@ end;
 procedure TServerMainForm.PageControlChange(Sender: TObject);
 begin
   ScreenShotImage.Picture.Graphic := nil;
-  if InfoQueryFrame <> nil then
-    InfoQueryFrame.CloseDataSets;
-  ClientSysInfoLabelsSetUknow;
+  {if InfoQueryFrame <> nil then
+    InfoQueryFrame.CloseDataSets;}
   if PageControl.ActivePage = ScreenShotTabSheet then
   begin
     if ShowScreenTabCmd.Enabled then
@@ -1150,14 +1128,14 @@ begin
     else
       PageControl.ActivePage := ControlTabSheet;
   end else
-  if PageControl.ActivePage = InfoTabSheet then
+  {if PageControl.ActivePage = InfoTabSheet then
   begin
     CreateInfoQueryFrame;
     InfoQueryFrame.OpenQueries;
     InfoQueryFrame.UpdateEnabledControls;
     Application.ProcessMessages;
     UpdateClientSysInfoLabels;
-  end;
+  end;}
 end;
 
 procedure TServerMainForm.SaveSSBtnClick(Sender: TObject);
@@ -2156,12 +2134,18 @@ end;
 procedure TServerMainForm.ShowSistemInfoCmdExecute(Sender: TObject);
 var
   Result: string;
+  C: Integer;
 begin
-  CheckIfResponde;
-  FOSInfoShowDialogBox := True;
-  Result := CurrentClient.GetOSInfo;
-  if Result <> cmdCmdThreadExecuted then
-    InfoDlg('SystemInfo', [CurrentClient.HostName, Result]);
+  FSysInfoCommandCount := ActiveLab.ListView.SelCount;
+  for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+  begin
+    if ActiveLab.ListView.Items[C].Selected then
+    begin
+      Result := TClient(ActiveLab.ListView.Items[C].Data).GetOSInfo;
+      if Result <> cmdCmdThreadExecuted then
+        InfoDlg('SystemInfo', [CurrentClient.HostName, Result]);
+    end;
+  end;
 end;
 
 procedure TServerMainForm.ShowTimerCmdExecute(Sender: TObject);
@@ -2297,51 +2281,6 @@ procedure TServerMainForm.ShowScreenTabCmdExecute(Sender: TObject);
 begin
   PageControl.ActivePage := ScreenShotTabSheet;
   PageControlChange(PageControl);
-end;
-
-
-procedure TServerMainForm.ShowInfoTabCmdExecute(Sender: TObject);
-begin
-  PageControl.ActivePage := InfoTabSheet;
-  PageControlChange(PageControl);
-end;
-
-procedure TServerMainForm.ClientSysInfoLabelsSetUknow;
-begin
-  OSLabel.Caption := LangStr('Unknow');
-  UsrLabel.Caption := OSLabel.Caption;
-  Memlabel.Caption := OSLabel.Caption;
-  ResourceLabel.Caption := OSLabel.Caption;
-  ProcLabel.Caption := OSLabel.Caption;
-  ClientVerLbl.Caption := OSLabel.Caption;
-end;
-
-procedure TServerMainForm.UpdateClientSysInfoLabels;
-var
-  S: String;
-begin
-  if (CurrentClient = nil) or (CurrentClient.Status = csUnknow) then
-  begin
-    ClientSysInfoLabelsSetUknow;
-    Exit;
-  end;
-  try
-    if CurrentClient.Status <> csCommunicating then
-    begin
-      ClientSysInfoLabelsSetUknow;
-      FOSInfoShowDialogBox := False;
-      S := CurrentClient.GetOSInfo;
-      if (S <> cmdCmdThreadExecuted) or (S <> cmdCmdThreadRunning) then
-        UpdateClientSysInfoLabels(S);
-    end;
-  except
-    ClientSysInfoLabelsSetUknow;
-  end;
-end;
-
-procedure TServerMainForm.Button1Click(Sender: TObject);
-begin
-  UpdateClientSysInfoLabels;
 end;
 
 procedure TServerMainForm.SlowUpdateClientStatusCmdExecute(
@@ -3298,7 +3237,7 @@ begin
 
   if Response = cmdNoResponce then
   begin
-    ScreenShotImage.Picture.Graphic := nil;  
+    ScreenShotImage.Picture.Graphic := nil;
     if ShowNoResponseDialog then
       ErrorDlg('DontRespondFmt', [Client.HostName]);
     Exit;
@@ -3313,15 +3252,17 @@ begin
     InfoDlg('ClientVersion', [Client.HostName, Response])
   else if IsCommand(cmdGetOSInfo, Command) then
   begin
-    if FOSInfoShowDialogBox then
-      InfoDlg('SystemInfo', [CurrentClient.HostName, Response])
-    else
-      UpdateClientSysInfoLabels(Response);
+    if SysInfoFrm = nil then
+      SysInfoFrm := TSysInfoFrm.Create(Self);
+    SysInfoFrm.AddSysInfo(Client.HostName, Response);
+    Dec(FSysInfoCommandCount);
+    if FSysInfoCommandCount = 0 then
+      SysInfoFrm.ShowModal;
   end else if IsCommand(cmdGetScreenShoot, Command) then
   begin
     if (Response = cmdGetScreenShootError) or (Response = '') then
     begin
-      ScreenShotImage.Picture.Graphic := nil;    
+      ScreenShotImage.Picture.Graphic := nil;
       ErrorDlg('Error al obtener la pantalla de %s', [Client.HostName])
     end else if (Response = cmdGetScreenShootDisabled) then
     begin
@@ -3336,27 +3277,6 @@ begin
     Client.CommandThreadData := nil;
     Client.CommandThreadDataStr := '';
   end;
-end;
-
-procedure TServerMainForm.UpdateClientSysInfoLabels(S: string);
-var
-  S2: string;
-begin
-  OSLabel.Caption := ExtractStr(S, #13);
-  OSLabel.Hint := OSLabel.Caption;
-  UsrLabel.Caption := ExtractStr(S, #13);
-  S2 := ExtractStr(S, #13);
-  if (S2 <> '') and (S2[1] = 'Y') then
-    UsrLabel.Caption := UsrLabel.Caption + ' (Admin)';
-  UsrLabel.Hint := UsrLabel.Caption;
-  MemLabel.Caption := ExtractStr(S, #13);
-  MemLabel.Hint := MemLabel.Caption;
-  ResourceLabel.Caption := ExtractStr(S, #13);
-  ResourceLabel.Hint := ResourceLabel.Caption;
-  ProcLabel.Caption := ExtractStr(S, #13);
-  ProcLabel.Hint := ProcLabel.Caption;
-  ClientVerLbl.Caption := ExtractStr(S, #13);
-  ClientVerLbl.Hint := ClientVerLbl.Caption;
 end;
 
 procedure TServerMainForm.ListViewKeyDown(Sender: TObject; var Key: Word;
@@ -4213,9 +4133,7 @@ begin
     ChatForm.AddClient(Client);
   end;
   ChatForm.AddChatLine(ExtractStr(ChatStr, '|'), ChatStr, clNavy);
-  if IsIconic(ChatForm.Handle) then
-    DefWindowProc(ChatForm.Handle, WM_SYSCOMMAND, SC_RESTORE, 0);
-  ChatForm.ShowChat;
+  ChatForm.NotyfyChat;
 end;
 
 procedure TServerMainForm.HMChatNotify(var Msg: TMessage);
@@ -4342,9 +4260,7 @@ begin
     ChatForm.Port := GetServHostPort(HostName);
   end;
   ChatForm.AddChatLine(HostName, ChatStr, clNavy);
-  if IsIconic(ChatForm.Handle) then
-    DefWindowProc(ChatForm.Handle, WM_SYSCOMMAND, SC_RESTORE, 0);
-  ChatForm.ShowChat;
+  ChatForm.NotyfyChat;
 end;
 
 procedure TServerMainForm.PostChatFromServ(const ChatStr: string);
@@ -4431,8 +4347,6 @@ procedure TServerMainForm.LoadTarifasList;
   
 begin
   ReloadTarifasCombo(TarifaComboBox);
-  if InfoQueryFrame <> nil then
-    ReloadTarifasCombo(InfoQueryFrame.TarifaComboBox);
 end;
 
 procedure TServerMainForm.InitAccionesMenu;
@@ -4716,16 +4630,6 @@ begin
     Result := 0;
 end;
 
-procedure TServerMainForm.CreateInfoQueryFrame;
-begin
-  if InfoQueryFrame = nil then
-  begin
-    InfoQueryFrame := TInfoQueryFrame.Create(Self);
-    InfoQueryFrame.Align := alClient;
-    InfoQueryFrame.Parent := InfoTabSheet;
-  end;
-end;
-
 procedure TServerMainForm.Cierregeneral1Click(Sender: TObject);
 begin
 {$IFDEF USE_CAJA}
@@ -4855,6 +4759,13 @@ procedure TServerMainForm.PrintsDBGridEditButtonClick(Sender: TObject);
 begin
   if PrintsDBGrid.SelectedField = qryImpresionesPrecioCalc then
     PrintsDBGridDblClick(nil);
+end;
+
+procedure TServerMainForm.Consultarfacturas1Click(Sender: TObject);
+begin
+  if ConsultarFactsFrm = nil then
+    ConsultarFactsFrm := TConsultarFactsFrm.Create(Application);
+  ConsultarFactsFrm.Show;
 end;
 
 initialization

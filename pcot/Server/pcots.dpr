@@ -27,7 +27,7 @@ program pcots;
  ********************************************************************************
  *)
 
-{ $Id: pcots.dpr,v 1.28 2007/12/07 18:18:56 ranametal Exp $ }
+{ $Id: pcots.dpr,v 1.29 2007/12/15 16:45:48 ranametal Exp $ }
 
 {$I config.inc}
 
@@ -58,8 +58,6 @@ uses
   ReportCharts in 'ReportCharts.pas',
   UWebBrowserFrm in 'UWebBrowserFrm.pas' {WebBrowserFrm},
   URemoteDesktopFFrm in 'URemoteDesktopFFrm.pas' {RemoteDesktopFrm},
-  //UProdInventFrm in 'UProdInventFrm.pas' {ProdInventFrm},
-  //distctrl in 'distctrl.pas',
   USendFileFrm in 'USendFileFrm.pas' {SendFileFrm},
   Users in 'Users.pas',
   ULogginFrm in 'ULogginFrm.pas' {LogginForm},
@@ -74,7 +72,9 @@ uses
   UVentasFrame in 'UVentasFrame.pas' {VentasFrame: TFrame},
   UVentasFrm in 'UVentasFrm.pas' {VentasFrm},
   UCobrarVentas in 'UCobrarVentas.pas' {CobrarVentasFrm},
-  UAnularTiempoFrm in 'UAnularTiempoFrm.pas' {AnularTiempoFrm};
+  UAnularTiempoFrm in 'UAnularTiempoFrm.pas' {AnularTiempoFrm},
+  USysInfoFrm in 'USysInfoFrm.pas' {SysInfoFrm},
+  UQueryFacsFrm in 'UQueryFacsFrm.pas' {ConsultarFactsFrm};
 
 {$R *.res}
 

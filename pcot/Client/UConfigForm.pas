@@ -30,7 +30,7 @@ unit UConfigForm;
  *   Actualmente solo se usa para Windows.
  *)
 
-{ $Id: UConfigForm.pas,v 1.7 2007/09/25 20:18:02 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.8 2007/12/06 02:39:11 ranametal Exp $ }
 
 interface
 
@@ -81,12 +81,17 @@ type
     PrintersChkListBox: TCheckListBox;
     Label10: TLabel;
     PrintMonitorTabSheet: TTabSheet;
+    MAllPrnBtn: TButton;
+    MNotPrnBtn: TButton;
+    TabSheet3: TTabSheet;
+    NoHaltChk: TCheckBox;
     procedure PaintBoxPaint(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure TreeViewChange(Sender: TObject; Node: TTreeNode);
     procedure TarifaHoraEditKeyPress(Sender: TObject; var Key: Char);
     procedure AceptarBtnClick(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    procedure MAllPrnBtnClick(Sender: TObject);
   private
     FNewAdminPass: string;
     FNewBlqPass: string;
@@ -214,6 +219,7 @@ begin
     for I := 0 to PrintersChkListBox.Items.Count - 1 do
       PrintersChkListBox.Checked[I] :=
       LockScreenFrm.PrintersMonitor.IsPrinterMonitored(PrintersChkListBox.Items[I]);
+  NoHaltChk.Checked := LockScreenFrm.Config.ReadBool('Misc', 'BlockManualHalt', True);
 end;
 
 procedure TConfigForm.TreeViewChange(Sender: TObject; Node: TTreeNode);
@@ -274,7 +280,16 @@ begin
       LockScreenFrm.Config.WriteString('Misc','PwdMD5', FNewAdminPass);
     if FNewBlqPass <> '' then
       LockScreenFrm.Config.WriteString('Misc','PwdBlqMD5', FNewBlqPass);
+    LockScreenFrm.Config.WriteBool('Misc', 'BlockManualHalt', NoHaltChk.Checked);  
   end;
+end;
+
+procedure TConfigForm.MAllPrnBtnClick(Sender: TObject);
+var
+  C: Integer;
+begin
+  for C := 0 to PrintersChkListBox.Items.Count - 1 do
+    PrintersChkListBox.Checked[C] := Sender =  MAllPrnBtn;
 end;
 
 end.

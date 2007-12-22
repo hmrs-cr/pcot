@@ -57,6 +57,8 @@ type
     procedure AddChatLine(const Sender, Msg: string;
         SenderColor: TColor = clMaroon; MsgColor: TColor = clBlack);
     procedure ShowChat;
+    procedure NotyfyChat;
+    procedure HandleChatExeption(E: Exception);
   end;
 
 
@@ -69,7 +71,7 @@ var
 
 implementation
 uses
-  Utils;
+  Utils, IdException;
 
 {$R *.dfm}
 
@@ -204,6 +206,26 @@ begin
   Show;
   BringToFront;
   ForceForegroundWindow(Application.Handle);
+end;
+
+procedure TInternalChatForm.NotyfyChat;
+var
+ FlashInf: TFlashWInfo;
+begin
+  if not Visible then
+    Show;
+  FlashInf.cbSize := SizeOf(TFlashWInfo);
+  FlashInf.hwnd := Handle;
+  FlashInf.dwFlags := FLASHW_ALL or FLASHW_TIMERNOFG;
+  FlashInf.uCount := 11;
+  FlashInf.dwTimeout := 0;
+  FlashWindowEx(FlashInf);
+end;
+
+procedure TInternalChatForm.HandleChatExeption(E: Exception);
+begin
+  if (not (E is EAbort)) and (not (E is EIdSilentException)) then
+    AddChatLine('ERROR: ', E.Message, clRed, clRed);
 end;
 
 end.

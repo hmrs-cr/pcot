@@ -109,11 +109,25 @@ object ConfigForm: TConfigForm
           object TabSheet6: TTabSheet
             Caption = 'Tarifas'
             ImageIndex = 1
-            object TarifasList: TListView
+            object Label20: TLabel
               Left = 8
               Top = 8
               Width = 361
-              Height = 285
+              Height = 65
+              AutoSize = False
+              Caption = 
+                'Puede agregar todas las tarifas que desee y asignar montos de co' +
+                'bro distintos a cada una. Por ejemplo puede configurar una tarif' +
+                'a para clientes frecuentes y otra con descuentos especial. Tambi' +
+                #233'n puede asignar un tipo de moneda distinto a cada tarifa, para ' +
+                'agregar tipos de monedas use la pesta'#241'a "Tipos de moneda"'
+              WordWrap = True
+            end
+            object TarifasList: TListView
+              Left = 8
+              Top = 80
+              Width = 361
+              Height = 213
               Columns = <
                 item
                   Caption = 'Descripci'#243'n'
@@ -168,11 +182,25 @@ object ConfigForm: TConfigForm
           end
           object TabSheet5: TTabSheet
             Caption = 'Tipos de moneda'
-            object MonedasList: TListView
+            object Label21: TLabel
               Left = 8
               Top = 8
               Width = 361
-              Height = 285
+              Height = 65
+              AutoSize = False
+              Caption = 
+                'Si su Internet caf'#233' se realizan cobros en distintos tipo de mone' +
+                'das puede agregar cada tipo de moneda aqu'#237', y luego configurar u' +
+                'na tarifa para cada tipo de moneda creado. No se recomienda crea' +
+                'r muchos tipos de monedas ya que los reportes pueden quedar ileg' +
+                'ibles al incluir muchos montos en las columnas de cada reporte.'
+              WordWrap = True
+            end
+            object MonedasList: TListView
+              Left = 8
+              Top = 80
+              Width = 361
+              Height = 213
               Columns = <
                 item
                   Caption = 'Nombre'
@@ -234,7 +262,7 @@ object ConfigForm: TConfigForm
             Caption = 'Clientes en secuencia'
             object ClientNameFormatLbl: TLabel
               Left = 24
-              Top = 64
+              Top = 152
               Width = 94
               Height = 13
               Caption = '&Formato de nombre:'
@@ -242,7 +270,7 @@ object ConfigForm: TConfigForm
             end
             object ClientCountLbl: TLabel
               Left = 24
-              Top = 128
+              Top = 216
               Width = 99
               Height = 13
               Caption = '&Cantidad de clientes:'
@@ -250,7 +278,7 @@ object ConfigForm: TConfigForm
             end
             object ClientPortLbl: TLabel
               Left = 24
-              Top = 160
+              Top = 248
               Width = 91
               Height = 13
               Caption = '&N'#250'mero de puerto: '
@@ -258,7 +286,7 @@ object ConfigForm: TConfigForm
             end
             object StartClientCountLbl: TLabel
               Left = 24
-              Top = 96
+              Top = 184
               Width = 117
               Height = 13
               Caption = '&Iniciar a partir del cliente:'
@@ -266,15 +294,31 @@ object ConfigForm: TConfigForm
             end
             object Bevel1: TBevel
               Left = 168
-              Top = 40
+              Top = 120
               Width = 185
               Height = 25
               Shape = bsTopLine
             end
+            object Label22: TLabel
+              Left = 8
+              Top = 8
+              Width = 345
+              Height = 97
+              AutoSize = False
+              Caption = 
+                'Configure aqu'#237'  las estaciones de trabajo que ser'#225'n controladas ' +
+                'por el programa. Si las computadoras de su Internet Caf'#233' tienen ' +
+                'nombres similares (estacion1, estacion2, estacion3, etc.)  Utili' +
+                'ce un formato de nombre como el siguiente: estacion%d, el s'#237'mbol' +
+                'o "%d" ser'#225' reemplazado por un n'#250'mero secuencial que va desde 1 ' +
+                '(o el n'#250'mero que usted indique abajo) hasta el numero de computa' +
+                'doras que usted indique en el campo "cantidad de clientes"'
+              WordWrap = True
+            end
             object HostNameFormatEdit: TEdit
               Tag = -666
               Left = 160
-              Top = 64
+              Top = 152
               Width = 137
               Height = 21
               TabOrder = 0
@@ -282,7 +326,7 @@ object ConfigForm: TConfigForm
             object ClientCountEdit: TEdit
               Tag = -666
               Left = 160
-              Top = 128
+              Top = 216
               Width = 49
               Height = 21
               TabOrder = 1
@@ -291,7 +335,7 @@ object ConfigForm: TConfigForm
             object ClientPortEdit: TEdit
               Tag = -666
               Left = 160
-              Top = 160
+              Top = 248
               Width = 49
               Height = 21
               TabOrder = 2
@@ -300,7 +344,7 @@ object ConfigForm: TConfigForm
             object StartCounterEdit: TEdit
               Tag = -666
               Left = 160
-              Top = 96
+              Top = 184
               Width = 49
               Height = 21
               TabOrder = 3
@@ -308,7 +352,7 @@ object ConfigForm: TConfigForm
             end
             object DisableSecNamesChk: TCheckBox
               Left = 8
-              Top = 32
+              Top = 112
               Width = 185
               Height = 17
               Caption = 'Deshabilitar nombres en secuencia'
@@ -891,8 +935,8 @@ object ConfigForm: TConfigForm
   end
   object PopupMenu: TPopupMenu
     Images = ServerMainForm.ImageList1
-    Left = 465
-    Top = 350
+    Left = 49
+    Top = 366
     object Agregar1: TMenuItem
       Caption = 'Agregar'
       ImageIndex = 14

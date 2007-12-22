@@ -45,11 +45,14 @@ type
     FHostName: string;
     FPort: Integer;
     FChatMessage: string;
+    FChatForm: TInternalChatForm;
+    FChatException: Exception;
   protected
     procedure Execute; override;
+    procedure ShowChatException;
   public
-    constructor Create(const AHostName: string; APort: Integer; const
-      AChatMessage: string);
+    constructor Create(AChatForm: TInternalChatForm; const AHostName: string;
+      APort: Integer; const AChatMessage: string);
   end;
 
   TServ2ServChatForm = class(TMenuItemServChatForm)
@@ -236,9 +239,10 @@ end;
 
 { TSendChatMessageThread }
 
-constructor TSendChatMessageThread.Create(const AHostName: string;
-  APort: Integer; const AChatMessage: string);
+constructor TSendChatMessageThread.Create(AChatForm: TInternalChatForm;
+   const AHostName: string; APort: Integer; const AChatMessage: string);
 begin
+  FChatForm := AChatForm;
   FHostName := AHostName;
   FPort := APort;
   FChatMessage := AChatMessage;
@@ -250,21 +254,34 @@ procedure TSendChatMessageThread.Execute;
 var
   Rexec: TIdRexec;
 begin
-  Rexec := TIdRexec.Create(nil);
   try
-    Rexec.Host := FHostName;
-    if FPort = 0 then
-      Rexec.Port := 5121
-    else
-      Rexec.Port := FPort;
-    Rexec.Username := cmdRexecClientUserName;
-    Rexec.Password := cmdRexecClientPassword;
-    Rexec.Execute(cmdChat + FChatMessage);
-  finally
-    Rexec.Free;
+    Rexec := TIdRexec.Create(nil);
+    try
+      Rexec.Host := FHostName;
+      if FPort = 0 then
+        Rexec.Port := 5121
+      else
+        Rexec.Port := FPort;
+      Rexec.Username := cmdRexecClientUserName;
+      Rexec.Password := cmdRexecClientPassword;
+      Rexec.Execute(cmdChat + FChatMessage);
+    finally
+      Rexec.Free;
+    end;
+  except
+    on E: Exception do
+    begin
+      FChatException := E;
+      Synchronize(ShowChatException);
+    end;
   end;
 end;
 
+
+procedure TSendChatMessageThread.ShowChatException;
+begin
+  FChatForm.HandleChatExeption(FChatException);
+end;
 
 { TServ2ServChatForm }
 
@@ -273,7 +290,7 @@ procedure TServ2ServChatForm.DoSendChat(var MsgSender: string;
 begin
   MsgSender := MyGetHostName;
   inherited DoSendChat(MsgSender, Msg);
-  TSendChatMessageThread.Create(FHostName, FPort, MsgSender + '|' + Msg);
+  TSendChatMessageThread.Create(Self, FHostName, FPort, MsgSender + '|' + Msg);
 end;
 
 procedure TServ2ServChatForm.InitCaption;

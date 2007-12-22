@@ -58,6 +58,7 @@ type
     Toolbar975: TToolbar97;
     FylterByTarifaChk: TCheckBox;
     TarifaComboBox: TComboBox;
+    MaquinasComboBox: TComboBox;
     procedure PrintReportBtnClick(Sender: TObject);
     procedure UpdateDataSetFiltered(Sender: TObject);
     procedure qryFacturasAfterClose(DataSet: TDataSet);
@@ -75,7 +76,6 @@ type
     procedure qryFacturasMaquinaGetText(Sender: TField; var Text: String;
       DisplayText: Boolean);
   private
-    FGetFactTotalQuery: TZReadOnlyQuery;
     FMustUpdateQueries: Boolean;
     procedure qryTimeCancelRazonDisplayText(Sender: TField;
       var Text: String; DisplayText: Boolean);
@@ -120,11 +120,13 @@ implementation
 
 uses
   ServerMain, UModulo, UCobrarForm, Utils, PrintDBGrid, PreciosYTarifas,
-  Users, StrUtils, UVentasFrame;
+  Users, StrUtils, UVentasFrame, ClientObject;
 
 {$R *.dfm}
 
 constructor TInfoQueryFrame.Create(AOwner: TComponent);
+var
+  C: Integer;
 begin
   inherited Create(AOwner);
   FactdDBGrid.Width := ServerMainForm.UIConfig.ReadInteger('Status', 'FactdDBGrid.Width', FactdDBGrid.Width);
@@ -139,6 +141,15 @@ begin
 
   CajeroComboBox.Items := GetUserList;
   CajeroComboBox.ItemIndex := CajeroComboBox.Items.IndexOf(ServerMainForm.CurrentUser.UserName);
+  MaquinasComboBox.Items.Clear;
+  for C := 0 to ClientList.Count - 1 do
+    MaquinasComboBox.Items.Add(TClient(ClientList[C]).HostName);
+  if ServerMainForm.CurrentClient = nil then
+    FilterByHostInfoChk.Checked := False
+  else
+    MaquinasComboBox.ItemIndex := MaquinasComboBox.Items.IndexOf(ServerMainForm.CurrentClient.HostName);
+  if MaquinasComboBox.ItemIndex < 0 then
+   MaquinasComboBox.ItemIndex := 0;
 end;
 
 destructor TInfoQueryFrame.Destroy;
@@ -199,7 +210,6 @@ end;
 procedure TInfoQueryFrame.qryFacturasAfterClose(DataSet: TDataSet);
 begin
   qryDetalleFactura.Close;
-  FreeAndNil(FGetFactTotalQuery);
   qryFacturas.AfterScroll := nil;
 end;
 
@@ -225,17 +235,7 @@ end;
 
 function TInfoQueryFrame.GetFactTotal(const FactId: Integer): Double;
 begin
-  if FGetFactTotalQuery = nil then
-  begin
-    FGetFactTotalQuery := TZReadOnlyQuery.Create(Self);
-    FGetFactTotalQuery.Connection := Modulo.DBConnection;
-    FGetFactTotalQuery.SQL.Text := 'SELECT SUM(Total) AS Total From  ( ' +
-      qryDetalleFactura.SQL.Text +' ) AS FactTotal';
-  end;
-  FGetFactTotalQuery.Close;
-  FGetFactTotalQuery.Params.ParamByName('Id').AsInteger := FactId;
-  FGetFactTotalQuery.Open;
-  Result := FGetFactTotalQuery.FieldByName('Total').AsFloat;
+  Result := Modulo.GetFactTotal(FactId);
 end;
 
 procedure TInfoQueryFrame.qryDetalleFacturaAfterOpen(DataSet: TDataSet);
@@ -323,7 +323,7 @@ begin
     Tarifa := TTarifaTiempo(TarifaComboBox.Items.Objects[TarifaComboBox.ItemIndex]).Nombre;
 
   if FilterByHostInfoChk.Checked then
-    Host := ServerMainForm.CurrentClient.HostName;
+    Host := MaquinasComboBox.Items[MaquinasComboBox.ItemIndex];
 
   if FilterByCajeroChk.Checked then
     User := Integer(CajeroComboBox.Items.Objects[CajeroComboBox.ItemIndex]);

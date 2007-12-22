@@ -20,16 +20,6 @@ type
     SetUserNameBtn: TButton;
     SetPassBtn: TButton;
     GroupBox3: TGroupBox;
-    Label3: TLabel;
-    Label4: TLabel;
-    Label5: TLabel;
-    Label6: TLabel;
-    Label7: TLabel;
-    AdminUsersPerms: TCheckListBox;
-    OtherPerms: TCheckListBox;
-    AdminSalesPerms: TCheckListBox;
-    AdminStockPerms: TCheckListBox;
-    PrintReportPerms: TCheckListBox;
     PopupMenu: TPopupMenu;
     Agregar1: TMenuItem;
     Eliminar1: TMenuItem;
@@ -39,6 +29,7 @@ type
     Label8: TLabel;
     CompleteNameEdt: TEdit;
     SetCompleteNameBtn: TButton;
+    PermsCheckListBox: TCheckListBox;
     procedure FormCreate(Sender: TObject);
     procedure InsertBtnClick(Sender: TObject);
     procedure DelBtnClick(Sender: TObject);
@@ -79,6 +70,17 @@ uses
 {$R *.dfm}
 
 procedure TAdminUserFrm.FormCreate(Sender: TObject);
+
+  procedure AddPermsCheckListHeader(const AText: string);
+  begin
+    PermsCheckListBox.Header[PermsCheckListBox.Items.Add(AText)] := True;
+  end;
+
+  procedure AddPermsCheckListCheckItem(const AText: string; AEnabled: Boolean = True);
+  begin
+    PermsCheckListBox.ItemEnabled[PermsCheckListBox.Items.Add(AText)] := AEnabled;
+  end;
+
 begin
   ServerMainForm.ImageList1.GetBitmap(Agregar1.ImageIndex, InsertBtn.Glyph);
   ServerMainForm.ImageList1.GetBitmap(Eliminar1.ImageIndex, DelBtn.Glyph);
@@ -105,6 +107,48 @@ begin
 
   MultiUserAvalChk.Checked := ServerMainForm.Config.ReadBool('Config', 'EnableUsersSystem', False);
   MultiUserAvalChkClick(MultiUserAvalChk);
+
+  AddPermsCheckListHeader('Permisos para administrar usuarios');
+  AddPermsCheckListCheckItem('Crear usuarios');
+  AddPermsCheckListCheckItem('Eliminar usuarios');
+  AddPermsCheckListCheckItem('Editar información de usuarios');
+
+  AddPermsCheckListHeader('Permisos para imprimir reportes:');
+  AddPermsCheckListCheckItem('Imprimir reporte por máquina');
+  AddPermsCheckListCheckItem('Imprimir reporte por horas');
+  AddPermsCheckListCheckItem('Imprimir reporte diario');
+  AddPermsCheckListCheckItem('Imprimir reporte por mes');
+  AddPermsCheckListCheckItem('Imprimir reporte por año');
+  AddPermsCheckListCheckItem('Modificar opciones de reportes');
+
+  //AddPermsCheckListHeader('Permisos para administrar inventario:');
+  //AddPermsCheckListCheckItem('Adminisrar inventario');
+  //AddPermsCheckListCheckItem('Agregar artículos');
+  //AddPermsCheckListCheckItem('Eliminar articulos');
+  //AddPermsCheckListCheckItem('Modificar código de artículos');
+  //AddPermsCheckListCheckItem('Modificar descripción de artículos');
+  //AddPermsCheckListCheckItem('Modificar existencias de artículos');
+  //AddPermsCheckListCheckItem('Modificar precio de artículos');
+  //AddPermsCheckListCheckItem('Modifcar inventario de otros usuarios', False);
+
+  AddPermsCheckListHeader('Permisos para manejar ventas:');
+  AddPermsCheckListCheckItem('Eliminar ventas');
+  AddPermsCheckListCheckItem('Modificar cantidad de artículos', False);
+  AddPermsCheckListCheckItem('Modificar precio de artículos', False);
+  AddPermsCheckListCheckItem('Eliminar impresiones');
+  AddPermsCheckListCheckItem('Modificar cantidad de copias de impresiones');
+  AddPermsCheckListCheckItem('Modificar cantidad de paginas de impresion');
+
+  AddPermsCheckListHeader('Cambiar configuración del programa');
+  AddPermsCheckListCheckItem('Usar escritorio remoto');
+  AddPermsCheckListCheckItem('Tomar instantanea de pantalla');
+  AddPermsCheckListCheckItem('Enviar archivos a clientes');
+  AddPermsCheckListCheckItem('Congelar pantalla de cliente');
+  {AddPermsCheckListCheckItem('Abrir caja de otros usuarios', False);
+  AddPermsCheckListCheckItem('Cerrar caja de otros usuarios', False);
+  AddPermsCheckListCheckItem('Consultar infromación sobre aperturas y cierrers de caja', False);
+  AddPermsCheckListCheckItem('Consultar información sobre egresos de caja', False);
+  AddPermsCheckListCheckItem('Realizar cierre general', False);}
 end;
 
 procedure TAdminUserFrm.InsertBtnClick(Sender: TObject);
@@ -149,43 +193,43 @@ procedure TAdminUserFrm.LoadUserData(User: TUser);
 begin
   UserNameEdt.Text := User.UserName;
   CompleteNameEdt.Text := SelectedUser.RealName;
-  AdminUsersPerms.Checked[0] := User.CanCreateUsers;
-  AdminUsersPerms.Checked[1] := User.CanDeleteUsers;
-  AdminUsersPerms.Checked[2] := User.CanModifyUsers;
+  PermsCheckListBox.Checked[1] := User.CanCreateUsers;
+  PermsCheckListBox.Checked[2] := User.CanDeleteUsers;
+  PermsCheckListBox.Checked[3] := User.CanModifyUsers;
 
-  PrintReportPerms.Checked[0] := User.CanPrintByMachinesReport;
-  PrintReportPerms.Checked[1] := User.CanPrintByHourReport;
-  PrintReportPerms.Checked[2] := User.CanPrintByDayReport;
-  PrintReportPerms.Checked[3] := User.CanPrintByMonthReport;
-  PrintReportPerms.Checked[4] := User.CanPrintByYearReport;
-  PrintReportPerms.Checked[5] := User.CanEditReportOptions;
+  PermsCheckListBox.Checked[5] := User.CanPrintByMachinesReport;
+  PermsCheckListBox.Checked[6] := User.CanPrintByHourReport;
+  PermsCheckListBox.Checked[7] := User.CanPrintByDayReport;
+  PermsCheckListBox.Checked[8] := User.CanPrintByMonthReport;
+  PermsCheckListBox.Checked[9] := User.CanPrintByYearReport;
+  PermsCheckListBox.Checked[10] := User.CanEditReportOptions;
 
-  AdminStockPerms.Checked[0] := User.CanEditStock;
-  AdminStockPerms.Checked[1] := User.CanAddToStock;
-  AdminStockPerms.Checked[2] := User.CanDeleteFromStock;
-  AdminStockPerms.Checked[3] := User.CanSetStockId;
-  AdminStockPerms.Checked[4] := User.CanSetStockDesc;
-  AdminStockPerms.Checked[5] := User.CanSetExists;
-  AdminStockPerms.Checked[6] := User.CanSetPrecio{¿?};
-  AdminStockPerms.Checked[7] := User.CanEditOthersStock;
+  PermsCheckListBox.Checked[0] := User.CanEditStock;
+  PermsCheckListBox.Checked[1] := User.CanAddToStock;
+  PermsCheckListBox.Checked[2] := User.CanDeleteFromStock;
+  PermsCheckListBox.Checked[3] := User.CanSetStockId;
+  PermsCheckListBox.Checked[4] := User.CanSetStockDesc;
+  PermsCheckListBox.Checked[5] := User.CanSetExists;
+  PermsCheckListBox.Checked[6] := User.CanSetPrecio{¿?};
+  PermsCheckListBox.Checked[7] := User.CanEditOthersStock;
 
-  AdminSalesPerms.Checked[0] := User.CanDeleteFromVentas{¿?};
-  AdminSalesPerms.Checked[1] := User.CanSetVentasCantidad{¿?};
-  AdminSalesPerms.Checked[2] := User.CansetVentasPrecio{¿?};
-  AdminSalesPerms.Checked[3] := User.CanDeleteFromPrints;
-  AdminSalesPerms.Checked[4] := User.CanSetPrintCopies;
-  AdminSalesPerms.Checked[5] := User.CanSetPrintPages;
+  PermsCheckListBox.Checked[0] := User.CanDeleteFromVentas{¿?};
+  PermsCheckListBox.Checked[1] := User.CanSetVentasCantidad{¿?};
+  PermsCheckListBox.Checked[2] := User.CansetVentasPrecio{¿?};
+  PermsCheckListBox.Checked[3] := User.CanDeleteFromPrints;
+  PermsCheckListBox.Checked[4] := User.CanSetPrintCopies;
+  PermsCheckListBox.Checked[5] := User.CanSetPrintPages;
 
-  OtherPerms.Checked[0] := User.CanEditProgramOptions;
-  OtherPerms.Checked[1] := User.CanUseRemoteDesktop;
-  OtherPerms.Checked[2] := User.CanTakeClientScreenshots;
-  OtherPerms.Checked[3] := User.CanSendFiles;
-  OtherPerms.Checked[4] := User.CanFreezyScreen;
-  OtherPerms.Checked[5] := User.CanOpenCaja;
-  OtherPerms.Checked[6] := User.CanCloseCaja;
-  OtherPerms.Checked[7] := User.CanQueryCaja;
-  OtherPerms.Checked[8] := User.CanQueryEgresos;
-  OtherPerms.Checked[9] := User.CanCloseCajaGeneral;
+  PermsCheckListBox.Checked[0] := User.CanEditProgramOptions;
+  PermsCheckListBox.Checked[1] := User.CanUseRemoteDesktop;
+  PermsCheckListBox.Checked[2] := User.CanTakeClientScreenshots;
+  PermsCheckListBox.Checked[3] := User.CanSendFiles;
+  PermsCheckListBox.Checked[4] := User.CanFreezyScreen;
+  PermsCheckListBox.Checked[5] := User.CanOpenCaja;
+  PermsCheckListBox.Checked[6] := User.CanCloseCaja;
+  PermsCheckListBox.Checked[7] := User.CanQueryCaja;
+  PermsCheckListBox.Checked[8] := User.CanQueryEgresos;
+  PermsCheckListBox.Checked[9] := User.CanCloseCajaGeneral;
 end;
 
 procedure TAdminUserFrm.UserListBoxClick(Sender: TObject);

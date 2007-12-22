@@ -308,21 +308,30 @@ object InfoQueryFrame: TInfoQueryFrame
       object FilterByHostInfoChk: TCheckBox
         Left = 0
         Top = 0
-        Width = 178
+        Width = 113
         Height = 22
-        Caption = 'Filtrar por maquina seleccionada'
+        Caption = 'Filtrar por m'#225'quina:'
         Checked = True
         State = cbChecked
         TabOrder = 0
         OnClick = UpdateDataSetFiltered
       end
+      object MaquinasComboBox: TComboBox
+        Left = 113
+        Top = 0
+        Width = 145
+        Height = 21
+        Style = csDropDownList
+        ItemHeight = 13
+        TabOrder = 1
+      end
     end
     object Toolbar973: TToolbar97
-      Left = 227
+      Left = 307
       Top = 0
       Caption = 'Toolbar973'
       DockMode = dmCannotFloat
-      DockPos = 227
+      DockPos = 307
       TabOrder = 2
       object FilterToLbl: TLabel
         Left = 227
@@ -348,7 +357,7 @@ object InfoQueryFrame: TInfoQueryFrame
         Top = 0
         Width = 96
         Height = 22
-        Date = 38481.676396030100000000
+        Date = 38481.820042673610000000
         OnDateChange = UpdateDataSetFiltered
       end
       object DatePicker2: THMDatePicker
@@ -356,7 +365,7 @@ object InfoQueryFrame: TInfoQueryFrame
         Top = 0
         Width = 96
         Height = 22
-        Date = 38481.676396215280000000
+        Date = 38481.820042673610000000
         OnDateChange = UpdateDataSetFiltered
       end
     end

@@ -26,7 +26,7 @@ unit EditTarifaFrm;
  *
  ********************************************************************************
 
- $Id: EditTarifaFrm.pas,v 1.10 2007/11/22 02:47:12 ranametal Exp $
+ $Id: EditTarifaFrm.pas,v 1.11 2007/12/15 16:45:47 ranametal Exp $
  
 *)
 
@@ -57,6 +57,7 @@ type
     PrintBNEdt: TEdit;
     Label5: TLabel;
     PrintColorEdit: TEdit;
+    Label6: TLabel;
     procedure TarifaEdtKeyPress(Sender: TObject; var Key: Char);
     procedure EditarRedondeo(Sender: TObject);
     procedure Button3Click(Sender: TObject);

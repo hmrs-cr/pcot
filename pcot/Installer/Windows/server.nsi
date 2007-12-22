@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.22 2007/11/29 03:33:27 ranametal Exp $ }
+; { $Id: server.nsi,v 1.23 2007/12/06 02:39:26 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -124,7 +124,7 @@ Function ConfigPage2
   ReadINIStr $R0 "$INSTDIR\pcot.ini" "GUI" "DefaultMainWindowCaption"
   IfErrors 0 +2
     StrCpy $R0 "HM PCOT (server)"
-  !insertmacro MUI_INSTALLOPTIONS_WRITE "server-config-page2.ini" "Field 6" "State" "$R0"
+  !insertmacro MUI_INSTALLOPTIONS_WRITE "server-config-page2.ini" "Field 3" "State" "$R0"
 
 /*  ReadINIStr $R0 "$INSTDIR\tarifas.ini" "Default" "MontoXHora"
   IfErrors 0 +2
@@ -140,7 +140,7 @@ Function ConfigPage2
 FunctionEnd
 
 Function ConfigPageLeave2
-  !insertmacro MUI_INSTALLOPTIONS_READ $R0 "server-config-page2.ini" "Field 6" "State"
+  !insertmacro MUI_INSTALLOPTIONS_READ $R0 "server-config-page2.ini" "Field 3" "State"
   WriteINIStr "$INSTDIR\pcot.ini" "GUI" "DefaultMainWindowCaption" $R0
 
 /*  !insertmacro MUI_INSTALLOPTIONS_READ $R0 "server-config-page2.ini" "Field 7" "State"

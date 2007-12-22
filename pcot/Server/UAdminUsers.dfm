@@ -162,135 +162,13 @@ object AdminUserFrm: TAdminUserFrm
     Height = 257
     Caption = 'Permisos'
     TabOrder = 5
-    object Label3: TLabel
+    object PermsCheckListBox: TCheckListBox
       Left = 8
-      Top = 24
-      Width = 164
-      Height = 13
-      Caption = 'Permisos para administrar usuarios:'
-      Enabled = False
-    end
-    object Label4: TLabel
-      Left = 8
-      Top = 104
-      Width = 147
-      Height = 13
-      Caption = 'Permisos para imprimir reportes:'
-      Enabled = False
-    end
-    object Label5: TLabel
-      Left = 192
-      Top = 24
-      Width = 171
-      Height = 13
-      Caption = 'Permisos para administrar inventario:'
-      Enabled = False
-    end
-    object Label6: TLabel
-      Left = 192
-      Top = 144
-      Width = 144
-      Height = 13
-      Caption = 'Permisos para manejar ventas:'
-      Enabled = False
-    end
-    object Label7: TLabel
-      Left = 384
-      Top = 24
-      Width = 72
-      Height = 13
-      Caption = 'Otros permisos:'
-      Enabled = False
-    end
-    object AdminUsersPerms: TCheckListBox
-      Left = 8
-      Top = 40
-      Width = 177
-      Height = 57
-      OnClickCheck = AdminUsersPermsClickCheck
-      Ctl3D = True
-      Enabled = False
+      Top = 16
+      Width = 577
+      Height = 233
       ItemHeight = 13
-      Items.Strings = (
-        'Crear usuarios'
-        'Eliminar usuarios'
-        'Editar informaci'#243'n de usuarios')
-      ParentCtl3D = False
       TabOrder = 0
-    end
-    object OtherPerms: TCheckListBox
-      Left = 384
-      Top = 40
-      Width = 201
-      Height = 113
-      OnClickCheck = OtherPermsClickCheck
-      Enabled = False
-      ItemHeight = 13
-      Items.Strings = (
-        'Cambiar configuraci'#243'n del programa'
-        'Usar escritorio remoto'
-        'Tomar instantanea de pantalla '
-        'Enviar archivos a clientes'
-        'Congelar pantalla de cliente'
-        'Abrir caja de otros usuarios'
-        'Cerrar caja de otros usuarios'
-        'Consultar infromaci'#243'n sobre aperturas y cierrers de caja'
-        'Consultar informaci'#243'n sobre egresos de caja'
-        'Realizar cierre general')
-      TabOrder = 1
-    end
-    object AdminSalesPerms: TCheckListBox
-      Left = 192
-      Top = 160
-      Width = 393
-      Height = 89
-      OnClickCheck = AdminSalesPermsClickCheck
-      Enabled = False
-      ItemHeight = 13
-      Items.Strings = (
-        'Eliminar ventas'
-        'Modificar cantidad de art'#237'culos'
-        'Modificar precio de art'#237'culos'
-        'Eliminar impresiones'
-        'Modificar cantidad de copias de impresiones'
-        'Modificar cantidad de paginas de impresion')
-      TabOrder = 2
-    end
-    object AdminStockPerms: TCheckListBox
-      Left = 192
-      Top = 40
-      Width = 185
-      Height = 97
-      OnClickCheck = AdminStockPermsClickCheck
-      Enabled = False
-      ItemHeight = 13
-      Items.Strings = (
-        'Adminisrar inventario'
-        'Agregar art'#237'culos'
-        'Eliminar articulos'
-        'Modificar c'#243'digo de art'#237'culos'
-        'Modificar descripci'#243'n de art'#237'culos'
-        'Modificar existencias de art'#237'culos'
-        'Modificar precio de art'#237'culos'
-        'Modifcar inventario de otros usuarios')
-      TabOrder = 3
-    end
-    object PrintReportPerms: TCheckListBox
-      Left = 8
-      Top = 120
-      Width = 177
-      Height = 129
-      OnClickCheck = PrintReportPermsClickCheck
-      Enabled = False
-      ItemHeight = 13
-      Items.Strings = (
-        'Imprimir reporte por m'#225'quina'
-        'Imprimir reporte por horas'
-        'Imprimir reporte diario'
-        'Imprimir reporte por mes'
-        'Imprimir reporte por a'#241'o'
-        'Modificar opciones de reportes')
-      TabOrder = 4
     end
   end
   object DelBtn: TBitBtn

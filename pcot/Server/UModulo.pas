@@ -53,7 +53,7 @@ type
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
   private
-    
+    FGetFactTotalQuery: TZReadOnlyQuery;
   public
     procedure OpenSession;
     {procedure OpenTiemposQuery(const Maquina: string;
@@ -75,6 +75,7 @@ type
     procedure AddNuevoEgreso(Concepto, Moneda, RecibidoPor: string; const Monto: Double);
     function GetProdExistenciaByUser(const ProdId: string;
       const UserId: Integer; const UpdateBy: Integer = 0): Integer;
+    function GetFactTotal(const FactId: Integer): Double;
   end;
 
 var
@@ -101,7 +102,7 @@ implementation
 
 uses
   ServerMain, Utils, VisualUtils, UConfigForm, ServerUtils, ExceptionHandler,
-  PreciosYTarifas;
+  PreciosYTarifas, UInfoQueriesFrame;
 
 {$R *.dfm}
 
@@ -575,6 +576,22 @@ begin
   finally
     Free;
   end;
+end;
+
+function TModulo.GetFactTotal(const FactId: Integer): Double;
+begin
+  if FGetFactTotalQuery = nil then
+  begin
+    FGetFactTotalQuery := TZReadOnlyQuery.Create(Self);
+    FGetFactTotalQuery.Connection := Modulo.DBConnection;
+    FGetFactTotalQuery.SQL.Text := 'SELECT SUM(Total) AS Total From  ( ' +
+      sDetailFactSQL +' ) AS FactTotal';
+  end;
+  FGetFactTotalQuery.Close;
+  FGetFactTotalQuery.Params.ParamByName('Id').AsInteger := FactId;
+  FGetFactTotalQuery.Open;
+  Result := FGetFactTotalQuery.FieldByName('Total').AsFloat;
+  FGetFactTotalQuery.Close;
 end;
 
 end.

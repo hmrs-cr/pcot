@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.43 2007/12/04 01:56:22 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.44 2007/12/06 02:39:11 ranametal Exp $ }
 interface
 
 uses
@@ -98,6 +98,9 @@ type
     Configurarescritorioremoto1: TMenuItem;
     ConfigureVNCCmd: TAction;
     Chatconadministrador1: TMenuItem;
+    Reiciarcliente1: TMenuItem;
+    RestartClientCmd: TAction;
+    ChatCmd: TAction;
     procedure RelockTimerTimer(Sender: TObject);
     procedure FormMouseDown(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
@@ -113,7 +116,9 @@ type
     procedure ConfigureVNCCmdExecute(Sender: TObject);
     procedure ConfigureVNCCmdUpdate(Sender: TObject);
     procedure ConfigureCmdUpdate(Sender: TObject);
-    procedure Chatconadministrador1Click(Sender: TObject);
+    procedure RestartClientCmdExecute(Sender: TObject);
+    procedure ShowTimerCmdUpdate(Sender: TObject);
+    procedure ChatCmdExecute(Sender: TObject);
   private
     FGetingStatusFromServer: Boolean;
     FCancelGetStatusFromServer: Boolean;
@@ -1336,7 +1341,7 @@ begin
         with GetChatForm(TmpStr) do
         begin
           AddChatLine(TmpStr, S, clNavy);
-          ShowChat;
+          NotyfyChat;
         end;
         Result := cmdOk;
       end;
@@ -2081,19 +2086,29 @@ begin
     Result := FServerConfigList[Index];
 end;
 
-procedure TLockScreenFrm.Chatconadministrador1Click(Sender: TObject);
+procedure TLockScreenFrm.RestartClientCmdExecute(Sender: TObject);
+begin
+  ShellExecute(0, nil, PChar(ParamStr(0)), nil, nil, SW_NORMAL);
+end;
+
+procedure TLockScreenFrm.ShowTimerCmdUpdate(Sender: TObject);
+begin
+  TAction(Sender).Visible := not Visible;
+end;
+
+procedure TLockScreenFrm.ChatCmdExecute(Sender: TObject);
 var
   AdminList: TStrings;
   AdminSelection: string;
   C: Integer;
 begin
   if GetServerConfigListCount = 0 then
-    with GetChatForm(FConfig.ReadString('Server', 'Host', '192.168.0.1')) do
+    with GetChatForm(FConfig.ReadString('Server', 'Host', '192.168.1.1')) do
       ShowChat
   else begin
     AdminList := TStringList.Create;
     try
-      AdminSelection := FConfig.ReadString('Server', 'Host', '192.168.0.1');
+      AdminSelection := FConfig.ReadString('Server', 'Host', '192.168.1.1');
       AdminList.Add(AdminSelection);
       for C := 0 to GetServerConfigListCount - 1 do
         AdminList.Add(GetServerConfig(C).FHost);

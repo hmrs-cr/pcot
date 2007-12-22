@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.28 2007/12/07 18:18:56 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.29 2007/12/15 16:45:48 ranametal Exp $ }
 
 interface
 
@@ -140,6 +140,9 @@ type
     Label18: TLabel;
     Label19: TLabel;
     MotivosAnularMemo: TMemo;
+    Label20: TLabel;
+    Label21: TLabel;
+    Label22: TLabel;
     procedure PaintBoxPaint(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure TreeViewChange(Sender: TObject; Node: TTreeNode);

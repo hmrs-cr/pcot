@@ -27,7 +27,7 @@ unit PrintMonitor;
  *  ocurre.
  *)
 
-{ $Id: PrintMonitor.pas,v 1.9 2007/11/06 02:23:15 ranametal Exp $ }
+{ $Id: PrintMonitor.pas,v 1.10 2007/12/03 19:23:26 ranametal Exp $ }
 
 interface
 uses
@@ -120,6 +120,7 @@ uses
 
 function GetDefaultPrinter: string;
 begin
+  Result := '';
   if Printer.Printers.Count > 0 then
     Result := Printer.Printers[0];
 end;

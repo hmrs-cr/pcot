@@ -89,6 +89,7 @@ object ServerMainForm: TServerMainForm
         Height = 5
         Align = alBottom
         Shape = bsTopLine
+        Visible = False
       end
     end
     object PageControl: TPageControl
@@ -876,15 +877,15 @@ object ServerMainForm: TServerMainForm
         object ScreenShotScrollBox: TScrollBox
           Left = 0
           Top = 28
-          Width = 647
-          Height = 523
+          Width = 597
+          Height = 465
           Align = alClient
           TabOrder = 0
           object ScreenShotImage: TImage
             Left = 0
             Top = 0
-            Width = 643
-            Height = 519
+            Width = 593
+            Height = 461
             Align = alClient
             Stretch = True
             OnMouseDown = ScreenShotImageMouseDown
@@ -895,7 +896,7 @@ object ServerMainForm: TServerMainForm
         object ToolBar3: TToolBar
           Left = 0
           Top = 0
-          Width = 647
+          Width = 597
           Height = 28
           AutoSize = True
           BorderWidth = 1
@@ -976,160 +977,6 @@ object ServerMainForm: TServerMainForm
             Top = 0
             Hint = 'Video en vivo de la pantalla'
             Action = StartVNCCmd
-          end
-        end
-      end
-      object InfoTabSheet: TTabSheet
-        Caption = 'Informaci'#243'n'
-        ImageIndex = 4
-        object Panel5: TPanel
-          Left = 0
-          Top = 0
-          Width = 597
-          Height = 153
-          Align = alTop
-          BevelOuter = bvNone
-          TabOrder = 0
-          DesignSize = (
-            597
-            153)
-          object Bevel2: TBevel
-            Left = 0
-            Top = 0
-            Width = 597
-            Height = 17
-            Align = alTop
-            Shape = bsTopLine
-          end
-          object Label3: TLabel
-            Left = 8
-            Top = 8
-            Width = 106
-            Height = 13
-            Caption = 'Sistema operativo:'
-            Font.Charset = DEFAULT_CHARSET
-            Font.Color = clMaroon
-            Font.Height = -11
-            Font.Name = 'MS Sans Serif'
-            Font.Style = [fsBold]
-            ParentFont = False
-          end
-          object OSLabel: TLabel
-            Left = 128
-            Top = 8
-            Width = 4
-            Height = 13
-            Caption = '*'
-          end
-          object Label4: TLabel
-            Left = 8
-            Top = 32
-            Width = 87
-            Height = 13
-            Caption = 'Usuario actual:'
-            Font.Charset = DEFAULT_CHARSET
-            Font.Color = clMaroon
-            Font.Height = -11
-            Font.Name = 'MS Sans Serif'
-            Font.Style = [fsBold]
-            ParentFont = False
-          end
-          object UsrLabel: TLabel
-            Left = 128
-            Top = 32
-            Width = 4
-            Height = 13
-            Caption = '*'
-          end
-          object Label5: TLabel
-            Left = 8
-            Top = 56
-            Width = 113
-            Height = 13
-            Caption = 'Memoria disponible:'
-            Font.Charset = DEFAULT_CHARSET
-            Font.Color = clMaroon
-            Font.Height = -11
-            Font.Name = 'MS Sans Serif'
-            Font.Style = [fsBold]
-            ParentFont = False
-          end
-          object MemLabel: TLabel
-            Left = 128
-            Top = 56
-            Width = 4
-            Height = 13
-            Caption = '*'
-          end
-          object Label7: TLabel
-            Left = 8
-            Top = 80
-            Width = 102
-            Height = 13
-            Caption = 'Recursos usados:'
-            Font.Charset = DEFAULT_CHARSET
-            Font.Color = clMaroon
-            Font.Height = -11
-            Font.Name = 'MS Sans Serif'
-            Font.Style = [fsBold]
-            ParentFont = False
-          end
-          object ResourceLabel: TLabel
-            Left = 128
-            Top = 80
-            Width = 4
-            Height = 13
-            Caption = '*'
-          end
-          object Label6: TLabel
-            Left = 8
-            Top = 104
-            Width = 69
-            Height = 13
-            Caption = 'Procesador:'
-            Font.Charset = DEFAULT_CHARSET
-            Font.Color = clMaroon
-            Font.Height = -11
-            Font.Name = 'MS Sans Serif'
-            Font.Style = [fsBold]
-            ParentFont = False
-          end
-          object ProcLabel: TLabel
-            Left = 128
-            Top = 104
-            Width = 4
-            Height = 13
-            Caption = '*'
-          end
-          object Label13: TLabel
-            Left = 8
-            Top = 128
-            Width = 110
-            Height = 13
-            Caption = 'Versi'#243'n del cliente:'
-            Font.Charset = DEFAULT_CHARSET
-            Font.Color = clMaroon
-            Font.Height = -11
-            Font.Name = 'MS Sans Serif'
-            Font.Style = [fsBold]
-            ParentFont = False
-          end
-          object ClientVerLbl: TLabel
-            Left = 128
-            Top = 128
-            Width = 4
-            Height = 13
-            Caption = '*'
-          end
-          object Button1: TButton
-            Left = 505
-            Top = 114
-            Width = 78
-            Height = 25
-            Anchors = [akTop, akRight]
-            Caption = 'Actualizar'
-            TabOrder = 0
-            OnClick = Button1Click
           end
         end
       end
@@ -1238,7 +1085,7 @@ object ServerMainForm: TServerMainForm
       end
     end
     object Aciones1: TMenuItem
-      Caption = 'Aciones'
+      Caption = 'Acciones'
     end
     object ShowMenu: TMenuItem
       Caption = 'Ver'
@@ -1396,6 +1243,13 @@ object ServerMainForm: TServerMainForm
         Caption = 'Cambiar contrase'#241'a de %s...'
         ImageIndex = 31
         OnClick = Cambiarcontraseades1Click
+      end
+      object N28: TMenuItem
+        Caption = '-'
+      end
+      object Consultarfacturas1: TMenuItem
+        Caption = 'Consultar facturas...'
+        OnClick = Consultarfacturas1Click
       end
     end
     object HelpMenu: TMenuItem
@@ -5004,10 +4858,6 @@ object ServerMainForm: TServerMainForm
       Category = 'GUI'
       OnExecute = ShowScreenTabCmdExecute
       OnUpdate = UpdateClientCommandAction
-    end
-    object ShowInfoTabCmd: TAction
-      Category = 'GUI'
-      OnExecute = ShowInfoTabCmdExecute
     end
     object SlowUpdateClientStatusCmd: TAction
       ShortCut = 49237

@@ -12,6 +12,7 @@ object LockScreenFrm: TLockScreenFrm
   Font.Name = 'MS Sans Serif'
   Font.Style = []
   OldCreateOrder = False
+  PopupMenu = PopupMenu
   OnMouseDown = FormMouseDown
   DesignSize = (
     388
@@ -96,6 +97,7 @@ object LockScreenFrm: TLockScreenFrm
     object ShowTimerCmd: TAction
       Caption = '*'
       OnExecute = ShowTimerCmdExecute
+      OnUpdate = ShowTimerCmdUpdate
     end
     object ExitCmd: TAction
       Caption = '*'
@@ -104,6 +106,7 @@ object LockScreenFrm: TLockScreenFrm
     object HideTimerCmd: TAction
       Caption = '*'
       OnExecute = HideTimerCmdExecute
+      OnUpdate = ShowTimerCmdUpdate
     end
     object AboutCmd: TAction
       Caption = '*'
@@ -124,6 +127,15 @@ object LockScreenFrm: TLockScreenFrm
       OnExecute = ConfigureVNCCmdExecute
       OnUpdate = ConfigureVNCCmdUpdate
     end
+    object RestartClientCmd: TAction
+      Caption = 'Reiciar cliente'
+      OnExecute = RestartClientCmdExecute
+    end
+    object ChatCmd: TAction
+      Caption = 'Chat con administrador...'
+      OnExecute = ChatCmdExecute
+      OnUpdate = ShowTimerCmdUpdate
+    end
   end
   object PopupMenu: TPopupMenu
     Left = 104
@@ -135,8 +147,7 @@ object LockScreenFrm: TLockScreenFrm
       Action = HideTimerCmd
     end
     object Chatconadministrador1: TMenuItem
-      Caption = 'Chat con administrador...'
-      OnClick = Chatconadministrador1Click
+      Action = ChatCmd
     end
     object N5: TMenuItem
       Caption = '-'
@@ -146,6 +157,9 @@ object LockScreenFrm: TLockScreenFrm
     end
     object Configurarescritorioremoto1: TMenuItem
       Action = ConfigureVNCCmd
+    end
+    object Reiciarcliente1: TMenuItem
+      Action = RestartClientCmd
     end
     object N1: TMenuItem
       Caption = '-'

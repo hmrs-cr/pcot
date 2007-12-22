@@ -81,7 +81,6 @@ object ConfigForm: TConfigForm
       Top = 1
       Width = 311
       Height = 287
-      ActivePage = PrintMonitorTabSheet
       Align = alClient
       MultiLine = True
       Style = tsButtons
@@ -255,11 +254,45 @@ object ConfigForm: TConfigForm
           Left = 8
           Top = 40
           Width = 289
-          Height = 225
+          Height = 193
           ItemHeight = 13
           TabOrder = 0
         end
+        object MAllPrnBtn: TButton
+          Left = 8
+          Top = 240
+          Width = 75
+          Height = 25
+          Caption = 'Marcar todas'
+          TabOrder = 1
+          OnClick = MAllPrnBtnClick
+        end
+        object MNotPrnBtn: TButton
+          Left = 88
+          Top = 240
+          Width = 89
+          Height = 25
+          Caption = 'Marcar ning'#250'na'
+          TabOrder = 2
+          OnClick = MAllPrnBtnClick
+        end
       end
+      object TabSheet3: TTabSheet
+        Caption = 'Otros'
+        ImageIndex = 3
+        TabVisible = False
+      end
+    end
+    object NoHaltChk: TCheckBox
+      Left = 8
+      Top = 16
+      Width = 297
+      Height = 41
+      Caption = 
+        'Impedir que los usuarios apaguen la estaci'#243'n. De esta manera la ' +
+        'estaci'#243'n solo podr'#225' ser apagada desde el servidor'
+      TabOrder = 1
+      WordWrap = True
     end
   end
 end
