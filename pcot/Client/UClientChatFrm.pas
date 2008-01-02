@@ -44,22 +44,20 @@ function CreateChatForm(const HostName: string; Port: Integer): TClientChatFrm;
 begin
   Result := TClientChatFrm.Create(LockScreenFrm);
   Result.Caption := Format(Result.Caption, [HostName]);
-  Result.FHostName := HostName;
+  Result.FHostName := Trim(HostName);
   Result.FPort := Port;
 end;
 
 function FindChatForm(const HostName: string): TClientChatFrm;
 var
   C: Integer;
-  ChatForm: TInternalChatForm;
 begin
   if ChatFormList <> nil then
     for C := 0 to ChatFormList.Count - 1 do
     begin
-      ChatForm := ChatFormList[C];
-      if ChatForm is TClientChatFrm then
+      Result := ChatFormList[C];
+      if Result is TClientChatFrm then
       begin
-        Result := ChatFormList[C];
         if SameText(Result.HostName, HostName) then
           Exit;
       end;

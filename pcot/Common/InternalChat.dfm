@@ -1,6 +1,6 @@
 object InternalChatForm: TInternalChatForm
-  Left = 225
-  Top = 140
+  Left = 427
+  Top = 274
   Width = 582
   Height = 270
   ActiveControl = MessageEdt
@@ -60,7 +60,7 @@ object InternalChatForm: TInternalChatForm
     Left = 0
     Top = 0
     Width = 461
-    Height = 202
+    Height = 195
     Align = alClient
     Font.Charset = ANSI_CHARSET
     Font.Color = clWindowText
@@ -79,14 +79,14 @@ object InternalChatForm: TInternalChatForm
     Left = 461
     Top = 0
     Width = 113
-    Height = 202
+    Height = 195
     Align = alRight
     BevelOuter = bvNone
     FullRepaint = False
     TabOrder = 1
     DesignSize = (
       113
-      202)
+      195)
     object AddClientBtn: TButton
       Left = 8
       Top = 88
@@ -141,7 +141,7 @@ object InternalChatForm: TInternalChatForm
   end
   object Panel2: TPanel
     Left = 0
-    Top = 202
+    Top = 195
     Width = 574
     Height = 41
     Align = alBottom

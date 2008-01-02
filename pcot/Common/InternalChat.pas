@@ -43,22 +43,26 @@ type
     FMustClearChat: Boolean;
     FData: Pointer;
     FObjectData: TObject;
+    FPlaySoundOnNewChat: Boolean;
   protected
     procedure DoOnAddClient; virtual;
     procedure DoOnDelClient; virtual;
     procedure DoSendChat(var MsgSender: string; const Msg: string); virtual;
     procedure CreateParams(var Params: TCreateParams); override;
+    procedure FlashWindow;
   public
     property OnSendChat: TInternalChatSendChatEvent read FOnSendChat write FOnSendChat;
     property OnAddClient: TNotifyEvent read FOnAddClient write FOnAddClient;
     property OnDelClient: TNotifyEvent read FOnDelClient write FOnDelClient;
     property Data: Pointer read FData write FData;
     property ObjectData: TObject read FObjectData write FObjectData;
+    property PlaySoundOnNewChat: Boolean read FPlaySoundOnNewChat write FPlaySoundOnNewChat;
     procedure AddChatLine(const Sender, Msg: string;
         SenderColor: TColor = clMaroon; MsgColor: TColor = clBlack);
     procedure ShowChat;
     procedure NotyfyChat;
     procedure HandleChatExeption(E: Exception);
+    constructor Create(AOwner: TComponent); override;
   end;
 
 
@@ -71,7 +75,7 @@ var
 
 implementation
 uses
-  Utils, IdException;
+  MMSystem, Utils, IdException;
 
 {$R *.dfm}
 
@@ -208,12 +212,47 @@ begin
   ForceForegroundWindow(Application.Handle);
 end;
 
-procedure TInternalChatForm.NotyfyChat;
 var
- FlashInf: TFlashWInfo;
+  SoundFileName: string = '';
+const
+  sNoSound = 'NO-Sound';
+
+procedure TInternalChatForm.NotyfyChat;
 begin
   if not Visible then
     Show;
+
+  FlashWindow;
+
+  if FPlaySoundOnNewChat then
+  begin
+    if SoundFileName = '' then
+    begin
+      if FileExists(ExtractFilePath(ParamStr(0)) + 'received.wav') then
+        SoundFileName := ExtractFilePath(ParamStr(0)) + 'received.wav'
+      else if FileExists(ExtractFilePath(ParamStr(0)) + '..\Common\received.wav') then
+        SoundFileName := ExtractFilePath(ParamStr(0)) + '..\Common\received.wav'
+      else
+        SoundFileName := sNoSound;
+    end;
+
+    if (SoundFileName <> sNoSound) then
+      PlaySound(PChar(SoundFileName), 0, SND_FILENAME or SND_ASYNC);
+  end;
+end;
+
+procedure TInternalChatForm.HandleChatExeption(E: Exception);
+begin
+  FlashWindow;
+  if (not (E is EAbort)) and (not (E is EIdSilentException)) then
+    AddChatLine('ERROR: ', E.Message, clRed, clRed);
+  MessageBeep(MB_ICONSTOP)
+end;
+
+procedure TInternalChatForm.FlashWindow;
+var
+ FlashInf: TFlashWInfo;
+begin
   FlashInf.cbSize := SizeOf(TFlashWInfo);
   FlashInf.hwnd := Handle;
   FlashInf.dwFlags := FLASHW_ALL or FLASHW_TIMERNOFG;
@@ -222,10 +261,10 @@ begin
   FlashWindowEx(FlashInf);
 end;
 
-procedure TInternalChatForm.HandleChatExeption(E: Exception);
+constructor TInternalChatForm.Create(AOwner: TComponent);
 begin
-  if (not (E is EAbort)) and (not (E is EIdSilentException)) then
-    AddChatLine('ERROR: ', E.Message, clRed, clRed);
+  inherited Create(AOwner);
+  FPlaySoundOnNewChat := True;
 end;
 
 end.

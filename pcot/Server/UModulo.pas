@@ -27,14 +27,14 @@ unit UModulo;
  *
  ********************************************************************************
  *
- *       
+ *
  *
  *)
  interface
 
 uses
   Windows, SysUtils, Classes, Controls, ZConnection, Dialogs, DB, ZAbstractRODataset,
-  ZAbstractDataset, ZDataset, ZSqlProcessor, Forms;
+  ZAbstractDataset, ZDataset, ZSqlProcessor, Forms, Types;
 
 type
   TModulo = class(TDataModule)
@@ -58,7 +58,7 @@ type
     procedure OpenSession;
     {procedure OpenTiemposQuery(const Maquina: string;
       const StartDate: TDateTime = -1; const EndDate: TDateTime = -1);}
-    procedure ExecSQLQuery(const aSQL: string);
+    function ExecSQLQuery(const aSQL: string; MultyStatament: Boolean = False): Integer;
     procedure CreateDBProcessorError(Processor: TZSQLProcessor; StatementIndex:
       Integer; E: Exception; var ErrorHandleAction: TZErrorHandleAction);
     procedure CreateDatabaseIfNotExists;
@@ -76,6 +76,8 @@ type
     function GetProdExistenciaByUser(const ProdId: string;
       const UserId: Integer; const UpdateBy: Integer = 0): Integer;
     function GetFactTotal(const FactId: Integer): Double;
+    function GetLastInsertId: Integer;
+    procedure GetDatasetIdArray(DataSet: TDataSet; var IntIdArray: TIntegerDynArray);
   end;
 
 var
@@ -333,16 +335,32 @@ begin
   qryTiempos.Open;
 end;}
 
-procedure TModulo.ExecSQLQuery(const aSQL: string);
+function TModulo.ExecSQLQuery(const aSQL: string; MultyStatament: Boolean = False): Integer;
 begin
-  with TZReadOnlyQuery.Create(nil) do
-  try
-    ParamCheck := False;
-    SQL.Text := ASQL;
-    Connection := DBConnection;
-    ExecSQL;
-  finally
-    Free;
+  if MultyStatament then
+  begin
+    with TZSQLProcessor.Create(nil) do
+    try
+      ParamCheck := False;
+      Script.Text := ASQL;
+      Connection := DBConnection;
+      Execute;
+    finally
+      Free;
+    end;
+    Result := 0;
+  end else
+  begin
+    with TZReadOnlyQuery.Create(nil) do
+    try
+      ParamCheck := False;
+      SQL.Text := ASQL;
+      Connection := DBConnection;
+      ExecSQL;
+      Result := RowsAffected;
+    finally
+      Free;
+    end;
   end;
 end;
 
@@ -592,6 +610,47 @@ begin
   FGetFactTotalQuery.Open;
   Result := FGetFactTotalQuery.FieldByName('Total').AsFloat;
   FGetFactTotalQuery.Close;
+end;
+
+function TModulo.GetLastInsertId: Integer;
+begin
+  with TZReadOnlyQuery.Create(nil) do
+  try
+    Connection := DBConnection;
+    SQL.Text := 'SELECT LAST_INSERT_ID() as LastId';
+    Open;
+    Result := FieldByName('LastId').AsInteger;
+  finally
+    Free;
+  end;
+end;
+
+procedure TModulo.GetDatasetIdArray(DataSet: TDataSet;
+  var IntIdArray: TIntegerDynArray);
+var
+  Bookmark: TBookmark;
+  C: Integer;
+begin
+  C := 0;
+  Bookmark := DataSet.GetBookmark;
+  try
+    DataSet.DisableControls;
+    try
+      DataSet.First;
+      while not DataSet.Eof do
+      begin
+        Inc(C);
+        SetLength(IntIdArray, C);
+        IntIdArray[C - 1] := DataSet.FieldByName('Id').AsInteger;
+        DataSet.Next;
+      end;
+      DataSet.GotoBookmark(Bookmark);
+    finally
+      DataSet.EnableControls;
+    end;
+  finally
+    DataSet.FreeBookmark(Bookmark);
+  end;
 end;
 
 end.

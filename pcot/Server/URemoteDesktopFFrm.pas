@@ -37,16 +37,18 @@ uses
 
 type
   TRemoteDesktopFrm = class(TForm)
-    FullScreenChk: TCheckBox;
-    Label1: TLabel;
-    ViewOnluChk: TCheckBox;
-    Label2: TLabel;
-    PowerOfMonitorChk: TCheckBox;
-    Label3: TLabel;
     Button1: TButton;
     Button2: TButton;
+    GroupBox1: TGroupBox;
+    FullScreenChk: TCheckBox;
+    ViewOnluChk: TCheckBox;
+    PowerOfMonitorChk: TCheckBox;
     LocalInputsDisabledChk: TCheckBox;
-    Label4: TLabel;
+    HintLabel: TLabel;
+    procedure AssignHint(Sender: TObject; Shift: TShiftState; X,
+      Y: Integer);
+    procedure GroupBox1MouseMove(Sender: TObject; Shift: TShiftState; X,
+      Y: Integer);
   private
   public
     { Public declarations }
@@ -57,12 +59,13 @@ type
     ViewOnly: Boolean;
     PowerOfMonitor: Boolean;
     LocalInputsDisabled: Boolean;
+    RemoveWallpaper: Boolean;
   end;
 
 const
   DefaultVNCOptions: TPCOTVNCOptions =
     (FullScreen: False; ViewOnly: True; PowerOfMonitor: False;
-     LocalInputsDisabled: False);
+     LocalInputsDisabled: False; RemoveWallpaper: False);
 
 var
   RemoteDesktopFrm: TRemoteDesktopFrm;
@@ -91,6 +94,7 @@ begin
     WriteBool(sVNCOpt + Name, 'ViewOnly', Options.ViewOnly);
     WriteBool(sVNCOpt + Name, 'PowerOfMonitor', Options.PowerOfMonitor);
     WriteBool(sVNCOpt + Name, 'LocalInputsDisabled', Options.LocalInputsDisabled);
+    WriteBool(sVNCOpt + Name, 'RemoveWallpaper', Options.RemoveWallpaper);
   end;
 end;
 
@@ -102,6 +106,7 @@ begin
     Options.ViewOnly := ReadBool(sVNCOpt + Name, 'ViewOnly', Options.ViewOnly);
     Options.PowerOfMonitor := ReadBool(sVNCOpt + Name, 'PowerOfMonitor', Options.PowerOfMonitor);
     Options.LocalInputsDisabled := ReadBool(sVNCOpt + Name, 'LocalInputsDisabled', Options.LocalInputsDisabled);
+    Options.RemoveWallpaper := ReadBool(sVNCOpt + Name, 'RemoveWallpaper', Options.RemoveWallpaper);
   end;
 end;
 
@@ -115,6 +120,7 @@ begin
     ViewOnluChk.Checked := Options.ViewOnly;
     PowerOfMonitorChk.Checked := Options.PowerOfMonitor;
     LocalInputsDisabledChk.Checked := Options.LocalInputsDisabled;
+    //NoWallpaperChk.Checked := Options.RemoveWallpaper;
     Result := ShowModal = mrOk;
     if Result then
     begin
@@ -122,12 +128,13 @@ begin
       Options.ViewOnly := ViewOnluChk.Checked;
       Options.PowerOfMonitor := PowerOfMonitorChk.Checked;
       Options.LocalInputsDisabled := LocalInputsDisabledChk.Checked;
+      //Options.RemoveWallpaper := NoWallpaperChk.Checked;
     end;
   finally
     Free;
   end;
 end;
-  
+
 procedure StartVNCViewer(Client: TClient; const Options: TPCOTVNCOptions);
 const
   sVNCViewerDefaultOptions =
@@ -203,21 +210,17 @@ begin
     RealSettings.Free;
   end;
 
-  if Options.PowerOfMonitor then
-    VNCOptionValues[0] := 1
-  else
-    VNCOptionValues[0] := -1;
+  if Client.Status <> csUnknow then
+  begin
+    VNCOptionValues[0] := Ord(Options.PowerOfMonitor);
+    VNCOptionValues[1] := Ord(Options.LocalInputsDisabled);
+    //VNCOptionValues[2] := Ord(Options.RemoveWallpaper);
 
-  if Options.LocalInputsDisabled then
-    VNCOptionValues[1] := 1
-  else
-    VNCOptionValues[1] := -1;
-
-
-  Client.SilentCommandError := True;
-  (*try Client.SetVNCOptions(VNCOptionNames, VNCOptionValues); except end;
-  if Client.UseThreadCommand then
-    Sleep(666); { <-- Para que de tiempo de cambiar las opciones }*)
+    Client.SilentCommandError := True;
+    try Client.SetVNCOptions(VNCOptionNames, VNCOptionValues); except end;
+    if Client.UseThreadCommand then
+      Client.WaitForThread;
+  end;
 
   Client.VNCViewerProcessHandle := ExecAndWait(Format('"%s" -notoolbar -config "%s"',
       [ExtractFilePath(ParamStr(0)) + 'vncviewer.exe', TempVNCConfig]),
@@ -227,6 +230,18 @@ end;
 function FindVNCViewerWindow(Client: TClient): HWND;
 begin
   Result := FindWindow(sVNCViewerClass, PChar(Client.HostName));
+end;
+
+procedure TRemoteDesktopFrm.AssignHint(Sender: TObject; Shift: TShiftState;
+  X, Y: Integer);
+begin
+  HintLabel.Caption := TCheckBox(Sender).Hint;
+end;
+
+procedure TRemoteDesktopFrm.GroupBox1MouseMove(Sender: TObject;
+  Shift: TShiftState; X, Y: Integer);
+begin
+  HintLabel.Caption := '';
 end;
 
 end.

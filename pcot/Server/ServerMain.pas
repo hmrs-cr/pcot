@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.137 2007/12/22 14:34:35 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.138 2007/12/22 22:17:33 ranametal Exp $ }
 
 interface
 
@@ -59,6 +59,8 @@ const
   sMainClassName = 'HMPCOT-Server-ddf4d4b17879d3d18c0275fcfe4d494a';
 
 type
+  TEventType = (etInfo, etError);
+
   TServerMainForm = class(TForm)
     MainMenu1: TMainMenu;
     FileMenu: TMenuItem;
@@ -268,27 +270,26 @@ type
     Suspender1: TMenuItem;
     N23: TMenuItem;
     Dock971: TDock97;
-    Toolbar971: TToolbar97;
+    TimeTB: TToolbar97;
     ToolbarButton971: TToolbarButton97;
     ToolbarButton972: TToolbarButton97;
     PauseTBtn: TToolbarButton97;
-    Toolbar972: TToolbar97;
+    MsgsCtrlTB: TToolbar97;
     ToolbarButton973: TToolbarButton97;
     ToolbarButton974: TToolbarButton97;
     ToolbarButton975: TToolbarButton97;
     ToolbarButton976: TToolbarButton97;
-    Dock972: TDock97;
+    DockTop: TDock97;
     Dock973: TDock97;
     Dock974: TDock97;
     Dock975: TDock97;
-    Dock976: TDock97;
-    Toolbar973: TToolbar97;
+    DockBottom: TDock97;
+    PowerCtrlTB: TToolbar97;
     ToolbarButton977: TToolbarButton97;
     ToolbarButton978: TToolbarButton97;
     ToolbarButton979: TToolbarButton97;
     ToolbarButton9712: TToolbarButton97;
     ToolbarSep971: TToolbarSep97;
-    ToolbarSep972: TToolbarSep97;
     ToolbarSep973: TToolbarSep97;
     ToolbarButton9713: TToolbarButton97;
     Barrasdeherramientas1: TMenuItem;
@@ -328,8 +329,6 @@ type
     ToolbarSep977: TToolbarSep97;
     Label15: TLabel;
     TotalLbl: TLabel;
-    IconViewPanel: TPanel;
-    IconViewTabControl: TTabControl;
     TotalPaginasLbl: TLabel;
     N26: TMenuItem;
     Ventas1: TMenuItem;
@@ -340,6 +339,18 @@ type
     N28: TMenuItem;
     Consultarfacturas1: TMenuItem;
     Consultartiemposcanselados1: TMenuItem;
+    N29: TMenuItem;
+    ConsolaSQL1: TMenuItem;
+    qryImpresionesId: TIntegerField;
+    Anulartiempo2: TMenuItem;
+    Deshacer1: TMenuItem;
+    IconViewPanel: TPanel;
+    IconViewTabControl: TTabControl;
+    EventLogTB: TToolWindow97;
+    EventListView: TListView;
+    EventLogTBSplitPanel: TPanel;
+    DockClientsBottom: TDock97;
+    Bevel2: TBevel;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -477,10 +488,26 @@ type
     procedure PrintsDBGridEditButtonClick(Sender: TObject);
     procedure Consultarfacturas1Click(Sender: TObject);
     procedure FormHide(Sender: TObject);
+    procedure ConsolaSQL1Click(Sender: TObject);
+    procedure EventLogTBResize(Sender: TObject);
+    procedure EventListViewDblClick(Sender: TObject);
+    procedure Splitter5CanResize(Sender: TObject; var NewSize: Integer;
+      var Accept: Boolean);
+    procedure EventLogTBSplitPanelMouseMove(Sender: TObject; Shift: TShiftState; X,
+      Y: Integer);
+    procedure EventLogTBDockChangingEx(Sender: TObject;
+      DockingTo: TDock97);
+    procedure EventListViewKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
+    procedure Dock974RequestDock(Sender: TObject; Bar: TCustomToolWindow97;
+      var Accept: Boolean);
+    procedure DockClientsBottomInsertRemoveBar(Sender: TObject; Inserting: Boolean;
+      Bar: TCustomToolWindow97);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
     FSaveStatusFileCount: Integer;
+    FHalfMinCount: Integer;
     FOSInfoShowDialogBox: Boolean;
     FRexecServer: TIdRexecServer;
     FExitProgram: Boolean;
@@ -516,6 +543,7 @@ type
     procedure CreateParams(var Params: TCreateParams); override;
   public
     FLastClientAction: Integer;
+    FPlaySoundOnEvent: Boolean;
     MustLoggin: Boolean;
     CurrentUser: TUser;
     CurrentClient: TClient;
@@ -546,9 +574,9 @@ type
       Data: Integer; var Compare: Integer);
     procedure ListViewClick(Sender: TObject);
     procedure UpdateIconImageIndex(Client: TClient);
-    procedure AddTiemposEntry(const FactId: Integer; const TiempoUso: Cardinal;
+    function AddTiemposEntry(const FactId: Integer; const TiempoUso: Cardinal;
       const MontoCobrado: Double; const TarifaName, TarifacurSymb: string;
-        HostName: string = '';  Fecha: TDateTime = 0; Hora: TDateTime = 0);
+        HostName: string = '';  Fecha: TDateTime = 0; Hora: TDateTime = 0): Integer;
     procedure RepaintClientIcon(Client: TClient; UpdateLeftPanel: Boolean = True);
     { Client eventes }
     procedure ClientStartTimer(Sender: TObject);
@@ -592,13 +620,18 @@ type
 {$IFDEF USE_CAJA}
     function OpenCajaDialog: Boolean;
 {$ENDIF}
-    procedure AddClientData2Client(Source, Dest: TClient);
+    function AddClientData2Client(Source, Dest: TClient): Integer;
 {$IFDEF USE_INV}
     procedure AddProductoTolist(const Cod: string;
       VentasQuery: TZQuery = nil);
 {$ENDIF}
     procedure CheckCierreGeneral;
     procedure LogOutAndHide;
+    procedure UpdateClientStatusCountLabel;
+
+    procedure AddNewEvent(EventStr: string; EventType: TEventType;
+      PlaySound: Boolean; Client: TClient = nil);
+    procedure LogEvent(const EventStr: string);
   end;
 
 var
@@ -608,6 +641,7 @@ var
 const
   sVentasTableName = 'VentasTmp';
   sPrintsTableName = 'ImpresionesTmp';
+  sSettingsRegKey = 'Software\HM Software\pcots';
 
 procedure OpenTmpQuery(Query: TZQuery; const TableName, Maquina: string);
 function CanNotRun: Boolean;
@@ -627,7 +661,7 @@ uses
   UChangePasswordFrm, UServChatFrm, USelectListFrm, PreciosYTarifas,
   {$IFDEF USE_CAJA}UAbrirCajaFrm, UCerrarCajaFrm, UNuevoEgresoFrm, UConsultarCajaMov,
   UConsultarEgresosFrm, UCierreGeneral,{$ENDIF}UVentasFrame, UVentasFrm,
-  UInvAjuste, UAnularTiempoFrm, USysInfoFrm, UQueryFacsFrm;
+  UInvAjuste, UAnularTiempoFrm, USysInfoFrm, UQueryFacsFrm, UConsultaSQL, Registry;
 
 
 {$R *.dfm}                                                      
@@ -692,10 +726,30 @@ function CanNotRun: Boolean;
     end;
   end;
 
+  function CheckInstalled: Boolean;
+  begin
+    try
+      with TRegistry.Create(KEY_READ) do
+      try
+        RootKey := HKEY_LOCAL_MACHINE;
+        Result := FindCmdLineSwitch('DontCheckInstall') or (OpenKeyReadOnly(sSettingsRegKey)
+          and ValueExists('insdat') and (ReadString('insdat') = '1'));
+      finally
+        Free;
+      end;
+    except
+      Result := False;
+    end;
+    if not Result then
+    begin
+      ErrorDlg('No se econtró el registro de instalación. Por favor reinstale ' +
+        'la aplicación usando un instalador autorizado');
+    end;
+  end;
 
 begin
   DebugMode := FindCmdLineSwitch('DEBUG');
-  Result := CheckParams or IsRunning;
+  Result := CheckParams or IsRunning or (not CheckInstalled);
 end;
 
 
@@ -723,8 +777,8 @@ var
   IconRect: TRect;
 begin
   Item := TListItem(Client.Data);
-   if Item = nil then
-     Exit;
+  if Item = nil then
+    Exit;
 
   IconRect := Item.DisplayRect(drBounds);
   InvalidateRect(ActiveLab.ListView.Handle, @IconRect, True);
@@ -753,6 +807,7 @@ begin
   RepaintClientIcon(TClient(Sender), Sender = CurrentClient);
   UpdateIconImageIndex(TClient(Sender));
   UpdateItemIconCaption(TClient(Sender).Data);
+  UpdateClientStatusCountLabel;
 end;
 
 procedure TServerMainForm.ClientStopTimer(Sender: TObject);
@@ -776,6 +831,10 @@ begin
   RepaintClientIcon(TClient(Sender), Sender = CurrentClient);
   UpdateIconImageIndex(TClient(Sender));
   UpdateItemIconCaption(TClient(Sender).Data);
+  UpdateClientStatusCountLabel;
+   if (TClient(Sender).MustCobrar) then
+    AddNewEvent(Format('Tiempo limitado de %s a finalizado', [TClient(Sender).HostName]),
+      etInfo, FPlaySoundOnEvent, TClient(Sender));
 end;
 
 procedure TServerMainForm.ClientUpdateTimer(Sender: TObject);
@@ -819,7 +878,7 @@ begin
     if not Config.ReadBool('Config', 'EnableUsersSystem', False) then
       Application.ShowMainForm := not FindCmdLineSwitch('smtt');
 
-    UIConfig := TIniFile.Create(GetUIConfigFileName);
+    UIConfig := TRegistryIniFile.Create(sSettingsRegKey);
     ReadReportOptions;
     Tiempodecadamaquina.Checked := UIConfig.ReadBool('Config', 'ShowTimeLabel', True);
 
@@ -870,6 +929,9 @@ begin
     Left := UIConfig.ReadInteger('Status', 'Left', Left);
     Width := UIConfig.ReadInteger('Status', 'Width', Width);
     Height := UIConfig.ReadInteger('Status', 'Height', Height);
+    FPlaySoundOnEvent := UIConfig.ReadBool('Config', 'PlaySoundOnEvent',
+      Config.ReadBool('GUI', 'DefaultPlaySoundOnEvent', True));
+       
     WindowState := TWindowState(UIConfig.ReadInteger('Status', 'WindowState', Ord(WindowState)));
 
     Memo1.Width := UIConfig.ReadInteger('Status', 'NotesWidth', Memo1.Width);
@@ -921,15 +983,15 @@ begin
 
   ///StartMonitoringPrinters;
 
-  VentasDBGrid.LoadOptions;
-  PrintsDBGrid.LoadOptions;
+  VentasDBGrid.LoadOptions(sSettingsRegKey);
+  PrintsDBGrid.LoadOptions(sSettingsRegKey);
 
   CommunicatingPanel.Font := Font;
   AddRemoveNotifyIcon(True);
-  RegLoadToolbarPositions(Self, 'Software\HM Software\pcot\toolbars');
+  RegLoadToolbarPositions(Self, sSettingsRegKey + '\toolbars');
 
   for C := 0 to ComponentCount - 1 do
-    if Components[C] is TToolbar97 then
+    if Components[C] is TCustomToolWindow97 then
     begin
       ToolBar := TToolbar97(Components[C]);
       MenuItem := TMenuItem.Create(Self);
@@ -953,7 +1015,8 @@ begin
   Ventas1.Visible := False;
   N17.Visible := False;
 {$ENDIF}
- PageControl.ActivePage := ControlTabSheet; 
+ PageControl.ActivePage := ControlTabSheet;
+ AddNewEvent(Utils.sVersionStr + ' a sido iniciado', etInfo, False);
 end;
 
 procedure TServerMainForm.FormDestroy(Sender: TObject);
@@ -961,7 +1024,7 @@ var
   C: Integer;
   VNCviewerWinHandle: HWND;
 begin
-  RegSaveToolbarPositions(Self, 'Software\HM Software\pcot\toolbars');
+  RegSaveToolbarPositions(Self, sSettingsRegKey + '\toolbars');
   //FreeAndNil(InfoQueryFrame);
 
   if ClientList <> nil then
@@ -973,8 +1036,8 @@ begin
         PostMessage(VNCviewerWinHandle, WM_CLOSE, 0, 0);
     end;
 
-  PrintsDBGrid.SaveOptions;
-  VentasDBGrid.SaveOptions;
+  PrintsDBGrid.SaveOptions(sSettingsRegKey);
+  VentasDBGrid.SaveOptions(sSettingsRegKey);
 
   UIConfig.WriteInteger('Status', 'NotesWidth', Memo1.Width);
   UIConfig.WriteInteger('Status', 'AddPanelHeight',Panel1.Height);
@@ -1040,84 +1103,92 @@ begin
   if Item = nil then
     Exit;
 
-  if (Item.Data = nil) or (not Selected) then
-  begin
-    HideCommunicatingPanel;
-    Exit;
-  end;
+  try
+    if (Item.Data = nil) or (not Selected) then
+    begin
+      HideCommunicatingPanel;
+      Exit;
+    end;
 
-  CurrentClient := TClient(Item.Data);
-  if DebugMode or IsShiftPressed or (CurrentClient.Status in [csUnknow, csDisabled]) then
-    ClientIdPanel.Caption := CurrentClient.HostName
-  else
-    ClientIdPanel.Caption := CurrentClient.GetFullName;
-  PageControl.Visible := True;
-  ClientIdPanel.Visible := True;
-  case CurrentClient.Status of
-    csCommunicating:
-        if CurrentClient.IsCommandTimeOut then
-          ShowCommunicatingPanel(CurrentClient);
-    csVacant:
-      begin
-        TimeLbl.Caption := '';
-        StartTimeLbl.Caption := ''; 
-        TimePanel.Caption := LangStr('Available');
-        if CurrentClient.MustCobrar then
+    CurrentClient := TClient(Item.Data);
+    if (CurrentClient.TarifaIndex < 0) or (CurrentClient.TarifaIndex > TarifaComboBox.Items.Count - 1) then
+      CurrentClient.TarifaIndex := 0;
+    TarifaComboBox.ItemIndex := CurrentClient.TarifaIndex;
+
+    if DebugMode or IsShiftPressed or (CurrentClient.Status in [csUnknow, csDisabled]) then
+      ClientIdPanel.Caption := CurrentClient.HostName
+    else
+      ClientIdPanel.Caption := CurrentClient.GetFullName;
+    PageControl.Visible := True;
+    ClientIdPanel.Visible := True;
+    case CurrentClient.Status of
+      csCommunicating:
+          if CurrentClient.IsCommandTimeOut then
+            ShowCommunicatingPanel(CurrentClient);
+      csVacant:
         begin
-          PostMessage(Handle, HM_SHOW_COBRAR_FORM, 0, 0);
+          TimeLbl.Caption := '';
+          StartTimeLbl.Caption := '';
+          TimePanel.Caption := LangStr('Available');
+          if CurrentClient.MustCobrar then
+          begin
+            PostMessage(Handle, HM_SHOW_COBRAR_FORM, 0, 0);
+          end;
         end;
-      end;
-    csUnknow:
-      begin
-        TimeLbl.Caption := '';
-        StartTimeLbl.Caption := '';
-        TimePanel.Caption := LangStr('DontRespond');
-      end;
-    csDisabled:
-      begin
-        TimeLbl.Caption := '';
-        StartTimeLbl.Caption := '';
-        TimePanel.Caption := LangStr('Disabled', 'Inactivo');
-      end
+      csUnknow:
+        begin
+          TimeLbl.Caption := '';
+          StartTimeLbl.Caption := '';
+          TimePanel.Caption := LangStr('DontRespond');
+        end;
+      csDisabled:
+        begin
+          TimeLbl.Caption := '';
+          StartTimeLbl.Caption := '';
+          TimePanel.Caption := LangStr('Disabled', 'Inactivo');
+        end
 
-    else begin
-      ClientUpdateTimer(CurrentClient);
-      TimeLbl.Caption := LangStr('UsageTime');
-      StartTimeLbl.Caption := LangStr('StartTime', 'Hora de inicio: ') + TimeToStr(CurrentClient.StartTime);
+      else begin
+        ClientUpdateTimer(CurrentClient);
+        TimeLbl.Caption := LangStr('UsageTime');
+        StartTimeLbl.Caption := LangStr('StartTime', 'Hora de inicio: ') + TimeToStr(CurrentClient.StartTime);
+      end;
     end;
-  end;
 
-  if PageControl.ActivePage = ScreenShotTabSheet then
-    UpdateClientScreenShotImage;
-  {else if PageControl.ActivePage = InfoTabSheet then
-  begin
-    UpdateClientSysInfoLabels;
-    if (InfoQueryFrame <> nil) and (InfoQueryFrame.FilterByHostInfoChk.Checked) then
-      InfoQueryFrame.OpenQueries;
-  end;
-//  try
-    if PageControl.ActivePage = InfoTabSheet then
-      ;}
-
-    OpenTmpQuery(qryVentas, sVentasTableName, CurrentClient.HostName);
-    OpenTmpQuery(qryImpresiones, sPrintsTableName, CurrentClient.HostName);
-    //OpenDataSet(VentasDataSet, CurrentClient.GetFullNameLab(PathDelim), sVentasTableName);
-    //OpenDataSet(PrintsDataSet, CurrentClient.GetFullNameLab(PathDelim), sPrintsTableName);
-    try
-      if FileExists(CurrentNotesFileName) then
-        Memo1.Lines.LoadFromFile(CurrentNotesFileName)
-      else
+    if PageControl.ActivePage = ScreenShotTabSheet then
+      UpdateClientScreenShotImage;
+    {else if PageControl.ActivePage = InfoTabSheet then
+    begin
+      UpdateClientSysInfoLabels;
+      if (InfoQueryFrame <> nil) and (InfoQueryFrame.FilterByHostInfoChk.Checked) then
+        InfoQueryFrame.OpenQueries;
+    end;
+  //  try
+      if PageControl.ActivePage = InfoTabSheet then
+        ;}
+ 
+      OpenTmpQuery(qryVentas, sVentasTableName, CurrentClient.HostName);
+      OpenTmpQuery(qryImpresiones, sPrintsTableName, CurrentClient.HostName);
+      //OpenDataSet(VentasDataSet, CurrentClient.GetFullNameLab(PathDelim), sVentasTableName);
+      //OpenDataSet(PrintsDataSet, CurrentClient.GetFullNameLab(PathDelim), sPrintsTableName);
+      try
+        if FileExists(CurrentNotesFileName) then
+          Memo1.Lines.LoadFromFile(CurrentNotesFileName)
+        else
+          Memo1.Clear;
+      except
         Memo1.Clear;
-    except
-      Memo1.Clear;
-    end;
-    UpdateTotalLabelValues;
-    {if InfoQueryFrame <> nil then
-      InfoQueryFrame.ResetDatePickerValues;}
-//  except
-    { DATA }
-//  end;
-  UpdateItemIconCaption(Item);
+      end;
+      UpdateTotalLabelValues;
+      {if InfoQueryFrame <> nil then
+        InfoQueryFrame.ResetDatePickerValues;}
+  //  except
+      { DATA }
+  //  end;
+    UpdateItemIconCaption(Item);
+  except
+    Application.HandleException(Self);
+  end;
 end;
 
 procedure TServerMainForm.PageControlChange(Sender: TObject);
@@ -1170,7 +1241,7 @@ begin
   end;
 
   Screen.Cursor := crHourGlass;
-  StatusBar.Panels[1].Text := LangStrFormat('GetingScreenShot', [CurrentClient.GetFullName]);
+  //StatusBar.Panels[1].Text := LangStrFormat('GetingScreenShot', [CurrentClient.GetFullName]);
   Application.ProcessMessages;
   try
     if UIConfig.ReadBool('Config', 'AutoSaveScreenshoots', True) then
@@ -1187,7 +1258,7 @@ begin
        ErrorDlg('ErrorGetingClientScreenShot');
     end;
   finally
-    StatusBar.Panels[1].Text := '';
+    //StatusBar.Panels[1].Text := '';
     Screen.Cursor := crDefault
   end;
 end;
@@ -1312,17 +1383,10 @@ begin
   Hora :=  Frac(StrToFloat(ExtractStr(S, sPCTimeSp)));
 end;
 
-procedure TransalateDataSets(const TableName, Host1, Host2: string);
+function TransalateDataSets(const TableName, Host1, Host2: string): Integer;
 begin
-  with TZReadOnlyQuery.Create(nil) do
-  try
-    Connection := Modulo.DBConnection;
-    SQL.Text := Format('UPDATE %s SET Maquina = ''%s'' WHERE Maquina like ''%s''',
-      [TableName, Host1, Host2]);
-    ExecSQL;
-  finally
-    Free;
-  end;
+  Result := Modulo.ExecSQLQuery(Format('UPDATE %s SET Maquina = ''%s'' WHERE Maquina like ''%s''',
+      [TableName, Host1, Host2]));
 end;
 
 procedure TServerMainForm.ListViewDragDrop(Sender, Source: TObject; X,
@@ -1430,7 +1494,7 @@ procedure TServerMainForm.HMShowCobrarForm(var Msg: TMessage);
 var
   Dummy: Integer;
 begin
-  if Cobrar(CurrentClient, CurrentClient.AllowedTime, FLastClientAction, Dummy) then
+  if Cobrar(CurrentClient, CurrentClient.AllowedTime, FLastClientAction, Dummy, Dummy) then
   begin
     CurrentClient.MustCobrar := False;
     RepaintClientIcon(CurrentClient);
@@ -1451,7 +1515,7 @@ begin
   if aClient = nil then
     aClient := CurrentClient;
   if aClient.MustCobrar then
-    if not Cobrar(aClient, aClient.AllowedTime, FLastClientAction, Dummy) then
+    if not Cobrar(aClient, aClient.AllowedTime, FLastClientAction, Dummy, Dummy) then
       SysUtils.Abort;
    
   aClient.MustCobrar := False;
@@ -1459,9 +1523,9 @@ begin
   UpdateIconImageIndex(aClient);
 end;
 
-procedure TServerMainForm.AddTiemposEntry(const FactId: Integer; const TiempoUso: Cardinal;
+function TServerMainForm.AddTiemposEntry(const FactId: Integer; const TiempoUso: Cardinal;
   const MontoCobrado: Double; const TarifaName, TarifacurSymb: string;
-    HostName: string = ''; Fecha: TDateTime = 0; Hora: TDateTime = 0);
+    HostName: string = ''; Fecha: TDateTime = 0; Hora: TDateTime = 0): Integer;
 begin
   if Fecha = 0 then
     Fecha := Date;
@@ -1473,6 +1537,7 @@ begin
     [CurrentUser.Id, HostName, {$IFDEF USE_CAJA}FCaja.CajaName{$ELSE}MyGetHostName{$ENDIF},
     TarifaName, TarifacurSymb, FactId, Date2SQLDate(Fecha), Time2SQLTime(Hora),
     TiempoUso, MyFloat2Str(MontoCobrado)]));
+  Result := Modulo.GetLastInsertId;
 end;
 
 procedure TServerMainForm.AddVentasEntries(const FactId: Integer;
@@ -1620,7 +1685,7 @@ begin
           Client := TClient(ActiveLab.ListView.Items[C].Data);
           if not (Client.Status in [csUnknow, csCommunicating]) then
           begin
-            StatusBar.Panels[1].Text := LangStrFormat('SendingMsgTo', [Client.GetFullName]);
+            //StatusBar.Panels[1].Text := LangStrFormat('SendingMsgTo', [Client.GetFullName]);
             Application.ProcessMessages;
             if Client.Status <> csCommunicating then
               Client.SendMessage(S);
@@ -1630,7 +1695,7 @@ begin
         end;
       end;
     finally
-      StatusBar.Panels[1].Text := '';
+      //StatusBar.Panels[1].Text := '';
       Screen.Cursor := crDefault;
     end;
   end;
@@ -1660,7 +1725,7 @@ begin
             Client := TClient(ActiveLab.ListView.Items[C].Data);
             if (not Client.DisableCommandsToClient) and (not (Client.Status in CStatus)) then
             begin
-              StatusBar.Panels[1].Text := LangStrFormat('PowerOffing', [Client.GetFullName]);
+              //StatusBar.Panels[1].Text := LangStrFormat('PowerOffing', [Client.GetFullName]);
               Application.ProcessMessages;
               Client.PowerOffClient;
               RepaintClientIcon(Client, Client = CurrentClient);
@@ -1670,7 +1735,7 @@ begin
           end;
         end;
       finally
-        StatusBar.Panels[1].Text := '';
+        //StatusBar.Panels[1].Text := '';
         Screen.Cursor := crDefault;
       end;
     end;
@@ -1692,7 +1757,7 @@ begin
             Client := TClient(ActiveLab.ListView.Items[C].Data);
             if not (Client.Status in [csUnknow, csCommunicating]) then
             begin
-              StatusBar.Panels[1].Text := LangStrFormat('Restarting', [Client.GetFullName]);
+              //StatusBar.Panels[1].Text := LangStrFormat('Restarting', [Client.GetFullName]);
               Application.ProcessMessages;
               Client.RestartClient;
               RepaintClientIcon(Client, Client = CurrentClient);
@@ -1702,7 +1767,7 @@ begin
           end;
         end;
       finally
-        StatusBar.Panels[1].Text := '';
+        //StatusBar.Panels[1].Text := '';
         Screen.Cursor := crDefault;
       end;
     end;
@@ -1731,7 +1796,7 @@ begin
             Client := TClient(ActiveLab.ListView.Items[C].Data);
             if not (Client.Status in [csUnknow, csCommunicating]) then
             begin
-              StatusBar.Panels[1].Text := LangStrFormat('ChangingBackground', [Client.GetFullName]);
+              //StatusBar.Panels[1].Text := LangStrFormat('ChangingBackground', [Client.GetFullName]);
               Application.ProcessMessages;
               if Sender = SetDesctopWallpaperAllMenuItem then
                 Client.SetDesktopWallpaper(OpenPictureDlg.FileName)
@@ -1743,7 +1808,7 @@ begin
           end;
         end;
       finally
-        StatusBar.Panels[1].Text := '';
+        //StatusBar.Panels[1].Text := '';
         Screen.Cursor := crDefault;
       end;
     end;
@@ -1881,8 +1946,8 @@ begin
         if Client.Status <> csUnknow then
         begin
           CheckIfYaCobrada(Client);
-          StatusBar.Panels[1].Text := LangStr('SettingTime',
-            'Cambiando tiempo de ' + Client.HostName);
+          {StatusBar.Panels[1].Text := LangStr('SettingTime',
+            'Cambiando tiempo de ' + Client.HostName);}
           Application.ProcessMessages;
           if CheckIfAlreadyInUse(Client) then
           begin
@@ -1898,7 +1963,7 @@ begin
       except
         Application.HandleException(Self);
       end;
-  StatusBar.Panels[1].Text := '';
+  //StatusBar.Panels[1].Text := '';
 end;
 
 procedure TServerMainForm.SendMessageCmdExecute(Sender: TObject);
@@ -1907,12 +1972,16 @@ var
   C: Integer;
   Client: TClient;
 begin
+  CheckUserPerm(CurrentUser.CanSendMsgs);
   S := '';
   if ActiveLab.ListView.SelCount = 1 then
   begin
     CheckIfResponde;
     if EnviarMensaje(CurrentClient.GetFullName, S) and (S <> '') then
-        CurrentClient.SendMessage(S);
+    begin
+      CurrentClient.SendMessage(S);
+      //LogEvent(Format('Mensaje enviado a %s', [CurrentClient.HostName]));
+    end;
     Exit;
   end;
 
@@ -1921,15 +1990,18 @@ begin
       if ActiveLab.ListView.Items[C].Selected then
       try
         Client := TClient(ActiveLab.ListView.Items[C].Data);
-        StatusBar.Panels[1].Text := LangStr('SendingMessageTo',
-          'Enviando mensaje a ' + Client.HostName);
+        {StatusBar.Panels[1].Text := LangStr('SendingMessageTo',
+          'Enviando mensaje a ' + Client.HostName);}
         Application.ProcessMessages;
         if Client.Status <> csUnknow then
+        begin
           Client.SendMessage(S);
+          //LogEvent(Format('Mensaje enviado a %s', [Client.HostName]));
+        end;
       except
         Application.HandleException(Self);
       end;
-  StatusBar.Panels[1].Text := '';
+  //StatusBar.Panels[1].Text := '';
 end;
 
 procedure TServerMainForm.StopLockCmdExecute(Sender: TObject);
@@ -1938,6 +2010,7 @@ var
   Client: TClient;
   PauseWhileCobrando: Boolean;
   ElapsedTime, Time: Cardinal;
+  TiemposId: Integer;
 begin
   if IsShiftPressed then
   begin
@@ -1947,8 +2020,8 @@ begin
         if ActiveLab.ListView.Items[C].Selected then
         try
           Client := TClient(ActiveLab.ListView.Items[C].Data);
-          StatusBar.Panels[1].Text := LangStr('StopingTimeOf',
-            'Deteniendo tiempo de ' + Client.HostName);
+          {StatusBar.Panels[1].Text := LangStr('StopingTimeOf',
+            'Deteniendo tiempo de ' + Client.HostName);}
           Application.ProcessMessages;
           if Client.Status <> csUnknow then
           begin
@@ -1957,18 +2030,20 @@ begin
             Client.NotifyUpdateServers;
             Id := Modulo.AddTimeCanceledEntrie(Client.HostName, '',
               CurrentUser.Id, Time);
-            Client.SetUndoCancelIdFactId(0, Id);
+            Client.SetUndoCancelId(Format('Anular %s tiempo de uso',
+              [SecToStr(Time)]), Id);
+            //LogEvent(Format('Anulado %s de %s', [Time, Client.HostName]));  
           end;
         except
           Application.HandleException(Self);
         end;
-      StatusBar.Panels[1].Text := '';
+      //StatusBar.Panels[1].Text := '';
       Exit;
     end else
     begin
       AnularClientCmd.Execute;
       Exit;
-    end;  
+    end;
   end;
 
   CheckCierreGeneral;
@@ -2016,14 +2091,15 @@ begin
   if not Modulo.IsMySQLEmbedded then
     UpdateDataSets;
 
-  if Cobrar(Client, ElapsedTime, FLastClientAction, Id) then
+  if Cobrar(Client, ElapsedTime, FLastClientAction, Id, TiemposId) then
   begin
     // Espera a que el comando pause termine de ejecutarse
     if PauseWhileCobrando then
       Client.WaitForThread;
     Client.StopTimer(FLastClientAction);
-    Client.SetUndoCancelIdFactId(Id, 0);
+    Client.SetUndoFactId(Format('Cobro factura %0.4d', [Id]), Id, TiemposId);
     Client.NotifyUpdateServers;
+    //LogEvent(Format('Conbro factura %0.4d en %s', [Id, Client.HostName]));
   end else
   if PauseWhileCobrando then
     Client.ReanudeClient;
@@ -2064,8 +2140,8 @@ begin
     if ActiveLab.ListView.Items[C].Selected then
     try
       Client := TClient(ActiveLab.ListView.Items[C].Data);
-      StatusBar.Panels[1].Text := LangStr('Restarting',
-        'Reiniciando ' + Client.HostName);
+      {StatusBar.Panels[1].Text := LangStr('Restarting',
+        'Reiniciando ' + Client.HostName);}
       Application.ProcessMessages;
       if (Client.Status <> csUnknow) and CheckIfInUse(Client) then
       begin
@@ -2076,7 +2152,7 @@ begin
       Application.HandleException(Self);
     end;
 
-  StatusBar.Panels[1].Text := '';
+  //StatusBar.Panels[1].Text := '';
   RepaintClientIcon(CurrentClient);
   UpdateIconImageIndex(CurrentClient);
 end;
@@ -2117,8 +2193,8 @@ begin
     if ActiveLab.ListView.Items[C].Selected then
     try
       Client := TClient(ActiveLab.ListView.Items[C].Data);
-      StatusBar.Panels[1].Text := LangStr('Powerofing',
-        'Apagando ' + Client.HostName);
+      {StatusBar.Panels[1].Text := LangStr('Powerofing',
+        'Apagando ' + Client.HostName);}
       Application.ProcessMessages;
       if (not Client.DisableCommandsToClient) and (Client.Status <> csUnknow) and
         CheckIfInUse(Client) then
@@ -2130,7 +2206,7 @@ begin
       Application.HandleException(Self);
     end;
 
-  StatusBar.Panels[1].Text := '';
+  //StatusBar.Panels[1].Text := '';
   RepaintClientIcon(CurrentClient);
   UpdateIconImageIndex(CurrentClient);
 end;
@@ -2248,36 +2324,48 @@ var
 //  ShowTimeLabel: Boolean;
 begin
   Inc(FSaveStatusFileCount);
+  Inc(FHalfMinCount);
 
   if ClientList <> nil then
     for C := 0 to ClientList.Count - 1 do
     begin
       Client := TClient(ClientList[C]);
-      if (Client = CurrentClient) and (Client.Status in csInUse) then
+      if Client.Status in csInUse then
       begin
-        Client.UpdateTimer;
-        if FSaveStatusFileCount = 60 then
+        if Client = CurrentClient then
         begin
-          if not Modulo.IsMySQLEmbedded then
-            UpdateDataSets;
-          UpdateTotalLabelValues;
+          Client.UpdateTimer;
+          if FHalfMinCount = 30 then
+          begin
+            if not Modulo.IsMySQLEmbedded then
+              UpdateDataSets;
+            UpdateTotalLabelValues;
+          end;
         end else
-          if not (Tiempodecadamaquina.Checked and (FSaveStatusFileCount = 60)) then
-            Exit;
+        begin
+          { nada }
+        end;
       end;
 
-    if FSaveStatusFileCount = 60 then
-    begin
-      if Tiempodecadamaquina.Checked then
-        UpdateItemIconCaption(Client.Data);
-      SaveStatusFile(Client);
-    end;
+      if FHalfMinCount = 30 then
+      begin
+        if Tiempodecadamaquina.Checked then
+          UpdateItemIconCaption(Client.Data)
+        else
+          Client.UpdateTimer(False);
+      end;
+      if FSaveStatusFileCount = 60 then
+      begin
+        SaveStatusFile(Client);
+      end;
   end;
 
   if FSaveStatusFileCount = 60 then
     FSaveStatusFileCount := 0;
+  if FHalfMinCount = 30 then
+    FHalfMinCount := 0;
 
-  ReactivateRexecServer;  
+  ReactivateRexecServer;
 end;
 
 
@@ -2303,12 +2391,12 @@ begin
   for C := 0 to ClientList.Count - 1 do
     with TClient(ClientList[C]) do
     begin
-      StatusBar.Panels[1].Text := LangStr('GetingStatusClient', 'Geting status on ' + HostName);
+      //StatusBar.Panels[1].Text := LangStr('GetingStatusClient', 'Geting status on ' + HostName);
       Application.ProcessMessages;
       GetStatus(aStatus, aPaused);
       RepaintClientIcon(TClient(ClientList[C]));
     end;
-  StatusBar.Panels[1].Text := '';
+  //StatusBar.Panels[1].Text := '';
 end;
 
 procedure TServerMainForm.IconViewTabControlChange(Sender: TObject);
@@ -2331,7 +2419,7 @@ end;
 
 procedure TServerMainForm.ViewLabMenuItemClick(Sender: TObject);
 begin
-  IconViewTabControl.TabIndex :=IconViewTabControl.Tabs.IndexOf(TLab(TMenuItem(Sender).Tag).LabName);
+  IconViewTabControl.TabIndex := IconViewTabControl.Tabs.IndexOf(TLab(TMenuItem(Sender).Tag).LabName);
   IconViewTabControlChange(IconViewTabControl);
 end;
 
@@ -2591,7 +2679,7 @@ begin
           Client := TClient(ActiveLab.ListView.Items[C].Data);
           if Client.Status <> csUnknow then
           begin
-            StatusBar.Panels[1].Text := LangStrFormat('ChangingBackground', [Client.GetFullName]);
+            //StatusBar.Panels[1].Text := LangStrFormat('ChangingBackground', [Client.GetFullName]);
             Application.ProcessMessages;
             if Sender = ChangeWallpaperCmd then
               Client.SetDesktopWallpaper(OpenPictureDlg.FileName)
@@ -2602,7 +2690,7 @@ begin
       except
         Application.HandleException(Self);
       end;
-      StatusBar.Panels[1].Text := '';
+      //StatusBar.Panels[1].Text := '';
     end;
   finally
     OpenPictureDlg.Free;
@@ -2702,7 +2790,8 @@ var
   Client: TClient;
   Id: Cardinal;
   Paginas: Cardinal;
-  Copias: ShortInt;
+  Copias: Cardinal;
+  S: string;
 begin
   Client := TClient(Sender);
 
@@ -2710,16 +2799,25 @@ begin
     Params.DocName, Params.PagesPrinted, Params.TotalPages]),
       GetWorkPath + 'print.log');}
 
-  with TZQuery.Create(Self) do
-  try
-    Connection := Modulo.DBConnection;
-    Id := AParams.JobId;
     Paginas := AParams.PagesPrinted;
     if Paginas = 0 then
       Paginas := AParams.TotalPages;
     Copias := AParams.Copies;
     if Copias = 0 then
       Copias := 1;
+
+   if AParams.Color then
+     S := 'a color'
+   else
+     S := 'blanco y negro';
+     
+  AddNewEvent(Format('%d impresiones %s desde %s', [Copias * Paginas,
+    S, Client.HostName]), etInfo, FPlaySoundOnEvent, Client);
+
+  with TZQuery.Create(Self) do
+  try
+    Connection := Modulo.DBConnection;
+    Id := AParams.JobId;
     SQL.Text := Format('SELECT * FROM ImpresionesTmp WHERE (Maquina like ''%s'') AND ' +
       '(PrintId = %d)', [Client.HostName, Id]);
     Open;
@@ -2736,13 +2834,16 @@ begin
     FieldByName('Copias').AsInteger := Copias;
     FieldByName('Paginas').AsInteger := Paginas;
     FieldByName('Color').AsBoolean := AParams.Color;
-    FieldByName('Precio').AsFloat := 0;    
+    FieldByName('Precio').AsFloat := 0;
     Post;
   finally
     Free;
   end;
   if CurrentClient = Client then
+  begin
     OpenTmpQuery(qryImpresiones, sPrintsTableName, CurrentClient.HostName);
+    UpdateTotalLabelValues;
+  end;
 end;
 
 procedure TServerMainForm.UpdateSSBtnClick(Sender: TObject);
@@ -2915,9 +3016,16 @@ end;
 procedure TServerMainForm.PauseUnpauseClientCmdExecute(Sender: TObject);
 begin
   if CurrentClient.TimerPaused then
-    CurrentClient.ReanudeClient
-  else
+  begin
+    CurrentClient.ReanudeClient;
+    //LogEvent(Format('Tiempo de %s reaunadado', [CurrentClient.HostName]));
+  end else
+  begin
+    CheckUserPerm(CurrentUser.CanPauseClient);
     CurrentClient.PauseClient(False);
+    {LogEvent(Format('Tiempo de %s pausado a %s', [CurrentClient.HostName,
+      SecToStr(CurrentClient.ElapsedTime)]));}
+  end;
   CurrentClient.NotifyUpdateServers;  
 end;
 
@@ -2943,7 +3051,36 @@ procedure TServerMainForm.AnularClientCmdExecute(Sender: TObject);
    var
     Time: Cardinal;
     Id: Integer;
+    HasVentasOrPrints: Boolean;
    begin
+     // check if has ventas or prints
+     with TZReadOnlyQuery.Create(nil) do
+     try
+       Connection := Modulo.DBConnection;
+       SQL.Text := 'SELECT Count(*) AS Ventas FROM VentasTmp WHERE Maquina like :Mac';
+       ParamByName('Mac').AsString := Client.HostName;
+       Open;
+       HasVentasOrPrints := FieldByName('Ventas').AsInteger > 0;
+       if not HasVentasOrPrints then
+       begin
+         Close;
+         SQL.Text := 'SELECT Count(*) AS Prints FROM ImpresionesTmp WHERE Maquina like :Mac';
+         ParamByName('Mac').AsString := Client.HostName;
+         Open;
+         HasVentasOrPrints := FieldByName('Prints').AsInteger > 0;
+       end;
+     finally
+       Free;
+     end;
+
+     if HasVentasOrPrints then
+     begin
+       ErrorDlg('No se puede anular el tiempo de %s porque tiene ventas o ' +
+         'impresiones asignadas. Para anular el tiempo debe eliminar las ' +
+          'ventas o impresiones que tenga asignado', [Client.HostName]);  
+       Exit;
+     end;
+
      Time := 0;
      try
        Time := Client.ElapsedTime;
@@ -2954,7 +3091,8 @@ procedure TServerMainForm.AnularClientCmdExecute(Sender: TObject);
      end;
      Id := Modulo.AddTimeCanceledEntrie(Client.HostName, Motivo,
        CurrentUser.Id, Time);
-     Client.SetUndoCancelIdFactId(0, Id);
+     Client.SetUndoCancelId(Format('Cancelar %s tiempo de uso',
+        [SecToStr(Time)]), Id);
    end;
 
 var
@@ -2962,16 +3100,18 @@ var
   C: Integer;
   Client: TClient;
 begin
+  CheckUserPerm(CurrentUser.CanAnulTime);
+
   if ActiveLab.ListView.SelCount > 1 then
     Cap := NStations(ActiveLab.ListView.SelCount)
   else
-  if ActiveLab.ListView.SelCount = 1 then
-  begin
-    if CurrentClient.Status in [csVacant, csUnknow] then
+    if ActiveLab.ListView.SelCount = 1 then
+    begin
+      if CurrentClient.Status in [csVacant, csUnknow] then
+        Exit;
+      Cap := CurrentClient.HostName;
+    end else
       Exit;
-    Cap := CurrentClient.HostName;
-  end else
-    Exit;
 
   S := AnularTiempoDialog(Cap);
   if (S <> '') then
@@ -3097,7 +3237,7 @@ begin
     end else
       VNCDlgCaption := NStations(SelCount);
 
-    if GetVNCOptionsDialog(LangStrFormat('ConnectToVNCCaption', [VNCDlgCaption],
+    if IsShiftPressed or GetVNCOptionsDialog(LangStrFormat('ConnectToVNCCaption', [VNCDlgCaption],
         'Conectar a escritorio remoto en %s'), Options) then
     begin
       if SelCount = 1 then
@@ -3156,14 +3296,15 @@ var
   Client: TClient;
   Thread: TExecuteCommandThread;
 begin
- if Sender = CurrentClient then
+  if Sender = CurrentClient then
     HideCommunicatingPanel;
 
   if Sender is TClient then
   begin
     Client := TClient(Sender);
     RepaintClientIcon(Client, False);
-    ListViewSelectItem(ActiveLab.ListView, ActiveLab.ListView.Selected, True);
+    if Client = CurrentClient then
+      ListViewSelectItem(ActiveLab.ListView, ActiveLab.ListView.Selected, True);
 
     if Client.Thread is TExecuteCommandThread then
     begin
@@ -3171,11 +3312,13 @@ begin
       ProsessThreadCommandResponse(Client, Thread.Command, Thread.CommandResult);
     end;
   end;
+  UpdateClientStatusCountLabel;
 end;
 
 procedure TServerMainForm.ClientCommandThreadStart(Sender: TObject);
 begin
-{  if Sender is TClient then
+  UpdateClientStatusCountLabel;
+ {  if Sender is TClient then
     RepaintClientIcon(TClient(Sender), False);}
 end;
 
@@ -3238,6 +3381,13 @@ procedure TServerMainForm.ProsessThreadCommandResponse(Client: TClient;
 var
   ShowNoResponseDialog: Boolean;
 
+  procedure ShowError(const EStr: string);
+  begin
+    AddNewEvent(EStr, etError, FPlaySoundOnEvent, Client);
+    if not EventLogTB.Visible then
+      ErrorDlg(EStr);
+  end;
+
   function CheckNoREsponseError(ShowDialog: Boolean = True): Boolean;
   begin
     Result := Response = cmdNoResponce;
@@ -3245,7 +3395,7 @@ var
     begin
       ScreenShotImage.Picture.Graphic := nil;
       if ShowDialog and ShowNoResponseDialog then
-        ErrorDlg('DontRespondFmt', [Client.HostName]);
+        ShowError(LangStrFormat('DontRespondFmt', [Client.HostName]));
     end;
   end;
 
@@ -3256,18 +3406,18 @@ begin
   ShowNoResponseDialog := ((not IsCommand(cmdGetOSInfo, Command) or FOSInfoShowDialogBox) and
     (not IsCommand(cmdPauseClient, Command))) or Client.SilentCommandError;
 
-  if IsCommand(cmdError, Response) then
+  if IsCommand(Response, cmdError) then
   begin
-    ErrorDlg(GetCommandParams(cmdError, Response));
+    ShowError(GetCommandParams(cmdError, Response));
     Exit;
   end;
 
-  if IsCommand(cmdGetVersion, Command) then
+  if IsCommand(Command, cmdGetVersion) then
   begin
     if not CheckNoResponseError then
       InfoDlg('ClientVersion', [Client.HostName, Response])
   end else
-  if IsCommand(cmdGetOSInfo, Command) then
+  if IsCommand(Command, cmdGetOSInfo) then
   begin
     if SysInfoFrm = nil then
       SysInfoFrm := TSysInfoFrm.Create(Self);
@@ -3275,19 +3425,19 @@ begin
     Dec(FSysInfoCommandCount);
     if FSysInfoCommandCount = 0 then
       SysInfoFrm.ShowModal;
-  end else if IsCommand(cmdGetScreenShoot, Command) then
+  end else if IsCommand(Command, cmdGetScreenShoot) then
   begin
     if not CheckNoREsponseError then
     begin
       if (Response = cmdGetScreenShootError) or (Response = '') then
       begin
         ScreenShotImage.Picture.Graphic := nil;
-        ErrorDlg('Error al obtener la pantalla de %s', [Client.HostName])
+        ShowError(Format('Error al obtener la pantalla de %s', [Client.HostName]))
       end else if (Response = cmdGetScreenShootDisabled) then
       begin
         ScreenShotImage.Picture.Graphic := nil;
-        ErrorDlg('Las capturas de pantalla de %s han sido deshabilitadas por el usuario',
-          [Client.HostName])
+        ShowError(Format('Las capturas de pantalla de %s han sido deshabilitadas por el usuario',
+          [Client.HostName]))
       end else
       begin
         SaveBase64StreamToImageFile(Response, ScreenShotImage.Picture.Bitmap,
@@ -3297,6 +3447,9 @@ begin
       Client.CommandThreadDataStr := '';
     end;
   end else
+  if IsCommand(Command, cmdSetVNCOption) then
+    { nada }
+  else
     CheckNoREsponseError;
 end;
 
@@ -3451,8 +3604,10 @@ begin
 end;
 
 procedure TServerMainForm.ShowLookupCodFrmBtnClick(Sender: TObject);
+{$IFDEF USE_INV}
 var
   CodStr: string;
+{$ENDIF}  
 begin
 {$IFDEF USE_INV}
   CodStr := LookupProdCod;
@@ -3768,9 +3923,12 @@ begin
     if ShowModal = mrOk then
     begin
       if SelCount = 1 then
+      begin
         CurrentClient.SendFile(FileNameCombo.Text, GetSaveLocation,
           ExecFileChk.Checked)
-      else begin
+        //LogEvent(Format('Archivo %s enviado a %s', [FileNameCombo.Text, FCurrClient.HostName]));
+      end else
+      begin
         Clients := nil;
         for C := 0 to ActiveLab.ListView.Items.Count - 1 do
           if ActiveLab.ListView.Items[C].Selected then
@@ -3852,6 +4010,7 @@ begin
 {$ENDIF}
             UIConfig.WriteString('Status', 'LastUserLogged', CurrentUser.UserName);
             UpdateStatusBarUser;
+            AddNewEvent(Format('Usuario %s acaba de ingresar', [User.UserName]), etInfo, False);
           end;
         end else
           Exit;
@@ -3879,6 +4038,7 @@ end;
 procedure TServerMainForm.FormShow(Sender: TObject);
 begin
   ShowWindow(Application.Handle, SW_SHOW);
+  Splitter1Moved(nil);
 end;
 
 procedure TServerMainForm.Usuariosypermisos1Click(Sender: TObject);
@@ -3914,6 +4074,8 @@ begin
   Cambiarcontraseades1.Enabled := Cambiardeusuario1.Enabled;
   Cambiarcontraseades1.Caption := Format('Cambiar contraseña de %s...',
     [CurrentUser.UserName]);
+  ConsolaSQL1.Visible := (CurrentUser.Id = RootUserId) and IsShiftPressed;
+  N29.Visible := ConsolaSQL1.Visible;
 end;
 
 procedure TServerMainForm.Cambiardeusuario1Click(Sender: TObject);
@@ -3934,6 +4096,7 @@ begin
       FCaja := TCaja.Create;
 {$ENDIF}
       UpdateStatusBarUser;
+      AddNewEvent(Format('Usuario %s acaba de ingresar', [User.UserName]), etInfo, False);
     end else
       ErrorDlg('Nombre de usuario o contraseña incorrectos');
   end;
@@ -4034,33 +4197,70 @@ end;
 procedure TServerMainForm.UndoCmdUpdate(Sender: TObject);
 begin
   UndoCmd.Enabled := (CurrentClient <> nil) and
+   CurrentClient.CanPerformUndo and
     (CurrentClient.Status <> csCommunicating) and
-      (ActiveLab.ListView.SelCount > 0) and
-        (ActiveControl = ActiveLab.ListView) and 
-          CurrentClient.CanPerformUndo;
+      (ActiveLab.ListView.SelCount = 1) and
+        (ActiveControl = ActiveLab.ListView);
+
+  if UndoCmd.Enabled then
+    UndoCmd.Caption := 'Deshacer: ' + CurrentClient.UndoInfo.Description
+  else
+    UndoCmd.Caption := 'Deshacer';
+end;
+
+function IntArrayToStr(IntArray: TIntegerDynArray;
+  const Sep: string = ','): string;
+var
+  C: Integer;
+begin
+  Result := '';
+  for C := 0 to Length(IntArray) - 1 do
+  begin
+    Result := Result + IntToStr(IntArray[C]);
+    if C < Length(IntArray) - 1 then
+      Result := Result + Sep;
+  end;
 end;
 
 procedure TServerMainForm.UndoCmdExecute(Sender: TObject);
+var
+  sSQL: string;
 begin
+  if QuestionDlg('¿Está seguro que desea deshacer la siguente acción:' + sLineBreak +
+   CurrentClient.UndoInfo.Description + ' en ' + CurrentClient.HostName + '?') <> mrYes then
+     Exit;
+
   if CurrentClient.UndoInfo.CancelId <> 0 then
   begin
-    with TZReadOnlyQuery.Create(Self) do
-    try
-      Connection := Modulo.DBConnection;
-      SQL.Text := Format('DELETE FROM TimeCanceled WHERE Id = %d',
-        [CurrentClient.UndoInfo.CancelId]);
-      ExecSQL;
-    finally
-      Free;
-    end;
+    Modulo.ExecSQLQuery(Format('DELETE FROM TimeCanceled WHERE Id = %d',
+        [CurrentClient.UndoInfo.CancelId]));
   end;
   if CurrentClient.UndoInfo.FactId <> 0 then
   begin
     with TZReadOnlyQuery.Create(Self) do
     try
       Connection := Modulo.DBConnection;
-      { TODO : Si hay mas tiemposde otra maquinas asociados a esta factura
-        se deben de agregar a la cuenta antes de eliminarse }
+
+      SQL.Text := 'SELECT * FROM Tiempos WHERE (FactId = :FId) AND (Id != :TimeEntrieId)';
+      ParamByName('FId').AsInteger := CurrentClient.UndoInfo.FactId;
+      ParamByName('TimeEntrieId').AsInteger := CurrentClient.UndoInfo.TimeEntrieId;
+      Open;
+      First;
+      while not Eof do
+      begin
+        qryVentas.Append;
+        qryVentasMaquina.Value := CurrentClient.HostName;
+        qryVentasCajeroId.Value := FieldByName('CajeroId').AsInteger;
+        qryVentasProdId.Value := sPCTime;
+        qryVentasCantidad.Value := 1;
+        qryVentasDescripcion.Value := FieldByName('Maquina').AsString + sPCTimeSp + FieldByName('TiempoUso').AsString +
+           sPCTimeSp + FloatToStr(FieldByName('Fecha').AsFloat) + sPCTimeSp + FloatToStr(FieldByName('Hora').AsFloat);
+        qryVentasPrecio.Value := FieldByName('MontoCobrado').AsFloat;
+        qryVentas.Post;
+        Next;
+      end;
+      Close;
+
       SQL.Text := Format('DELETE FROM Tiempos WHERE FactId = %d',
         [CurrentClient.UndoInfo.FactId]);
       ExecSQL;
@@ -4080,7 +4280,8 @@ begin
         qryImpresionesDocumento.Value := FieldByName('Documento').AsString;
         qryImpresionesCopias.Value := FieldByName('Copias').AsInteger;
         qryImpresionesPaginas.Value := FieldByName('Paginas').AsInteger;
-        qryImpresionesPrecioCalc.Value := FieldByName('Precio').AsFloat;
+        qryImpresionesColor.Value := FieldByName('Color').AsBoolean;
+        //qryImpresionesPrecioCalc.Value := FieldByName('Precio').AsFloat;
         qryImpresiones.Post;
         Next
       end;
@@ -4097,8 +4298,8 @@ begin
       begin
         qryVentas.Append;
         qryVentasMaquina.Value := FieldByName('Maquina').AsString;
-        qryVentasCajeroId.Value := CurrentUser.Id;
-        qryVentasProdId.Value := ''; { TODO : Encontrar la manera de restaurar el codigo del producto }
+        qryVentasCajeroId.Value := FieldByName('CajeroIdOrg').AsInteger;
+        qryVentasProdId.Value := FieldByName('Codigo').AsString;
         qryVentasCantidad.Value := FieldByName('Cantidad').AsInteger;
         qryVentasDescripcion.Value := FieldByName('Descripcion').AsString;
         qryVentasPrecio.Value := FieldByName('Precio').AsFloat;
@@ -4116,6 +4317,21 @@ begin
     finally
       Free;
     end;
+  end;
+  if CurrentClient.UndoInfo.TransId <> 0 then
+  begin
+    sSQL := Format('DELETE FROM VentasTmp WHERE Id = %d; ',
+      [CurrentClient.UndoInfo.TransId]);
+      
+    if Length(CurrentClient.UndoInfo.PrintTransIds) > 0 then
+      sSQL := sSQL + Format('UPDATE ImpresionesTmp SET Maquina = ''%s'' WHERE ' +
+        'Id IN (%s); ', [CurrentClient.HostName, IntArrayToStr(CurrentClient.UndoInfo.PrintTransIds)]);
+
+    if Length(CurrentClient.UndoInfo.VentasTransIds) > 0 then
+      sSQL := sSQL + Format('UPDATE VentasTmp SET Maquina = ''%s'' WHERE ' +
+        'Id IN (%s); ', [CurrentClient.HostName, IntArrayToStr(CurrentClient.UndoInfo.VentasTransIds)]);
+
+    Modulo.ExecSQLQuery(sSQL, True);
   end;
   CurrentClient.UndoLastStopTime;
   CurrentClient.NotifyUpdateServers;
@@ -4147,6 +4363,7 @@ procedure TServerMainForm.StartChatCmdExecute(Sender: TObject);
 var
   ChatForm: TServChatForm;
 begin
+  CheckUserPerm(CurrentUser.CanChat);
   ChatForm := FindClientChatForm(CurrentClient);
   if ChatForm = nil then
   begin
@@ -4167,6 +4384,8 @@ begin
   begin
     ChatForm := TServChatForm.Create(Self);
     ChatForm.AddClient(Client);
+    AddNewEvent(Format('%s a iniciado chat con el administrador',
+      [Client.HostName]), etInfo, FPlaySoundOnEvent, Client);
   end;
   ChatForm.AddChatLine(ExtractStr(ChatStr, '|'), ChatStr, clNavy);
   ChatForm.NotyfyChat;
@@ -4336,7 +4555,8 @@ begin
   for C := 0 to Barrasdeherramientas1.Count - 1 do
   begin
     MenuItem := Barrasdeherramientas1.Items[C];
-    MenuItem.Checked := TToolWindow97(MenuItem.Tag).Visible;
+    if MenuItem.Tag <> 0 then
+      MenuItem.Checked := TToolWindow97(MenuItem.Tag).Visible;
   end;
 end;
 
@@ -4351,7 +4571,11 @@ end;
 
 procedure TServerMainForm.TarifaComboBoxChange(Sender: TObject);
 begin
-  UpdateTotalLabelValues;
+  if CurrentClient <> nil then
+  begin
+    CurrentClient.TarifaIndex := TarifaComboBox.ItemIndex;
+    UpdateTotalLabelValues;
+  end;
 end;
 
 procedure TServerMainForm.PrintsDBGridDblClick(Sender: TObject);
@@ -4509,7 +4733,7 @@ begin
 end;
 {$ENDIF}
 
-procedure TServerMainForm.AddClientData2Client(Source, Dest: TClient);
+function TServerMainForm.AddClientData2Client(Source, Dest: TClient): Integer;
 var
   TimeDescStr: string;
 
@@ -4526,19 +4750,28 @@ var
       Result := Result + IntToStr(Tarifa.Id) + '=' + FloatToStr(Tarifa.CalcularCobro(Source.ElapsedTime)) + ';';
     end;
     if AnsiLastChar(Result) = ';' then
-      SetLength(Result, Length(Result) - 1);    
+      SetLength(Result, Length(Result) - 1);
   end;
 
 var
   SQL: string;
+  PrintIds, VentasIds: TIntegerDynArray;
 begin
-  try
+ Result := 0;
+ PrintIds := nil;
+ VentasIds := nil;
+ try
     { _PC-TIME_:HostName:TiempoUso:Fecha:Hora }
     TimeDescStr := Source.HostName + sPCTimeSp + IntToStr(Source.ElapsedTime) +
       sPCTimeSp + FloatToStr(Date) + sPCTimeSp + FloatToStr(Time);
     SQL := Format('INSERT INTO VentasTmp VALUES(NULL, ''%s'', %d, ''%s'', 1, ''%s'', ''%s'', ''0'')',
       [Dest.HostName, CurrentUser.Id, sPCTime, TimeDescStr, GetPreciosStr]);
     Modulo.ExecSQLQuery(SQL);
+
+    Result := Modulo.GetLastInsertId;
+    Modulo.GetDatasetIdArray(qryImpresiones, PrintIds);
+    Modulo.GetDatasetIdArray(qryVentas, VentasIds);
+
     TransalateDataSets(sVentasTableName, Dest.HostName, Source.HostName);
     TransalateDataSets(sPrintsTableName, Dest.HostName, Source.HostName);
   except
@@ -4546,6 +4779,8 @@ begin
   end;
   Source.StopTimer;
   Source.NotifyUpdateServers;
+  Source.SetUndoTransIds(Format('Trasladar cobro a %s', [Dest.HostName]),
+    Result, PrintIds, VentasIds);
 end;
 
 procedure TServerMainForm.qryVentasDescripcionGetText(Sender: TField;
@@ -4821,6 +5056,254 @@ begin
   CurrentUser.Free;
   CurrentUser := TUser.Create(RootUserId);
   Hide;
+end;
+
+
+procedure TServerMainForm.AddNewEvent(EventStr: string;
+  EventType: TEventType; PlaySound: Boolean; Client: TClient = nil);
+const
+  ImagesIndex: array[TEventType] of Integer = (4, 36);
+  MessageBeepSounds: array[TEventType] of Integer = (MB_ICONINFORMATION, MB_ICONERROR);
+begin
+  LogEvent(EventStr);
+  EventStr := TimeToStr(Time) + ' - ' + EventStr;
+  StatusBar.Panels[3].Text := EventStr;
+  if EventLogTB.Visible then
+  begin
+    if EventListView.Items.Count = Config.ReadInteger('Config', 'EventLogItemCount', 100) then
+      EventListView.Items.Clear;
+    try
+      EventListView.Selected := EventListView.Items.Insert(0);
+      with EventListView.Selected do
+      begin
+        Caption := EventStr;
+        ImageIndex := ImagesIndex[EventType];
+        MakeVisible(False);
+        Data := Client;
+      end;
+      if PlaySound then
+        MessageBeep(MessageBeepSounds[EventType]);
+    except
+      on EOutOfResources do
+        EventListView.Items.Clear;
+      on EOutOfMemory do
+        EventListView.Items.Clear;
+    else
+      raise;
+    end;
+  end;
+end;
+
+type
+  TSQLForm = class(TForm)
+  protected
+    procedure CreateParams(var Params: TCreateParams); override;
+    procedure DoClose(var Action: TCloseAction); override;
+  private
+  public
+    constructor Create(AOwner: TComponent); override;
+  end;
+
+
+
+{ TSQLForm }
+
+var
+  SQLFormCount: Integer = 0;
+
+constructor TSQLForm.Create(AOwner: TComponent);
+begin
+  inherited CreateNew(AOwner);
+  Position := poScreenCenter;
+  Width := 750;
+  Height := 550;
+  Inc(SQLFormCount);
+  Caption := Application.MainForm.Caption + Format(' - Consola SQL %0.2d', [SQLFormCount]);
+  ShowHint := True;
+  with TConsultaSQLFrm.Create(Self) do
+  begin
+    Align := alClient;
+    Parent := Self;
+  end;
+end;
+
+procedure TSQLForm.CreateParams(var Params: TCreateParams);
+begin
+  inherited CreateParams(Params);
+  Params.ExStyle := Params.ExStyle or WS_EX_APPWINDOW;
+end;
+
+procedure TSQLForm.DoClose(var Action: TCloseAction);
+begin
+  Action := caFree;
+end;
+
+procedure TServerMainForm.ConsolaSQL1Click(Sender: TObject);
+var
+  F: TForm;
+begin
+  F := TSQLForm.Create(Self);
+  F.Show;
+end;
+
+procedure TServerMainForm.UpdateClientStatusCountLabel;
+var
+  C, UnknowCount, CommunicatingCount, DisabledCount, InUseCount,
+  AvaliableCount: Integer;
+  S: string;
+begin
+  UnknowCount := 0;
+  CommunicatingCount := 0;
+  DisabledCount := 0;
+  InUseCount := 0;
+  AvaliableCount := 0;
+
+  for C := 0 to ActiveLab.ListView.Items.Count - 1 do
+    case TClient(ActiveLab.ListView.Items[C].Data).Status of
+      csUnknow: Inc(UnknowCount);
+      csCommunicating: Inc(CommunicatingCount);
+      csDisabled: Inc(DisabledCount);
+      csFreeTime, csCountDown: Inc(InUseCount);
+      csVacant:  Inc(AvaliableCount);
+    end;
+
+  S := Format('Disponible: %d - En uso: %d - No responde: %d',
+    [AvaliableCount, InUseCount, UnknowCount]);
+
+  if CommunicatingCount > 0 then
+    S := Format('%s - Comunicandose: %d', [S, CommunicatingCount]);
+
+  if DisabledCount > 0 then
+    S := Format('%s - Desactivado: %d', [S, DisabledCount]);
+
+  StatusBar.Panels[0].Text := S;
+end;
+
+
+procedure TServerMainForm.EventLogTBResize(Sender: TObject);
+begin
+  EventListView.Columns[0].Width := EventListView.Width - (GetSystemMetrics(SM_CYHSCROLL) + 5);
+end;
+
+procedure TServerMainForm.EventListViewDblClick(Sender: TObject);
+var
+  Client: TClient;
+  ClientListItem : TListItem;
+begin
+  if (EventListView.Selected = nil) and IsShiftPressed then
+    ShellExecute(0, nil, PChar(GetWorkPath + 'events.log'), nil, nil, SW_NORMAL);
+
+  if (EventListView.Selected <> nil) and (EventListView.Selected.Data <> nil) then
+  begin
+    Client := EventListView.Selected.Data;
+    ClientListItem := Client.Data;
+    ClientListItem.ListView.ClearSelection;
+    ClientListItem.ListView.Selected := ClientListItem;
+    ClientListItem.MakeVisible(False);
+
+    if ActiveLab.ListView = ClientListItem.ListView then
+      ListViewSelectItem(ClientListItem.ListView, ClientListItem, True)
+    else begin
+      IconViewTabControl.TabIndex := IconViewTabControl.Tabs.IndexOf(Client.Lab.LabName);
+      IconViewTabControlChange(IconViewTabControl);
+    end;
+  end;
+end;
+
+procedure TServerMainForm.LogEvent(const EventStr: string);
+var
+  DateTimeStr: string;
+  CajeroStr: string;
+  CajaStr: string;
+begin
+  {
+      Incluir esto en una tabla de la base de datos:
+         Id
+         TimeStamp
+         Cajero
+         Caja
+         Evento
+  }
+  try
+    DateTimeStr := DateTimeToStr(Now);
+    if CurrentUser = nil then
+      Cajerostr := 'Admin'
+    else
+      CajeroStr := CurrentUser.UserName;
+    CajaStr := MyGetHostName;
+    LogToFile(DateTimeStr + ' ' + CajeroStr + ' ' + CajaStr + ' "' + EventStr + '"',
+      GetWorkPath + 'events.log');
+  except
+    { se ignoran todas las excepciones }
+  end;
+end;
+
+procedure TServerMainForm.Splitter5CanResize(Sender: TObject;
+  var NewSize: Integer; var Accept: Boolean);
+begin
+  Accept := True;
+  EventLogTB.Height := NewSize;
+end;
+
+procedure TServerMainForm.EventLogTBSplitPanelMouseMove(Sender: TObject;
+  Shift: TShiftState; X, Y: Integer);
+
+    function StatusBarHeight: Integer;
+    begin
+      Result := 0;
+      if StatusBar.Visible then
+        Result := StatusBar.Height - 3;
+    end;
+
+    function GetDiff: Integer;
+    begin
+      Result := (Self.ClientHeight - StatusBarHeight) - (EventLogTBSplitPanel.Height div 2);
+    end;
+
+begin
+  if (ssLeft in Shift) then
+  begin
+    if EventLogTBSplitPanel.Align = alTop then
+      EventLogTB.Height := (Self.ClientToScreen(Point(0, 0)).Y -
+        EventLogTBSplitPanel.ClientToScreen(Point(0, Y)).Y + GetDiff)
+    else
+      EventLogTB.Height := (EventLogTBSplitPanel.ClientToScreen(Point(0, Y)).Y
+        - Self.ClientToScreen(Point(0, 0)).Y + (EventLogTBSplitPanel.Height div 2))
+  end;
+end;
+
+procedure TServerMainForm.EventLogTBDockChangingEx(Sender: TObject;
+  DockingTo: TDock97);
+begin
+  {if (DockingTo <> DockBottom) and (DockingTo <> DockTop) and
+    (DockingTo <> DockClientsBottom) and (DockingTo <> nil) then
+      Abort;}
+
+  EventLogTBSplitPanel.Visible := DockingTo <> nil;
+  if EventLogTBSplitPanel.Visible then
+    case DockingTo.Position of
+      dpBottom: EventLogTBSplitPanel.Align := alTop;
+      dpTop: EventLogTBSplitPanel.Align := alBottom;
+    end;
+end;
+
+procedure TServerMainForm.EventListViewKeyDown(Sender: TObject;
+  var Key: Word; Shift: TShiftState);
+begin
+  if Key = VK_RETURN then
+    EventListViewDblClick(EventListView);
+end;
+
+procedure TServerMainForm.Dock974RequestDock(Sender: TObject;
+  Bar: TCustomToolWindow97; var Accept: Boolean);
+begin
+  Accept := Bar <> EventLogTB;
+end;
+
+procedure TServerMainForm.DockClientsBottomInsertRemoveBar(Sender: TObject;
+  Inserting: Boolean; Bar: TCustomToolWindow97);
+begin
+  Bevel2.Top := Bevel2.Top + 100;
 end;
 
 initialization

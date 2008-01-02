@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.45 2007/12/22 14:34:35 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.46 2007/12/22 22:17:33 ranametal Exp $ }
 interface
 
 uses
@@ -82,13 +82,11 @@ type
     ActionList: TActionList;
     ShowTimerCmd: TAction;
     ExitCmd: TAction;
-    HideTimerCmd: TAction;
     AboutCmd: TAction;
     UnLockScreenCmd: TAction;
     ConfigureCmd: TAction;
     PopupMenu: TPopupMenu;
     ShowTimerItem1: TMenuItem;
-    N2: TMenuItem;
     N5: TMenuItem;
     Configuracin1: TMenuItem;
     N1: TMenuItem;
@@ -121,6 +119,8 @@ type
     procedure ChatCmdExecute(Sender: TObject);
     procedure ChatCmdUpdate(Sender: TObject);
     procedure ExitCmdUpdate(Sender: TObject);
+    procedure AboutCmdUpdate(Sender: TObject);
+    procedure PopupMenuPopup(Sender: TObject);
   private
     FGetingStatusFromServer: Boolean;
     FCancelGetStatusFromServer: Boolean;
@@ -267,6 +267,9 @@ const
   sErr = '!ERR:';
   ErrL = Length(sErr);
 
+var
+  SecondInstanceFound: Boolean = False;
+  
 function CannotRun: Boolean;
 implementation
 
@@ -274,7 +277,7 @@ uses
   Utils, VisualUtils, IdStack, UTimer, Commands, PNGImage, Jpeg, IdCoderMIME,
   IdStreamVCL, IdSocketHandle, SysInfoUtils, ExceptionHandler, UConfigForm,
   PermUtils, IdException, Math, Registry, ShlObj, SHFolder, UClientChatFrm,
-  USelectListFrm;
+  USelectListFrm, VNCUtils;
 
 {$R *.dfm}
 
@@ -388,6 +391,8 @@ function CannotRun: Boolean;
   function CheckParams: Boolean;
   var
     S: string;
+    Rexec: TIdRexec;
+    Config: TIniFile;
   begin
     Result := FindCmdLineSwitch('setupacls');
     if Result then
@@ -396,6 +401,55 @@ function CannotRun: Boolean;
       if not DirectoryExists(S) then
         ForceDirectories(S);
       SetFileACL(S, SPermUserModify);
+      Exit;
+    end;
+    Result := FindCmdLineSwitch('TestServerConn');
+    if Result then
+    begin
+      Rexec := TIdRexec.Create(Application);
+      Config := TIniFile.Create(GetConfigFileName);
+      try
+        Config.WriteString('Install', 'ServerTestError', '');
+        Rexec.Host := Config.ReadString('Server', 'Host', '192.168.1.1');
+        Rexec.Port := Config.ReadInteger('Server', 'Port', 5121);
+        Rexec.Username := cmdRexecClientUserName;
+        Rexec.Password := cmdRexecClientPassword;
+        try
+          S := Trim(Rexec.Execute(cmdTestConnection + GStack.HostName));
+          if Rexec.ErrorReply then
+            S := Trim(Rexec.ErrorMessage);
+          if IsCommand(S, cmdTestConnectionOK) then
+          begin
+            if FindCmdLineSwitch('TestServerConnShowOkMsg') then
+              MessageBox(0, PChar(GetCommandParams(cmdTestConnectionOK, S)),
+                'Server test', MB_OK or MB_ICONINFORMATION);
+            Exit;
+          end else
+          begin
+            if FindCmdLineSwitch('TestServerConnShowErrorMsg') then
+            begin
+              if S = '' then
+                S := 'Ocurrió un error al comunicarse con el servidor especificado';
+              MessageBox(0, PChar(S), 'Server test', MB_OK or MB_ICONERROR);
+            end;
+            Halt(1);
+          end;
+        except
+          on E: Exception do
+          begin
+            if FindCmdLineSwitch('TestServerConnShowErrorMsg') then
+              MessageBox(0, PChar('Ocurrió un error al ' +
+                'comunicarse con el servidor especificado:' + sLineBreak + sLineBreak + E.Message),
+                  'Server test', MB_OK or MB_ICONERROR);
+            Config.WriteString('Install', 'ServerTestError', StringReplace(E.Message, sLineBreak, '  ', [rfReplaceAll]));
+            Config.UpdateFile;
+            Halt(1);
+          end;
+        end;
+      finally
+        Config.Free;
+        Rexec.Free;
+      end;
       Exit;
     end;
   end;
@@ -410,17 +464,19 @@ function CannotRun: Boolean;
       Result := False;
       Exit;
     end;
-    C := 6;
+    C := 100;
     repeat
       WinHandle := FindWindow(sMainClassName, nil);
       Result := IsWindow(WinHandle);
       if Result then
       begin
+        SecondInstanceFound := True;
         PostMessage(WinHandle, HM_HALT_APP, 0, 0);
-        Sleep(1000);
+        Sleep(15);
       end;
       Dec(C);
     until (not Result) or (C = 0);
+    //InfoDlg(IntToStr(C));
   end;
 
 begin
@@ -461,8 +517,8 @@ begin
       AltF4Pressed := (p.vkCode = VK_F4) and ((p.flags and LLKHF_ALTDOWN) <> 0);
   end;
 
-  if (AltF4Pressed) or (LockScreenFrm <> nil) and (LockScreenFrm.PasswordTimer.Enabled) or
-    (not LockScreenFrm.Visible) then
+  if (AltF4Pressed) or (LockScreenFrm <> nil) and
+    (LockScreenFrm.PasswordTimer.Enabled) or (not LockScreenFrm.Visible) then
   begin
     Result := 0
   end else
@@ -681,7 +737,9 @@ begin
   InitFont(Self);
 
   FCriticalSection := TCriticalSection.Create;
-  Sleep(2500);
+
+  if not SecondInstanceFound then
+    Sleep(2500);
   ActivateRexecServer;
 
   ServersStr := FConfig.ReadString('Server', 'Servers', '');
@@ -717,6 +775,8 @@ begin
   end;
 
   StartMonitoringPrinters;
+
+  InitVNCUserHelper;
 end;
 
 procedure TLockScreenFrm.FormCloseQuery(Sender: TObject;
@@ -1058,7 +1118,7 @@ begin
     if ServConfig <> nil then
       Result := CreateChatForm(ServConfig.FHost, ServConfig.FPort)
     else
-      Result := CreateChatForm(FConfig.ReadString('Server', 'Host', '192.168.0.1'),
+      Result := CreateChatForm(FConfig.ReadString('Server', 'Host', '192.168.1.1'),
         FConfig.ReadInteger('Server', 'Port', 5121));
   end;
 
@@ -1278,7 +1338,7 @@ begin
         with TRegistry.Create do
         try
           RootKey := HKEY_CURRENT_USER;
-          if OpenKey('Software\ORL\WinVNC3', True) then
+          if OpenKey(sVNCRegistryKey, True) then
           begin
             if CommandData = -1 then
               DeleteValue(CommandStr)
@@ -1342,7 +1402,7 @@ begin
     hmcChat:
       begin
         S := CommandStr;
-        TmpStr := ExtractStr(S, '|');
+        TmpStr := Trim(ExtractStr(S, '|'));
         with GetChatForm(TmpStr) do
         begin
           AddChatLine(TmpStr, S, clNavy);
@@ -1462,14 +1522,18 @@ end;
 
 procedure TLockScreenFrm.ShowTimerCmdExecute(Sender: TObject);
 begin
-  try
-    Application.BringToFront;
-    TimerFrm.BringToFront;
-  except
-    { nada }
+  if TimerFrm.Visible then
+    TimerFrm.Hide
+  else begin
+    try
+      Application.BringToFront;
+      TimerFrm.BringToFront;
+    except
+      { nada }
+    end;
+    TimerFrm.Show;
+    ForceForegroundWindow(Application.Handle);
   end;
-  TimerFrm.Show;
-  ForceForegroundWindow(Application.Handle);
 end;
 
 procedure TLockScreenFrm.ExitCmdExecute(Sender: TObject);
@@ -1730,12 +1794,16 @@ begin
   end else
   if IsCommand(cmdSetVNCOption) then
   begin
+    InitVNCUserHelper;
     Params := GetCommandParams(cmdSetVNCOption);
     repeat
       S := ExtractStr(Params, ':');
       I := StrToIntDef(ExtractStr(Params, ';'), -1);
       Result := ExecCtrlCommand(hmcSetVNCOption, I, S);
     until Params = '';
+    // Le envia un mensaje al VNC Server para que recargue las opciones que
+    // acaban de ser cambiadas
+    PostVNCReloadMessage;
   end else
   if IsCommand(cmdSendFile) then
   begin
@@ -2008,22 +2076,18 @@ begin
   end;
 end;
 
-function WinVNCFileName: string;
-begin
-  Result := ExtractFilePath(ParamStr(0)) + 'WinVNC.exe';
-  if not FileExists(Result) then
-    Result := ExtractFilePath(ParamStr(0)) + 'VNC\WinVNC.exe';
-end;
-
 procedure TLockScreenFrm.ConfigureVNCCmdExecute(Sender: TObject);
 begin
   CheckAdminPassword;
-  ExecAndWait(Format('"%s" -defaultsettings', [WinVNCFileName]), SW_SHOWNORMAL, DefaultWinSizePos);
+  ExecAndWait(Format('"%s" -defaultsettings', [WinVNCFileName]), SW_SHOWNORMAL,
+    DefaultWinSizePos);
 end;
 
 procedure TLockScreenFrm.ConfigureVNCCmdUpdate(Sender: TObject);
 begin
   ConfigureVNCCmd.Visible := FileExists(WinVNCFileName) and IsShiftPressed;
+  //ConfigureVNCCmd.Visible := IsShiftPressed;
+  N5.Visible := ConfigureVNCCmd.Visible or ConfigureCmd.Visible ;
 end;
 
 procedure TLockScreenFrm.HMHaltApp(var Msg: TMessage);
@@ -2040,6 +2104,7 @@ end;
 procedure TLockScreenFrm.ConfigureCmdUpdate(Sender: TObject);
 begin
   TAction(Sender).Visible := IsShiftPressed;
+  //TAction(Sender).Visible := TAction(Sender).Enabled;
   N5.Visible := TAction(Sender).Visible;
 end;
 
@@ -2062,20 +2127,20 @@ function TLockScreenFrm.AddServerConfig(const AHost: string;
   begin
     for C := 0 to GetServerConfigListCount - 1 do
     begin
-      Result := SameText(GetServerConfig(C).FHost, AHost);
+      Result := SameText(GetServerConfig(C).FHost, Trim(AHost));
       if Result then
         Exit;
     end;
     Result := False;
   end;
-  
+
 begin
   Result := nil;
-  if (AHost <> '') and (APort > 0) and
+  if (Trim(AHost) <> '') and (APort > 0) and
     not HostExists then
   begin
     Result := TServerConfig.Create;
-    Result.FHost := AHost;
+    Result.FHost := Trim(AHost);
     Result.FPort := APort;
     if FServerConfigList = nil then
       FServerConfigList := TList.Create;
@@ -2112,7 +2177,11 @@ end;
 
 procedure TLockScreenFrm.ShowTimerCmdUpdate(Sender: TObject);
 begin
-  TAction(Sender).Visible := not Visible;
+  ShowTimerCmd.Enabled := not Visible;
+  if TimerFrm.Visible then
+    ShowTimerCmd.Caption := 'Ocultar reloj'
+  else
+    ShowTimerCmd.Caption := 'Mostrar reloj'
 end;
 
 procedure TLockScreenFrm.ChatCmdExecute(Sender: TObject);
@@ -2122,7 +2191,7 @@ var
   C: Integer;
 begin
   if GetServerConfigListCount = 0 then
-    with GetChatForm(FConfig.ReadString('Server', 'Host', '192.168.1.1')) do
+    with GetChatForm(Trim(FConfig.ReadString('Server', 'Host', '192.168.1.1'))) do
       ShowChat
   else begin
     AdminList := TStringList.Create;
@@ -2136,7 +2205,7 @@ begin
         'administrador con el cual desea iniciar sesión de chat:', AdminList,
           AdminSelection) then
       begin
-         with GetChatForm(AdminSelection) do
+         with GetChatForm(Trim(AdminSelection)) do
            ShowChat
       end;
     finally
@@ -2147,9 +2216,9 @@ end;
 
 procedure TLockScreenFrm.ChatCmdUpdate(Sender: TObject);
 begin
-  ChatCmd.Visible := not Visible and
+  ChatCmd.Enabled := not Visible and
     Config.ReadBool('Misc', 'UserCanStartChat', True);
-  ChatCmd.Enabled := ChatCmd.Visible;
+  //ChatCmd.Enabled := ChatCmd.Visible;
 end;
 
 procedure TLockScreenFrm.ExitCmdUpdate(Sender: TObject);
@@ -2158,6 +2227,18 @@ begin
     ExitCmd.Caption := 'Desbloquear'
   else
     ExitCmd.Caption := 'Salir';
+end;
+
+procedure TLockScreenFrm.AboutCmdUpdate(Sender: TObject);
+begin
+  AboutCmd.Enabled := not Visible;
+  //N1.Visible := AboutCmd.Visible;
+end;
+
+procedure TLockScreenFrm.PopupMenuPopup(Sender: TObject);
+begin
+  if ScreenFreezed then
+    Abort;
 end;
 
 initialization

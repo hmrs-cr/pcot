@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: client.nsi,v 1.14 2007/11/13 20:54:47 ranametal Exp $ }
+; { $Id: client.nsi,v 1.15 2007/12/06 02:39:26 ranametal Exp $ }
 
 !define HMPCOT_CLIENT
 !include "config.nsh"
@@ -99,6 +99,7 @@ FunctionEnd
 !define STARTBLOQUED_VAR $3
 
 Function ConfigPageLeave
+startCPL:
   !insertmacro MUI_INSTALLOPTIONS_READ ${SERVE_NAME_VAR} "client-config-page.ini" "Field 4" "State"
   StrCmp ${SERVE_NAME_VAR} "" 0 +3
     MessageBox MB_ICONSTOP|MB_OK "$(PCOT_SERVER_NOSERVERIP)"
@@ -127,6 +128,12 @@ end:
   WriteINIStr "$INSTDIR\pcot.ini" "Misc" "PwdMD5" "${PASSWORD_VAR}"
   WriteINIStr "$INSTDIR\pcot.ini" "Misc" "PwdBlqMD5" "${PASSWORD_VAR}"
   WriteINIStr "$INSTDIR\pcot.ini" "Misc" "StartBloqued" "${STARTBLOQUED_VAR}"
+  
+  ExecWait '"$INSTDIR\pcotc.exe" -TestServerConn' $R0
+  StrCmp $R0 "1" 0 +4
+  ReadIniStr $R0 "$INSTDIR\pcot.ini" "Install" "ServerTestError"
+  MessageBox MB_ICONSTOP|MB_YESNO|MB_DEFBUTTON2 "Ocurrió un error al comunicarse con ${SERVE_NAME_VAR}:$\n$\n$R0$\n$\n ¿Desea usar esta configuración de todos modos?" IDYES +2
+  Abort
 FunctionEnd
 
 
@@ -232,6 +239,7 @@ Section "!Archivos principales" PROGRAM_FILES
   SetOutPath "$INSTDIR"
   SetOverwrite ifnewer
   File "..\..\Client\pcotc.exe"
+  File "..\..\Common\received.wav"
   nsExec::ExecToStack 'netsh firewall add allowedprogram "$INSTDIR\pcotc.exe" PCOT-Client'
   SetShellVarContext all
   CreateShortCut "$SMSTARTUP\hmpcotc.lnk" "$INSTDIR\pcotc.exe"
@@ -355,6 +363,7 @@ Section Uninstall
   SetShellVarContext all
   Delete /REBOOTOK "$INSTDIR\uninst.exe"
   Delete /REBOOTOK "$INSTDIR\pcotc.exe"
+  Delete /REBOOTOK "$INSTDIR\received.wav"
   Delete /REBOOTOK "$INSTDIR\pcot.ini"
   Delete /REBOOTOK "$SMSTARTUP\hmpcotc.lnk"
   Delete /REBOOTOK "$INSTDIR\Lang\*.lng"

@@ -8,7 +8,8 @@ uses
   ULockScreenFrm in 'ULockScreenFrm.pas' {LockScreenFrm},
   UConfigForm in 'UConfigForm.pas' {ConfigForm},
   InternalChat in '..\Common\InternalChat.pas' {InternalChatForm},
-  UClientChatFrm in 'UClientChatFrm.pas';
+  UClientChatFrm in 'UClientChatFrm.pas',
+  VNCUtils in 'VNCUtils.pas';
 
 {$R *.res}
 
@@ -19,7 +20,7 @@ begin
       Exit;
     Application.ShowMainForm := False;
     Application.CreateForm(TLockScreenFrm, LockScreenFrm);
-    Application.Run;
+  Application.Run;
   except
     Application.HandleException(Application);
     Halt(1);

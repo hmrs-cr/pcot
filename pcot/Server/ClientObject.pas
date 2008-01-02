@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.56 2007/11/29 03:33:38 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.57 2007/12/03 19:29:17 ranametal Exp $ }
 
 interface
 
@@ -40,7 +40,7 @@ interface
 uses
   Windows, SysUtils, Classes, {$IFNDEF CONSOLE}Graphics, Jpeg, PNGImage, ExtCtrls,{$ENDIF}
   IdRexec, IdAssignedNumbers, IdStack, IdCoderMIME, IdIOHandlerStack, IdGlobal,
-  Labs;
+  Labs, Types;
 
 const
   caNone = -1;
@@ -131,6 +131,7 @@ type
     FCurrClient: TClient;
     procedure StartSendFile;
     procedure EndSendFile;
+    //procedure LogEvent;
   protected
     procedure Execute; override;
   public
@@ -140,15 +141,20 @@ type
 
   TUndoInfo = record
     Valid: Boolean;
+    Description: string;
     Time: Cardinal;
     FreeTime: Boolean;
     AllowedTime: Cardinal;
     AllowedTimeClient: Cardinal;
     StartTime: TDateTime;
     //Paused: Boolean;
-    FactId: Integer;
+    FactId, TimeEntrieId: Integer;
     CancelId: Integer;
-  end;                 
+    TransId: Integer;
+    //
+    PrintTransIds: TIntegerDynArray;
+    VentasTransIds: TIntegerDynArray;
+  end;
 
    { Represanta un cliente de la red. Contiene metodos para controlar y obtener
     información sobre el cliente }
@@ -191,6 +197,7 @@ type
     FCommandThreadDataStr: string;
     FSilentCommandError: Boolean;
     FUndoInfo: TUndoInfo;
+    FTarifaIndex: Integer;
     // Para actualizar el estado del icono del cliente si un comando tarda
     // mucho en responder
     FCommandTimeoutTimer: TTimer;
@@ -242,6 +249,7 @@ type
     property IsCommunicating: Boolean read GetIsCommunicating;
     property IsCommandTimeOut: Boolean read GetIsCommandTimeOut;
     property SilentCommandError: Boolean read FSilentCommandError write FSilentCommandError;
+    property TarifaIndex: Integer read FTarifaIndex write FTarifaIndex; 
     property UndoInfo: TUndoInfo read FUndoInfo;
 
     // Datos extra que pueden ser usados por un commando cuando se ejecuta
@@ -310,7 +318,10 @@ type
     procedure FillUndoInfo;
     function CanPerformUndo: Boolean;
     procedure UndoLastStopTime;
-    procedure SetUndoCancelIdFactId(FactId, CancelId: Integer);
+    procedure SetUndoCancelId(const Desc: string; CancelId: Integer);
+    procedure SetUndoFactId(const Desc: string; FactId, TimeEntrieId: Integer);
+    procedure SetUndoTransIds(const Desc: string; TransId: Integer;
+      const PrintIds, VentasIds: TIntegerDynArray);
     procedure WaitForThread;
     procedure SendChatMessage(const Msg: string);
     procedure InvalidateUndoInfo;
@@ -715,11 +726,18 @@ begin
     try
       FCurrClient.SendFile(FFileName, FSaveLocation, FAutoExec, FileData,
         ctDontUse);
+      //Synchronize(LogEvent);
     finally
       Synchronize(EndSendFile);
     end;
   end;
 end;
+
+{procedure TSendMultyClientFile.LogEvent;
+begin
+  ServerMainForm.LogEvent(Format('Archivo %s enviado a %s',
+    [FFileName, FCurrClient.HostName]));
+end;}
 
 procedure TSendMultyClientFile.StartSendFile;
 begin
@@ -1593,14 +1611,9 @@ begin
     FUndoInfo.StartTime := FStartTime;
     FUndoInfo.CancelId := 0;
     FUndoInfo.FactId := 0;
+    FUndoInfo.Description := 'Reiniciar tiempo';
     //FUndoInfo.Paused := FTimerPaused;
   end;
-end;
-
-procedure TClient.SetUndoCancelIdFactId(FactId, CancelId: Integer);
-begin
-  FUndoInfo.FactId := FactId;
-  FUndoInfo.CancelId := CancelId;
 end;
 
 procedure TClient.WaitForThread;
@@ -1618,6 +1631,40 @@ end;
 procedure TClient.InvalidateUndoInfo;
 begin
   FUndoInfo.Valid := False;
+  FUndoInfo.Description := '';
+  SetLength(FUndoInfo.PrintTransIds, 0);
+  SetLength(FUndoInfo.VentasTransIds, 0);
+end;
+
+procedure TClient.SetUndoTransIds(const Desc: string; TransId: Integer; const PrintIds,
+  VentasIds: TIntegerDynArray);
+begin
+  FUndoInfo.TransId := TransId;
+  FUndoInfo.Description := Desc;
+  SetLength(FUndoInfo.PrintTransIds, Length(PrintIds));
+  FUndoInfo.PrintTransIds := Copy(PrintIds);
+  SetLength(FUndoInfo.VentasTransIds, Length(VentasIds));
+  FUndoInfo.VentasTransIds := Copy(VentasIds);
+
+  FUndoInfo.FactId := 0;
+  FUndoInfo.CancelId := 0;
+end;
+
+procedure TClient.SetUndoCancelId(const Desc: string; CancelId: Integer);
+begin
+  FUndoInfo.CancelId := CancelId;
+  FUndoInfo.Description := Desc;
+  FUndoInfo.FactId := 0;
+  FUndoInfo.TransId := 0;
+end;
+
+procedure TClient.SetUndoFactId(const Desc: string; FactId, TimeEntrieId: Integer);
+begin
+  FUndoInfo.FactId := FactId;
+  FUndoInfo.Description := Desc;
+  FUndoInfo.TimeEntrieId := TimeEntrieId;
+  FUndoInfo.CancelId := 0;
+  FUndoInfo.TransId := 0;
 end;
 
 initialization

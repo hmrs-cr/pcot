@@ -30,7 +30,7 @@ unit UConfigForm;
  *   Actualmente solo se usa para Windows.
  *)
 
-{ $Id: UConfigForm.pas,v 1.9 2007/12/22 14:34:35 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.10 2007/12/22 22:17:33 ranametal Exp $ }
 
 interface
 
@@ -133,7 +133,8 @@ implementation
 {$ENDIF}
 
 uses
-  Utils, VisualUtils, ULockScreenFrm, PrintMonitor, Printers, Commands;
+  Utils, VisualUtils, ULockScreenFrm, PrintMonitor, Printers, Commands, IdException,
+  IdStack;
 
 function ConfigureDialog: Boolean;
 var
@@ -306,20 +307,36 @@ procedure TConfigForm.Button1Click(Sender: TObject);
 var
   Res: string;
 begin
-  Res := LockScreenFrm.InternalExecCommand(ServerHostEdit.Text, StrToInt(ServerPortEdit.Text),
-    cmdTestConnection);
-  if IsCommand(Res, cmdTestConnectionOK) then
-  begin
-    InfoDlg(GetCommandParams(cmdTestConnectionOK, Res));
-    Exit;
-  end;
+  try
+    Application.ProcessMessages;
+    Screen.Cursor := crHourGlass;
+    try
+      Res := LockScreenFrm.InternalExecCommand(ServerHostEdit.Text, StrToInt(ServerPortEdit.Text),
+        cmdTestConnection + GStack.HostName);
+    finally
+      Screen.Cursor := crDefault;
+    end;
 
-  if Res = '' then
-   Res := LockScreenFrm.LastRexecError;
-  if Res = '' then
-    Res := Format('Ocurrió un error al comunicarse con %s:%s',
-      [ServerHostEdit.Text, ServerPortEdit.Text]);
-  ErrorDlg(Res);
+    if IsCommand(Res, cmdTestConnectionOK) then
+    begin
+      InfoDlg(GetCommandParams(cmdTestConnectionOK, Res));
+      Exit;
+    end;
+
+    if Res = '' then
+     Res := LockScreenFrm.LastRexecError;
+    if Res = '' then
+      Res := Format('Ocurrió un error al comunicarse con %s:%s',
+        [ServerHostEdit.Text, ServerPortEdit.Text]);
+    ErrorDlg(Res);
+  except
+    on E: EIdException do
+      ErrorDlg('Ocurrió un error al comunicarse con %s:%s el error fue:%s%s',
+        [ServerHostEdit.Text, ServerPortEdit.Text, sLineBreak + sLineBreak,
+          E.Message]);
+    else
+      raise
+  end;
 end;
 
 end.

@@ -940,7 +940,7 @@ const
   MXCSR_FZ  = BIT_15;                 // Flush to Zero
 
 
-Resourcestring
+const
   RsIntelUnknownCache = 'Unknown cache ID (%.2x)';
   RsIntelCacheDescr00 = 'Null descriptor';
   RsIntelCacheDescr01 = 'Instruction TLB, 4Kb pages, 4-way set associative, 32 entries';
@@ -993,7 +993,7 @@ Resourcestring
   RsIntelCacheDescrB3  = 'Data TLB, 4 KByte Pages, 4-way set associative, 128 entries';
   RsIntelCacheDescrF0  = '64-Byte Prefetching';
   RsIntelCacheDescrF1  = '128-Byte Prefetching';
-  
+
 const
   IntelCacheDescription: array [0..50] of TCacheInfo = (
     (D: $00; Family: cfOther;                                                                          I: RsIntelCacheDescr00),

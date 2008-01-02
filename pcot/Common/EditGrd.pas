@@ -1,11 +1,11 @@
 unit EditGrd;
 
-{ $Id: EditGrd.pas,v 1.1 2007/09/29 01:47:01 ranametal Exp $ }
+{ $Id: EditGrd.pas,v 1.2 2007/10/18 02:57:38 ranametal Exp $ }
 
 interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
-  Buttons, StdCtrls, ExtCtrls, DB, DBGrids, Grids, Menus;
+  Buttons, StdCtrls, ExtCtrls, DB, DBGrids, Grids, Menus, IniFiles;
 
 const
     SGrids = 'Grids';
@@ -13,11 +13,11 @@ const
 function EditGrid(const AGrid: TDBGrid;
   const ColumnIndex: Integer = -1): Boolean;
 
-procedure LoadGridFromFile(const FileName: String; Grid: TDBGrid);
-procedure SaveGridToFile(const FileName: String; Grid: TDBGrid);
+procedure LoadGridFromReg(const KeyName: String; Grid: TDBGrid);
+procedure SaveGridToReg(const KeyName: String; Grid: TDBGrid);
 implementation
 uses
-  VisualUtils;
+  VisualUtils, Registry;
 
 
 const
@@ -565,7 +565,52 @@ type
     Opciones: TDBGridOptions;
   end;
 
-procedure SaveGridToFile(const FileName: String; Grid: TDBGrid);
+
+procedure SaveGridToReg(const KeyName: String; Grid: TDBGrid);
+var
+  Stream: TMemoryStream;
+  GridProps: TGridProps;
+begin
+  GridProps.Color := Grid.Color;
+  GridProps.Opciones := Grid.Options;
+  Stream := TMemoryStream.Create;
+  try
+    Grid.Columns.SaveToStream(Stream);
+    Stream.Write(GridProps, SizeOf(TGridProps));
+    with TRegistryIniFile.Create(KeyName) do
+    try
+      Stream.Position := 0;
+      WriteBinaryStream('Grids', Grid.Name, Stream);
+    finally
+      Free;
+    end;
+  finally
+    Stream.Free;
+  end;
+end;
+
+procedure LoadGridFromReg(const KeyName: String; Grid: TDBGrid);
+var
+  Stream: TStream;
+  GridProps: TGridProps;
+begin
+  Stream := TMemoryStream.Create;
+  try
+    with TRegistryIniFile.Create(KeyName) do
+    try
+      ReadBinaryStream('Grids', Grid.Name, Stream);
+    finally
+      Free;
+    end;
+    Stream.Position := 0;
+    Grid.Columns.LoadFromStream(Stream);
+    Stream.Read(GridProps, SizeOf(TGridProps));
+  finally
+    Stream.Free;
+  end;
+end;
+
+{procedure SaveGridToFile(const FileName: String; Grid: TDBGrid);
 var
   FileStream: TFileStream;
   GridProps: TGridProps;
@@ -595,6 +640,6 @@ begin
   end;
   Grid.Color := GridProps.Color;
   Grid.Options := GridProps.Opciones;
-end;
+end;}
 
 end.

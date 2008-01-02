@@ -57,19 +57,19 @@ type
     CanEditReportOptionsIdx: Integer;
 
     // Permisos de inventarios
-    CanEditStockIdx: Integer;
+    {CanEditStockIdx: Integer;
     CanAddToStockIdx: Integer;
     CanDeleteFromStockIdx: Integer;
     CanSetStockIdIdx: Integer;
     CanSetStockDescIdx: Integer;
     CanSetExistsIdx: Integer;
     CanSetPrecioIdx: Integer;
-    CanEditOthersStockIdx: Integer;
+    CanEditOthersStockIdx: Integer; }
 
     // Permisos de ventas
     CanDeleteFromVentasIdx: Integer;
-    CanSetVentasCantidadIdx: Integer;
-    CansetVentasPrecioIdx: Integer;
+    {CanSetVentasCantidadIdx: Integer;
+    CansetVentasPrecioIdx: Integer;}
     CanDeleteFromPrintsIdx: Integer;
     CanSetPrintCopiesIdx: Integer;
     CanSetPrintPagesIdx: Integer;
@@ -80,11 +80,15 @@ type
     CanTakeClientScreenshotsIdx: Integer;
     CanSendFilesIdx: Integer;
     CanFreezyScreenIdx: Integer;
-    CanOpenCajaIdx: Integer;
+    CanPauseClientIdx: Integer;
+    CanAnulTimeIdx: Integer;
+    CanChatIdx: Integer;
+    CanSendMsgsIdx: Integer;
+    {CanOpenCajaIdx: Integer;
     CanCloseCajaIdx: Integer;
     CanQueryCajaIdx: Integer;
     CanQueryEgresosIdx: Integer;
-    CanCloseCajaGeneralIdx: Integer;
+    CanCloseCajaGeneralIdx: Integer;}
     CanQueryFacsIdx: Integer;
     CanQueryFacsOthersIdx: Integer;
 
@@ -187,6 +191,10 @@ begin
   CanTakeClientScreenshotsIdx := AddPermsCheckListCheckItem('Tomar instantanea de pantalla');
   CanSendFilesIdx := AddPermsCheckListCheckItem('Enviar archivos a clientes');
   CanFreezyScreenIdx := AddPermsCheckListCheckItem('Congelar pantalla de cliente');
+  CanPauseClientIdx := AddPermsCheckListCheckItem('Pausar el tiempo de uso');
+  CanAnulTimeIdx := AddPermsCheckListCheckItem('Anular tiempo de uso');
+  CanChatIdx := AddPermsCheckListCheckItem('Iniciar chat con clientes');
+  CanSendMsgsIdx := AddPermsCheckListCheckItem('Enviar mensajes a clientes');
   CanQueryFacsIdx := AddPermsCheckListCheckItem('Consultar facturas');
   CanQueryFacsOthersIdx := AddPermsCheckListCheckItem('Consultar facturas de otros cajeros');
   {AddPermsCheckListCheckItem('Abrir caja de otros usuarios', False);
@@ -277,6 +285,10 @@ begin
    SetItemChecked(CanTakeClientScreenshotsIdx, User.CanTakeClientScreenshots);
    SetItemChecked(CanSendFilesIdx, User.CanSendFiles);
    SetItemChecked(CanFreezyScreenIdx, User.CanFreezyScreen);
+   SetItemChecked(CanPauseClientIdx, User.CanPauseClient);
+   SetItemChecked(CanAnulTimeIdx, User.CanAnulTime);
+   SetItemChecked(CanChatIdx, User.CanChat);
+   SetItemChecked(CanSendMsgsIdx, User.CanSendMsgs);
   { SetItemChecked(CanOpenCajaIdx, User.CanOpenCaja);
    SetItemChecked(CanCloseCajaIdx, User.CanCloseCaja);
    SetItemChecked(CanQueryCajaIdx, User.CanQueryCaja);
@@ -426,6 +438,10 @@ begin
     CanTakeClientScreenshots := PermsCheckListBox.Checked[CanTakeClientScreenshotsIdx];
     CanSendFiles := PermsCheckListBox.Checked[CanSendFilesIdx];
     CanFreezyScreen := PermsCheckListBox.Checked[CanFreezyScreenIdx];
+    CanPauseClient := PermsCheckListBox.Checked[CanPauseClientIdx];
+    CanAnulTime := PermsCheckListBox.Checked[CanAnulTimeIdx];
+    CanChat :=  PermsCheckListBox.Checked[CanChatIdx];
+    CanSendMsgs := PermsCheckListBox.Checked[CanSendMsgsIdx];
     {CanOpenCaja := PermsCheckListBox.Checked[CanOpenCajaIdx];
     CsanCloseCaja := PermsCheckListBox.Checked[CanCloseCajaIdx];
     CanQueryCaja := PermsCheckListBox.Checked[CanQueryCajaIdx];

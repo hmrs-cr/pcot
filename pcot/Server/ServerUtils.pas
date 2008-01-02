@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.23 2007/12/06 02:39:12 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.24 2007/12/22 22:17:34 ranametal Exp $ }
 
 interface
 
@@ -125,7 +125,7 @@ var
   PrintNotifyParams: TClientNotifyPrintParams;
   Status: Integer;
   Paused: Boolean;
-  Params: string;
+  S, Params: string;
 begin
   CS.Enter;
   try
@@ -160,6 +160,8 @@ begin
         Client.StopTimer(caNone);
         SendResults(cmdClientGetStatusResponseVacant);
       end;
+      ServerMainForm.AddNewEvent(Format('%s a solicitado estatus de la estación',
+           [Client.HostName]), etInfo, True, Client);
     end else
     if IsCommand(cmdClientShutDown) then
     begin
@@ -196,8 +198,10 @@ begin
        Client := FindHostName(GetCommandParams(cmdInputOnClient));
        if Client = nil then
          SendError(cmdError)
-       else
+       else begin
          Client.NotifyInput;
+         SendResults(cmdOk);
+       end;
     end else
     if IsCommand(cmdClientStartTimerManual) then
     begin
@@ -207,6 +211,9 @@ begin
        else begin
          Client.StartTimer(0, True, False, False);
          Client.NotifyUpdateServers;
+         ServerMainForm.AddNewEvent(Format('%s desbloqueada manualmente desde la estación',
+           [Client.HostName]), etInfo, True, Client);
+         SendResults(cmdOk);
        end;
     end else
     if IsCommand(cmdPrintNotification) then
@@ -227,6 +234,7 @@ begin
            PrintNotifyParams.TotalPages := StrToIntDef(Strings[6], 0);
            PrintNotifyParams.Color := Boolean(StrToIntDef(Strings[7], 1));
            Client.NotifyPrint(PrintNotifyParams);
+           SendResults(cmdOk);
          end;
       finally
         Free;
@@ -242,6 +250,7 @@ begin
            // Fuerza a que se repinte el icono y a que se reinicie el tiempo
            Client.StopTimer(caNone);
        end;
+       SendResults(cmdOk);
     end else
     if IsCommand(cmdServNotifyReloadUserData) then
     begin
@@ -256,11 +265,21 @@ begin
         ServerMainForm.PostChatFromClient(Client, Params)
       else
         ServerMainForm.PostChatFromServ(Params);
+      SendResults(cmdOk);
     end else
     if IsCommand(cmdTestConnection) then
     begin
+      Params := GetCommandParams(cmdTestConnection);
+      Client := FindHostName(Params);
+      if Client = nil then
+        S := sLineBreak + sLineBreak + Format('%s no configurado en el servidor',
+          [Params])
+      else
+        S := '';
       SendResults(cmdTestConnectionOK + ServerMainForm.Caption + ' - ' + sVersionStr + sLineBreak +
-        '¡Conexión establecida correctamente!');
+        '¡Conexión establecida correctamente!' + S);
+      ServerMainForm.AddNewEvent(Format('%s a realizado un test de conexión',
+        [Params]), etInfo, True, Client);
     end else
       SendError(cmdNoValidCommand);
   finally

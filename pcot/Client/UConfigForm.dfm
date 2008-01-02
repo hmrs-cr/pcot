@@ -81,7 +81,7 @@ object ConfigForm: TConfigForm
       Top = 1
       Width = 311
       Height = 287
-      ActivePage = TabSheet3
+      ActivePage = TabSheet1
       Align = alClient
       MultiLine = True
       Style = tsButtons

@@ -27,7 +27,7 @@ unit ULimit;
  ********************************************************************************
  *)
 
-{ $Id: ULimit.pas,v 1.2 2006/03/08 23:10:23 ranametal Exp $ }
+{ $Id: ULimit.pas,v 1.3 2007/10/09 02:35:05 ranametal Exp $ }
 
 interface
 
@@ -70,7 +70,7 @@ implementation
 
 uses
   Utils, VisualUtils, ServerMain;
-  
+
 {$IFNDEF PCOT_USE_CLX}
 {$R *.dfm}
 {$ELSE}
@@ -94,7 +94,7 @@ end;
 function TLimitFrm.GetTime: Cardinal;
 const
   SpH = 60 * 60;
-  MinutsSecs: array[0..8] of Cardinal = (0, 5*60, 60*10, 60*15, 60*20, 60*30, 60*40,
+  MinutsSecs: array[0..8] of Cardinal = (10, 5*60, 60*10, 60*15, 60*20, 60*30, 60*40,
     60*45, 60*50);
 begin
   if LimitRadio.Checked then

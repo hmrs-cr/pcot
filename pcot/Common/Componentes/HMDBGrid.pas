@@ -3,7 +3,7 @@ unit HMDBGrid;
 // Esta es una nueva DBGrid con un mejor soporte para la rueda del ratón
 // y otras pequeñas mejoras.
 
-{ $Id: HMDBGrid.pas,v 1.4 2007/07/24 19:42:05 ranametal Exp $ }
+{ $Id: HMDBGrid.pas,v 1.2 2007/09/29 01:47:01 ranametal Exp $ }
 
 interface
 
@@ -41,8 +41,8 @@ type
     procedure ShowEditor;
     function GetCellText(const ACol, ARow: Integer): string;
 
-    procedure LoadOptions;
-    procedure SaveOptions;
+    procedure LoadOptions(const KeyName: string);
+    procedure SaveOptions(const KeyName: string);
   published
     property FirstColumnChecks: Boolean read FFirstColumnChecks write FFirstColumnChecks;
     property FirstColumnCheckChecked: Boolean read FFirstColumnCheckChecked write SetFirstColumnCheckChecked;
@@ -194,19 +194,19 @@ begin
   end;
 end;
 
-procedure THMDBGrid.LoadOptions;
+procedure THMDBGrid.LoadOptions(const KeyName: string);
 begin
   try
-    LoadGridFromFile(GetWorkPath + Self.Name + '.grd', Self);
+    LoadGridFromReg(KeyName, Self);
   except
     { nada }
   end;
 end;
 
-procedure THMDBGrid.SaveOptions;
+procedure THMDBGrid.SaveOptions(const KeyName: string);
 begin
   try
-    SaveGridToFile(GetWorkPath + Self.Name + '.grd', Self);
+    SaveGridToReg(KeyName, Self);
   except
    { nada }
   end;

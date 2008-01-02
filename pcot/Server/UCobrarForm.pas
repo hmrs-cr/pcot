@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.32 2007/12/07 18:18:56 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.33 2007/12/22 14:34:35 ranametal Exp $ }
 
 interface
 
@@ -130,7 +130,7 @@ const
   sRedondeo = 'Redondeo';
 
 function Cobrar(AClient: TClient; const TiempoUso: Cardinal;
-  var ClientAction, FactId: Integer): Boolean;
+  var ClientAction, FactId, TiemposId: Integer): Boolean;
 procedure PrintFact(const FactId: Integer);
 procedure PrintStrings(Const Strings: TStrings; Const AFont: TFont = nil;
   const ToFileName: string = '');
@@ -224,10 +224,6 @@ begin
   FPaperWidth := 40;
   FHeader := 'Gracias por preferirnos';
   FFooter := FHeader;
-  if Printers.Printer.PrinterIndex >= 0 then
-    FPrinter := Printers.Printer.Printers[Printers.Printer.PrinterIndex]
-  else
-    FPrinter := '';
 
   FDetailDataSet := TZReadOnlyQuery.Create(nil);
   FDetailDataSet.Connection := Modulo.DBConnection;
@@ -342,7 +338,7 @@ end;
 { Utils }
 
 function Cobrar(AClient: TClient; const TiempoUso: Cardinal;
-  var ClientAction, FactId: Integer): Boolean;
+  var ClientAction, FactId, TiemposId: Integer): Boolean;
 var
   TarifaObj: TTarifaTiempo;
 begin
@@ -365,7 +361,7 @@ begin
       CobrarForm.CalcularCambio(nil);
       TarifaObj := TTarifaTiempo(CobrarForm.TarifasCombo.Items.Objects[CobrarForm.TarifasCombo.ItemIndex]);
       FactId := Modulo.CreateNewFact(AClient.HostName, CobrarForm.FPagaCon, TarifaObj.Nombre, TarifaObj.SimboloMoneda);
-      ServerMainForm.AddTiemposEntry(FactId, TiempoUso, CobrarForm.GetTarifa,
+      TiemposId := ServerMainForm.AddTiemposEntry(FactId, TiempoUso, CobrarForm.GetTarifa,
         TarifaObj.Nombre, TarifaObj.SimboloMoneda);
       if CobrarForm.ModalResult = mrOk then
       begin

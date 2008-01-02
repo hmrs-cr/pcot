@@ -130,8 +130,8 @@ var
 begin
   inherited Create(AOwner);
   FactdDBGrid.Width := ServerMainForm.UIConfig.ReadInteger('Status', 'FactdDBGrid.Width', FactdDBGrid.Width);
-  FactdDBGrid.LoadOptions;
-  DetailFactDBGrid.LoadOptions;
+  FactdDBGrid.LoadOptions(sSettingsRegKey);
+  DetailFactDBGrid.LoadOptions(sSettingsRegKey);
   qryDetalleFactura.SQL.Text := sDetailFactSQL;
   DatePicker1.Date := Date;
   DatePicker2.Date := Date;
@@ -157,8 +157,8 @@ end;
 
 destructor TInfoQueryFrame.Destroy;
 begin
-  FactdDBGrid.SaveOptions;
-  DetailFactDBGrid.SaveOptions;
+  FactdDBGrid.SaveOptions(sSettingsRegKey);
+  DetailFactDBGrid.SaveOptions(sSettingsRegKey);
   ServerMainForm.UIConfig.WriteInteger('Status', 'FactdDBGrid.Width', FactdDBGrid.Width);
   inherited Destroy;
 end;

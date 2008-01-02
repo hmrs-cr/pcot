@@ -53,6 +53,10 @@ type
     CanTakeClientScreenshots: Boolean;
     CanSendFiles: Boolean;
     CanFreezyScreen: Boolean;
+    CanPauseClient: Boolean;
+    CanAnulTime: Boolean;
+    CanChat: Boolean;
+    CanSendMsgs: Boolean;
     CanOpenCaja: Boolean;
     CanCloseCaja: Boolean;
     CanQueryCaja: Boolean;
@@ -274,6 +278,10 @@ begin
   CanTakeClientScreenshots := True;
   CanSendFiles := True;
   CanFreezyScreen := True;
+  CanPauseClient := True;
+  CanAnulTime := True;
+  CanChat := True;
+  CanSendMsgs := True;
   CanOpenCaja :=  True;
   CanCloseCaja := True;
   CanQueryCaja := True;
@@ -391,6 +399,10 @@ begin
     CanTakeClientScreenshots := ReadBool('UserPerms', 'CanTakeClientScreenshots', True);
     CanSendFiles := ReadBool('UserPerms', 'CanSendFiles', True);
     CanFreezyScreen := ReadBool('UserPerms', 'CanFreezyScreen', True);
+    CanPauseClient := ReadBool('UserPerms', 'CanPauseClient', True);
+    CanAnulTime := ReadBool('UserPerms', 'CanAnulTime', True);
+    CanChat := ReadBool('UserPerms', 'CanChat', True);
+    CanSendMsgs := ReadBool('UserPerms', 'CanSendMsgs', True);
     CanOpenCaja :=  ReadBool('UserPerms', 'CanOpenCaja', False);
     CanCloseCaja := ReadBool('UserPerms', 'CanCloseCaja', False);
     CanQueryCaja := ReadBool('UserPerms', 'CanQueryCaja', True);;
@@ -441,6 +453,10 @@ begin
     WriteBool('UserPerms', 'CanTakeClientScreenshots', CanTakeClientScreenshots);
     WriteBool('UserPerms', 'CanSendFiles', CanSendFiles);
     WriteBool('UserPerms', 'CanFreezyScreen', CanFreezyScreen);
+    WriteBool('UserPerms', 'CanPauseClient', CanPauseClient);
+    WriteBool('UserPerms', 'CanAnulTime', CanAnulTime);
+    WriteBool('UserPerms', 'CanChat', CanChat);
+    WriteBool('UserPerms', 'CanSendMsgs', CanSendMsgs);
 
     WriteBool('UserPerms', 'CanOpenCaja', CanOpenCaja);;
     WriteBool('UserPerms', 'CanCloseCaja', CanCloseCaja); ;

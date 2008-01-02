@@ -59,7 +59,7 @@ object LockScreenFrm: TLockScreenFrm
     Alignment = taCenter
     Anchors = [akLeft, akRight, akBottom]
     AutoSize = False
-    Caption = ' (c)2004-2007 HM Software - Costa Rica'
+    Caption = ' (c)2004-2008 HM Software - Costa Rica'
     Font.Charset = ANSI_CHARSET
     Font.Color = clSilver
     Font.Height = -13
@@ -104,14 +104,10 @@ object LockScreenFrm: TLockScreenFrm
       OnExecute = ExitCmdExecute
       OnUpdate = ExitCmdUpdate
     end
-    object HideTimerCmd: TAction
-      Caption = '*'
-      OnExecute = HideTimerCmdExecute
-      OnUpdate = ShowTimerCmdUpdate
-    end
     object AboutCmd: TAction
       Caption = '*'
       OnExecute = AboutCmdExecute
+      OnUpdate = AboutCmdUpdate
     end
     object UnLockScreenCmd: TAction
       Caption = 'UnLockScreenCmd'
@@ -140,13 +136,12 @@ object LockScreenFrm: TLockScreenFrm
     end
   end
   object PopupMenu: TPopupMenu
+    OnPopup = PopupMenuPopup
     Left = 104
     Top = 8
     object ShowTimerItem1: TMenuItem
       Action = ShowTimerCmd
-    end
-    object N2: TMenuItem
-      Action = HideTimerCmd
+      Caption = 'Mostrar reloj'
     end
     object Chatconadministrador1: TMenuItem
       Action = ChatCmd
@@ -156,6 +151,7 @@ object LockScreenFrm: TLockScreenFrm
     end
     object Configuracin1: TMenuItem
       Action = ConfigureCmd
+      Caption = 'Configurar'
     end
     object Configurarescritorioremoto1: TMenuItem
       Action = ConfigureVNCCmd
@@ -168,6 +164,7 @@ object LockScreenFrm: TLockScreenFrm
     end
     object N4: TMenuItem
       Action = AboutCmd
+      Caption = 'Acerca de...'
     end
     object N3: TMenuItem
       Caption = '-'

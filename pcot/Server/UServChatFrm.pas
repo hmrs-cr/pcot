@@ -101,16 +101,14 @@ end;
 function FindClientChatForm(Client: TClient): TServChatForm;
 var
   C, I: Integer;
-  ChatForm: TInternalChatForm;
 begin
   if ChatFormList <> nil then
   begin
     for C := 0 to ChatFormList.Count - 1 do
     begin
-      ChatForm := ChatFormList[C];
-      if ChatForm is TServChatForm then
+      Result := ChatFormList[C];
+      if Result is TServChatForm then
       begin
-        Result := TServChatForm(ChatForm);
         for I := 0 to Result.ClientCount - 1 do
           if Result.Clients[I] = Client then
             Exit;

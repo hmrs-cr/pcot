@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.23 2007/12/06 02:39:26 ranametal Exp $ }
+; { $Id: server.nsi,v 1.24 2007/12/22 14:34:50 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -197,6 +197,7 @@ Section "main" SEC01
   File "..\..\Server\libmysqld50.dll"
   File "..\..\Server\libmySQL50.dll"
   File "..\..\Server\vncviewer.exe"
+  File "..\..\Common\received.wav"
   nsExec::ExecToStack 'netsh firewall add allowedprogram "$INSTDIR\pcots.exe" PCOT-Server'
   File /nonfatal "..\..\Server\manual-pdf.pdf"
   SetShellVarContext all
@@ -231,6 +232,9 @@ Section -Post
   WriteRegStr ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}" "DisplayIcon" "$INSTDIR\pcots.exe"
   WriteRegStr ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}" "DisplayVersion" "${PRODUCT_VERSION}"
   WriteRegStr ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}" "Publisher" "${PRODUCT_PUBLISHER}"
+  WriteRegStr HKLM "Software\HM Software\pcots" "insdat" "1"
+  WriteRegDWord HKCU "Software\ORL\VNCviewer\Settings" "SkipFullScreenPrompt" 1
+  WriteRegDWord HKU "Software\ORL\VNCviewer\Settings" "SkipFullScreenPrompt" 1
   DetailPrint "Cambiando permisos de archivo..."
   SetDetailsPrint none
   ExecWait '"$INSTDIR\pcots.exe" -setupacls'
@@ -274,8 +278,10 @@ Section Uninstall
   Delete /REBOOTOK "$INSTDIR\uninst.exe"
   Delete /REBOOTOK "$INSTDIR\Lang\*.lng"
   Delete /REBOOTOK "$INSTDIR\pcots.exe"
+  Delete /REBOOTOK "$INSTDIR\received.wav"
   Delete /REBOOTOK "$INSTDIR\pcotsc.exe"
   Delete /REBOOTOK "$INSTDIR\manual-pdf.pdf"
+  Delete /REBOOTOK "$INSTDIR\vncviewer.exe"
   SetShellVarContext all
   Delete /REBOOTOK "$DESKTOP\HM-PCOT.lnk"
   SetShellVarContext current
@@ -283,6 +289,8 @@ Section Uninstall
   Delete /REBOOTOK "$INSTDIR\Work\pcot-ui.ini"
   Delete /REBOOTOK "$INSTDIR\Work\exception.log"
   Delete /REBOOTOK "$INSTDIR\Work\pcots.status"
+  Delete /REBOOTOK "$INSTDIR\Work\*.grd"
+  Delete /REBOOTOK "$INSTDIR\Work\tempvncconfig.pcotvcn"
   Delete /REBOOTOK "$INSTDIR\libmysqld50.dll"
   Delete /REBOOTOK "$INSTDIR\libmySQL50.dll"
   Delete /REBOOTOK "$INSTDIR\tarifas.ini"
@@ -297,5 +305,6 @@ Section Uninstall
 
   DeleteRegKey ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}"
   DeleteRegKey HKLM "${PRODUCT_DIR_REGKEY}"
+  DeleteRegKey HKLM "Software\HM Software\pcots"
   SetAutoClose true
 SectionEnd
