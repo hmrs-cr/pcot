@@ -28,7 +28,7 @@ unit UConfigForm;
  *
  *)
 
-{ $Id: UConfigForm.pas,v 1.29 2007/12/15 16:45:48 ranametal Exp $ }
+{ $Id: UConfigForm.pas,v 1.30 2007/12/22 14:34:35 ranametal Exp $ }
 
 interface
 
@@ -207,7 +207,7 @@ const
   ppSiempre = 0;
   ppNunca = 1;
   ppPreguntar = 2;
-  ppDefault = ppSiempre;
+  ppDefault = ppNunca;
 
 
 function ShowConfigDialog(const TabIndex: Integer = -1): Boolean;

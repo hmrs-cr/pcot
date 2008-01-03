@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.24 2007/12/22 14:34:50 ranametal Exp $ }
+; { $Id: server.nsi,v 1.25 2008/01/02 23:27:00 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -90,7 +90,7 @@ Function ConfigPage
   !insertmacro MUI_INSTALLOPTIONS_WRITE "server-config-page.ini" "Field 3" "State" "$R0"
 
   ReadINIStr $R0 "$INSTDIR\pcot.ini" "Clients" "ClientCount"
-  IfErrors 0 +2
+  StrCmp $R0 "" 0 +2 ; IfErrors 0 +2
     StrCpy $R0 "4"
   !insertmacro MUI_INSTALLOPTIONS_WRITE "server-config-page.ini" "Field 6" "State" "$R0"
 
@@ -122,7 +122,7 @@ Function ConfigPage2
   !insertmacro MUI_INSTALLOPTIONS_EXTRACT "server-config-page2.ini"
 
   ReadINIStr $R0 "$INSTDIR\pcot.ini" "GUI" "DefaultMainWindowCaption"
-  IfErrors 0 +2
+  StrCmp $R0 "" 0 +2 ; IfErrors 0 +2
     StrCpy $R0 "HM PCOT (server)"
   !insertmacro MUI_INSTALLOPTIONS_WRITE "server-config-page2.ini" "Field 3" "State" "$R0"
 

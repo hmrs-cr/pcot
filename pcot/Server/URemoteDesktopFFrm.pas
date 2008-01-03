@@ -84,7 +84,7 @@ uses
 
 const
   sVNCViewerClass = 'VNCviewer';
-  sVNCOpt = 'VNCOpt:';
+  sVNCOpt = 'VNCOptions\';
 
 procedure SaveVNCOptions(const Name: string; const Options: TPCOTVNCOptions);
 begin

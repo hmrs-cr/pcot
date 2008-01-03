@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.138 2007/12/22 22:17:33 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.139 2008/01/02 23:26:30 ranametal Exp $ }
 
 interface
 
@@ -4138,13 +4138,13 @@ begin
   if ActiveLab.ListView.SelCount = 1 then
   begin
     if QuestionDlg('¿Está seguro que desea ' + TAction(Sender).Caption +
-      ' a ' + CurrentClient.HostName + '?') = mrOk then
+      ' a ' + CurrentClient.HostName + '?') = mrYes then
       CurrentClient.SetSuspendState(Sender = HimbernateCmd);
     Exit;  
   end;
 
  if QuestionDlg('¿Está seguro que desea ' + TAction(Sender).Caption +
-      'a ' + NStations(ActiveLab.ListView.SelCount) + '?') = mrOk then
+      'a ' + NStations(ActiveLab.ListView.SelCount) + '?') = mrYes then
     for C := 0 to ActiveLab.ListView.Items.Count - 1 do
       if ActiveLab.ListView.Items[C].Selected then
       try

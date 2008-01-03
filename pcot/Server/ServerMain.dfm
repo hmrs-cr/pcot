@@ -1022,7 +1022,7 @@ object ServerMainForm: TServerMainForm
         Align = alClient
         Columns = <
           item
-            Width = 100
+            Width = 800
           end>
         ColumnClick = False
         HideSelection = False

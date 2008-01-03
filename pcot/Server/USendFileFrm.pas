@@ -70,7 +70,7 @@ begin
     while FileNameCombo.Items.Count > 25 do
       FileNameCombo.Items.Delete(FileNameCombo.Items.Count - 1);
     ServerMainForm.UIConfig.WriteString('Status', 'SendFileHistory',
-      '"' + FileNameCombo.Items.CommaText + '"');
+      FileNameCombo.Items.CommaText);
     ServerMainForm.UIConfig.WriteInteger('Status', 'SendFileLastSaveLoc', SaveLocationRadioGrp.ItemIndex);
     ServerMainForm.UIConfig.WriteBool('Status', 'SendFileLastExecFile', ExecFileChk.Checked);
     ServerMainForm.UIConfig.WriteInteger('Status', 'SendFileLastRootDir', RootHDCombo.ItemIndex);
