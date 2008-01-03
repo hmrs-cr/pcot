@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.48 2008/01/03 18:40:59 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.49 2008/01/03 19:05:24 ranametal Exp $ }
 interface
 
 uses
@@ -236,7 +236,6 @@ type
     function GetStatusFromServer: string;
 
     procedure ActivateRexecServer;
-    procedure ReactivateRexecServer;
 
     procedure HideTaskBarWindow;
     procedure StartMonitoringPrinters;
@@ -740,8 +739,8 @@ begin
 
   FCriticalSection := TCriticalSection.Create;
 
-  if not SecondInstanceFound then
-    Sleep(2500);
+  //if not SecondInstanceFound then
+    //Sleep(2500);
   ActivateRexecServer;
 
   ServersStr := FConfig.ReadString('Server', 'Servers', '');
@@ -930,7 +929,6 @@ begin
       LockScreen(False);
       SetForegroundWindow(Handle);
     end;
-    ReactivateRexecServer;
   end;
 end;
 
@@ -1841,7 +1839,7 @@ begin
 
   with FConfig do
   begin
-    BindigsStr := ReadString('Bind', 'Bindigs', sDefaultBindigs);
+    BindigsStr := Trim(ReadString('Bind', 'Bindigs', sDefaultBindigs));
     if BindigsStr = '' then
       BindigsStr := sDefaultBindigs;
 
@@ -1882,26 +1880,6 @@ begin
       BindigsStr := BindigsStr + Format('%s:%d', [IP, Port]) + sLineBreak;
 
   UpdateTrayIconHint(sVersionStr + ' (client)' + sLineBreak + Trim(BindigsStr));
-end;
-
-procedure TLockScreenFrm.ReactivateRexecServer;
-{var
-  Ip: string;
-
-  function CheckLocalBind: Boolean;
-  begin
-    Result := FConfig.ReadBool('Bind', 'DontAllowLocalBind', True) and
-      (Ip = '127.0.0.1');
-  end;}
-
-begin
-  // Checkea que el socket que esta en una interface que no sea local
-  // (si es que existe) este escuchando peticiones en una IP valida
-{  Ip := '';
-  if (FRexecServer <> nil) and (FRexecServer.Active) then
-    Ip := FRexecServer.Bindings.Items[0].IP;
-  if (Ip = '') or (not GStack.IsIP(Ip)) or CheckLocalBind then
-    ActivateRexecServer;}
 end;
 
 procedure TLockScreenFrm.AddRemoveNotifyIcon(const Add: Boolean);

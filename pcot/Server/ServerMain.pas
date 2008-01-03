@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.141 2008/01/03 18:40:59 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.142 2008/01/03 19:05:24 ranametal Exp $ }
 
 interface
 
@@ -530,7 +530,6 @@ type
     procedure CenterCommunicatingPanel;
     procedure ShowCommunicatingPanel(Client: TClient);
     procedure HideCommunicatingPanel;
-    procedure ReactivateRexecServer;
     procedure RexecServerCommand(AThread: TIdContext;
       AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
     //procedure RexecServerConnect(AContext: TIdContext);
@@ -2373,8 +2372,6 @@ begin
     FSaveStatusFileCount := 0;
   if FHalfMinCount = 30 then
     FHalfMinCount := 0;
-
-  ReactivateRexecServer;
 end;
 
 
@@ -3784,26 +3781,6 @@ begin
   FRexecServer.OnCommand := RexecServerCommand;
   //FRexecServer.OnConnect := RexecServerConnect;
   FRexecServer.Active := True;
-end;
-
-procedure TServerMainForm.ReactivateRexecServer;
-{var
-  Ip: string;
-
-  function CheckLocalBind: Boolean;
-  begin
-    Result := Config.ReadBool('Bind', 'DontAllowLocalBind', True) and
-      (Ip = '127.0.0.1');
-  end;}
-
-begin
-  // Checkea que el socket que esta en una interface que no sea local
-  // (si es que existe) este escuchando peticiones en una IP valida
-{  Ip := '';
-  if (FRexecServer <> nil) and (FRexecServer.Active) then
-    Ip := FRexecServer.Bindings.Items[0].IP;
-  if (Ip = '') or (not GStack.IsIP(Ip)) or CheckLocalBind then
-    ActivateRexecServer;}
 end;
 
 procedure TServerMainForm.AddRemoveNotifyIcon(const Add: Boolean);

@@ -183,8 +183,10 @@ begin
 end;
 
 procedure TVentasFrame.ShowLookupCodFrmBtnClick(Sender: TObject);
+{$IFDEF USE_INV}
 var
   CodStr: string;
+{$ENDIF}
 begin
 {$IFDEF USE_INV}
   CodStr := LookupProdCod;
