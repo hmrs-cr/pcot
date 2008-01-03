@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: client.nsi,v 1.15 2007/12/06 02:39:26 ranametal Exp $ }
+; { $Id: client.nsi,v 1.16 2008/01/02 23:27:00 ranametal Exp $ }
 
 !define HMPCOT_CLIENT
 !include "config.nsh"
@@ -254,6 +254,28 @@ Section "!Archivos principales" PROGRAM_FILES
 SectionEnd
 
 Section "Escritorio remoto" VNC_FILES
+  StrCpy $R0 ""
+  IfFileExists "$EXEDIR\dfmirage-setup.exe" 0 find_mirror2
+    StrCpy $R0 "$EXEDIR\dfmirage-setup.exe"
+    Goto install_mirrordriver
+
+find_mirror2:
+  IfFileExists "$EXEDIR\dfmirage.exe" 0 find_mirror3
+    StrCpy $R0 "$EXEDIR\dfmirage.exe"
+    Goto install_mirrordriver
+    
+find_mirror3:
+  IfFileExists "$EXEDIR\dfmirage-setup-1.1.68.2.exe" 0 install_vnc
+    StrCpy $R0 "$EXEDIR\dfmirage-setup-1.1.68.2.exe"
+    Goto install_mirrordriver
+    
+install_mirrordriver:
+  StrCmp $R0 "" install_vnc
+  MessageBox MB_YESNO|MB_ICONQUESTION "Desea instalar 'Mirage Mirror Driver'. Esto aumentará el desempeño del escritorio remoto" IDNO install_vnc
+  DetailPrint "Instalando driver de video espejo $R0"
+  ExecWait '"$R0" /Silent'
+
+install_vnc:
   SetOutPath "$INSTDIR"
   nsExec::ExecToStack "net stop winvnc"
   File "..\..\Client\VNC\WinVNC.exe"
