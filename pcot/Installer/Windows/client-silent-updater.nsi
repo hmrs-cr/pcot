@@ -45,8 +45,7 @@ Section "Main" SEC01
   SetOutPath "$INSTDIR"
   SetOverwrite ifnewer
   File "..\..\Client\pcotc.exe"
-  IfErrors 0 +3
+  IfErrors 0 +2
   MessageBox MB_OK|MB_ICONSTOP "Actualización FALLIDA"
-  Abort
   Exec "$INSTDIR\pcotc.exe"
 SectionEnd

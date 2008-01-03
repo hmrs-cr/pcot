@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.46 2007/12/22 22:17:33 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.47 2008/01/02 23:26:30 ranametal Exp $ }
 interface
 
 uses
@@ -267,9 +267,11 @@ const
   sErr = '!ERR:';
   ErrL = Length(sErr);
 
+  sDefaultBindigs = '0.0.0.0:5120';
+
 var
   SecondInstanceFound: Boolean = False;
-  
+
 function CannotRun: Boolean;
 implementation
 
@@ -1829,57 +1831,67 @@ begin
 end;
 
 procedure TLockScreenFrm.ActivateRexecServer;
+var
+  BindigsStr: string;
+  BindStr: string;
+  C: Integer;
 begin
   FreeAndNil(FRexecServer);
   FRexecServer := TIdRexecServer.Create(Self);
 
   with FConfig do
   begin
-    if (ReadString('Bind', 'IP', GStack.LocalAddress) = '127.0.0.1')  and
-      ReadBool('Bind', 'DontAllowLocalBind', True) then
-        Exit;
+    BindigsStr := ReadString('Bind', 'Bindigs', sDefaultBindigs);
+    if BindigsStr = '' then
+      BindigsStr := sDefaultBindigs;
 
-    FRexecServer.Bindings.Clear;
+    FRexecServer.DefaultPort := ReadInteger('Bind', 'DefaultPort', 5120);
+  end;
 
+  FRexecServer.Bindings.Clear;
+  while BindigsStr <> '' do
+  begin
     with FRexecServer.Bindings.Add do
     begin
-      IP :=  ReadString('Bind', 'IP', GStack.LocalAddress);
+      BindStr := ExtractStr(BindigsStr, ';');
+
+      IP :=  ExtractStr(BindStr, ':');
       if IP = '' then
         IP := GStack.LocalAddress;
-
-      Port := ReadInteger('Bind', 'Port', 5120);
-      FRexecServer.DefaultPort := Port;
+      Port := StrToIntDef(BindStr, FRexecServer.DefaultPort);
     end;
   end;
-  
+
   FRexecServer.OnCommand := RexecServerCommand;
   FRexecServer.OnConnect := RexecServerConnect;
   FRexecServer.Active := True;
 
-  if FRexecServer.Bindings.Count > 0 then
-    with FRexecServer.Bindings[0] do
-      UpdateTrayIconHint(sVersionStr + ' (client)' + sLineBreak + IP + ':'
-        + IntToStr(Port));
+  BindigsStr := '';
+  for C := 0 to FRexecServer.Bindings.Count - 1 do
+    with FRexecServer.Bindings[C] do
+      BindigsStr := BindigsStr + Format('%s:%d', [IP, Port]) + sLineBreak;
+
+  UpdateTrayIconHint(sVersionStr + ' (client)' + sLineBreak + Trim(BindigsStr));
 end;
 
 procedure TLockScreenFrm.ReactivateRexecServer;
-var
+{var
   Ip: string;
 
   function CheckLocalBind: Boolean;
   begin
     Result := FConfig.ReadBool('Bind', 'DontAllowLocalBind', True) and
       (Ip = '127.0.0.1');
-  end;
+  end;}
 
 begin
   // Checkea que el socket que esta en una interface que no sea local
   // (si es que existe) este escuchando peticiones en una IP valida
-  Ip := '';
+{  Ip := '';
   if (FRexecServer <> nil) and (FRexecServer.Active) then
     Ip := FRexecServer.Bindings.Items[0].IP;
   if (Ip = '') or (not GStack.IsIP(Ip)) or CheckLocalBind then
-    ActivateRexecServer;
+    ActivateRexecServer;}
 end;
 
 procedure TLockScreenFrm.AddRemoveNotifyIcon(const Add: Boolean);

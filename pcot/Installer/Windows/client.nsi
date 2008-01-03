@@ -9,10 +9,11 @@
  *
  */
 
-; { $Id: client.nsi,v 1.16 2008/01/02 23:27:00 ranametal Exp $ }
+; { $Id: client.nsi,v 1.17 2008/01/03 02:51:54 ranametal Exp $ }
 
 !define HMPCOT_CLIENT
 !include "config.nsh"
+!include "sections.nsh"
 
 !define PRODUCT_NAME "HM-PCOT (client)"
 !define PRODUCT_VERSION "${VER_MAY}.${VER_MIN}.${VER_REV}"
@@ -22,6 +23,7 @@
 !define PRODUCT_UNINST_ROOT_KEY "HKLM"
 
 SetCompressor /SOLID lzma
+RequestExecutionLevel admin
 
 !system "StripReloc ..\..\Client\pcotc.exe"
 
@@ -195,44 +197,6 @@ Function AutoLoggPageLeave
   WriteRegStr HKLM "SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon" "DefaultPassword" "$R0"
 FunctionEnd
 
-!define SPS_LENGHT 20
-!define SPS_CMDLINE "SECOND_PROCESS_STAGE"
-!define WIN_CLASS_NAME "HMPCOT-Client-9b6423b51352df091df1165c42eb074d"
-
-Function .onInit
-  UserInfo::GetAccountType
-  Pop $R0
-  StrCmp $R0 "Admin" find_window
-
-    StrCpy $R0 $CMDLINE ${SPS_LENGHT} -${SPS_LENGHT}
-    StrCmp $R0 "${SPS_CMDLINE}" no_admin_abort
-
-    System::Call 'kernel32::GetModuleFileNameA(i 0, t .R0, i 1024) i r1'
-    ExecShell runas "$R0" "${SPS_CMDLINE}"
-
-    IfErrors no_admin_abort
-    RMDir /r /REBOOTOK "$PLUGINSDIR"
-
-    Quit
-
-no_admin_abort:
-    MessageBox MB_ICONEXCLAMATION|MB_OK "$(PCOT_NOADMIN_LOGGED)"
-    Abort
-    
-find_window:
-  FindWindow $R0 "${WIN_CLASS_NAME}"
-  IsWindow $R0 0 start
-    MessageBox MB_YESNO|MB_ICONEXCLAMATION "$(PCOT_CLOSEAPP_BEFOREINSTALL)" IDNO abortinst
-    SendMessage $R0 1034 0 0
-    Sleep 1000
-    Goto find_window
-abortinst:
-    Abort
-start:
-  !insertmacro MUI_LANGDLL_DISPLAY
-   IfFileExists "$INSTDIR\pcot.ini" 0 +2
-   StrCpy $ConfigExists "yes"
-FunctionEnd
 
 Section "!Archivos principales" PROGRAM_FILES
   SectionIn RO
@@ -253,29 +217,12 @@ Section "!Archivos principales" PROGRAM_FILES
   File "..\..\Client\Lang\*.lng"
 SectionEnd
 
-Section "Escritorio remoto" VNC_FILES
-  StrCpy $R0 ""
-  IfFileExists "$EXEDIR\dfmirage-setup.exe" 0 find_mirror2
-    StrCpy $R0 "$EXEDIR\dfmirage-setup.exe"
-    Goto install_mirrordriver
 
-find_mirror2:
-  IfFileExists "$EXEDIR\dfmirage.exe" 0 find_mirror3
-    StrCpy $R0 "$EXEDIR\dfmirage.exe"
-    Goto install_mirrordriver
-    
-find_mirror3:
-  IfFileExists "$EXEDIR\dfmirage-setup-1.1.68.2.exe" 0 install_vnc
-    StrCpy $R0 "$EXEDIR\dfmirage-setup-1.1.68.2.exe"
-    Goto install_mirrordriver
-    
-install_mirrordriver:
-  StrCmp $R0 "" install_vnc
-  MessageBox MB_YESNO|MB_ICONQUESTION "Desea instalar 'Mirage Mirror Driver'. Esto aumentará el desempeño del escritorio remoto" IDNO install_vnc
-  DetailPrint "Instalando driver de video espejo $R0"
-  ExecWait '"$R0" /Silent'
+Var MirrorDriverSetupFile
 
-install_vnc:
+SectionGroup "Escritorio remoto" VNC_FILES
+
+Section "TightVNC Server" VNC_SERVER
   SetOutPath "$INSTDIR"
   nsExec::ExecToStack "net stop winvnc"
   File "..\..\Client\VNC\WinVNC.exe"
@@ -325,6 +272,20 @@ install_vnc:
   ExecWait '"$INSTDIR\WinVNC.exe" -reinstall'
   nsExec::ExecToStack "net start winvnc"
 SectionEnd
+  
+Section "Mirror Driver" VNC_MIRROR_DRIVER
+  StrCmp $MirrorDriverSetupFile "" no_mirror_driver
+  DetailPrint "Instalando driver de video espejo"
+  SetDetailsPrint none
+  ExecWait '"$MirrorDriverSetupFile" /SP- /VERYSILENT /NORESTART'
+  SetDetailsPrint lastused
+  Goto end_
+no_mirror_driver:
+  DetailPrint "No se encontró el instalador del driver de video espejo"
+end_:
+SectionEnd
+
+SectionGroupEnd
 
 Section -Post
   WriteUninstaller "$INSTDIR\uninst.exe"
@@ -344,7 +305,79 @@ SectionEnd
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${PROGRAM_FILES} "Archivos esenciales para el funcionamiento del cliente de HM-PCOT"
   !insertmacro MUI_DESCRIPTION_TEXT ${VNC_FILES} "Componente de escritorio remoto. Insatale este componente si desea controlar los clientes desde la computadora principal"
+  !insertmacro MUI_DESCRIPTION_TEXT ${VNC_SERVER} "Archivos esenciales para el funcionamiento del Escritorio Remoto"
+  !insertmacro MUI_DESCRIPTION_TEXT ${VNC_MIRROR_DRIVER} "Driver espejo de video. Instale este componente para obtener mejor rendimiento al usar el escritorio remoto"
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
+
+
+!define SPS_LENGHT 20
+!define SPS_CMDLINE "SECOND_PROCESS_STAGE"
+!define WIN_CLASS_NAME "HMPCOT-Client-9b6423b51352df091df1165c42eb074d"
+
+Function .onInit
+  UserInfo::GetAccountType
+  Pop $R0
+  StrCmp $R0 "Admin" find_window
+
+    StrCpy $R0 $CMDLINE ${SPS_LENGHT} -${SPS_LENGHT}
+    StrCmp $R0 "${SPS_CMDLINE}" no_admin_abort
+
+    System::Call 'kernel32::GetModuleFileNameA(i 0, t .R0, i 1024) i r1'
+    ExecShell runas "$R0" "${SPS_CMDLINE}"
+
+    IfErrors no_admin_abort
+    RMDir /r /REBOOTOK "$PLUGINSDIR"
+
+    Quit
+
+no_admin_abort:
+    MessageBox MB_ICONEXCLAMATION|MB_OK "$(PCOT_NOADMIN_LOGGED)"
+    Abort
+
+find_window:
+  FindWindow $R0 "${WIN_CLASS_NAME}"
+  IsWindow $R0 0 show_lang_dialog
+    MessageBox MB_YESNO|MB_ICONEXCLAMATION "$(PCOT_CLOSEAPP_BEFOREINSTALL)" IDNO abortinst
+    SendMessage $R0 1034 0 0
+    Sleep 1000
+    Goto find_window
+    
+abortinst:
+    Abort
+    
+show_lang_dialog:
+  !insertmacro MUI_LANGDLL_DISPLAY
+
+; Se busca una configuración existente ----------------------------------------------------------------------
+   IfFileExists "$INSTDIR\pcot.ini" 0 +2
+   StrCpy $ConfigExists "yes"
+
+; Se busca el instalador del Mirror Video Driver para el Servidor VNC ---------------------------------------
+   StrCpy $MirrorDriverSetupFile ""
+   IfFileExists "$EXEDIR\dfmirage-setup.exe" 0 find_mirror2
+     StrCpy $MirrorDriverSetupFile "$EXEDIR\dfmirage-setup.exe"
+     !insertmacro SetSectionFlag ${VNC_FILES} ${SF_EXPAND}
+     Goto start
+     
+find_mirror2:
+   IfFileExists "$EXEDIR\dfmirage.exe" 0 find_mirror3
+     StrCpy $MirrorDriverSetupFile "$EXEDIR\dfmirage.exe"
+     !insertmacro SetSectionFlag ${VNC_FILES} ${SF_EXPAND}
+     Goto start
+
+find_mirror3:
+   IfFileExists "$EXEDIR\dfmirage-setup-1.1.68.2.exe" 0 check_driver
+     StrCpy $MirrorDriverSetupFile "$EXEDIR\dfmirage-setup-1.1.68.2.exe"
+     !insertmacro SetSectionFlag ${VNC_FILES} ${SF_EXPAND}
+     Goto start
+
+check_driver:
+   StrCmp $MirrorDriverSetupFile "" 0 start
+   !insertmacro UnselectSection ${VNC_MIRROR_DRIVER}
+   !insertmacro SetSectionFlag ${VNC_MIRROR_DRIVER} ${SF_RO}
+
+start:
+FunctionEnd
 
 
 Function un.onRebootFailed

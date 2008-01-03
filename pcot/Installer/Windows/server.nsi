@@ -9,7 +9,7 @@
  *
  */
 
-; { $Id: server.nsi,v 1.25 2008/01/02 23:27:00 ranametal Exp $ }
+; { $Id: server.nsi,v 1.26 2008/01/03 02:21:58 ranametal Exp $ }
 
 !system "compress.bat"
 
@@ -27,6 +27,7 @@
 !define PRODUCT_UNINST_ROOT_KEY "HKLM"
 
 SetCompressor /SOLID lzma
+RequestExecutionLevel admin
 
 !system "StripReloc ..\..\Server\pcots.exe"
 

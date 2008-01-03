@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.139 2008/01/02 23:26:30 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.140 2008/01/03 02:22:21 ranametal Exp $ }
 
 interface
 
@@ -642,6 +642,7 @@ const
   sVentasTableName = 'VentasTmp';
   sPrintsTableName = 'ImpresionesTmp';
   sSettingsRegKey = 'Software\HM Software\pcots';
+  sDefaultBindigs = '0.0.0.0:5121';
 
 procedure OpenTmpQuery(Query: TZQuery; const TableName, Maquina: string);
 function CanNotRun: Boolean;
@@ -1452,8 +1453,16 @@ begin
 end;
 
 procedure TServerMainForm.AboutMenuItemClick(Sender: TObject);
+var
+  Bindigs: string;
+  C: Integer;
 begin
-  InfoDlg(sAcercade);
+  Bindigs := '';
+  for C := 0 to FRexecServer.Bindings.Count - 1 do
+    with FRexecServer.Bindings[C] do
+      Bindigs := Bindigs + Format('%s:%d', [IP, Port]) + sLineBreak;
+  InfoDlg(sAcercade + sLineBreak + sLineBreak + 'Servidor escuchando en:' + sLineBreak +
+    Trim(Bindigs));
 end;
 
 procedure TServerMainForm.FormCloseQuery(Sender: TObject;
@@ -3726,6 +3735,9 @@ begin
 end;
 
 procedure TServerMainForm.ActivateRexecServer;
+var
+  BindigsStr: string;
+  BindStr: string;
 begin
   FreeAndNil(FRexecServer);
 
@@ -3733,42 +3745,54 @@ begin
     Exit;
 
   FRexecServer := TIdRexecServer.Create(Self);
-  
+
   with Config do
   begin
-    if (ReadString('Bind', 'IP', GStack.LocalAddress) = '127.0.0.1')  and
-      ReadBool('Bind', 'DontAllowLocalBind', True) then
-        Exit;
+    BindigsStr := ReadString('Bind', 'Bindigs', sDefaultBindigs);
+    if BindigsStr = '' then
+      BindigsStr := sDefaultBindigs;
 
-    FRexecServer.Bindings.Clear;       
+    FRexecServer.DefaultPort := ReadInteger('Bind', 'DefaultPort', 5121);
+  end;
 
+  FRexecServer.Bindings.Clear;
+  while BindigsStr <> '' do
+  begin
     with FRexecServer.Bindings.Add do
     begin
-      IP :=  ReadString('Bind', 'IP', GStack.LocalAddress);
-      if IP = '' then
-        IP := GStack.LocalAddress;
+      BindStr := ExtractStr(BindigsStr, ';');
 
-      Port := ReadInteger('Bind', 'Port', 5121);
-      FRexecServer.DefaultPort := Port;
+      IP :=  ExtractStr(BindStr, ':');
+      if IP = '' then
+        IP := sIPAddressAny;
+
+      Port := StrToIntDef(BindStr, FRexecServer.DefaultPort);
     end;
   end;
-  
+
   FRexecServer.OnCommand := RexecServerCommand;
   //FRexecServer.OnConnect := RexecServerConnect;
   FRexecServer.Active := True;
 end;
 
 procedure TServerMainForm.ReactivateRexecServer;
-var
+{var
   Ip: string;
+
+  function CheckLocalBind: Boolean;
+  begin
+    Result := Config.ReadBool('Bind', 'DontAllowLocalBind', True) and
+      (Ip = '127.0.0.1');
+  end;}
+
 begin
   // Checkea que el socket que esta en una interface que no sea local
   // (si es que existe) este escuchando peticiones en una IP valida
-  Ip := '';
+{  Ip := '';
   if (FRexecServer <> nil) and (FRexecServer.Active) then
     Ip := FRexecServer.Bindings.Items[0].IP;
-  if (Ip = '') or (not GStack.IsIP(Ip)) then
-    ActivateRexecServer;
+  if (Ip = '') or (not GStack.IsIP(Ip)) or CheckLocalBind then
+    ActivateRexecServer;}
 end;
 
 procedure TServerMainForm.AddRemoveNotifyIcon(const Add: Boolean);
