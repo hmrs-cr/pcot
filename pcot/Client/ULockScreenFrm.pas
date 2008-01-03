@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.47 2008/01/02 23:26:30 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.48 2008/01/03 18:40:59 ranametal Exp $ }
 interface
 
 uses
@@ -267,7 +267,7 @@ const
   sErr = '!ERR:';
   ErrL = Length(sErr);
 
-  sDefaultBindigs = '0.0.0.0:5120';
+  sDefaultBindigs = '*';
 
 var
   SecondInstanceFound: Boolean = False;
@@ -1849,16 +1849,26 @@ begin
   end;
 
   FRexecServer.Bindings.Clear;
-  while BindigsStr <> '' do
+  if BindigsStr = sDefaultBindigs then
   begin
     with FRexecServer.Bindings.Add do
     begin
-      BindStr := ExtractStr(BindigsStr, ';');
+      IP := sIPAddressAny;
+      Port := FRexecServer.DefaultPort;
+    end
+  end else
+  begin
+    while BindigsStr <> '' do
+    begin
+      with FRexecServer.Bindings.Add do
+      begin
+        BindStr := ExtractStr(BindigsStr, ';');
 
-      IP :=  ExtractStr(BindStr, ':');
-      if IP = '' then
-        IP := GStack.LocalAddress;
-      Port := StrToIntDef(BindStr, FRexecServer.DefaultPort);
+        IP :=  ExtractStr(BindStr, ':');
+        if IP = '' then
+          IP := GStack.LocalAddress;
+        Port := StrToIntDef(BindStr, FRexecServer.DefaultPort);
+      end;
     end;
   end;
 

@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.140 2008/01/03 02:22:21 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.141 2008/01/03 18:40:59 ranametal Exp $ }
 
 interface
 
@@ -642,7 +642,7 @@ const
   sVentasTableName = 'VentasTmp';
   sPrintsTableName = 'ImpresionesTmp';
   sSettingsRegKey = 'Software\HM Software\pcots';
-  sDefaultBindigs = '0.0.0.0:5121';
+  sDefaultBindigs = '*';
 
 procedure OpenTmpQuery(Query: TZQuery; const TableName, Maquina: string);
 function CanNotRun: Boolean;
@@ -3748,7 +3748,7 @@ begin
 
   with Config do
   begin
-    BindigsStr := ReadString('Bind', 'Bindigs', sDefaultBindigs);
+    BindigsStr := Trim(ReadString('Bind', 'Bindigs', sDefaultBindigs));
     if BindigsStr = '' then
       BindigsStr := sDefaultBindigs;
 
@@ -3756,17 +3756,28 @@ begin
   end;
 
   FRexecServer.Bindings.Clear;
-  while BindigsStr <> '' do
+
+  if BindigsStr = sDefaultBindigs then
   begin
     with FRexecServer.Bindings.Add do
     begin
-      BindStr := ExtractStr(BindigsStr, ';');
+      IP := sIPAddressAny;
+      Port := FRexecServer.DefaultPort;
+    end
+  end else
+  begin
+    while BindigsStr <> '' do
+    begin
+      with FRexecServer.Bindings.Add do
+      begin
+        BindStr := ExtractStr(BindigsStr, ';');
 
-      IP :=  ExtractStr(BindStr, ':');
-      if IP = '' then
-        IP := sIPAddressAny;
+        IP :=  ExtractStr(BindStr, ':');
+        if IP = '' then
+          IP := sIPAddressAny;
 
-      Port := StrToIntDef(BindStr, FRexecServer.DefaultPort);
+        Port := StrToIntDef(BindStr, FRexecServer.DefaultPort);
+      end;
     end;
   end;
 
