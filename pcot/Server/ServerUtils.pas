@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.24 2007/12/22 22:17:34 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.25 2008/01/02 23:26:30 ranametal Exp $ }
 
 interface
 
@@ -160,7 +160,7 @@ begin
         Client.StopTimer(caNone);
         SendResults(cmdClientGetStatusResponseVacant);
       end;
-      ServerMainForm.AddNewEvent(Format('%s a solicitado estatus de la estación',
+      ServerMainForm.AddNewEvent(Format('%s ha solicitado estatus de la estación',
            [Client.HostName]), etInfo, True, Client);
     end else
     if IsCommand(cmdClientShutDown) then

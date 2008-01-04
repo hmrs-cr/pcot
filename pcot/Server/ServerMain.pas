@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.142 2008/01/03 19:05:24 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.143 2008/01/03 19:23:13 ranametal Exp $ }
 
 interface
 
@@ -833,7 +833,7 @@ begin
   UpdateItemIconCaption(TClient(Sender).Data);
   UpdateClientStatusCountLabel;
    if (TClient(Sender).MustCobrar) then
-    AddNewEvent(Format('Tiempo limitado de %s a finalizado', [TClient(Sender).HostName]),
+    AddNewEvent(Format('Tiempo limitado de %s ha finalizado', [TClient(Sender).HostName]),
       etInfo, FPlaySoundOnEvent, TClient(Sender));
 end;
 
@@ -1016,7 +1016,7 @@ begin
   N17.Visible := False;
 {$ENDIF}
  PageControl.ActivePage := ControlTabSheet;
- AddNewEvent(Utils.sVersionStr + ' a sido iniciado', etInfo, False);
+ AddNewEvent(Utils.sVersionStr + ' ha sido iniciado', etInfo, False);
 end;
 
 procedure TServerMainForm.FormDestroy(Sender: TObject);
@@ -4396,7 +4396,7 @@ begin
   begin
     ChatForm := TServChatForm.Create(Self);
     ChatForm.AddClient(Client);
-    AddNewEvent(Format('%s a iniciado chat con el administrador',
+    AddNewEvent(Format('%s ha iniciado chat con el administrador',
       [Client.HostName]), etInfo, FPlaySoundOnEvent, Client);
   end;
   ChatForm.AddChatLine(ExtractStr(ChatStr, '|'), ChatStr, clNavy);

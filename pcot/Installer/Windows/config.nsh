@@ -9,12 +9,12 @@
  *
  */
 
-; { $Id: config.nsh,v 1.37 2007/12/22 22:17:48 ranametal Exp $ }
+; { $Id: config.nsh,v 1.38 2008/01/02 23:27:00 ranametal Exp $ }
 
 !define VER_MAY "0"
 !define VER_MIN "1"
 
-!define VER_REV "56"
+!define VER_REV "57"
 !define FULL_VER "${VER_MAY}.${VER_MIN}.${VER_REV}"
 
 !packhdr tmpexe.tmp "UPX --best -q --compress-icons=0 tmpexe.tmp"
