@@ -45,7 +45,7 @@ uses
   IdComponent, IdTCPServer, IdRemoteCMDServer,  IdRexecServer, IdContext,
   IdTCPClient, SyncObjs, IdAntiFreezeBase, IdAntiFreeze, ClientObject, Types,
   ZAbstractRODataset, ZAbstractDataset, ZDataset, WinSpool, PrintMonitor, ShellAPI,
-  Users, UInfoQueriesFrame, InternalChat, TB97Ctls, TB97,
+  Users, UInfoQueriesFrame, InternalChat, TB97Ctls, TB97, distctrl, 
   TB97Tlbr, TB97Tlwn{$IFDEF USE_CAJA},Caja{$ENDIF};
 
 const
@@ -529,7 +529,6 @@ type
     procedure PrintNotifyLocal(Sender: TOBject; const Params: TPrintNotifyParams);
     procedure CenterCommunicatingPanel;
     procedure ShowCommunicatingPanel(Client: TClient);
-    procedure HideCommunicatingPanel;
     procedure RexecServerCommand(AThread: TIdContext;
       AStdError: TIdTCPClient; AUserName, APassword, ACommand: String);
     //procedure RexecServerConnect(AContext: TIdContext);
@@ -631,6 +630,7 @@ type
     procedure AddNewEvent(EventStr: string; EventType: TEventType;
       PlaySound: Boolean; Client: TClient = nil);
     procedure LogEvent(const EventStr: string);
+    procedure HideCommunicatingPanel;
   end;
 
 var

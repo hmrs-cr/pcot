@@ -52,6 +52,9 @@ const
   caCount = 5;
 
 type
+  EPCOTAbort = class(EAbort);
+  EPCOTAbortDontRespond = class(EPCOTAbort);
+
   TUseCommandThread = (ctDefault, ctDontUse, ctUse);
 
   TClientStatus = (csUnknow, csCommunicating, csDisabled, csFreeTime,
@@ -129,8 +132,10 @@ type
     FAutoExec: Boolean;
     FClients: TClientArray;
     FCurrClient: TClient;
+    FCommandResponse: string;
     procedure StartSendFile;
     procedure EndSendFile;
+    procedure ProsesCommandResponse;
     //procedure LogEvent;
   protected
     procedure Execute; override;
@@ -312,9 +317,9 @@ type
     procedure DeleteVNCOption(const OptionName: string);
     procedure SetVNCOptions(OptionNames: string;
       OptionValues: array of Integer);
-    procedure SendFile(const FileName, SaveLocation: string;
+    function SendFile(const FileName, SaveLocation: string;
       AutoExec: Boolean; const FileData: string = '';
-        AUseCommandThread: TUseCommandThread = ctDefault);
+        AUseCommandThread: TUseCommandThread = ctDefault): string;
     procedure NotifyUpdateServers;
     procedure SetSuspendState(Himbernate: Boolean);
     procedure FillUndoInfo;
@@ -705,9 +710,15 @@ end;
 
 procedure TSendMultyClientFile.EndSendFile;
 begin
-  FreeAndnil(FCurrClient.FCommandTimeoutTimer);
+  FreeAndNil(FCurrClient.FCommandTimeoutTimer);
   FCurrClient.DoOnCommandThreadFinish;
   FCurrClient.Thread := nil;
+  with ServerMainForm do
+  begin
+    HideCommunicatingPanel;
+    if CurrentClient = FCurrClient then
+      ListViewSelectItem(ActiveLab.ListView, ActiveLab.ListView.Selected, True);
+  end;
 end;
 
 procedure TSendMultyClientFile.Execute;
@@ -720,10 +731,15 @@ begin
   begin
     FCurrClient := FClients[C];
     Synchronize(StartSendFile);
+    FCommandResponse := cmdNoResponce;
     try
-      FCurrClient.SendFile(FFileName, FSaveLocation, FAutoExec, FileData,
-        ctDontUse);
-      //Synchronize(LogEvent);
+      try
+        FCommandResponse := FCurrClient.SendFile(FFileName, FSaveLocation,
+          FAutoExec, FileData, ctDontUse);
+      except
+        Application.HandleException(Self);
+      end;
+      Synchronize(ProsesCommandResponse);
     finally
       Synchronize(EndSendFile);
     end;
@@ -735,6 +751,12 @@ begin
   ServerMainForm.LogEvent(Format('Archivo %s enviado a %s',
     [FFileName, FCurrClient.HostName]));
 end;}
+
+procedure TSendMultyClientFile.ProsesCommandResponse;
+begin
+  ServerMainForm.ProsessThreadCommandResponse(FCurrClient, cmdSendFile,
+    FCommandResponse);
+end;
 
 procedure TSendMultyClientFile.StartSendFile;
 begin
@@ -752,7 +774,8 @@ begin
 {$IFDEF CONSOLE}
     WriteLn(FHostName + ' don''t respond.');
 {$ELSE}
-    ErrorDlg('DontRespondFmt', [FHostName]);
+    if FThread = nil then
+      ErrorDlg('DontRespondFmt', [FHostName]);
 {$ENDIF}
     if Abort then
       SysUtils.Abort;
@@ -1511,9 +1534,9 @@ begin
   CheckResponse(SendCommand(cmdSetVNCOption + S, FUseThreadCommand))
 end;
 
-procedure TClient.SendFile(const FileName, SaveLocation: string;
+function TClient.SendFile(const FileName, SaveLocation: string;
   AutoExec: Boolean; const FileData: string = '';
-        AUseCommandThread: TUseCommandThread = ctDefault);
+        AUseCommandThread: TUseCommandThread = ctDefault): string;
 var
   UseCommdnThread: Boolean;
 begin
@@ -1524,13 +1547,15 @@ begin
  end;
 
   if FileData = '' then
-    CheckResponse(SendCommand(cmdSendFile + SaveLocation + '\' +
+    Result := SendCommand(cmdSendFile + SaveLocation + '\' +
       ExtractFileName(FileName) + '|' + IntToStr(Ord(AutoExec)) + '|' +
-        GetFileContends64(FileName), UseCommdnThread))
+        GetFileContends64(FileName), UseCommdnThread)
   else
-    CheckResponse(SendCommand(cmdSendFile + SaveLocation + '\' +
+    Result := SendCommand(cmdSendFile + SaveLocation + '\' +
       ExtractFileName(FileName) + '|' + IntToStr(Ord(AutoExec)) + '|' +
-        FileData, UseCommdnThread))
+        FileData, UseCommdnThread);
+        
+  CheckResponse(Result);
 end;
 
 procedure TClient.NotifyUpdateServers;
@@ -1666,7 +1691,10 @@ end;
 function TClient.GetTarifaIndex: Integer;
 begin
   if FTarifaIndex = -1 then
+  begin
+    CreateStatusFile;
     FTarifaIndex := GStatusFile.ReadInteger(Self.HostName, sTarIndex, 0);
+  end;
   Result := FTarifaIndex;
 end;
 
