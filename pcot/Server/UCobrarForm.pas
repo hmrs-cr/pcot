@@ -28,7 +28,7 @@ unit UCobrarForm;
  *
  *)
 
-{ $Id: UCobrarForm.pas,v 1.33 2007/12/22 14:34:35 ranametal Exp $ }
+{ $Id: UCobrarForm.pas,v 1.34 2008/01/02 23:26:30 ranametal Exp $ }
 
 interface
 
@@ -344,7 +344,7 @@ var
 begin
   CobrarForm := TCobrarForm.Create(Application);
   try
-    CobrarForm.Caption := Format(CobrarForm.Caption, [AClient.GetFullName]);
+    CobrarForm.Caption := Format(CobrarForm.Caption, [AClient.HostName]);
     CobrarForm.FTiempoUso := TiempoUso;
     CobrarForm.ReadTarifas;
     CobrarForm.TarifasCombo.ItemIndex := ServerMainForm.TarifaComboBox.ItemIndex;

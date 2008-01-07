@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.57 2007/12/03 19:29:17 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.58 2008/01/02 23:26:30 ranametal Exp $ }
 
 interface
 
@@ -198,6 +198,7 @@ type
     FSilentCommandError: Boolean;
     FUndoInfo: TUndoInfo;
     FTarifaIndex: Integer;
+    FShowIPInFullName: Boolean;
     // Para actualizar el estado del icono del cliente si un comando tarda
     // mucho en responder
     FCommandTimeoutTimer: TTimer;
@@ -215,6 +216,7 @@ type
     procedure DoOnCommandThreadFinish;
     procedure DoOnCommandThreadCanceled;
     function GetIsCommandTimeOut: Boolean;
+    function GetTarifaIndex: Integer;
   public
     // Eventos
     property OnStartTimer: TNotifyEvent read FOnStartTimer write FOnStartTimer;
@@ -249,7 +251,7 @@ type
     property IsCommunicating: Boolean read GetIsCommunicating;
     property IsCommandTimeOut: Boolean read GetIsCommandTimeOut;
     property SilentCommandError: Boolean read FSilentCommandError write FSilentCommandError;
-    property TarifaIndex: Integer read FTarifaIndex write FTarifaIndex; 
+    property TarifaIndex: Integer read GetTarifaIndex write FTarifaIndex;
     property UndoInfo: TUndoInfo read FUndoInfo;
 
     // Datos extra que pueden ser usados por un commando cuando se ejecuta
@@ -379,6 +381,7 @@ const
   sStatus = 'Status';
   sStartTime = 'StartTime';
   sAllowedTime = 'AllowedTime';
+  sTarIndex = 'TarIndex';
   sWasInCountDown = 'WasInCountDown';
   sPaused = 'Paused';
   sMACAddress = 'MAC';
@@ -455,6 +458,7 @@ begin
   Result := True;
   try
     CreateStatusFile;
+    GStatusFile.WriteInteger(Client.HostName, sTarIndex, Client.TarifaIndex);
     GStatusFile.WriteDateTime(Client.HostName, sStartTime, Client.StartTime);
     GStatusFile.WriteBool(Client.HostName, sPaused, Client.TimerPaused);
     if Client.Status = csFreeTime then
@@ -529,7 +533,7 @@ end;
 
 procedure THMPCOTThread.ThreadTerminate;
 begin
-  Terminate;
+  Terminate;                            
   if FClient <> nil then
   begin
     FreeAndnil(FClient.FCommandTimeoutTimer);
@@ -549,9 +553,7 @@ end;
 function THMPCOTThread.InternalSendCommand(const Command: string;
   const USerName: string = ''; const Password: string = '';
    Host: string = ''; Port: Integer = 0): string;
-var
-  IPAddr: string;
-begin    
+begin
   if (FClient <> nil) and FClient.DisableCommandsToClient then
   begin
     Result := cmdOk;
@@ -571,13 +573,8 @@ begin
       FRexecClient.Password := cmdRexecServerPassword;
 
     if Host = '' then
-    begin
-      IPAddr := FClient.GetIPAddress;
-      if GStack.IsIP(IPAddr) then
-        FRexecClient.Host := IPAddr
-      else
-        FRexecClient.Host := FClient.HostName;
-    end else
+      FRexecClient.Host := Trim(FClient.HostName)
+    else
       FRexecClient.Host := Host;
     if Port = 0 then
       FRexecClient.Port := FClient.Port
@@ -775,6 +772,7 @@ begin
   FStartTime := -1;
   FAllowedTimeClient := 0;
   FUseThreadCommand := True;
+  FTarifaIndex := -1;
   if ClientList = nil then
     ClientList := TList.Create;
   ClientList.Add(Self);
@@ -868,10 +866,13 @@ function TClient.GetFullName: string;
 var
   IPAddress: string;
 begin
-  IPAddress := GetIPAddress;
   Result := HostName;
-  if IPAddress <> '' then
+  if FShowIPInFullName then
+  begin
+    IPAddress := GetIPAddress;
+    if (IPAddress <> '') then
     Result := Format('%s (%s)', [Result, IPAddress])
+  end;
 end;
 
 function TClient.GetIPAddress: string;
@@ -1134,8 +1135,6 @@ function TClient.SendCommand(const Command: string; UseThread: Boolean = False):
  * Si el cliente recibio el comando devuelve el resultado de este de lo contrario
  * devuelve sNoResponce
  *)
-var
-  IPAddr: string;
 begin
   if FDisableCommandsToClient then
   begin
@@ -1156,33 +1155,30 @@ begin
     Result := cmdCmdThreadExecuted;
     Exit;
   end;
-                      
+
   if FRexecClient = nil then
-  begin
     FRexecClient := TIdRexec.Create(nil);
-  end;
-
-  FRexecClient.Username := cmdRexecServerUserName;
-  FRexecClient.Password := cmdRexecServerPassword;
-
-  IPAddr := GetIPAddress;
-  if GStack.IsIP(IPAddr) then
-    FRexecClient.Host := IPAddr
-  else
-    FRexecClient.Host := Self.FHostName;
-  FRexecClient.Port := Self.FPort;
-
   try
-    Result := Trim(FRexecClient.Execute(Command));
-  except
-      on E: EIdSilentException do
-        { NADA }
-      else
-        Result := cmdNoResponce;
+
+    FRexecClient.Username := cmdRexecServerUserName;
+    FRexecClient.Password := cmdRexecServerPassword;
+
+    FRexecClient.Host := Trim(Self.FHostName);
+    FRexecClient.Port := Self.FPort;
+
+    try
+      Result := Trim(FRexecClient.Execute(Command));
+    except
+        on E: EIdSilentException do
+          { NADA }
+        else
+          Result := cmdNoResponce;
+    end;
+    // Fuerza a que se cree el cliente en cada commando
+    // Util cuando los clientes no responden
+  finally
+    FreeAndNil(FRexecClient);
   end;
-  // Fuerza a que se cree el cliente en cada commando
-  // Util cuando los clientes no responden
-  FreeAndNil(FRexecClient);
 end;
 
 function TClient.SendMessage(const AMessage: string): string;
@@ -1665,6 +1661,13 @@ begin
   FUndoInfo.TimeEntrieId := TimeEntrieId;
   FUndoInfo.CancelId := 0;
   FUndoInfo.TransId := 0;
+end;
+
+function TClient.GetTarifaIndex: Integer;
+begin
+  if FTarifaIndex = -1 then
+    FTarifaIndex := GStatusFile.ReadInteger(Self.HostName, sTarIndex, 0);
+  Result := FTarifaIndex;
 end;
 
 initialization

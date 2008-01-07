@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.143 2008/01/03 19:23:13 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.144 2008/01/04 19:16:33 ranametal Exp $ }
 
 interface
 
@@ -673,6 +673,7 @@ function CanNotRun: Boolean;
   function IsRunning: Boolean;
   var
     WinHandle: HWND;
+    C: Integer;
   begin
     if FindCmdLineSwitch('multinst') then
     begin
@@ -685,10 +686,17 @@ function CanNotRun: Boolean;
       Result := False;
       Exit;
     end;
-    WinHandle := FindWindow(sMainClassName, nil);
-    Result := IsWindow(WinHandle);
-    if Result then
-      PostMessage(WinHandle, HM_SHOW_WINDOW, 0, 0);
+    C := 100;
+    repeat
+      WinHandle := FindWindow(sMainClassName, nil);
+      Result := IsWindow(WinHandle);
+      if Result then
+      begin
+        PostMessage(WinHandle, HM_HALT_APP, 0, 0);
+        Sleep(25);
+      end;
+      Dec(C);
+    until (not Result) or (C = 0);
   end;
 
   function CheckParams: Boolean;
@@ -1985,7 +1993,7 @@ begin
   if ActiveLab.ListView.SelCount = 1 then
   begin
     CheckIfResponde;
-    if EnviarMensaje(CurrentClient.GetFullName, S) and (S <> '') then
+    if EnviarMensaje(CurrentClient.HostName, S) and (S <> '') then
     begin
       CurrentClient.SendMessage(S);
       //LogEvent(Format('Mensaje enviado a %s', [CurrentClient.HostName]));

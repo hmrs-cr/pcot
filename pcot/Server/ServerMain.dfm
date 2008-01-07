@@ -78,7 +78,7 @@ object ServerMainForm: TServerMainForm
       FullRepaint = False
       Font.Charset = DEFAULT_CHARSET
       Font.Color = clWindowText
-      Font.Height = -24
+      Font.Height = -32
       Font.Name = 'MS Sans Serif'
       Font.Style = [fsBold]
       ParentFont = False

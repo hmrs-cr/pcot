@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.29 2007/12/06 02:39:12 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.30 2007/12/08 01:33:16 ranametal Exp $ }
 
 interface
 
@@ -245,7 +245,7 @@ begin
     'DisableCommandsToClient', False);
 
   FClient.UseThreadCommand :=
-    ServerMainForm.Config.ReadBool('Config', 'UseClientThreadCommand', False);
+    ServerMainForm.Config.ReadBool('Config', 'UseClientThreadCommand', True);
 
   FClient.OnStartTimer := ServerMainForm.ClientStartTimer;
   FClient.OnUpdateTimer := ServerMainForm.ClientUpdateTimer;
