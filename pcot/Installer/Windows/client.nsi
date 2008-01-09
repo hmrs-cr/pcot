@@ -9,12 +9,13 @@
  *
  */
 
-; { $Id: client.nsi,v 1.17 2008/01/03 02:51:54 ranametal Exp $ }
+; { $Id: client.nsi,v 1.18 2008/01/03 18:41:08 ranametal Exp $ }
 
 !define HMPCOT_CLIENT
 !include "config.nsh"
 !include "sections.nsh"
 
+!define MUI_COMPONENTSPAGE_SMALLDESC
 !define PRODUCT_NAME "HM-PCOT (client)"
 !define PRODUCT_VERSION "${VER_MAY}.${VER_MIN}.${VER_REV}"
 !define PRODUCT_PUBLISHER "HM Software"
@@ -287,6 +288,20 @@ SectionEnd
 
 SectionGroupEnd
 
+Var FTPServSetupFile
+
+Section /o "Servidor FTP" FTP_SERV_SEC
+  StrCmp $FTPServSetupFile "" no_ftp_setup
+  DetailPrint "Instalando el servidor FTP"
+  SetDetailsPrint none
+  ExecWait '"$FTPServSetupFile" /S'
+  SetDetailsPrint lastused
+  Goto end_
+no_ftp_setup:
+  DetailPrint "No se encontró el instalador del servidor FTP"
+end_:
+SectionEnd
+
 Section -Post
   WriteUninstaller "$INSTDIR\uninst.exe"
   WriteRegStr HKLM "${PRODUCT_DIR_REGKEY}" "" "$INSTDIR\pcotc.exe"
@@ -307,6 +322,7 @@ SectionEnd
   !insertmacro MUI_DESCRIPTION_TEXT ${VNC_FILES} "Componente de escritorio remoto. Insatale este componente si desea controlar los clientes desde la computadora principal"
   !insertmacro MUI_DESCRIPTION_TEXT ${VNC_SERVER} "Archivos esenciales para el funcionamiento del Escritorio Remoto"
   !insertmacro MUI_DESCRIPTION_TEXT ${VNC_MIRROR_DRIVER} "Driver espejo de video. Instale este componente para obtener mejor rendimiento al usar el escritorio remoto"
+  !insertmacro MUI_DESCRIPTION_TEXT ${FTP_SERV_SEC} "Permite administrar remotamente todos los archivos de la estación"
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 
@@ -346,12 +362,30 @@ abortinst:
     Abort
     
 show_lang_dialog:
-  !insertmacro MUI_LANGDLL_DISPLAY
+  ;!insertmacro MUI_LANGDLL_DISPLAY
+
+
 
 ; Se busca una configuración existente ----------------------------------------------------------------------
    IfFileExists "$INSTDIR\pcot.ini" 0 +2
    StrCpy $ConfigExists "yes"
 
+; Se busca el instalador del servidor FTP  ---------------------------------------
+   StrCpy $FTPServSetupFile ""
+   IfFileExists "$EXEDIR\ftpserv-setup.exe" 0 find_ftp2
+   StrCpy $FTPServSetupFile "$EXEDIR\ftpserv-setup.exe"
+find_ftp2:
+   IfFileExists "$EXEDIR\client-addons\ftpserv-setup.exe" 0 check_ftp_setup
+    StrCpy $FTPServSetupFile "$EXEDIR\client-addons\ftpserv-setup.exe"
+
+   
+check_ftp_setup:
+   StrCmp $FTPServSetupFile "" 0 start_find_mirror
+   !insertmacro UnselectSection ${FTP_SERV_SEC}
+   !insertmacro SetSectionFlag ${FTP_SERV_SEC} ${SF_RO}
+
+   
+start_find_mirror:
 ; Se busca el instalador del Mirror Video Driver para el Servidor VNC ---------------------------------------
    StrCpy $MirrorDriverSetupFile ""
    IfFileExists "$EXEDIR\dfmirage-setup.exe" 0 find_mirror2
@@ -366,8 +400,26 @@ find_mirror2:
      Goto start
 
 find_mirror3:
-   IfFileExists "$EXEDIR\dfmirage-setup-1.1.68.2.exe" 0 check_driver
+   IfFileExists "$EXEDIR\dfmirage-setup-1.1.68.2.exe" 0 find_mirror4
      StrCpy $MirrorDriverSetupFile "$EXEDIR\dfmirage-setup-1.1.68.2.exe"
+     !insertmacro SetSectionFlag ${VNC_FILES} ${SF_EXPAND}
+     Goto start
+
+find_mirror4:
+   IfFileExists "$EXEDIR\client-addons\dfmirage-setup.exe" 0 find_mirror5
+     StrCpy $MirrorDriverSetupFile "$EXEDIR\client-addons\dfmirage-setup.exe"
+     !insertmacro SetSectionFlag ${VNC_FILES} ${SF_EXPAND}
+     Goto start
+
+find_mirror5:
+   IfFileExists "$EXEDIR\client-addons\dfmirage.exe" 0 find_mirror6
+     StrCpy $MirrorDriverSetupFile "$EXEDIR\client-addons\dfmirage.exe"
+     !insertmacro SetSectionFlag ${VNC_FILES} ${SF_EXPAND}
+     Goto start
+
+find_mirror6:
+   IfFileExists "$EXEDIR\client-addons\dfmirage-setup-1.1.68.2.exe" 0 check_driver
+     StrCpy $MirrorDriverSetupFile "$EXEDIR\client-addons\dfmirage-setup-1.1.68.2.exe"
      !insertmacro SetSectionFlag ${VNC_FILES} ${SF_EXPAND}
      Goto start
 

@@ -50,6 +50,7 @@ type
     // Otros Permisos
     CanEditProgramOptions: Boolean;
     CanUseRemoteDesktop: Boolean;
+    CanUseFTP: Boolean;
     CanTakeClientScreenshots: Boolean;
     CanSendFiles: Boolean;
     CanFreezyScreen: Boolean;
@@ -275,6 +276,7 @@ begin
 
   CanEditProgramOptions := True;
   CanUseRemoteDesktop := True;
+  CanUseFTP := True;
   CanTakeClientScreenshots := True;
   CanSendFiles := True;
   CanFreezyScreen := True;
@@ -396,6 +398,7 @@ begin
 
     CanEditProgramOptions := ReadBool('UserPerms', 'CanEditProgramOptions', False);
     CanUseRemoteDesktop := ReadBool('UserPerms', 'CanUseRemoteDesktop', True);
+    CanUseFTP := ReadBool('UserPerms', 'CanUseFTP', True);
     CanTakeClientScreenshots := ReadBool('UserPerms', 'CanTakeClientScreenshots', True);
     CanSendFiles := ReadBool('UserPerms', 'CanSendFiles', True);
     CanFreezyScreen := ReadBool('UserPerms', 'CanFreezyScreen', True);
@@ -450,6 +453,7 @@ begin
 
     WriteBool('UserPerms', 'CanEditProgramOptions', CanEditProgramOptions);
     WriteBool('UserPerms', 'CanUseRemoteDesktop', CanUseRemoteDesktop);
+    WriteBool('UserPerms', 'CanUseFTP', CanUseFTP);
     WriteBool('UserPerms', 'CanTakeClientScreenshots', CanTakeClientScreenshots);
     WriteBool('UserPerms', 'CanSendFiles', CanSendFiles);
     WriteBool('UserPerms', 'CanFreezyScreen', CanFreezyScreen);

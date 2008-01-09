@@ -77,6 +77,7 @@ type
     // Otros Permisos
     CanEditProgramOptionsIdx: Integer;
     CanUseRemoteDesktopIdx: Integer;
+    CanUseFTPIdx: Integer;
     CanTakeClientScreenshotsIdx: Integer;
     CanSendFilesIdx: Integer;
     CanFreezyScreenIdx: Integer;
@@ -188,6 +189,7 @@ begin
   AddPermsCheckListHeader('Otros permisos');
   CanEditProgramOptionsIdx := AddPermsCheckListCheckItem('Cambiar configuración del programa');
   CanUseRemoteDesktopIdx := AddPermsCheckListCheckItem('Usar escritorio remoto');
+  CanUseFTPIdx := AddPermsCheckListCheckItem('Usar el administrador de archivos remoto (FTP)');
   CanTakeClientScreenshotsIdx := AddPermsCheckListCheckItem('Tomar instantanea de pantalla');
   CanSendFilesIdx := AddPermsCheckListCheckItem('Enviar archivos a clientes');
   CanFreezyScreenIdx := AddPermsCheckListCheckItem('Congelar pantalla de cliente');
@@ -282,6 +284,7 @@ begin
 
    SetItemChecked(CanEditProgramOptionsIdx, User.CanEditProgramOptions);
    SetItemChecked(CanUseRemoteDesktopIdx, User.CanUseRemoteDesktop);
+   SetItemChecked(CanUseFTPIdx, User.CanUseFTP);
    SetItemChecked(CanTakeClientScreenshotsIdx, User.CanTakeClientScreenshots);
    SetItemChecked(CanSendFilesIdx, User.CanSendFiles);
    SetItemChecked(CanFreezyScreenIdx, User.CanFreezyScreen);
@@ -435,6 +438,7 @@ begin
 
     CanEditProgramOptions := PermsCheckListBox.Checked[CanEditProgramOptionsIdx];
     CanUseRemoteDesktop := PermsCheckListBox.Checked[CanUseRemoteDesktopIdx];
+    CanUseFTP := PermsCheckListBox.Checked[CanUseFTPIdx];
     CanTakeClientScreenshots := PermsCheckListBox.Checked[CanTakeClientScreenshotsIdx];
     CanSendFiles := PermsCheckListBox.Checked[CanSendFilesIdx];
     CanFreezyScreen := PermsCheckListBox.Checked[CanFreezyScreenIdx];

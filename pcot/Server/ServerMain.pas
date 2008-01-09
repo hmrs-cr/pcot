@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.144 2008/01/04 19:16:33 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.146 2008/01/07 19:14:37 ranametal Exp $ }
 
 interface
 
@@ -351,6 +351,9 @@ type
     EventLogTBSplitPanel: TPanel;
     DockClientsBottom: TDock97;
     Bevel2: TBevel;
+    OpenFTPCmd: TAction;
+    Abriradministradordearchivos1: TMenuItem;
+    ToolbarButton9710: TToolbarButton97;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure PageControlChange(Sender: TObject);
@@ -503,6 +506,8 @@ type
       var Accept: Boolean);
     procedure DockClientsBottomInsertRemoveBar(Sender: TObject; Inserting: Boolean;
       Bar: TCustomToolWindow97);
+    procedure OpenFTPCmdExecute(Sender: TObject);
+    procedure OpenFTPCmdUpdate(Sender: TObject);
   private
     FScreenShotImageDragPoint: TPoint;
     FNotifyIconData: TNotifyIconData;
@@ -1024,6 +1029,10 @@ begin
   N17.Visible := False;
 {$ENDIF}
  PageControl.ActivePage := ControlTabSheet;
+
+ OpenFTPCmd.Enabled := Config.ReadBool('Config', 'EnableFTPCmd', False);
+ OpenFTPCmd.Visible := OpenFTPCmd.Enabled;
+
  AddNewEvent(Utils.sVersionStr + ' ha sido iniciado', etInfo, False);
 end;
 
@@ -5324,6 +5333,27 @@ procedure TServerMainForm.DockClientsBottomInsertRemoveBar(Sender: TObject;
   Inserting: Boolean; Bar: TCustomToolWindow97);
 begin
   Bevel2.Top := Bevel2.Top + 100;
+end;
+
+procedure TServerMainForm.OpenFTPCmdExecute(Sender: TObject);
+var
+  FTPUserName: string;
+  FTPPassword: string;
+  Url: string;
+begin
+  CheckUserPerm(CurrentUser.CanUseFTP);
+  FTPUserName := Config.ReadString('Config', 'FTPUserName', 'PCOTFTPUser');
+  FTPPassword := Config.ReadString('Config', 'FTPPassword', 'HM-PCOT1');
+  Url := Format('ftp://%s:%s@%s', [FTPUserName, FTPPassword, CurrentClient.HostName]);
+  ShellExecute(Handle, nil, PChar(Url), nil, nil, SW_NORMAL);
+end;
+
+procedure TServerMainForm.OpenFTPCmdUpdate(Sender: TObject);
+begin
+  OpenFTPCmd.Enabled := Config.ReadBool('Config', 'EnableFTPCmd', False);
+  OpenFTPCmd.Visible := OpenFTPCmd.Enabled;
+  if OpenFTPCmd.Enabled then
+    UpdateClientCommandAction(OpenFTPCmd);
 end;
 
 initialization
