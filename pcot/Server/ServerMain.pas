@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.146 2008/01/07 19:14:37 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.147 2008/01/09 20:54:56 ranametal Exp $ }
 
 interface
 
@@ -1474,9 +1474,13 @@ var
   C: Integer;
 begin
   Bindigs := '';
-  for C := 0 to FRexecServer.Bindings.Count - 1 do
-    with FRexecServer.Bindings[C] do
-      Bindigs := Bindigs + Format('%s:%d', [IP, Port]) + sLineBreak;
+  if (FRexecServer <> nil) and FRexecServer.Active then
+  begin
+    for C := 0 to FRexecServer.Bindings.Count - 1 do
+      with FRexecServer.Bindings[C] do
+        Bindigs := Bindigs + Format('%s:%d', [IP, Port]) + sLineBreak;
+  end else
+    Bindigs := 'NO ESCUCHANDO';
   InfoDlg(sAcercade + sLineBreak + sLineBreak + 'Servidor escuchando en:' + sLineBreak +
     Trim(Bindigs));
 end;

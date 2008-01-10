@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.50 2008/01/03 19:23:13 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.51 2008/01/10 18:45:09 ranametal Exp $ }
 interface
 
 uses
@@ -2019,7 +2019,7 @@ begin
   try
     with TStringList.Create do
     try
-      CommaText := Config.ReadString('Misc', 'PrintersMonitored', '"' + GetDefaultPrinter + '"');
+      CommaText := Config.ReadString('Misc', 'PrintersMonitored', GetDefaultPrinter);
       if Count > 0 then
       begin
         FPrintersMonitor := TPrintersMonitor.Create;

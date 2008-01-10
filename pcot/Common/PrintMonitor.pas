@@ -27,7 +27,7 @@ unit PrintMonitor;
  *  ocurre.
  *)
 
-{ $Id: PrintMonitor.pas,v 1.10 2007/12/03 19:23:26 ranametal Exp $ }
+{ $Id: PrintMonitor.pas,v 1.11 2007/12/22 14:34:35 ranametal Exp $ }
 
 interface
 uses
@@ -119,10 +119,17 @@ uses
   ExceptionHandler;
 
 function GetDefaultPrinter: string;
+var
+  C: Integer;
 begin
   Result := '';
-  if Printer.Printers.Count > 0 then
-    Result := Printer.Printers[0];
+  for C := 0 to Printer.Printers.Count - 1 do
+  begin
+    if C = 0 then
+      Result := Format('"%s"', [Printer.Printers[C]])
+    else
+      Result := Format('%s,"%s"', [Result, Printer.Printers[C]]);
+  end;
 end;
 
 function PrinterExists(const PrinterName: string): Boolean;
