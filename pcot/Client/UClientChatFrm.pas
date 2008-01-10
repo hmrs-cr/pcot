@@ -88,6 +88,7 @@ begin
     try
       Rexec.Host := FHostName;
       Rexec.Port := FPort;
+      Rexec.UseStdError := False;
       Rexec.Username := cmdRexecClientUserName;
       Rexec.Password := cmdRexecClientPassword;
       Rexec.Execute(cmdChat + FChatMessage);

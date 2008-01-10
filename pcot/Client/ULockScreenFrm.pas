@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.49 2008/01/03 19:05:24 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.50 2008/01/03 19:23:13 ranametal Exp $ }
 interface
 
 uses
@@ -413,6 +413,7 @@ function CannotRun: Boolean;
         Config.WriteString('Install', 'ServerTestError', '');
         Rexec.Host := Config.ReadString('Server', 'Host', '192.168.1.1');
         Rexec.Port := Config.ReadInteger('Server', 'Port', 5121);
+        Rexec.UseStdError := False;
         Rexec.Username := cmdRexecClientUserName;
         Rexec.Password := cmdRexecClientPassword;
         try
@@ -1428,6 +1429,7 @@ begin
         FRexec.Port := FConfig.ReadInteger('Server', 'Port', 5121)
       else
         FRexec.Port := Port;
+      FRexec.UseStdError := False;  
       FRexec.Username := cmdRexecClientUserName;
       FRexec.Password := cmdRexecClientPassword;
     end;

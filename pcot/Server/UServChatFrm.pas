@@ -260,6 +260,7 @@ begin
         Rexec.Port := 5121
       else
         Rexec.Port := FPort;
+      Rexec.UseStdError := False;
       Rexec.Username := cmdRexecClientUserName;
       Rexec.Password := cmdRexecClientPassword;
       Rexec.Execute(cmdChat + FChatMessage);

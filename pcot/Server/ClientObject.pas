@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.58 2008/01/02 23:26:30 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.60 2008/01/07 19:14:37 ranametal Exp $ }
 
 interface
 
@@ -586,6 +586,8 @@ begin
     else
       FRexecClient.Port := Port;
 
+    FRexecClient.UseStdError := False;
+
 
     Result := '';
     try
@@ -682,6 +684,7 @@ begin
     FRexecClient.Password := cmdRexecClientPassword;
     FRexecClient.Host := FHost;
     FRexecClient.Port := FPort;
+    FRexecClient.UseStdError := False;
     Result := '';
     try
       Result := Trim(FRexecClient.Execute(Command));
@@ -1188,6 +1191,7 @@ begin
 
     FRexecClient.Host := Trim(Self.FHostName);
     FRexecClient.Port := Self.FPort;
+    FRexecClient.UseStdError := False;
 
     try
       Result := Trim(FRexecClient.Execute(Command));
