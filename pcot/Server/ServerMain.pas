@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.147 2008/01/09 20:54:56 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.148 2008/01/10 20:40:54 ranametal Exp $ }
 
 interface
 
@@ -2628,6 +2628,8 @@ begin
   Client.GetStatus(Status, Paused);
   if (Client.Status = csVacant) and (OldStatus in csInUse) then
     Client.SyncClientWithServer(OldStatus);
+  RepaintClientIcon(Client);    
+  ListViewSelectItem(ActiveLab.ListView, Item, True);
 end;
 
 procedure TServerMainForm.ShowReportDateRangeMenuItemClick(

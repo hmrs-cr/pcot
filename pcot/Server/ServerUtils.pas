@@ -29,7 +29,7 @@ unit ServerUtils;
  *
  *)
 
-{ $Id: ServerUtils.pas,v 1.25 2008/01/02 23:26:30 ranametal Exp $ }
+{ $Id: ServerUtils.pas,v 1.26 2008/01/04 19:16:33 ranametal Exp $ }
 
 interface
 
@@ -139,8 +139,13 @@ begin
     begin
       Client := FindHostName(GetCommandParams(cmdClientGetStatus));
       if Client = nil then
-        SendError(cmdHelloErrorNoPC)
-      else if Client.Status = csFreeTime then
+      begin
+        SendError(cmdHelloErrorNoPC);
+        Exit;
+      end;
+
+      Client.CancelCommandThread;
+      if Client.Status = csFreeTime then
       begin
         if Client.TimerPaused then
           SendResults(cmdClientGetStatusResponsePausedFreeTime + IntToStr(Client.Time))

@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.52 2008/01/10 20:40:54 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.53 2008/01/21 16:41:10 ranametal Exp $ }
 interface
 
 uses
@@ -48,6 +48,7 @@ const
 
   WH_KEYBOARD_LL = 13;
   LLKHF_ALTDOWN = $20;
+  PBT_APMRESUMEAUTOMATIC = $12;
 
   MONITOR_ON = -1;
   MONITOR_OFF = 2;
@@ -156,6 +157,7 @@ type
     procedure HMShowWindow(var Msg: TMessage); message HM_SHOW_WINDOW;
     procedure HMSendPrintNotify(var Msg: TMessage); message HM_SEND_PRINTNOTIFY;
     procedure HMHaltApp(var Msg: TMessage); message HM_HALT_APP;
+    procedure WMPowerBroadCast(var Msg: TMessage); message WM_POWERBROADCAST;
 
     procedure AcomodateBackground;
     procedure LoadDefaultBackground;
@@ -1141,6 +1143,12 @@ begin
     LogToFile(Format('%s HOST: "%s", PORT: "%d", CMD: "%s", RES: "%s"', [FormatDateTime(SLogDateFormat, Now),
       Host, Port, Command, Result]), GetWorkPath + 'commands.log');
   end;
+end;
+
+procedure TLockScreenFrm.WMPowerBroadCast(var Msg: TMessage);
+begin
+  if Msg.WParam = PBT_APMRESUMEAUTOMATIC then
+    GetStatusFromServer;
 end;
 
 { TPowerEventThread }

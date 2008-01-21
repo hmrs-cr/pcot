@@ -31,7 +31,7 @@ unit ClientObject;
  *
  *)
 
-{ $Id: ClientObject.pas,v 1.60 2008/01/07 19:14:37 ranametal Exp $ }
+{ $Id: ClientObject.pas,v 1.61 2008/01/10 18:45:09 ranametal Exp $ }
 
 interface
 
@@ -631,7 +631,7 @@ begin
   if Terminated then
     Exit;
   try
-    //Sleep(5000); { <-- test purposes }
+    //Sleep(60000); { <-- test purposes }
     FCommandResult := InternalSendCommand(FCommand);
   except
     on E: Exception do

@@ -30,7 +30,7 @@ unit Threads;
  *
  *)
 
-{ $Id: Threads.pas,v 1.30 2007/12/08 01:33:16 ranametal Exp $ }
+{ $Id: Threads.pas,v 1.31 2008/01/07 19:14:37 ranametal Exp $ }
 
 interface
 
@@ -121,6 +121,7 @@ begin
         if Terminated then
           Break;
         try
+          //Sleep(60000);
           FCommandResult := InternalSendCommand(cmdClientGetStatus);
         except
           on E: Exception do
