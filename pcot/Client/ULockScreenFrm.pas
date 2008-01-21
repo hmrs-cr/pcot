@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.51 2008/01/10 18:45:09 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.52 2008/01/10 20:40:54 ranametal Exp $ }
 interface
 
 uses
@@ -146,6 +146,7 @@ type
     FExplisitClose: Boolean;
     FServerConfigList: TList;
     FLastRexecError: string;
+    FEnableCommandLog: Boolean;
 
     procedure FormDestroy(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -186,6 +187,8 @@ type
     function AddServerConfig(const AHost: string; APort: Integer): TServerConfig;
     procedure RemoveServerConfig(ServerConfig: TServerConfig);
     function GetChatForm(const HostName: string): TInternalChatForm;
+    procedure LogCommand(const Host: string; const Port: Integer;
+       const Command, Result: string);
   protected
     procedure CreateParams(var Params: TCreateParams); override;
   public
@@ -267,6 +270,8 @@ const
   ErrL = Length(sErr);
 
   sDefaultBindigs = '*';
+
+  DefaultEnableCommandLog = True;
 
 var
   SecondInstanceFound: Boolean = False;
@@ -740,6 +745,9 @@ begin
 
   FCriticalSection := TCriticalSection.Create;
 
+  FEnableCommandLog := FConfig.ReadBool('Misc', 'EnableCommandLog',
+    DefaultEnableCommandLog);
+
   //if not SecondInstanceFound then
     //Sleep(2500);
   ActivateRexecServer;
@@ -1125,6 +1133,16 @@ begin
 
 end;
 
+procedure TLockScreenFrm.LogCommand(const Host: string; const Port: Integer;
+       const Command, Result: string);
+begin
+  if FEnableCommandLog then
+  begin
+    LogToFile(Format('%s HOST: "%s", PORT: "%d", CMD: "%s", RES: "%s"', [FormatDateTime(SLogDateFormat, Now),
+      Host, Port, Command, Result]), GetWorkPath + 'commands.log');
+  end;
+end;
+
 { TPowerEventThread }
 
 constructor TPowerEventThread.Create(Form: TLockScreenFrm;
@@ -1416,6 +1434,9 @@ end;
 
 function TLockScreenFrm.InternalExecCommand(const Host: string; Port: Integer;
   const Command: string): string;
+var
+  ConnClosedGracefullyCount: Integer;
+  S: string;
 begin
   try
     if FRexec = nil then
@@ -1433,9 +1454,43 @@ begin
       FRexec.Username := cmdRexecClientUserName;
       FRexec.Password := cmdRexecClientPassword;
     end;
-    Result := Trim(FRexec.Execute(Command));
+
+    // Se repite el comando una cantidad de veces limitada en caso de que la
+    // conexion se corte sin motivo aparente (no se por que se corta)
+    ConnClosedGracefullyCount :=
+      Config.ReadInteger('Misc', 'ConnClosedGracefullyCount', 90);
+    if ConnClosedGracefullyCount < 1 then
+      ConnClosedGracefullyCount := 1;
+    repeat
+      try
+        Result := Trim(FRexec.Execute(Command));
+        Break;
+      except
+        on EIdConnClosedGracefully do
+        begin
+          Dec(ConnClosedGracefullyCount);
+          LogCommand(FRexec.Host, FRexec.Port, Command, Format('EIdConnClosedGracefully (%d)',
+            [ConnClosedGracefullyCount]));
+          if ConnClosedGracefullyCount = 0 then
+            raise;          
+          Sleep(1000);  
+        end;
+        on E: Exception do
+        begin
+          S := StringReplace(E.Message, #13, '#13', [rfReplaceAll]);
+          S := StringReplace(S, #10, '#10', [rfReplaceAll]);
+          LogCommand(FRexec.Host, FRexec.Port, Command, E.ClassName + ': ' + S);
+          raise;
+        end;
+      end;
+    until False;
+
     if FRexec.ErrorReply then
+    begin
       FLastRexecError := FRexec.ErrorMessage;
+      LogCommand(FRexec.Host, FRexec.Port, Command, FLastRexecError);
+    end else
+      LogCommand(FRexec.Host, FRexec.Port, Command, Result);
   finally
     {LogToFile(Format('%s %s %d %s', [DateTimeToStr(Now), FRexec.Host, FRexec.Port, Command]),
       GetWorkPath + 'rexec-comands.log');}
