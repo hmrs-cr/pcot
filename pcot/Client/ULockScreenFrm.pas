@@ -28,7 +28,7 @@ unit ULockScreenFrm;
  *
  *)
 
-{ $Id: ULockScreenFrm.pas,v 1.53 2008/01/21 16:41:10 ranametal Exp $ }
+{ $Id: ULockScreenFrm.pas,v 1.54 2008/01/21 19:15:27 ranametal Exp $ }
 interface
 
 uses
@@ -2099,27 +2099,45 @@ begin
   end;
 end;
 
+function UNCToHostName(const UNC: string): string;
+var
+  PMachineName: PChar;
+begin
+  PMachineName := PChar(UNC);
+  while PMachineName^ = '\' do
+    Inc(PMachineName);
+  Result := PMachineName;
+  if GStack.IsIP(Result) then
+    Result := GStack.HostByAddress(Result);
+end;
+
 procedure TLockScreenFrm.PrintNotify(Sender: TObject; const Params: TPrintNotifyParams);
 var
   ParamsStr: TStringList;
+  SourceHost: string;
 begin
   if (Params.PagesPrinted = 0) and (Params.TotalPages = 0) then
     Exit;
 
-  ParamsStr := TStringList.Create;
-  try
-    {0}ParamsStr.Add(GStack.HostName);
-    {1}ParamsStr.Add(IntToStr(Params.JobId));
-    {2}ParamsStr.Add(Params.PrinterName);
-    {3}ParamsStr.Add(Params.Document);
-    {4}ParamsStr.Add(IntToStr(Params.Copies));
-    {5}ParamsStr.Add(IntToStr(Params.PagesPrinted));
-    {6}ParamsStr.Add(IntToStr(Params.TotalPages));
-    {7}ParamsStr.Add(intToStr(Ord(Params.Color)));
-    PostMessage(Handle, HM_SEND_PRINTNOTIFY, Integer(ParamsStr), 0);
-  except
-    ParamsStr.Free;
-    raise;
+  SourceHost := UNCToHostName(Params.MachineName);
+  if SameText(SourceHost, GStack.HostName) or  (GStack.IsIP(SourceHost) and
+      (SameText(SourceHost, GStack.LocalAddress))) then
+  begin
+    ParamsStr := TStringList.Create;
+    try
+      {0}ParamsStr.Add(GStack.HostName);
+      {1}ParamsStr.Add(IntToStr(Params.JobId));
+      {2}ParamsStr.Add(Params.PrinterName);
+      {3}ParamsStr.Add(Params.Document);
+      {4}ParamsStr.Add(IntToStr(Params.Copies));
+      {5}ParamsStr.Add(IntToStr(Params.PagesPrinted));
+      {6}ParamsStr.Add(IntToStr(Params.TotalPages));
+      {7}ParamsStr.Add(intToStr(Ord(Params.Color)));
+      PostMessage(Handle, HM_SEND_PRINTNOTIFY, Integer(ParamsStr), 0);
+    except
+      ParamsStr.Free;
+      raise;
+    end;
   end;
 end;
 

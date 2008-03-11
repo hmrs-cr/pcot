@@ -31,7 +31,7 @@ unit ServerMain;
  *
  *)
 
-{ $Id: ServerMain.pas,v 1.148 2008/01/10 20:40:54 ranametal Exp $ }
+{ $Id: ServerMain.pas,v 1.149 2008/01/21 19:15:27 ranametal Exp $ }
 
 interface
 
@@ -978,6 +978,9 @@ begin
 {$IF Declared(sSpecialBuild)}
     Caption := Caption + ' - ' + sSpecialBuild;
 {$IFEND}
+{$IFDEF PCOT_LIMITED}
+  Caption := Caption + ' - Versión Limitada'; 
+{$ENDIF}
 
     Application.Title := Caption;
     Application.OnShowHint := AppShowHint;

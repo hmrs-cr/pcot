@@ -30,7 +30,7 @@ unit Labs;
  *
  *)
 
-{ $Id: Labs.pas,v 1.13 2007/10/09 02:35:05 ranametal Exp $ }
+{ $Id: Labs.pas,v 1.14 2007/10/25 19:28:34 ranametal Exp $ }
 
 interface
 
@@ -123,6 +123,7 @@ begin
   WorkPath := GetLabsPath;
   aResult := FindFirst(WorkPath + '*', faDirectory, SR);
   try
+{$IFNDEF PCOT_LIMITED}
     if ServerMainForm.Config.ReadBool('GUI', 'AllowMultyLabs', True) then
     begin
       while aResult = 0 do
@@ -132,6 +133,7 @@ begin
         aResult := FindNext(SR);
       end;
     end;
+{$ENDIF}    
     if (LabList = nil) or (LabList.Count = 0) then
       with TLab.Create(GetConfigFileName) do
       begin
@@ -273,36 +275,65 @@ procedure TLab.GetAllMachinesStatus;
 var
   MyComputer: PItemIDList;
 {$ENDIF}
+{$IFDEF PCOT_LIMITED}
+const
+  MaxClients = 3;
+  MaxClientsInd = 1;
+var
+  MaxCount: Integer;
+{$ENDIF}
 var
   StartCounter, ClientCount: Integer;
   C: Integer;
   AddClientsList: TStringList;
 begin
   ClientCount := 0;
-  
+
+{$IF Declared(MaxCount) }
+  MaxCount := 0;
+{$IFEND}
+
   if not FConfigFile.ReadBool('Clients', 'DisableSecNames', False) then
   begin
     StartCounter := FConfigFile.ReadInteger('Clients', 'StartCounter', 1);
     ClientCount := FConfigFile.ReadInteger('Clients', 'ClientCount', 4);
     for C := StartCounter to ClientCount do
+    begin
       with TAddClientThread.CreateClient(Self, C) do
       begin
         SHGetSpecialFolderLocation(0, CSIDL_DRIVES, MyComputer);
         ClientImageIndex := GetShellImage(MyComputer, True, False);
         Resume;
       end;
+{$IF Declared(MaxCount) }
+      Inc(MaxCount);
+      if MaxCount >= MaxClients then
+        Break;
+{$IFEND}
+    end;
   end;
+
+{$IF Declared(MaxCount) }
+  MaxCount := 0;
+{$IFEND}
 
   AddClientsList := TStringList.Create;
   try
     GetAdditionalClientNames(AddClientsList);
     for C := 0 to AddClientsList.Count - 1 do
+    begin
       with TAddClientThread.CreateClient(Self, AddClientsList[C], C + ClientCount + 1) do
       begin
         SHGetSpecialFolderLocation(0, CSIDL_DRIVES, MyComputer);
         ClientImageIndex := GetShellImage(MyComputer, True, False);
         Resume;
       end;
+{$IF Declared(MaxCount) }
+      Inc(MaxCount);
+      if MaxCount >= MaxClientsInd then
+        Break;
+{$IFEND}
+    end;
   finally
     AddClientsList.Free;
   end;

@@ -9,7 +9,7 @@
  *
  *)
 
-{ $Id: config.inc,v 1.4 2007/12/04 01:56:22 ranametal Exp $ }
+{ $Id: config.inc,v 1.5 2007/12/15 16:45:47 ranametal Exp $ }
 
 
 // Compila usando CLX en lugar de VCL
@@ -36,6 +36,8 @@
 
 {.$DEFINE USE_CAJA}
 {.$DEFINE USE_INV}
+
+{$DEFINE PCOT_LIMITED}
 
 // Favor eliminar esto para poder compilar correctamente
 // Se usa solo para depuración
